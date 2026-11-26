@@ -108,11 +108,12 @@ def test_every_layer_has_provenance(tmp_path: Path) -> None:
     assert "roof" in site["provenance"]["footprints"]["method"].lower()
 
 
-def test_dls_unknown_until_client_exists(tmp_path: Path) -> None:
+def test_dls_unknown_without_key(tmp_path: Path) -> None:
     lp = _lot(tmp_path)
     site = resolve(lp, _client(), today=date(2026, 11, 26))
     assert site["dls"]["status"] == "unknown"
-    assert "not implemented" in site["dls"]["reason"]
+    assert "TOWNSHIP_CANADA_API_KEY not set" in site["dls"]["reason"]
+    assert "dls" not in site["provenance"]
 
 
 def test_unknown_address_fails_loudly(tmp_path: Path) -> None:
@@ -221,3 +222,124 @@ def test_full_mailing_address_is_reduced_to_the_street_part(typed: str) -> None:
 
     CalgaryClient(httpx.Client(transport=httpx.MockTransport(handler))).find_address(typed)
     assert seen == ["address='123 EXAMPLE ST SW'"]
+
+
+def _section_client(box_2955: tuple[float, float, float, float], calls=None):
+    """Township client answering with a synthetic square section given in EPSG:2955 metres."""
+    from shapely.geometry import box, mapping
+
+    from slopepack.geodesy import NAD83_CSRS_GEOGRAPHIC, WORKING_CRS, reproject_geometry
+    from slopepack.sources.township import TownshipClient
+
+    ring = reproject_geometry(box(*box_2955), WORKING_CRS, NAD83_CSRS_GEOGRAPHIC)
+    doc = {
+        "features": [
+            {
+                "geometry": {"type": "MultiPolygon", "coordinates": [mapping(ring)["coordinates"]]},
+                "properties": {"shape": "grid", "unit": "Section", "legal_location": "1-2-3-W5"},
+            }
+        ]
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if calls is not None:
+            calls.append(request)
+        return httpx.Response(200, json=doc)
+
+    return TownshipClient(httpx.Client(transport=httpx.MockTransport(handler)), "k")
+
+
+def _parcel_geom(lp: LotPaths):
+    from shapely.geometry import shape
+
+    return shape(json.loads((lp.work / "site.json").read_text())["parcel"]["geometry"])
+
+
+def _resolved_lot(tmp_path: Path):
+    lp = _lot(tmp_path)
+    resolve(lp, _client(), today=date(2026, 11, 26))
+    p = _parcel_geom(lp)
+    lp.lock.unlink()  # force a rerun with the Township client
+    return lp, p
+
+
+def _dls(lp: LotPaths, section) -> dict:
+    return resolve(lp, _client(), today=date(2026, 11, 26), township=section)["dls"]
+
+
+@pytest.mark.parametrize(
+    ("margin_m", "status"),
+    [(20.0, "known"), (3.0, "known"), (1.0, "unknown")],
+)
+def test_dls_clearance_around_the_parcel(tmp_path: Path, margin_m: float, status: str) -> None:
+    lp, p = _resolved_lot(tmp_path)
+    minx, miny, maxx, maxy = p.bounds
+    m = margin_m
+    dls = _dls(lp, _section_client((minx - m, miny - m, maxx + m, maxy + m)))
+    assert dls["status"] == status
+    if status == "known":
+        assert dls["legal_location"] == "1-2-3-W5"
+    else:
+        assert "boundary" in dls["reason"] and dls["candidate"] == "1-2-3-W5"
+
+
+def test_dls_known_has_provenance(tmp_path: Path) -> None:
+    from slopepack.provenance import Provenance
+
+    lp, p = _resolved_lot(tmp_path)
+    minx, miny, maxx, maxy = p.bounds
+    site = resolve(
+        lp,
+        _client(),
+        today=date(2026, 11, 26),
+        township=_section_client((minx - 20, miny - 20, maxx + 20, maxy + 20)),
+    )
+    prov = Provenance.model_validate(site["provenance"]["dls"])
+    assert prov.dims == 2 and prov.sigma_h_m == 2.0 and prov.status.value == "measured"
+    assert "Township Canada" in prov.source
+
+
+def test_dls_centroid_one_metre_outside_is_unknown_fifty_metres_is_an_error(tmp_path: Path) -> None:
+    from slopepack.sources.township import DlsError
+
+    lp, p = _resolved_lot(tmp_path)
+    c = p.centroid
+    assert (
+        _dls(lp, _section_client((c.x - 200, c.y - 100, c.x - 1.0, c.y + 100)))["status"]
+        == "unknown"
+    )
+    lp.lock.unlink()
+    with pytest.raises(DlsError, match="does not contain"):
+        _dls(lp, _section_client((c.x - 200, c.y - 100, c.x - 50.0, c.y + 100)))
+
+
+def test_dls_queries_the_parcel_centroid(tmp_path: Path) -> None:
+    from slopepack.geodesy import NAD83_CSRS_GEOGRAPHIC, WORKING_CRS, reproject_geometry
+
+    lp, p = _resolved_lot(tmp_path)
+    minx, miny, maxx, maxy = p.bounds
+    calls: list[httpx.Request] = []
+    _dls(lp, _section_client((minx - 20, miny - 20, maxx + 20, maxy + 20), calls))
+    lon, lat = (float(v) for v in calls[0].url.params["location"].split(","))
+    want = reproject_geometry(p.centroid, WORKING_CRS, NAD83_CSRS_GEOGRAPHIC)
+    assert (lon, lat) == pytest.approx((want.x, want.y), abs=1e-9)
+
+
+def test_dls_none_is_unknown_with_reason(tmp_path: Path) -> None:
+    from slopepack.sources.township import TownshipClient
+
+    lp = _lot(tmp_path)
+    empty = TownshipClient(
+        httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={}))), "k"
+    )
+    site = resolve(lp, _client(), today=date(2026, 11, 26), township=empty)
+    assert site["dls"]["status"] == "unknown" and "no DLS section" in site["dls"]["reason"]
+
+
+def test_adding_then_removing_the_key_reruns_resolve(tmp_path: Path) -> None:
+    lp, p = _resolved_lot(tmp_path)
+    minx, miny, maxx, maxy = p.bounds
+    sec = _section_client((minx - 20, miny - 20, maxx + 20, maxy + 20))
+    assert _dls(lp, sec)["status"] == "known"
+    # removing the key records `unknown` again rather than keeping an unverifiable cached answer
+    assert resolve(lp, _client(), today=date(2026, 11, 26))["dls"]["status"] == "unknown"

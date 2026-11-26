@@ -9,10 +9,12 @@ import typer
 from pyproj.exceptions import ProjError
 from rasterio.errors import RasterioError
 
+from slopepack.env import get_secret
 from slopepack.geodesy import DatumMismatchError
 from slopepack.project import LotPaths, ProjectConfig
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
 from slopepack.sources.hrdem import HrdemClient
+from slopepack.sources.township import DlsError, TownshipClient
 from slopepack.steps.clip import clip as clip_step
 from slopepack.steps.dem import dem as dem_step
 from slopepack.steps.resolve import resolve as resolve_step
@@ -41,6 +43,7 @@ def _stub(name: str) -> NoReturn:
 
 
 _STEP_ERRORS = (
+    DlsError,
     KeyError,
     LookupError,
     CalgaryLookupError,
@@ -82,12 +85,19 @@ def resolve(
             cfg = ProjectConfig.load(paths.project_yaml)
             cfg.parcel_id = parcel_id
             cfg.save(paths.project_yaml)
+        key = get_secret("TOWNSHIP_CANADA_API_KEY")
         with httpx.Client(timeout=60) as http:
-            site = resolve_step(paths, CalgaryClient(http))
+            site = resolve_step(
+                paths, CalgaryClient(http), township=TownshipClient(http, key) if key else None
+            )
     except _STEP_ERRORS as e:
         typer.echo(f"resolve failed: {e}", err=True)
         raise typer.Exit(code=1) from e
-    typer.echo(f"parcel {site['parcel']['roll_number']}, {len(site['footprints'])} footprint(s)")
+    dls = site["dls"]
+    typer.echo(
+        f"parcel {site['parcel']['roll_number']}, {len(site['footprints'])} footprint(s), "
+        f"DLS {dls.get('legal_location') or 'unknown: ' + dls['reason']}"
+    )
 
 
 @app.command()
