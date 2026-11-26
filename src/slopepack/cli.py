@@ -1,9 +1,15 @@
 """Typer app: one sub-command per pipeline step."""
 
 from enum import StrEnum
-from typing import NoReturn
+from pathlib import Path
+from typing import Annotated, NoReturn
 
+import httpx
 import typer
+
+from slopepack.project import LotPaths, ProjectConfig
+from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
+from slopepack.steps.resolve import resolve as resolve_step
 
 app = typer.Typer(help="Calgary address to slope-true site pack.", no_args_is_help=True)
 
@@ -28,16 +34,43 @@ def _stub(name: str) -> NoReturn:
     raise typer.Exit(code=1)
 
 
-@app.command()
-def init(address: str, name: str = "lot-001") -> None:
-    """Create the lot folder."""
-    _stub("init")
+LotOpt = Annotated[Path, typer.Option("--lot", help="Lot folder (default: current directory).")]
 
 
 @app.command()
-def resolve() -> None:
+def init(
+    address: str,
+    name: str = "lot-001",
+    root: Annotated[Path, typer.Option(help="Folder that holds lots.")] = Path("lots"),
+) -> None:
+    """Create the lot folder and project.yaml."""
+    lot = LotPaths(root / name)
+    if lot.project_yaml.exists():
+        typer.echo(f"{lot.project_yaml} already exists", err=True)
+        raise typer.Exit(code=1)
+    lot.ensure()
+    ProjectConfig(name=name, address=address).save(lot.project_yaml)
+    typer.echo(f"created {lot.root}")
+
+
+@app.command()
+def resolve(
+    lot: LotOpt = Path("."),
+    parcel_id: Annotated[str | None, typer.Option(help="City cpid or roll number.")] = None,
+) -> None:
     """Address to parcel polygon, building footprint, DLS section."""
-    _stub("resolve")
+    paths = LotPaths(lot)
+    try:
+        if parcel_id is not None:
+            cfg = ProjectConfig.load(paths.project_yaml)
+            cfg.parcel_id = parcel_id
+            cfg.save(paths.project_yaml)
+        with httpx.Client(timeout=60) as http:
+            site = resolve_step(paths, CalgaryClient(http))
+    except (CalgaryLookupError, httpx.HTTPError, ValueError, OSError) as e:
+        typer.echo(f"resolve failed: {e}", err=True)
+        raise typer.Exit(code=1) from e
+    typer.echo(f"parcel {site['parcel']['roll_number']}, {len(site['footprints'])} footprint(s)")
 
 
 @app.command()

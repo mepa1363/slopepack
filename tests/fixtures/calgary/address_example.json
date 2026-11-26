@@ -1,0 +1,24 @@
+[
+ {
+  "address": "123 EXAMPLE ST SW",
+  "street_name": "EXAMPLE",
+  "street_type": "ST",
+  "street_quad": "SW",
+  "house_number": "123",
+  "address_type": "Parcel",
+  "longitude": "-114.07203774378799",
+  "latitude": "51.0889517714992",
+  "location": {
+   "latitude": "51.0889517714992",
+   "longitude": "-114.07203774378799",
+   "human_address": "{}"
+  },
+  "point": {
+   "type": "Point",
+   "coordinates": [
+    -114.07203774378799,
+    51.0889517714992
+   ]
+  }
+ }
+]

@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
 
 
-def _atomic_write(path: Path, text: str) -> None:
+def atomic_write(path: Path, text: str) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(text)
     os.replace(tmp, path)
@@ -35,25 +35,26 @@ class ProjectConfig(BaseModel):
     vdatum: Literal["CGVD2013"] = WORKING_VDATUM.value
     dem: DemConfig = DemConfig()
     rules: str = "rules/calgary.yaml"
+    parcel_id: str | None = None
 
     @classmethod
     def load(cls, path: Path) -> "ProjectConfig":
         return cls.model_validate(yaml.safe_load(path.read_text()))
 
     def save(self, path: Path) -> None:
-        _atomic_write(path, yaml.safe_dump(self.model_dump(), sort_keys=False))
+        atomic_write(path, yaml.safe_dump(self.model_dump(), sort_keys=False))
 
 
 class LotPaths:
     """Standard files and folders of one lot."""
 
     def __init__(self, root: Path) -> None:
-        self.root = root
-        self.project_yaml = root / "project.yaml"
-        self.lock = root / "project.lock"
-        self.raw = root / "raw"
-        self.work = root / "work"
-        self.pack = root / "pack"
+        self.root = root.resolve()
+        self.project_yaml = self.root / "project.yaml"
+        self.lock = self.root / "project.lock"
+        self.raw = self.root / "raw"
+        self.work = self.root / "work"
+        self.pack = self.root / "pack"
 
     def ensure(self) -> None:
         for d in (self.raw, self.work, self.pack):
@@ -124,4 +125,4 @@ class Lock:
         self.save()
 
     def save(self) -> None:
-        _atomic_write(self.path, json.dumps(self.steps, indent=2, sort_keys=True))
+        atomic_write(self.path, json.dumps(self.steps, indent=2, sort_keys=True))

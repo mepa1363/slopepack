@@ -4,9 +4,12 @@ version = "0.1.0"
 description = "Calgary address to slope-true site pack for landscape and retaining-wall contractors."
 requires-python = ">=3.12"
 dependencies = [
+    "httpx>=0.29.0",
+    "numpy>=2.5.5",
     "pydantic>=2.14.4",
     "pyproj>=3.8.0",
     "pyyaml>=6.0.4",
+    "shapely>=2.2.0",
     "typer>=0.12",
 ]
 
