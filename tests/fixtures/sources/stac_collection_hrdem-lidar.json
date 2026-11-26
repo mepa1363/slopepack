@@ -1,0 +1,38 @@
+{
+ "description": "High-Resolution Digital Elevation Model (HRDEM) generated from LiDAR. This data collection includes a Digital Terrain Model (DTM) and a Digital Surface Model (DSM). The HRDEM product is referenced to the Canadian Geodetic Vertical Datum of 2013 (CGVD2013). Source data for HRDEM datasets is acquired through multiple projects with different partners. Since data is being acquired by project, there is no integration or edgematching done between projects. The data in this collection have been reprojected from the source reference system to the Canada Atlas Lambert projection (EPSG:3979). / Mod\u00e8le num\u00e9rique d'\u00e9l\u00e9vation haute r\u00e9solution (MNEHR) g\u00e9n\u00e9r\u00e9 \u00e0 partir de donn\u00e9es LiDAR. Cette collection de donn\u00e9es inclut un Mod\u00e8le num\u00e9rique de terrain (MNT) et un Mod\u00e8le num\u00e9rique de surface (MNS). Le produit MNEHR est r\u00e9f\u00e9renc\u00e9 au Syst\u00e8me canadien de r\u00e9f\u00e9rence altim\u00e9trique de 2013 (CGVD2013). Les donn\u00e9es source du produit MNEHR sont acquises par des projets multiples de diff\u00e9rents partenaires. Comme les donn\u00e9es sont acquises par projet, il n'y a pas d'int\u00e9gration et d'ajustement vertical entre les projets. Les donn\u00e9es de cette collection ont \u00e9t\u00e9 reprojet\u00e9es du syst\u00e8me de r\u00e9f\u00e9rence de la donn\u00e9e source vers la projection Lambert de l'Atlas du Canada (EPSG:3979).",
+ "extent": {
+  "spatial": {
+   "bbox": [
+    [
+     -141.19215209619085,
+     41.24279238471839,
+     -51.08012550640729,
+     76.429285
+    ]
+   ]
+  },
+  "temporal": {
+   "interval": [
+    [
+     "2005-01-01T12:00:00Z",
+     "2025-11-19T12:00:00Z"
+    ]
+   ]
+  }
+ },
+ "id": "hrdem-lidar",
+ "keywords": [
+  "digital elevation model",
+  "lidar",
+  "mosaic",
+  "cloud-optimized data",
+  "mod\u00e8le num\u00e9rique d'\u00e9l\u00e9vation",
+  "lidar",
+  "mosa\u00efque",
+  "donn\u00e9es optimis\u00e9es pour le nuage"
+ ],
+ "license": "OGL-Canada-2.0",
+ "stac_version": "1.0.0",
+ "title": "Mosaic of High Resolution Digital Elevation Model (HRDEM) by LiDAR acquisition project / Mosa\u00efque de Mod\u00e8le num\u00e9rique d'\u00e9l\u00e9vation de haute r\u00e9solution (MNEHR) par project d'acquisition LiDAR",
+ "type": "Collection"
+}

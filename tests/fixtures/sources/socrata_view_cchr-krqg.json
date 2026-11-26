@@ -1,0 +1,78 @@
+{
+ "columns": [
+  {
+   "dataTypeName": "number",
+   "fieldName": "grd_elev_min_x"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "grd_elev_max_x"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "grd_elev_min_y"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "grd_elev_max_y"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "grd_elev_min_z"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "grd_elev_max_z"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "rooftop_elev_x"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "rooftop_elev_y"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "rooftop_elev_z"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "stage"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "struct_id"
+  },
+  {
+   "dataTypeName": "polygon",
+   "fieldName": "polygon"
+  }
+ ],
+ "custom_fields": {
+  "Data Supplier": {
+   "Business Unit": "Information Technology",
+   "Organization": "The City of Calgary"
+  },
+  "Geospatial Information": {
+   "Dataset contains geospatial information": "Yes",
+   "Map Projection": "EPSG:3776 NAD83 Alberta 3TM 114 W"
+  },
+  "License/Attribution": {
+   "License URL": "https://data.calgary.ca/d/Open-Data-Terms/u45n-7awa"
+  },
+  "Time/Date": {
+   "How Data is Collected": "Aerial LiDAR",
+   "Time Period Covered": "August 8-21, 2018 with 2020 update areas - October 1-4, 2020",
+   "Update Frequency": "Annual"
+  }
+ },
+ "description": "These 3D building shapes are derived from full surface LiDAR by creating roof surface outlines. Exterior walls are projected from the outer edges of the roof outlines to just below the ground surface. The open dataset is not strictly 3D. To download 3D buildings data in Multipatch GDB format (0.35 GB), click <a href=\"https://data.calgary.ca/api/views/cchr-krqg/files/33eaa584-0e5f-4c70-a093-b222d3077a2f?download=true&filename=Buildings_3D.gdb.zip\">zipped geodatabase attachment file</a>, or for 3D buildings in CAD file format (1.17 GB), click <a href=\"https://data.calgary.ca/api/views/cchr-krqg/files/2ddfb570-5e60-4f26-aa07-aae30391a205?download=true&filename=Buildings.dwg.zip\">zipped Autocad file</a>.\nThe projection is NAD83 Alberta 3TM 114W (EPSG:3776).",
+ "id": "cchr-krqg",
+ "license": {
+  "name": "See Terms of Use"
+ },
+ "licenseId": "SEE_TERMS_OF_USE",
+ "name": "3D Buildings - Citywide",
+ "rowsUpdatedAt": 1673453486
+}

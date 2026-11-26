@@ -1,0 +1,87 @@
+{
+ "date_published": "2026-10-23 00:00:00",
+ "id": "957782bf-847c-4644-a757-e383c0057995",
+ "license_id": "ca-ogl-lgo",
+ "license_title": "Open Government Licence - Canada",
+ "license_url": "https://open.canada.ca/en/open-government-licence-canada",
+ "notes": "The High Resolution Digital Elevation Model (HRDEM) product is derived from airborne LiDAR data (mainly in the south) and satellite images in the north. The complete coverage of the Canadian territory is gradually being established. It includes a Digital Terrain Model (DTM), a Digital Surface Model (DSM) and other derived data. For DTM datasets, derived data available are slope, aspect, shaded relief, color relief and color shaded relief maps and for DSM datasets, derived data available are shaded relief, color relief and color shaded relief maps.\n\nThe productive forest line is used to separate the northern and the southern parts of the country. This line is approximate and may change based on requirements. In the southern part of the country (south of the productive forest line), DTM and DSM datasets are generated from airborne LiDAR data. They are offered at a 1 m or 2 m resolution and projected to the UTM NAD83 (CSRS) coordinate system and the corresponding zones. The datasets at a 1 m resolution cover an area of 10 km x 10 km while datasets at a 2 m resolution cover an area of 20 km by 20 km. In the northern part of the country (north of the productive forest line), due to the low density of vegetation and infrastructure, only DSM datasets are generally generated. Most of these datasets have optical digital images as their source data. They are generated at a 2 m resolution using the Polar Stereographic North coordinate system referenced to WGS84 horizontal datum or UTM NAD83 (CSRS) coordinate system. Each dataset covers an area of 50 km by 50 km. For some locations in the north, DSM and DTM datasets can also be generated from airborne LiDAR data. In this case, these products will be generated with the same specifications as those generated from airborne LiDAR in the southern part of the country.\n\nThe HRDEM product is referenced to the Canadian Geodetic Vertical Datum of 2013 (CGVD2013), which is now the reference standard for heights across Canada.\n\nSource data for HRDEM datasets is acquired through multiple projects with different partners. Since data is being acquired by project, there is no integration or edgematching done between projects. The tiles are aligned within each project.\n\nThe product High Resolution Digital Elevation Model (HRDEM) is part of the CanElevation Series created in support to the National Elevation Data Strategy implemented by NRCan. Collaboration is a key factor to the success of the National Elevation Data Strategy. Refer to the \u201cSupporting Document\u201d section to access the list of the different partners including links to their respective data.",
+ "resources": [
+  {
+   "format": "GeoTIF",
+   "name": "DTM derived data (download directory)",
+   "url": "https://download-telecharger.services.geo.ca/pub/elevation/dem_mne/highresolution_hauteresolution/dtm_mnt/"
+  },
+  {
+   "format": "PDF",
+   "name": "Product Access and Download Guide (English)",
+   "url": "https://download-telecharger.services.geo.ca/pub/elevation/dem_mne/highresolution_hauteresolution/HRDEM_Download_Instructions.pdf"
+  },
+  {
+   "format": "PDF",
+   "name": "Product Access and Download Guide (French)",
+   "url": "https://download-telecharger.services.geo.ca/pub/elevation/dem_mne/highresolution_hauteresolution/MNEHR_Instructions_Telechargement.pdf"
+  },
+  {
+   "format": "JSON",
+   "name": "SpatioTemporal Asset Catalog (STAC) Application Programming Interface (API)",
+   "url": "https://datacube.services.geo.ca/stac/api/search?collections=hrdem-lidar"
+  },
+  {
+   "format": "GeoTIF",
+   "name": "DSM derived data (download directory)",
+   "url": "https://download-telecharger.services.geo.ca/pub/elevation/dem_mne/highresolution_hauteresolution/dsm_mns/"
+  },
+  {
+   "format": "PDF",
+   "name": "High Resolution Digital Elevation Model (HRDEM) - CanElevation Series - Product Specifications (English)",
+   "url": "https://download-telecharger.services.geo.ca/pub/elevation/dem_mne/highresolution_hauteresolution/HRDEM_Product_Specification.pdf"
+  },
+  {
+   "format": "PDF",
+   "name": "High Resolution Digital Elevation Model (HRDEM) - CanElevation Series - Product Specifications (French)",
+   "url": "https://download-telecharger.services.geo.ca/pub/elevation/dem_mne/highresolution_hauteresolution/MNEHR_Specification_Produit.pdf"
+  },
+  {
+   "format": "SHP",
+   "name": "HRDEM Dataset Footprints by coordinate system",
+   "url": "https://download-telecharger.services.geo.ca/pub/elevation/dem_mne/highresolution_hauteresolution/Datasets_Footprints.zip"
+  },
+  {
+   "format": "KMZ",
+   "name": "HRDEM Project Footprints (drag and drop the kml file in Google Earth to localize your region of interest)",
+   "url": "https://download-telecharger.services.geo.ca/pub/elevation/dem_mne/highresolution_hauteresolution/Projects_Footprints.kmz"
+  },
+  {
+   "format": "HTML",
+   "name": "HRDEM Metadata Model (English)",
+   "url": "https://download-telecharger.services.geo.ca/pub/elevation/dem_mne/highresolution_hauteresolution/HRDEM_Metadata_Model.html"
+  },
+  {
+   "format": "HTML",
+   "name": "HRDEM Metadata Model (French)",
+   "url": "https://download-telecharger.services.geo.ca/pub/elevation/dem_mne/highresolution_hauteresolution/MNEHR_Modele_Metadonnees.html"
+  },
+  {
+   "format": "SHP",
+   "name": "HRDEM Project Footprints",
+   "url": "https://download-telecharger.services.geo.ca/pub/elevation/dem_mne/highresolution_hauteresolution/Projects_Footprints.zip"
+  },
+  {
+   "format": "ESRI REST",
+   "name": "HRDEM Products and Project Footprints",
+   "url": "https://maps-cartes.services.geo.ca/server_serveur/rest/services/NRCan/coverage_HRDEM_fr/MapServer"
+  },
+  {
+   "format": "ESRI REST",
+   "name": "HRDEM Products and Project Footprints",
+   "url": "https://maps-cartes.services.geo.ca/server_serveur/rest/services/NRCan/coverage_HRDEM_en/MapServer"
+  },
+  {
+   "format": "PDF",
+   "name": "National Elevation Strategy partners",
+   "url": "https://download-telecharger.services.geo.ca/pub/elevation/dem_mne/highresolution_hauteresolution/NationalElevationStrategyPartners.pdf"
+  }
+ ],
+ "spatial": "{\"type\": \"Polygon\", \"coordinates\": [[[-142, 41], [-52, 41], [-52, 84], [-142, 84], [-142, 41]]]}",
+ "title": "High Resolution Digital Elevation Model (HRDEM) - CanElevation Series"
+}

@@ -1,0 +1,234 @@
+{
+ "features": [
+  {
+   "assets": {
+    "coverage": {
+     "description": "Detailed vector extent of the DEM coverage / \u00c9tendues vectorielles d\u00e9taill\u00e9es de la couverture des MNE",
+     "href": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/NRCAN-Calgary_West_utm11_2020-1m-coverage.gpkg",
+     "roles": [
+      "metadata"
+     ],
+     "title": "Data Coverage / Couverture des donn\u00e9es",
+     "type": "application/geopackage+sqlite3"
+    },
+    "dsm": {
+     "data_type": "float32",
+     "description": "Digital Surface Model derived from Airborne LiDAR acquisition / Mod\u00e8le num\u00e9rique de surface d\u00e9riv\u00e9 de l'acquisition LiDAR a\u00e9roport\u00e9",
+     "href": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/NRCAN-Calgary_West_utm11_2020-1m-dsm.tif",
+     "nodata": -32767.0,
+     "roles": [
+      "data"
+     ],
+     "title": "Digital Surface Model (COG) / Mod\u00e8le num\u00e9rique de surface (COG)",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+    },
+    "dsm-vrt": {
+     "description": "Digital Surface Model derived from Airborne LiDAR acquisition / Mod\u00e8le num\u00e9rique de surface d\u00e9riv\u00e9 de l'acquisition LiDAR a\u00e9roport\u00e9",
+     "href": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/NRCAN-Calgary_West_utm11_2020-1m-dsm.vrt",
+     "roles": [
+      "metadata"
+     ],
+     "title": "Digital Surface Model (VRT) / Mod\u00e8le num\u00e9rique de surface (VRT)",
+     "type": "application/xml"
+    },
+    "dtm": {
+     "data_type": "float32",
+     "description": "Digital Terrain Model derived from Airborne LiDAR acquisition / Mod\u00e8le num\u00e9rique de terrain d\u00e9riv\u00e9 de l'acquisition LiDAR a\u00e9roport\u00e9",
+     "href": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/NRCAN-Calgary_West_utm11_2020-1m-dtm.tif",
+     "nodata": -32767.0,
+     "roles": [
+      "data"
+     ],
+     "title": "Digital Terrain Model (COG) / Mod\u00e8le num\u00e9rique de terrain (COG)",
+     "type": "image/tiff; application=geotiff; profile=cloud-optimized"
+    },
+    "dtm-vrt": {
+     "description": "Digital Terrain Model derived from Airborne LiDAR acquisition / Mod\u00e8le num\u00e9rique de terrain d\u00e9riv\u00e9 de l'acquisition LiDAR a\u00e9roport\u00e9",
+     "href": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/NRCAN-Calgary_West_utm11_2020-1m-dtm.vrt",
+     "roles": [
+      "metadata"
+     ],
+     "title": "Digital Terrain Model (VRT) / Mod\u00e8le num\u00e9rique de terrain (VRT)",
+     "type": "application/xml"
+    },
+    "extent": {
+     "description": "Boundary of the the available data / Limite des donn\u00e9es disponibles",
+     "href": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/NRCAN-Calgary_West_utm11_2020-1m-extent.geojson",
+     "roles": [
+      "metadata"
+     ],
+     "title": "Boundary of the LiDAR project extent / Limite de l'\u00e9tendue du projet LiDAR",
+     "type": "application/geo+json"
+    },
+    "thumbnail": {
+     "description": "Thumbnail of the DEM / Aper\u00e7u de la couverture du MNE",
+     "href": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/NRCAN-Calgary_West_utm11_2020-1m-thumbnail.png",
+     "roles": [
+      "thumbnail"
+     ],
+     "title": "Thumbnail / Aper\u00e7u",
+     "type": "image/png"
+    }
+   },
+   "bbox": [
+    -114.444887,
+    50.775415,
+    -113.962111,
+    51.504265
+   ],
+   "collection": "hrdem-lidar",
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       [
+        -114.049117,
+        50.78439
+       ],
+       [
+        -113.978331,
+        50.782584
+       ],
+       [
+        -113.963169,
+        51.016052
+       ],
+       [
+        -113.977402,
+        51.016477
+       ],
+       [
+        -113.962111,
+        51.2499
+       ],
+       [
+        -113.976415,
+        51.25032
+       ],
+       [
+        -113.962781,
+        51.456797
+       ],
+       [
+        -113.977148,
+        51.457204
+       ],
+       [
+        -113.974186,
+        51.502067
+       ],
+       [
+        -114.060504,
+        51.504265
+       ],
+       [
+        -114.06116,
+        51.495287
+       ],
+       [
+        -114.435219,
+        51.504068
+       ],
+       [
+        -114.444263,
+        51.342391
+       ],
+       [
+        -114.429924,
+        51.342018
+       ],
+       [
+        -114.444887,
+        51.072572
+       ],
+       [
+        -114.430631,
+        51.072211
+       ],
+       [
+        -114.443975,
+        50.829708
+       ],
+       [
+        -114.429797,
+        50.82936
+       ],
+       [
+        -114.432253,
+        50.78447
+       ],
+       [
+        -114.049751,
+        50.775415
+       ],
+       [
+        -114.049117,
+        50.78439
+       ]
+      ]
+     ]
+    ],
+    "type": "MultiPolygon"
+   },
+   "id": "NRCAN-Calgary_West_utm11_2020-1m",
+   "properties": {
+    "collection": "hrdem-lidar",
+    "created": "2024-01-16T14:29:06Z",
+    "datetime": "2020-10-08T12:00:00Z",
+    "proj:code": "EPSG:3979",
+    "proj:epsg": 3979,
+    "proj:geometry": {
+     "coordinates": [
+      [
+       [
+        -1277745.0,
+        382511.0
+       ],
+       [
+        -1277745.0,
+        483578.0
+       ],
+       [
+        -1344298.0,
+        483578.0
+       ],
+       [
+        -1344298.0,
+        382511.0
+       ],
+       [
+        -1277745.0,
+        382511.0
+       ]
+      ]
+     ],
+     "type": "Polygon"
+    },
+    "proj:shape": [
+     101067,
+     66553
+    ],
+    "proj:transform": [
+     1.0,
+     0.0,
+     -1344298.0,
+     0.0,
+     -1.0,
+     483578.0,
+     0.0,
+     0.0,
+     1.0
+    ],
+    "updated": "2026-11-26T15:21:04Z"
+   },
+   "stac_extensions": [
+    "https://stac-extensions.github.io/projection/v1.2.0/schema.json"
+   ],
+   "stac_version": "1.0.0",
+   "type": "Feature"
+  }
+ ],
+ "numberMatched": 1,
+ "numberReturned": 1,
+ "type": "FeatureCollection"
+}

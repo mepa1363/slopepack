@@ -1,0 +1,100 @@
+{
+ "columns": [
+  {
+   "dataTypeName": "text",
+   "fieldName": "address"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "street_name"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "street_type"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "street_quad"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "house_number"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "house_alpha"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "address_type"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "longitude"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "latitude"
+  },
+  {
+   "dataTypeName": "location",
+   "fieldName": "location"
+  },
+  {
+   "dataTypeName": "point",
+   "fieldName": "point"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": ":@computed_region_4a3i_ccfj"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": ":@computed_region_4b54_tmc4"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": ":@computed_region_kxmf_bzkv"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": ":@computed_region_hq2j_w7j9"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": ":@computed_region_p8tp_5dkv"
+  }
+ ],
+ "custom_fields": {
+  "Additional Information": {
+   "Source URL": "http://www.calgary.ca/"
+  },
+  "Data Supplier": {
+   "Business Unit": "Information Technology",
+   "Department": [
+    "Planning & Development Services"
+   ],
+   "Organization": "The City of Calgary"
+  },
+  "Geospatial Information": {
+   "Dataset contains geospatial information": "Yes",
+   "Map Projection": "WGS84/Web Mercator"
+  },
+  "License/Attribution": {
+   "License URL": "https://data.calgary.ca/d/Open-Data-Terms/u45n-7awa",
+   "License-URL": "https://data.calgary.ca/d/Open-Data-Terms/u45n-7awa"
+  },
+  "Time/Date": {
+   "How Data is Collected": "Digitized from plans",
+   "Update Frequency": "Weekly"
+  }
+ },
+ "description": "This file contains address information for land parcels within The City of Calgary.",
+ "id": "9zvu-p8uz",
+ "license": {
+  "name": "See Terms of Use"
+ },
+ "licenseId": "SEE_TERMS_OF_USE",
+ "name": "Parcel Address",
+ "rowsUpdatedAt": 1795702696
+}
