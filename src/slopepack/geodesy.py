@@ -4,7 +4,10 @@ from collections.abc import Iterable
 from enum import StrEnum
 from functools import cache
 
+import numpy as np
+import shapely
 from pyproj import CRS, Transformer
+from shapely.geometry.base import BaseGeometry
 
 WORKING_CRS = "EPSG:2955"  # NAD83(CSRS) / UTM zone 11N
 NAD83_CSRS_GEOGRAPHIC = "EPSG:4617"
@@ -73,3 +76,14 @@ def to_working_crs(x: float, y: float, src: str) -> tuple[float, float]:
     ``src`` is required: WGS84 and NAD83(CSRS) differ by about 1 m in Calgary.
     """
     return _transformer(src, WORKING_CRS).transform(x, y, errcheck=True)
+
+
+def transform_geometry[G: BaseGeometry](geom: G, src: str) -> G:
+    """Transform a shapely geometry to EPSG:2955 (x/lon, y/lat order)."""
+    t = _transformer(src, WORKING_CRS)
+
+    def fn(coords: np.ndarray) -> np.ndarray:
+        x, y = t.transform(coords[:, 0], coords[:, 1], errcheck=True)
+        return np.column_stack([x, y])
+
+    return shapely.transform(geom, fn)
