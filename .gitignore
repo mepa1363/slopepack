@@ -1,2 +1,29 @@
 .DS_Store
 lots/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+node_modules/
+# secrets
+.env
+.env.*
+# scans and point clouds
+*.ply
+*.las
+*.laz
+*.e57
+*.usdz
+*.obj
+# rasters (tiny test fixtures are re-included)
+*.tif
+*.tiff
+*.TIF
+*.TIFF
+*.vrt
+*.aux.xml
+*.ovr
+!tests/**/*.tif
+!tests/**/*.tiff
+!tests/**/*.vrt
