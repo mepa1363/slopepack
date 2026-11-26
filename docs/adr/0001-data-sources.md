@@ -1,6 +1,6 @@
 # 0001: Data sources
 
-Status: proposed (2026-11-26). Contains findings that contradict or refine SPEC section 5; no step code is written against them until reviewed. Recorded fixtures: `tests/fixtures/sources/`.
+Status: accepted (2026-11-26, proposals below approved by the owner). Refines SPEC section 5. Recorded fixtures: `tests/fixtures/sources/`.
 
 ## HRDEM (NRCan CanElevation)
 
@@ -49,3 +49,10 @@ Needs `TOWNSHIP_CANADA_API_KEY`; not probed here. Spec use (pick the City tile t
 - Native-UTM HRDEM availability and the 3979 resampling method.
 - Realisation of the City vector coordinates (CSRS vs original NAD83).
 - Foundation offset for the rooflines.
+
+## Decisions (accepted)
+
+1. Use the `hrdem-lidar` EPSG:3979 COGs; add the extra resampling error to `sigma_v_m` (`sigma_from: assumed` until `qa` measures it).
+2. Take the vertical datum (CGVD2013) from the collection metadata, write it into provenance in `dem`; `clip` refuses any raster that carries a different vertical CRS.
+3. Treat City 4326 vectors as NAD83(CSRS) geographic, measure the offset against a building edge in the lot-001 DEM, record it, and carry it as horizontal uncertainty.
+4. Footprints are rooflines. The foundation-drainage check returns `unknown` until a foundation offset is known.
