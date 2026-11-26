@@ -10,8 +10,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
-WORKING_CRS = "EPSG:2955"
-VERTICAL_DATUM = "CGVD2013"
+from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
 
 
 def _atomic_write(path: Path, text: str) -> None:
@@ -33,7 +32,7 @@ class ProjectConfig(BaseModel):
     name: str
     address: str
     crs: Literal["EPSG:2955"] = WORKING_CRS
-    vdatum: Literal["CGVD2013"] = VERTICAL_DATUM
+    vdatum: Literal["CGVD2013"] = WORKING_VDATUM.value
     dem: DemConfig = DemConfig()
     rules: str = "rules/calgary.yaml"
 
