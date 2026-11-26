@@ -2,23 +2,34 @@
 
 import hashlib
 import json
-from collections.abc import Iterable
+import os
+from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import yaml
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 WORKING_CRS = "EPSG:2955"
 VERTICAL_DATUM = "CGVD2013"
 
 
+def _atomic_write(path: Path, text: str) -> None:
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+
+
 class DemConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     source: Literal["hrdem", "city20"] = "hrdem"
-    buffer_m: float = 5.0
+    buffer_m: float = Field(5.0, gt=0, allow_inf_nan=False)
 
 
 class ProjectConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     name: str
     address: str
     crs: Literal["EPSG:2955"] = WORKING_CRS
@@ -31,7 +42,7 @@ class ProjectConfig(BaseModel):
         return cls.model_validate(yaml.safe_load(path.read_text()))
 
     def save(self, path: Path) -> None:
-        path.write_text(yaml.safe_dump(self.model_dump(), sort_keys=False))
+        _atomic_write(path, yaml.safe_dump(self.model_dump(), sort_keys=False))
 
 
 class LotPaths:
@@ -50,31 +61,68 @@ class LotPaths:
             d.mkdir(parents=True, exist_ok=True)
 
 
-def hash_files(paths: Iterable[Path]) -> str:
-    """SHA-256 over file contents, independent of argument order."""
-    digests = sorted(hashlib.sha256(p.read_bytes()).hexdigest() for p in paths)
-    return hashlib.sha256("\n".join(digests).encode()).hexdigest()
+def _file_digest(path: Path) -> str:
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def hash_files(paths: Sequence[Path], root: Path | None = None) -> str:
+    """SHA-256 over (path, content digest) pairs, independent of argument order.
+
+    Paths are made relative to ``root`` when given, so renaming or swapping
+    files changes the hash.
+    """
+    pairs = sorted((str(p.relative_to(root) if root else p), _file_digest(p)) for p in paths)
+    return hashlib.sha256(json.dumps(pairs).encode()).hexdigest()
+
+
+def fingerprint(
+    inputs: Sequence[Path],
+    params: Mapping[str, Any] | None = None,
+    root: Path | None = None,
+) -> str:
+    """Hash of input files plus the step's settings (canonical JSON)."""
+    canon = json.dumps(params or {}, sort_keys=True, default=str)
+    return hashlib.sha256(f"{hash_files(inputs, root)}|{canon}".encode()).hexdigest()
+
+
+_LOCK_SCHEMA = TypeAdapter(dict[str, dict[str, str]])
 
 
 class Lock:
-    """project.lock: step name -> hash of the inputs it last ran on."""
+    """project.lock: step -> {inputs: fingerprint, outputs: hash of output files}.
+
+    Usage: ``fp = fingerprint(...)``; if ``is_stale(step, fp, outs)``:
+    ``invalidate(step)``, run the step, then ``record(step, fp, outs)``.
+    """
 
     def __init__(self, path: Path) -> None:
         self.path = path
-        self.steps: dict[str, str] = {}
+        self.steps: dict[str, dict[str, str]] = {}
         if path.exists():
             try:
-                self.steps = json.loads(path.read_text())
-            except json.JSONDecodeError as e:
+                self.steps = _LOCK_SCHEMA.validate_json(path.read_text())
+            except ValidationError as e:
                 raise ValueError(f"corrupt project.lock at {path}: {e}") from e
 
-    def record(self, step: str, inputs: Iterable[Path]) -> None:
-        self.steps[step] = hash_files(inputs)
-
-    def is_stale(self, step: str, inputs: Iterable[Path], outputs: Iterable[Path]) -> bool:
+    def is_stale(self, step: str, fp: str, outputs: Sequence[Path]) -> bool:
+        if not outputs:
+            raise ValueError(f"step {step!r} declares no outputs")
+        entry = self.steps.get(step)
+        if entry is None or entry["inputs"] != fp:
+            return True
         if not all(o.exists() for o in outputs):
             return True
-        return self.steps.get(step) != hash_files(inputs)
+        return entry["outputs"] != hash_files(outputs)
+
+    def invalidate(self, step: str) -> None:
+        """Forget a step before it runs, so a crash mid-run cannot look fresh."""
+        self.steps.pop(step, None)
+        self.save()
+
+    def record(self, step: str, fp: str, outputs: Sequence[Path]) -> None:
+        self.steps[step] = {"inputs": fp, "outputs": hash_files(outputs)}
+        self.save()
 
     def save(self) -> None:
-        self.path.write_text(json.dumps(self.steps, indent=2, sort_keys=True))
+        _atomic_write(self.path, json.dumps(self.steps, indent=2, sort_keys=True))
