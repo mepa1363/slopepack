@@ -1,2 +1,13 @@
 .DS_Store
 lots/
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+node_modules/
+# rasters (tiny test fixtures are re-included)
+*.tif
+*.tiff
+*.vrt
+!tests/fixtures/**/*.tif
