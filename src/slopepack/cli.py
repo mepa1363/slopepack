@@ -6,6 +6,8 @@ from typing import Annotated, NoReturn
 
 import httpx
 import typer
+from pyproj.exceptions import ProjError
+from rasterio.errors import RasterioError
 
 from slopepack.geodesy import DatumMismatchError
 from slopepack.project import LotPaths, ProjectConfig
@@ -87,10 +89,23 @@ def dem(
     if source is not DemSource.hrdem:
         typer.echo("dem: only --source hrdem is implemented", err=True)
         raise typer.Exit(code=1)
+    paths = LotPaths(lot)
     try:
+        if project is not None:
+            cfg = ProjectConfig.load(paths.project_yaml)
+            cfg.dem.project = project
+            cfg.save(paths.project_yaml)
         with httpx.Client(timeout=60) as http:
-            report = dem_step(LotPaths(lot), HrdemClient(http), check=check, project=project)
-    except (LookupError, httpx.HTTPError, ValueError, OSError, DatumMismatchError) as e:
+            report = dem_step(paths, HrdemClient(http), check=check)
+    except (
+        LookupError,
+        httpx.HTTPError,
+        ValueError,
+        OSError,
+        DatumMismatchError,
+        RasterioError,
+        ProjError,
+    ) as e:
         typer.echo(f"dem failed: {e}", err=True)
         raise typer.Exit(code=1) from e
     for r in report["items"]:
@@ -99,7 +114,7 @@ def dem(
             f"EPSG:{r['epsg']}  coverage {r['coverage']:.1%}"
         )
     if not check:
-        typer.echo(f"downloaded {report['selected']['raw_file']}")
+        typer.echo(f"DEM: {report['selected']['raw_file']}")
 
 
 @app.command()

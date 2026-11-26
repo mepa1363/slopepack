@@ -23,7 +23,9 @@ def box(b: tuple[float, float, float, float]) -> dict:
     return {"type": "Polygon", "coordinates": [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]]}
 
 
-def make_ramp_cog(path: Path, hole: bool = False) -> tuple[float, float]:
+def make_ramp_cog(
+    path: Path, hole: bool = False, hole_all: bool = False, crs: str = "EPSG:3979"
+) -> tuple[float, float]:
     """1 m ramp raster in EPSG:3979 covering the parcel with margin. Returns (west, north)."""
     t = Transformer.from_crs("EPSG:2955", "EPSG:3979", always_xy=True)
     x0, y0, x1, y1 = t.transform_bounds(*PARCEL)
@@ -31,8 +33,10 @@ def make_ramp_cog(path: Path, hole: bool = False) -> tuple[float, float]:
     width, height = int(x1 - x0) + 400, int(y1 - y0) + 400
     cols, rows = np.meshgrid(np.arange(width), np.arange(height))
     data = (RAMP_BASE + RAMP_DX * cols + RAMP_DY * rows).astype("float32")
-    if hole:
+    if hole or hole_all:
         data[:, : width // 2] = NODATA
+    if hole_all:
+        data[:] = NODATA
     with rasterio.open(
         path,
         "w",
@@ -41,7 +45,7 @@ def make_ramp_cog(path: Path, hole: bool = False) -> tuple[float, float]:
         height=height,
         count=1,
         dtype="float32",
-        crs="EPSG:3979",
+        crs=crs,
         transform=from_origin(west, north, 1.0, 1.0),
         nodata=NODATA,
     ) as dst:

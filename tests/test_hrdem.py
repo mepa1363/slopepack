@@ -23,7 +23,7 @@ def _client(payload: dict, seen: list[httpx.Request] | None = None) -> HrdemClie
             seen.append(request)
         return httpx.Response(200, json=payload)
 
-    return HrdemClient(httpx.Client(transport=httpx.MockTransport(handler)))
+    return HrdemClient(httpx.Client(transport=httpx.MockTransport(handler)), allow_local_hrefs=True)
 
 
 def test_search_parses_recorded_item() -> None:
@@ -93,3 +93,58 @@ def test_item_dataclass_is_frozen() -> None:
     item = HrdemItem("a-1m", "2020-01-01", 1.0, 3979, "x.tif")
     with pytest.raises(AttributeError):
         item.id = "b"  # type: ignore[misc]
+
+
+def test_compound_crs_other_datum_refused_and_cgvd2013_accepted(tmp_path: Path) -> None:
+    from slopepack.geodesy import DatumMismatchError
+
+    bad, good = tmp_path / "bad.tif", tmp_path / "good.tif"
+    west, north = make_ramp_cog(bad, crs="EPSG:3979+5713")  # CGVD28
+    make_ramp_cog(good, crs="EPSG:3979+6647")  # CGVD2013
+    b = (west + 50.0, north - 80.0, west + 60.0, north - 70.0)
+    with pytest.raises(DatumMismatchError):
+        coverage_fraction(str(bad), b)
+    assert coverage_fraction(str(good), b) == 1.0
+    # the stored copy keeps a plain 2D CRS
+    download_window(str(good), b, tmp_path / "o.tif")
+    with rasterio.open(tmp_path / "o.tif") as d:
+        assert d.crs.to_epsg() == 3979
+
+
+def test_raster_without_nodata_refused(tmp_path: Path) -> None:
+    p = tmp_path / "n.tif"
+    west, north = make_ramp_cog(p)
+    with rasterio.open(p, "r+") as d:
+        d.nodata = None
+    with pytest.raises(ValueError, match="nodata"):
+        coverage_fraction(str(p), (west + 5, north - 15, west + 10, north - 10))
+
+
+def test_epsg_mismatch_with_stac_refused(tmp_path: Path) -> None:
+    p = tmp_path / "e.tif"
+    west, north = make_ramp_cog(p)
+    with pytest.raises(ValueError, match="STAC says"):
+        coverage_fraction(str(p), (west + 5, north - 15, west + 10, north - 10), epsg=2955)
+
+
+def test_oversized_window_refused(tmp_path: Path) -> None:
+    p = tmp_path / "big.tif"
+    west, north = make_ramp_cog(p)
+    with pytest.raises(ValueError, match="exceeds"):
+        coverage_fraction(str(p), (west, north - 1e6, west + 1e6, north))
+
+
+def test_area_mask_counts_only_cells_inside(tmp_path: Path) -> None:
+    from shapely.geometry import box
+
+    p = tmp_path / "h.tif"
+    west, north = make_ramp_cog(p, hole=True)
+    # window straddles the nodata edge (col ~217) but the mask covers only the valid side
+    b = (west + 200.0, north - 100.0, west + 240.0, north - 60.0)
+    right = box(west + 230.0, north - 100.0, west + 240.0, north - 60.0)
+    assert coverage_fraction(str(p), b) < 1.0
+    assert coverage_fraction(str(p), b, area=right) == 1.0
+    assert (
+        coverage_fraction(str(p), b, area=box(west + 205, north - 100, west + 215, north - 60))
+        == 0.0
+    )
