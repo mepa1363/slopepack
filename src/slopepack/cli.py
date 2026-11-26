@@ -1,11 +1,29 @@
 """Typer app: one sub-command per pipeline step."""
 
+from enum import StrEnum
+from typing import NoReturn
+
 import typer
 
 app = typer.Typer(help="Calgary address to slope-true site pack.", no_args_is_help=True)
 
 
-def _stub(name: str) -> None:
+class DemSource(StrEnum):
+    hrdem = "hrdem"
+    city20 = "city20"
+
+
+class Step(StrEnum):
+    resolve = "resolve"
+    dem = "dem"
+    clip = "clip"
+    fuse = "fuse"
+    derive = "derive"
+    check = "check"
+    package = "package"
+
+
+def _stub(name: str) -> NoReturn:
     typer.echo(f"slopepack {name}: not implemented yet", err=True)
     raise typer.Exit(code=1)
 
@@ -23,7 +41,7 @@ def resolve() -> None:
 
 
 @app.command()
-def dem(source: str = "hrdem", check: bool = False) -> None:
+def dem(source: DemSource = DemSource.hrdem, check: bool = False) -> None:
     """Find and download DEM tiles covering parcel + buffer."""
     _stub("dem")
 
@@ -65,6 +83,6 @@ def qa() -> None:
 
 
 @app.command()
-def run(until: str = "package") -> None:
+def run(until: Step = Step.package) -> None:
     """Run every step, stopping after --until."""
     _stub("run")
