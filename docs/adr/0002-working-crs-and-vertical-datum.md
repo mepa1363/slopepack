@@ -16,6 +16,13 @@ Status: accepted (2026-11-26). Data-source decisions live in 0001 (to come).
 | Mixed or non-working vertical datums are refused | `tests/test_geodesy.py::test_mixed_datums_refused` and related |
 | **WGS84 is not NAD83(CSRS).** In Calgary, transforming from EPSG:4326 moves a point by about 1 m. Phone GPS and any WGS84 source must not be treated as already in the working CRS. | `test_wgs84_input_differs_from_nad83_csrs_by_about_a_metre` |
 
+## Details recorded from review
+
+- WGS84 to NAD83(CSRS) uses PROJ's static Helmert (EPSG:1946, stated accuracy about 1 m, epoch-blind), and EPSG:4326 is itself a datum ensemble (about 2 m). The measured shift in Calgary is about 1.25 m. This accuracy must feed horizontal uncertainty wherever phone GPS is used.
+- Transforms are built with `allow_ballpark=False` and `errcheck=True`. Without the NRCan grid (`ca_nrc_ABCSRSV4.tif`, from proj-data or `PROJ_NETWORK`), NAD83 (original) to CSRS raises instead of silently using a zero shift (about 5 m accuracy). The grid must be present in CI before issue 5 relies on it.
+- Vertical CRSs map by EPSG code: 6647 (CGVD2013 CGG2013) and 9245 (CGG2013a) are both treated as CGVD2013 (same datum, cm-level geoid-model difference, absorbed in `sigma_v_m`); 5713 is CGVD28 and is refused.
+- Sidecar freshness is covered by `project.lock` (output hashes), not by the sidecar itself.
+
 ## Consequences
 
 - `to_working_crs` takes no default source CRS. Callers state it.

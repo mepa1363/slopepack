@@ -4,7 +4,7 @@ from collections.abc import Iterable
 from enum import StrEnum
 from functools import cache
 
-from pyproj import Transformer
+from pyproj import CRS, Transformer
 
 WORKING_CRS = "EPSG:2955"  # NAD83(CSRS) / UTM zone 11N
 NAD83_CSRS_GEOGRAPHIC = "EPSG:4617"
@@ -17,6 +17,23 @@ class VerticalDatum(StrEnum):
 
 
 WORKING_VDATUM = VerticalDatum.CGVD2013
+_DATUM_VALUES = {d.value for d in VerticalDatum}
+
+# Vertical CRS EPSG codes -> datum. CGG2013 and CGG2013a are the same datum with
+# different geoid-model realisations (cm-level); both are treated as CGVD2013. See ADR 0002.
+_VERTICAL_EPSG = {
+    6647: VerticalDatum.CGVD2013,
+    9245: VerticalDatum.CGVD2013,
+    5713: VerticalDatum.CGVD28,
+}
+
+
+def vertical_datum_from_crs(crs: str | CRS) -> VerticalDatum:
+    """Map a vertical CRS (e.g. from GDAL metadata) to a datum, or refuse."""
+    epsg = CRS.from_user_input(crs).to_epsg()
+    if epsg not in _VERTICAL_EPSG:
+        raise DatumMismatchError(f"unknown vertical CRS {crs!r} (EPSG {epsg})")
+    return _VERTICAL_EPSG[epsg]
 
 
 class DatumMismatchError(ValueError):
@@ -25,10 +42,12 @@ class DatumMismatchError(ValueError):
 
 def require_single_datum(datums: Iterable[str]) -> VerticalDatum:
     """Return the one shared datum, which must be the working datum, else refuse."""
+    if isinstance(datums, str):
+        raise TypeError("pass a list of datum names, not a string")
     seen = set(datums)
     if not seen:
         raise DatumMismatchError("no vertical datum declared; refusing to guess")
-    unknown = sorted(d for d in seen if d not in VerticalDatum.__members__)
+    unknown = sorted(d for d in seen if d not in _DATUM_VALUES)
     if unknown:
         raise DatumMismatchError(f"unknown vertical datum(s): {unknown}")
     if len(seen) > 1:
@@ -44,7 +63,8 @@ def require_single_datum(datums: Iterable[str]) -> VerticalDatum:
 
 @cache
 def _transformer(src: str, dst: str) -> Transformer:
-    return Transformer.from_crs(src, dst, always_xy=True)
+    # No ballpark fallback: a missing NRCan grid must raise, not silently shift by up to 5 m.
+    return Transformer.from_crs(src, dst, always_xy=True, allow_ballpark=False)
 
 
 def to_working_crs(x: float, y: float, src: str) -> tuple[float, float]:
@@ -52,4 +72,4 @@ def to_working_crs(x: float, y: float, src: str) -> tuple[float, float]:
 
     ``src`` is required: WGS84 and NAD83(CSRS) differ by about 1 m in Calgary.
     """
-    return _transformer(src, WORKING_CRS).transform(x, y)
+    return _transformer(src, WORKING_CRS).transform(x, y, errcheck=True)

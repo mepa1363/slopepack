@@ -8,6 +8,7 @@ from slopepack.geodesy import (
     VerticalDatum,
     require_single_datum,
     to_working_crs,
+    vertical_datum_from_crs,
 )
 
 
@@ -66,3 +67,42 @@ def test_unknown_datum_refused() -> None:
 def test_empty_refused() -> None:
     with pytest.raises(DatumMismatchError):
         require_single_datum([])
+
+
+def test_plain_string_rejected() -> None:
+    with pytest.raises(TypeError):
+        require_single_datum("CGVD2013")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("bad", ["cgvd2013", " CGVD2013"])
+def test_case_and_whitespace_variants_refused(bad: str) -> None:
+    with pytest.raises(DatumMismatchError):
+        require_single_datum([bad])
+
+
+@pytest.mark.parametrize(
+    ("epsg", "datum"),
+    [(6647, VerticalDatum.CGVD2013), (9245, VerticalDatum.CGVD2013), (5713, VerticalDatum.CGVD28)],
+)
+def test_vertical_crs_mapping(epsg: int, datum: VerticalDatum) -> None:
+    assert vertical_datum_from_crs(f"EPSG:{epsg}") is datum
+
+
+def test_unknown_vertical_crs_refused() -> None:
+    with pytest.raises(DatumMismatchError):
+        vertical_datum_from_crs("EPSG:5703")  # NAVD88
+
+
+def test_no_silent_ballpark_for_original_nad83() -> None:
+    # NAD83 (original) -> CSRS needs the NRCan grid. Without it we must raise, never
+    # fall back to a zero shift with ~5 m accuracy.
+    from pyproj.exceptions import ProjError
+
+    try:
+        to_working_crs(-114.07, 51.05, "EPSG:4269")
+    except ProjError:
+        return
+    from pyproj import Transformer
+
+    t = Transformer.from_crs("EPSG:4269", WORKING_CRS, always_xy=True, allow_ballpark=False)
+    assert "ballpark" not in t.description.lower()

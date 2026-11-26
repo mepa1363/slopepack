@@ -37,6 +37,33 @@ def test_bad_sigma_rejected(sigma: float) -> None:
         Provenance.model_validate({**GOOD, "sigma_v_m": sigma})
 
 
+@pytest.mark.parametrize(
+    ("field", "value"), [("source", ""), ("method", ""), ("acquired", "last spring")]
+)
+def test_empty_or_undated_rejected(field: str, value: str) -> None:
+    with pytest.raises(ValidationError):
+        Provenance.model_validate({**GOOD, field: value})
+
+
+def test_missing_date_rejected() -> None:
+    with pytest.raises(ValidationError):
+        Provenance.model_validate({k: v for k, v in GOOD.items() if k != "acquired"})
+
+
+def test_zero_sigma_rejected_unless_designed() -> None:
+    with pytest.raises(ValidationError):
+        Provenance.model_validate({**GOOD, "status": "inferred", "sigma_v_m": 0})
+    Provenance.model_validate({**GOOD, "status": "designed", "sigma_v_m": 0})
+
+
+def test_hyphenated_status_round_trips(tmp_path: Path) -> None:
+    f = tmp_path / "x.gpkg"
+    f.write_bytes(b"x")
+    prov = Provenance.model_validate({**GOOD, "status": "user-confirmed"})
+    write_sidecar(f, prov)
+    assert read_sidecar(f).status.value == "user-confirmed"
+
+
 def test_bad_status_rejected() -> None:
     with pytest.raises(ValidationError):
         Provenance.model_validate({**GOOD, "status": "guessed"})

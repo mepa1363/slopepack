@@ -6,7 +6,9 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
 
 
 class Status(StrEnum):
@@ -19,15 +21,21 @@ class Status(StrEnum):
 class Provenance(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    source: str
+    source: str = Field(min_length=1)
     project: str | None = None
-    acquired: str | None = None
-    method: str
+    acquired: str = Field(pattern=r"^\d{4}(-\d{2}(-\d{2})?)?$")  # YYYY[-MM[-DD]]
+    method: str = Field(min_length=1)
     status: Status
     sigma_v_m: float = Field(ge=0, allow_inf_nan=False)
     sigma_from: Literal["assumed", "measured"]
-    crs: Literal["EPSG:2955"] = "EPSG:2955"
-    vdatum: Literal["CGVD2013"] = "CGVD2013"
+    crs: Literal["EPSG:2955"] = WORKING_CRS  # type: ignore[assignment]
+    vdatum: Literal["CGVD2013"] = WORKING_VDATUM.value  # type: ignore[assignment]
+
+    @model_validator(mode="after")
+    def _sigma_positive_unless_designed(self) -> "Provenance":
+        if self.status is not Status.designed and self.sigma_v_m <= 0:
+            raise ValueError("sigma_v_m must be > 0 unless status is 'designed'")
+        return self
 
 
 def sidecar_path(data_file: Path) -> Path:
