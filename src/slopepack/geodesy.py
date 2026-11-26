@@ -116,3 +116,8 @@ def reproject_geometry[G: BaseGeometry](geom: G, src: str, dst: str) -> G:
         return np.column_stack([x, y])
 
     return shapely.transform(geom, fn)
+
+
+def get_transformer(src: str, dst: str) -> Transformer:
+    """Cached always_xy transformer without ballpark fallback."""
+    return _transformer(src, dst)

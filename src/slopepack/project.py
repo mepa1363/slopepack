@@ -20,7 +20,7 @@ def atomic_write(path: Path, text: str) -> None:
 
 
 class DemConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
     source: Literal["hrdem", "city20"] = "hrdem"
     buffer_m: float = Field(5.0, gt=0, allow_inf_nan=False)
@@ -28,7 +28,7 @@ class DemConfig(BaseModel):
 
 
 class ProjectConfig(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
 
     name: str
     address: str

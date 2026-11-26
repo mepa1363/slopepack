@@ -65,3 +65,26 @@ def read_sidecar(data_file: Path) -> Provenance:
     if not side.exists():
         raise FileNotFoundError(f"missing provenance sidecar for {data_file}: {side}")
     return Provenance.model_validate_json(side.read_text())
+
+
+class RasterProvenance(BaseModel):
+    """Sidecar of a raster: one Provenance per cell class, plus the mask that tells them apart."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cells: dict[str, Provenance]
+    mask_file: str
+    mask_values: dict[str, int]
+
+
+def write_raster_sidecar(data_file: Path, prov: RasterProvenance) -> Path:
+    side = sidecar_path(data_file)
+    atomic_write(side, json.dumps(prov.model_dump(mode="json"), indent=2))
+    return side
+
+
+def read_raster_sidecar(data_file: Path) -> RasterProvenance:
+    side = sidecar_path(data_file)
+    if not side.exists():
+        raise FileNotFoundError(f"missing provenance sidecar for {data_file}: {side}")
+    return RasterProvenance.model_validate_json(side.read_text())
