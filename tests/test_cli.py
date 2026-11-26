@@ -5,7 +5,7 @@ from typer.testing import CliRunner
 
 from slopepack.cli import app
 
-STUBS = ["clip", "fuse", "derive", "check", "package", "qa", "run"]
+STUBS = ["fuse", "derive", "check", "package", "qa"]
 COMMANDS = ["init", "resolve", "dem", "clip", "fuse", "derive", "check", "package", "qa", "run"]
 
 runner = CliRunner()
@@ -49,3 +49,37 @@ def test_dem_without_resolve_exits_1(tmp_path: Path) -> None:
     result = runner.invoke(app, ["dem", "--lot", str(tmp_path / "lot-001")])
     assert result.exit_code == 1
     assert "resolve" in result.output
+
+
+def test_run_chains_steps_in_order_and_stops_at_until(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import slopepack.cli as cli
+
+    calls: list[str] = []
+    site = {"parcel": {"roll_number": "1"}, "footprints": []}
+    monkeypatch.setattr(cli, "resolve_step", lambda *a, **k: calls.append("resolve") or site)
+    monkeypatch.setattr(
+        cli,
+        "dem_step",
+        lambda *a, **k: (
+            calls.append("dem") or {"items": [], "selected": {"raw_file": "raw/dem/x.tif"}}
+        ),
+    )
+    monkeypatch.setattr(
+        cli,
+        "clip_step",
+        lambda *a, **k: calls.append("clip") or {"dem": "d.tif", "skipped": False},
+    )
+    result = runner.invoke(app, ["run", "--lot", str(tmp_path), "--until", "clip"])
+    assert result.exit_code == 0, result.output
+    assert calls == ["resolve", "dem", "clip"]
+    calls.clear()
+    assert runner.invoke(app, ["run", "--lot", str(tmp_path), "--until", "dem"]).exit_code == 0
+    assert calls == ["resolve", "dem"]
+
+
+def test_run_beyond_clip_refuses(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["run", "--lot", str(tmp_path), "--until", "derive"])
+    assert result.exit_code == 1
+    assert "not implemented" in result.output

@@ -13,6 +13,7 @@ from slopepack.geodesy import DatumMismatchError
 from slopepack.project import LotPaths, ProjectConfig
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
 from slopepack.sources.hrdem import HrdemClient
+from slopepack.steps.clip import clip as clip_step
 from slopepack.steps.dem import dem as dem_step
 from slopepack.steps.resolve import resolve as resolve_step
 
@@ -39,6 +40,15 @@ def _stub(name: str) -> NoReturn:
     raise typer.Exit(code=1)
 
 
+_STEP_ERRORS = (
+    CalgaryLookupError,
+    httpx.HTTPError,
+    ValueError,
+    OSError,
+    DatumMismatchError,
+    RasterioError,
+    ProjError,
+)
 LotOpt = Annotated[Path, typer.Option("--lot", help="Lot folder (default: current directory).")]
 
 
@@ -118,9 +128,22 @@ def dem(
 
 
 @app.command()
-def clip(buffer: float = 5.0) -> None:
+def clip(
+    lot: LotOpt = Path("."),
+    buffer: Annotated[float | None, typer.Option(help="Buffer around the parcel, m.")] = None,
+) -> None:
     """Mosaic, reproject, enforce one vertical datum, clip to parcel + buffer."""
-    _stub("clip")
+    paths = LotPaths(lot)
+    try:
+        if buffer is not None:
+            cfg = ProjectConfig.load(paths.project_yaml)
+            cfg.dem.buffer_m = buffer
+            cfg.save(paths.project_yaml)
+        result = clip_step(paths)
+    except _STEP_ERRORS as e:
+        typer.echo(f"clip failed: {e}", err=True)
+        raise typer.Exit(code=1) from e
+    typer.echo(f"DEM: {result['dem']}" + (" (up to date)" if result["skipped"] else ""))
 
 
 @app.command()
@@ -153,7 +176,23 @@ def qa() -> None:
     _stub("qa")
 
 
+IMPLEMENTED = [Step.resolve, Step.dem, Step.clip]
+
+
 @app.command()
-def run(until: Step = Step.package) -> None:
-    """Run every step, stopping after --until."""
-    _stub("run")
+def run(lot: LotOpt = Path("."), until: Step = Step.package) -> None:
+    """Run every step in order, stopping after --until."""
+    order = list(Step)
+    todo = order[: order.index(until) + 1]
+    missing = [s.value for s in todo if s not in IMPLEMENTED]
+    if missing:
+        typer.echo(f"run: not implemented yet: {', '.join(missing)}", err=True)
+        raise typer.Exit(code=1)
+    for step in todo:
+        typer.echo(f"== {step.value}")
+        if step is Step.resolve:
+            resolve(lot=lot, parcel_id=None)
+        elif step is Step.dem:
+            dem(lot=lot, source=DemSource.hrdem, check=False, project=None)
+        else:
+            clip(lot=lot, buffer=None)
