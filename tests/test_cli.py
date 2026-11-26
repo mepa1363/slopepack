@@ -87,3 +87,28 @@ def test_run_beyond_clip_refuses(tmp_path: Path) -> None:
     result = runner.invoke(app, ["run", "--lot", str(tmp_path), "--until", "derive"])
     assert result.exit_code == 1
     assert "not implemented" in result.output
+
+
+def test_resolve_passes_township_only_when_a_key_exists(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import slopepack.cli as cli
+
+    seen: list[object] = []
+    site = {
+        "parcel": {"roll_number": "1"},
+        "footprints": [],
+        "dls": {"status": "known", "legal_location": "1-2-3-W5"},
+    }
+
+    def fake(paths, client, township=None):  # noqa: ANN001
+        seen.append(township)
+        return site
+
+    monkeypatch.setattr(cli, "resolve_step", fake)
+    monkeypatch.setattr(cli, "get_secret", lambda name: None)
+    r = runner.invoke(app, ["resolve", "--lot", str(tmp_path)])
+    assert r.exit_code == 0 and seen == [None]
+    monkeypatch.setattr(cli, "get_secret", lambda name: "k")
+    r = runner.invoke(app, ["resolve", "--lot", str(tmp_path)])
+    assert seen[1] is not None and "DLS 1-2-3-W5" in r.output

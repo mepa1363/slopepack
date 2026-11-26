@@ -51,16 +51,15 @@ def test_no_features_means_none() -> None:
     )
 
 
-def test_404_means_none() -> None:
-    assert (
-        _client(lambda r: httpx.Response(404, json={"message": "none"})).section_at(LON, LAT)
-        is None
-    )
-
-
 @pytest.mark.parametrize(
     ("status", "exc"),
-    [(401, DlsAuthError), (403, DlsAuthError), (429, DlsRateLimitError), (500, DlsError)],
+    [
+        (401, DlsAuthError),
+        (403, DlsAuthError),
+        (429, DlsRateLimitError),
+        (500, DlsError),
+        (404, DlsError),
+    ],
 )
 def test_errors_fail_loudly(status: int, exc: type[Exception]) -> None:
     with pytest.raises(exc):
@@ -87,5 +86,7 @@ def test_env_var_wins_then_dotenv(tmp_path: Path) -> None:
     assert get_secret("MY_KEY", env={"MY_KEY": "from-env"}, dotenv=tmp_path / ".env") == "from-env"
     assert get_secret("MISSING", env={}, dotenv=tmp_path / ".env") is None
     assert get_secret("MY_KEY", env={}, dotenv=tmp_path / "nope") is None
+    (tmp_path / ".env").write_text("export MY_KEY=abc\n")
+    assert get_secret("MY_KEY", env={}, dotenv=tmp_path / ".env") == "abc"
     (tmp_path / ".env").write_text("MY_KEY=\n")
     assert get_secret("MY_KEY", env={}, dotenv=tmp_path / ".env") is None  # empty counts as unset

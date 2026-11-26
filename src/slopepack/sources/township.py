@@ -46,14 +46,14 @@ class TownshipClient:
             params={"location": f"{lon},{lat}", "survey_system": "DLS", "unit": UNIT},
             headers={"X-API-Key": self.api_key},
         )
-        if r.status_code == 404:
-            return None
         if r.status_code in (401, 403):
             raise DlsAuthError(f"Township Canada rejected the API key (HTTP {r.status_code})")
         if r.status_code == 429:
             raise DlsRateLimitError("Township Canada rate limit or plan allowance reached")
         if r.status_code >= 400:
             raise DlsError(f"Township Canada returned HTTP {r.status_code}")
+        # Probed 2026-11-26: a point with no DLS section (e.g. Vancouver) answers 200 with `{}`.
+        # A 404 is undocumented, so it is treated as an error, not as "no section".
         features = r.json().get("features", [])
         if not features:
             return None

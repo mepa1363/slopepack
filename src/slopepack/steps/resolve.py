@@ -23,7 +23,7 @@ STEP = "resolve"
 SIGMA_H_M = 2.0
 NO_KEY = "TOWNSHIP_CANADA_API_KEY not set"
 NO_SECTION = "Township Canada has no DLS section at this point"
-NEAR_EDGE = "address point is within the horizontal uncertainty of a section boundary"
+SPANS_EDGE = "parcel is within the horizontal uncertainty of a section boundary or spans it"
 
 
 def _prov(source: str, method: str, acquired: str) -> dict[str, Any]:
@@ -104,7 +104,7 @@ def resolve(
         max(mod_dates) if mod_dates else today.isoformat(),
     )
 
-    site["dls"] = _dls(township, lon, lat, point, provenance, today)
+    site["dls"] = _dls(township, parcel, provenance, today)
 
     text = json.dumps(site, indent=2)
     atomic_write(out, text)
@@ -114,27 +114,29 @@ def resolve(
 
 def _dls(
     township: TownshipClient | None,
-    lon: float,
-    lat: float,
-    point: Any,
+    parcel: Any,
     provenance: dict[str, Any],
     today: date,
 ) -> dict[str, Any]:
+    """DLS section of the parcel centroid (SPEC section 5). `known` only if the whole parcel,
+    padded by the horizontal uncertainty, lies inside that one section."""
     if township is None:
         return {"status": "unknown", "reason": NO_KEY}
-    section = township.section_at(lon, lat)
+    lon_lat = reproject_geometry(parcel.centroid, WORKING_CRS, NAD83_CSRS_GEOGRAPHIC)
+    section = township.section_at(lon_lat.x, lon_lat.y)
     if section is None:
         return {"status": "unknown", "reason": NO_SECTION}
     boundary = reproject_geometry(shape(section.boundary), NAD83_CSRS_GEOGRAPHIC, WORKING_CRS)
-    if not boundary.contains(point):
-        raise DlsError(
-            f"Township Canada section {section.legal_location} does not contain the address point"
-        )
     provenance["dls"] = _prov(
         "Township Canada Search API (DLS, unit Section)",
-        "section containing the address point",
+        "section containing the parcel centroid",
         today.isoformat(),
     )
-    if boundary.boundary.distance(point) <= SIGMA_H_M:
-        return {"status": "unknown", "reason": NEAR_EDGE, "candidate": section.legal_location}
-    return {"status": "known", "legal_location": section.legal_location, "unit": "Section"}
+    padded = parcel.buffer(SIGMA_H_M)
+    if boundary.contains(padded):
+        return {"status": "known", "legal_location": section.legal_location, "unit": "Section"}
+    if boundary.distance(parcel.centroid) > SIGMA_H_M:
+        raise DlsError(
+            f"Township Canada section {section.legal_location} does not contain the parcel centroid"
+        )
+    return {"status": "unknown", "reason": SPANS_EDGE, "candidate": section.legal_location}

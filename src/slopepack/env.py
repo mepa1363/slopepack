@@ -18,7 +18,8 @@ def get_secret(
     if not path.is_file():
         return None
     for line in path.read_text().splitlines():
-        key, sep, value = line.strip().partition("=")
+        text = line.strip().removeprefix("export ").lstrip()
+        key, sep, value = text.partition("=")
         if sep and key.strip() == name:
             value = value.strip().strip("'\"")
             return value or None

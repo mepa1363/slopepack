@@ -42,7 +42,15 @@ Not discoverable via the catalog (manual purchase through City Online). CRS and 
 
 ## Township Canada
 
-Needs `TOWNSHIP_CANADA_API_KEY`; not probed here. Spec use (pick the City tile to buy) is unchanged.
+Probed 2026-11-26 (key in `.env`, never committed). Spec use (pick the City tile to buy) is unchanged.
+
+- Endpoint: `GET https://developer.townshipcanada.com/search/coordinates?location=<lon>,<lat>&survey_system=DLS&unit=Section`, key in the `X-API-Key` header. `unit=Section` works and returns `legal_location` such as `15-24-1-W5` (section-township-range-meridian).
+- Response: a GeoJSON FeatureCollection with a `grid` feature (MultiPolygon, section boundary) and a `centroid` feature (equals the query point).
+- A point outside the DLS survey (tested with Vancouver) answers 200 with `{}`. A 404 is undocumented, so it is an error, not "no section".
+- The service also accepts `lat,lon` order and still answers, so we never trust the answer without checking it: the returned section must contain the parcel centroid we sent.
+- Coordinates are treated as EPSG:4617, like the City vectors. The stated accuracy of Township's grid is unknown; `SIGMA_H_M = 2.0` is the City realisation ambiguity and is used as the edge margin here until the grid accuracy is measured.
+- Decision: the section is looked up at the **parcel centroid** (SPEC section 5), and is `known` only if the parcel padded by 2 m lies inside that one section. A parcel near or across a section line is `unknown` with the candidate section, because the City DEM tile to buy would be ambiguous.
+- Removing the key later reruns `resolve` and records `unknown`; a cached answer is not kept without a key.
 
 ## Open
 
