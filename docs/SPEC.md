@@ -1,0 +1,253 @@
+# slopepack v0: spec
+
+Status: v0, 2026-11-26. Owner: Ebi. This is the repo copy of the planning doc and the Slope Pack MVP board.
+
+## 1. Purpose and scope
+
+v0 turns one address into a slope-true site pack on a laptop, with at most 3 hours of human time per lot. Accuracy comes first, performance second.
+
+- **In:** an address or parcel ID, an optional terrace sketch (traced into `options.gpkg`), and an optional spring field scan with checkpoints.
+- **Out:** `pack/` with `index.html` (3D viewer), `sheet.pdf`, `site.dxf` and `data/`.
+- **Rule:** every number carries its source, method, date, status (`measured`, `user-confirmed`, `inferred`, `designed`) and a vertical ±.
+
+**Not in v0:** an app, self-serve ordering, payments, AI-proposed layouts, homeowner capture, or anything presented as a legal survey.
+
+## 2. Architecture
+
+```
+ inputs/                     sources/ (network, cached in raw/)
+ ───────                     ──────────────────────────────────
+ address / parcel id ─┐      City of Calgary open data: address points, parcels, building footprints
+ options.gpkg ────────┤      HRDEM (NRCan CanElevation) DTM 1 m via STAC
+ scan + checkpoints ──┘      City 20 cm DEM tile (manual file, paid lots only)
+        │                    Township Canada API: DLS section for the parcel
+        ▼                                 │
+ ┌──────────────────────────────────────────────────────────────┐
+ │ resolve → dem → clip → [fuse] → derive → check → package      │
+ │  site.json  raw/dem  dem.tif  dem_fused  terrain.gpkg          │
+ │                                           checks.json  pack/   │
+ │ qa: compares any surface against checkpoints or another DEM    │
+ └──────────────────────────────────────────────────────────────┘
+        │
+        ▼
+ pack/index.html · sheet.pdf · site.dxf · data/   →  S3 + CloudFront signed link (manual in v0)
+```
+
+## 3. Repo layout
+
+```
+slopepack/
+  pyproject.toml
+  src/slopepack/
+    cli.py              Typer app, one sub-command per step
+    project.py          project.yaml model, paths, project.lock hashing
+    provenance.py       Provenance model, attach/validate helpers
+    geodesy.py          CRS constants, vertical-datum guard, transforms
+    sources/
+      calgary.py        address → parcel, footprint (City open data)
+      hrdem.py          STAC search + windowed download
+      township.py       DLS section via Township Canada API
+    steps/
+      resolve.py  dem.py  clip.py  fuse.py  derive.py  check.py  package.py  qa.py
+    rules/calgary.yaml
+  viewer/               Vite + TS + Three.js → single index.html
+  tests/
+    synthetic/          exact-answer surfaces and options
+    fixtures/           recorded API responses, tiny rasters
+  docs/
+    SPEC.md
+    adr/                one file per geodetic or data-source decision
+  lots/                 gitignored: one folder per real lot
+```
+
+## 4. Commands
+
+`slopepack run` chains every step. Each step reads the previous step's files and reruns only when its inputs change (hashes in `project.lock`).
+
+| Command | What it does | Key flags | Writes |
+| --- | --- | --- | --- |
+| `init <address>` | Creates the lot folder | `--name lot-001` | `project.yaml` |
+| `resolve` | Address → parcel polygon, building footprint, DLS section, working CRS | `--parcel-id` override | `work/site.json` |
+| `dem` | Finds and downloads DEM tiles covering parcel + buffer | `--source hrdem` or `--source city20 --file <tile>`; `--check` only reports coverage and year | `raw/dem/`, `work/dem_sources.json` |
+| `clip` | Mosaics, reprojects to EPSG:2955, enforces one vertical datum, clips to parcel + 5 m, masks footprint as `inferred` | `--buffer 5` | `work/dem.tif` + provenance sidecar |
+| `fuse` | Fits a phone scan to DEM + footprint (4 parameters), merges it, reports checkpoint errors | `--scan`, `--checkpoints`, `--gps lat,lon` | `work/scan_fit.json`, `work/dem_fused.tif` |
+| `derive` | Contours, slope, aspect, flow, spot elevations | `--interval auto` | `work/terrain.gpkg` |
+| `check` | Runs the rule pack on each option | `--options`, `--rules` | `work/checks.json` |
+| `package` | Viewer, PDF, DXF, data folder | `--no-pdf`, `--no-scan-mesh` | `pack/` |
+| `qa` | Compares a surface with checkpoints or a second DEM | `--against <csv or tif>` | `work/qa.json` |
+| `run` | All of the above; skips `fuse` without a scan | any of the above; `--until <step>` stops after that step | `pack/` |
+
+## 5. Data sources (verify each; record decisions in `docs/adr/`)
+
+- **HRDEM, CanElevation Series (NRCan).** DTM at 1 m (or 2 m) from airborne LiDAR in southern Canada. Heights are CGVD2013. Data is acquired by project and projects are not edge-matched. Access via a STAC API and GeoTIFF downloads. Record: https://app.geo.ca/en-ca/map-browser/record/957782bf-847c-4644-a757-e383c0057995. Discover the STAC endpoint and collection IDs from that record; don't hard-code guesses. Licence: Open Government Licence – Canada (confirm and record it in the ADR).
+- **City of Calgary open data (data.calgary.ca, Socrata).** Find the address, parcel and building-footprint datasets through the Socrata catalog API. Record dataset IDs, native CRS (likely Alberta 3TM 114°W; confirm the EPSG code) and whether footprints are rooflines or foundations.
+- **City 20 cm DEM.** Bought per DLS section through City Online ($250). Provided as a local file. Confirm its CRS and vertical datum before the first use.
+- **Township Canada API.** DLS section for the parcel centroid (`TOWNSHIP_CANADA_API_KEY`). Used to know which City tile to buy.
+
+## 6. Data contracts
+
+### project.yaml
+
+```yaml
+name: lot-001
+address: "<street address>"
+crs: EPSG:2955
+vdatum: CGVD2013
+dem:
+  source: hrdem        # hrdem | city20
+  buffer_m: 5
+rules: rules/calgary.yaml
+```
+
+### Provenance record
+
+```json
+{"source": "HRDEM DTM 1 m", "project": "<NRCan project>", "acquired": "<year>",
+ "method": "clip, bilinear", "status": "measured",
+ "sigma_v_m": 0.15, "sigma_from": "assumed",
+ "crs": "EPSG:2955", "vdatum": "CGVD2013"}
+```
+
+`sigma_from` is `assumed` until `qa` measures it, then `measured`.
+
+### options.gpkg (drawn in QGIS)
+
+| Layer | Geometry | Fields |
+| --- | --- | --- |
+| `terraces` | Polygon | `option` (A/B/C), `level_m` (finished grade, CGVD2013), `surface` (lawn, patio, bed) |
+| `walls` | LineString | `option`, `type` (block, boulder, timber); height is derived, not entered |
+| `keep` | Polygon | areas not to touch: house, deck, trees |
+
+### rules/calgary.yaml
+
+```yaml
+retaining_wall:
+  permit_height_m: 1.2     # City: permit when retaining 1.2 m or more of soil
+  combine_within_m: 1.0    # walls and garden boxes within 1 m count together
+foundation_drainage:
+  zone_m: 2.0              # PLACEHOLDER: confirm with City lot-grading guidance
+  min_slope_pct: 5         # PLACEHOLDER: confirm
+takeoff:
+  block_course_m: 0.15     # default, confirm with a contractor
+  base_depth_m: 0.15       # default, confirm with a contractor
+  drain_zone_m: 0.3        # default, confirm with a contractor
+```
+
+### checks.json (one entry per option)
+
+```json
+{"option": "B",
+ "cut_m3": {"value": 8.1, "low": 6.0, "high": 10.3},
+ "fill_m3": {"value": 10.2, "low": 8.0, "high": 12.5},
+ "walls": [{"id": "B-1", "max_height_m": 1.42, "combined_with": [], "permit": true,
+            "reason": "retains 1.42 m; threshold 1.2 m"}],
+ "drainage": {"status": "unknown", "reason": "grade under the deck is inferred"},
+ "takeoff": {"block_courses": 10, "base_gravel_m3": 0.9, "backfill_m3": 2.6},
+ "provenance": ["dem", "options"]}
+```
+
+### pack.json (viewer input)
+
+Local origin (E, N, H in EPSG:2955 / CGVD2013), terrain heightfield (binary), optional scan GLB, vector layers (contours, flow, parcel, footprint, walls, terraces), options, checks, provenance.
+
+## 7. Algorithms
+
+**Reference frames.** Calgary sits at the east edge of UTM zone 11; the scale factor there is about 1.0001, under 1 cm across a 40 m lot. Reproject City data from its native CRS. Convert vertical datums explicitly or refuse.
+
+**DEM handling.** Bilinear resampling. Mask the building footprint and mark those cells `inferred`. Contour interval = the smallest of {0.1, 0.25, 0.5, 1.0} m that is ≥ 2 × `sigma_v_m` of the source under it.
+
+**Scan fit (M4).**
+1. Load the mesh or points. ARKit output is metric, gravity-aligned and Y-up; convert to Z-up.
+2. Rough placement: GPS from metadata or a click. For heading, search 0–360° in 1° steps for the best overlap of the scan's vertical planes with the footprint edges.
+3. Point-to-plane ICP with a Huber loss, solving only x, y, z and heading. Targets: DEM cells on hard surfaces plus the footprint's wall planes.
+4. Report the transform, RMS and per-checkpoint errors. Over 10 cm → manual point-pair alignment.
+5. Merge: lowest point per 0.1 m cell inside the scan footprint, feathered 1 m into the DEM, plus a source-mask raster.
+
+**Derivatives.** Slope (%), aspect, D-infinity flow direction and accumulation (WhiteboxTools), GDAL contours, spot elevations at parcel corners, house corners and the high and low points.
+
+**Check engine.**
+- Design surface = existing surface, replaced inside each terrace polygon by its `level_m`.
+- Wall height = the largest step between the two sides, sampled every 0.25 m along the wall. Where a terrace meets untouched ground, that side is the existing grade.
+- Combined rule: walls whose `combine_within_m` buffers touch are summed; a combined height ≥ `permit_height_m` flags both.
+- Cut = Σ max(existing − design, 0) × cell area; fill is the reverse. Bank volumes, no swell or compaction factor.
+- Drainage: inside `zone_m` of the footprint, design grade must fall away at ≥ `min_slope_pct`. Each check returns pass, fail or unknown.
+
+**Volume uncertainty.** σ_V ≈ σ_b · A_changed + σ_v · A_cell · √n, where σ_b is a systematic offset and the second term is random cell error. The low–high range is value ± 2σ_V.
+
+## 8. Outputs and performance
+
+- **index.html**: tabs 3D, Plan, Section, Data; option switcher with comparison table and permit flags; layer toggles; click a point to see elevation ± source. Geometry is relative to a local origin at the parcel centroid. Terrain is one heightfield; the scan is a meshopt-compressed GLB of ≤ 200k triangles.
+- **sheet.pdf**: the HTML print layout through headless Chromium (Playwright), letter landscape.
+- **site.dxf**: real project coordinates; layers `EXIST_CONTOUR`, `SPOT_ELEV`, `PARCEL`, `FOOTPRINT`, `OPT_<X>_TERRACE`, `OPT_<X>_WALL`.
+- **data/**: GeoJSON (EPSG:4326), GeoPackage (EPSG:2955), CSV of spot elevations and checks.
+
+| Target | Without scan | With scan |
+| --- | --- | --- |
+| `slopepack run` time | ≤ 2 min | ≤ 10 min |
+| Pack size | ≤ 2 MB | ≤ 15 MB |
+| First render, mid laptop | ≤ 2 s | ≤ 3 s |
+| First render, recent phone | ≤ 3 s | ≤ 5 s |
+| Orbit, laptop / phone | 60 / 30 fps | 60 / 30 fps |
+
+## 9. Tests
+
+| Test | How | Passes when |
+| --- | --- | --- |
+| Flat terrace on a plane | Known-slope DEM, one terrace at a known level | Cut and fill within 1% of the exact volume |
+| Single tall wall | Two terraces with a 1.3 m step | Permit flagged |
+| Combined walls | 0.6 + 0.6 m walls 0.8 m apart, then 1.2 m apart | Flagged at 0.8 m, not at 1.2 m |
+| Datum guard | CGVD28 + CGVD2013 inputs without conversion | `clip` refuses |
+| Scan-fit recovery | Known random x, y, z, heading offset applied to a real scan | Recovered within 2 cm and 0.2° |
+| Checkpoints, lot-001 | Fused surface vs level/tape checkpoints | ≤ 10 cm at 95% |
+| HRDEM vs City 20 cm, lot-001 | Difference on hard surfaces | Mean and RMS reported; they set `sigma_v_m` |
+| Provenance coverage | Schema check on `checks.json` | Every number has provenance |
+| Viewer performance | Automated load + FPS on the lot-001 pack | Meets section 8 |
+| Golden pack | lot-001 outputs hashed per release | Changes reviewed before release |
+
+## 10. Milestones and issues
+
+Each bullet is one GitHub issue. Acceptance criteria in brackets.
+
+### M0: resolve + DEM (Dec 1–7). Gate: lot-001 DEM clipped, datum recorded.
+
+1. **Scaffold.** uv project, Typer CLI with stub sub-commands, ruff, pytest, GitHub Actions, `.gitignore` for `lots/` and rasters. [CI green; `slopepack --help` lists all commands]
+2. **Project model.** `project.yaml` pydantic model, lot-folder paths, `project.lock` hashing and skip logic. [unit tests for skip/rerun]
+3. **Provenance + geodesy.** Provenance model and validator; EPSG:2955 helpers; vertical-datum guard. [datum-guard test refuses a mixed input]
+4. **Data-source discovery (ADR).** Find and record the HRDEM STAC endpoint and collection, the City dataset IDs, native CRS, licences, and whether footprints are rooflines. [`docs/adr/0001-data-sources.md`; recorded fixtures]
+5. **resolve.** Address → parcel polygon + footprint (City), DLS section (Township Canada). [works on lot-001; fixture-based test]
+6. **dem --source hrdem.** STAC search on parcel bbox + buffer, windowed download, `dem_sources.json` with project and year; `--check` mode. [lot-001 coverage and year reported]
+7. **clip.** Mosaic, reproject, clip to parcel + 5 m, mask footprint as `inferred`, provenance sidecar. [synthetic test: known raster in, exact clip out]
+
+### M1: terrain + viewer (Dec 8–14). Gate: you recognise your yard.
+
+8. **derive.** Contours (interval rule), slope, aspect, D-inf flow, spot elevations → `terrain.gpkg`.
+9. **pack.json writer** with local origin and binary heightfield.
+10. **viewer v0.** 3D, Plan, Section tabs; contours and flow layers; click-for-elevation with provenance. [meets section 8 perf targets on lot-001]
+
+### M2: options + checks (Dec 15–21). Gate: all synthetic tests pass.
+
+11. **Synthetic test suite** from section 9 (written before the engine).
+12. **options.gpkg loader** with schema validation.
+13. **Check engine**: design surface, wall heights, combined rule, cut/fill with uncertainty, drainage, takeoff → `checks.json`.
+14. **Viewer: options.** A/B/C switcher, comparison table, permit flags, section view of design vs existing.
+
+### M3: package + first demo (Jan 5–18). Gate: DXF lands georeferenced in CAD.
+
+15. **site.dxf** with ezdxf. [opens in QGIS/SketchUp at the right location]
+16. **sheet.pdf** via Playwright from the print layout.
+17. **package + run** end to end; `data/` exports; golden-pack test.
+
+### M4: spring fusion (Apr–May). Gate: checkpoints ≤ 10 cm (95%).
+
+18. **qa** against checkpoints CSV and against a second DEM.
+19. **fuse**: 4-parameter fit, merge, source mask, recovery test.
+20. **Viewer: manual alignment** by 3+ point pairs with residuals shown.
+
+## 11. Open items
+
+- Does HRDEM cover lot-001, and from which year?
+- Are City footprints rooflines or foundations?
+- City 20 cm data: EPSG code and vertical datum.
+- Foundation-drainage zone and minimum slope from the City's lot-grading guidance.
+- Block, base and drain-zone defaults from a contractor.
+- A second hillside test lot.
