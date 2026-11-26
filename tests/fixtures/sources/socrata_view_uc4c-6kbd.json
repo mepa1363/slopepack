@@ -1,0 +1,69 @@
+{
+ "columns": [
+  {
+   "dataTypeName": "number",
+   "fieldName": "bldg_code"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "bldg_code_desc"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "x_coord"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "y_coord"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "obscured"
+  },
+  {
+   "dataTypeName": "date",
+   "fieldName": "create_dt_utc"
+  },
+  {
+   "dataTypeName": "date",
+   "fieldName": "mod_dt_utc"
+  },
+  {
+   "dataTypeName": "multipolygon",
+   "fieldName": "multipolygon"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "shape__area"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "shape__length"
+  }
+ ],
+ "custom_fields": {
+  "Data Supplier": {
+   "Business Unit": "Information Technology",
+   "Organization": "The City of Calgary"
+  },
+  "Geospatial Information": {
+   "Dataset contains geospatial information": "Yes",
+   "Map Projection": "EPSG:4326 WGS84"
+  },
+  "License/Attribution": {
+   "License URL": "https://data.calgary.ca/d/Open-Data-Terms/u45n-7awa"
+  },
+  "Time/Date": {
+   "How Data is Collected": "Derived from aerial photos, DAS products show surface features and topography to within an accuracy of 15 centimetres vertically and horizontally.",
+   "Update Frequency": "Annual"
+  }
+ },
+ "description": "The DAS Building Roof Outline layer contains polygon features as a graphical representation for individual building roof edge lines. The layer shows the spatial locations of building roof outlines located throughout the City of Calgary.",
+ "id": "uc4c-6kbd",
+ "license": {
+  "name": "See Terms of Use"
+ },
+ "licenseId": "SEE_TERMS_OF_USE",
+ "name": "Buildings",
+ "rowsUpdatedAt": 1793542598
+}

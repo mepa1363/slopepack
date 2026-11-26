@@ -1,0 +1,123 @@
+{
+ "columns": [
+  {
+   "dataTypeName": "number",
+   "fieldName": "roll_year"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "roll_number"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "address"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "assessed_value"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "assessment_class"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "assessment_class_description"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "re_assessed_value"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "nr_assessed_value"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "fl_assessed_value"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "comm_code"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "comm_name"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "year_of_construction"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "land_use_designation"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "property_type"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "land_size_sm"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "land_size_sf"
+  },
+  {
+   "dataTypeName": "number",
+   "fieldName": "land_size_ac"
+  },
+  {
+   "dataTypeName": "date",
+   "fieldName": "mod_date"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "sub_property_use"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "short_legal"
+  },
+  {
+   "dataTypeName": "multipolygon",
+   "fieldName": "multipolygon"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "cpid"
+  },
+  {
+   "dataTypeName": "text",
+   "fieldName": "unique_key"
+  }
+ ],
+ "custom_fields": {
+  "Data Supplier": {
+   "Business Unit": "Assessment and Tax",
+   "Department": [
+    "Corporate Planning & Financial Services"
+   ],
+   "Organization": "The City of Calgary"
+  },
+  "Geospatial Information": {
+   "Dataset contains geospatial information": "Yes",
+   "Map Projection": "EPSG:4326 WGS84"
+  },
+  "License/Attribution": {
+   "License URL": "https://data.calgary.ca/d/Open-Data-Terms/u45n-7awa"
+  },
+  "Time/Date": {
+   "Update Frequency": "Weekly"
+  }
+ },
+ "description": "The assessed values of residential, non-residential and farm land properties in Calgary. The properties in this dataset consist of Calgary lands that have a registered parcel at Alberta\u2019s Land Titles Office. Properties that are on The City of Calgary\u2019s annual property assessment rolls, but excluded from this dataset, are titled parking stalls, titled storage units, machinery & equipment property, and linear property (as defined in the Municipal Government Act). *Year of construction available starting in ROLL_YEAR = 2020.* *You may see leading 0's removed in downloaded files. Please see attachment <a href=\"https://data.calgary.ca/api/views/4bsw-nn7w/files/31f7c82b-3e65-4afe-bbf3-7726a3ca4d27?download=true&filename=How%20To%20Keep%20Leading%20Zeros.docx\">How to keep leading zeros</a> for more information.\n**For detailed property assessment information, visit <a href=\"https://assessmentsearch.calgary.ca\">Assessment Search</a> **\nPlease note that the dataset is replaced on an annual basis, with fresh new current year data made available in the second week of January.",
+ "id": "4bsw-nn7w",
+ "license": {
+  "name": "See Terms of Use"
+ },
+ "licenseId": "SEE_TERMS_OF_USE",
+ "name": "Current Year Property Assessments (Parcel)",
+ "rowsUpdatedAt": 1795360972
+}
