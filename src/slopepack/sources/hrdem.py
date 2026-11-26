@@ -1,0 +1,203 @@
+"""HRDEM (NRCan CanElevation) via STAC: search, coverage check, windowed download.
+
+Collection ``hrdem-lidar`` is one item per LiDAR project; its COGs are EPSG:3979 and carry
+no vertical CRS (CGVD2013 comes from the collection text). See docs/adr/0001.
+"""
+
+import math
+import os
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import httpx
+import numpy as np
+import rasterio
+from pyproj import CRS
+from rasterio.features import geometry_mask
+from rasterio.io import DatasetReader
+from rasterio.windows import Window, from_bounds
+from rasterio.windows import transform as window_transform
+from shapely.geometry.base import BaseGeometry
+
+from slopepack.geodesy import WORKING_VDATUM, DatumMismatchError, declared_vertical_datum
+
+STAC_URL = "https://datacube.services.geo.ca/stac/api"
+COLLECTION = "hrdem-lidar"
+LICENCE = "OGL-Canada-2.0"
+VERTICAL_DATUM_SOURCE = "STAC collection hrdem-lidar description (rasters carry no vertical CRS)"
+SEARCH_LIMIT = 50
+MAX_CELLS = 25_000_000  # refuse absurd windows (a wrongly resolved lot)
+_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+_GDAL_ENV = {
+    "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
+    "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif",
+    "GTIFF_REPORT_COMPD_CS": "YES",  # otherwise GDAL hides any vertical CRS from us
+    "GDAL_HTTP_TIMEOUT": "60",
+    "GDAL_HTTP_MAX_RETRY": "3",
+    "GDAL_HTTP_RETRY_DELAY": "2",
+}
+
+
+@dataclass(frozen=True)
+class HrdemItem:
+    id: str
+    acquired: str  # YYYY-MM-DD, from the STAC item datetime
+    resolution_m: float
+    epsg: int
+    dtm_href: str
+
+
+class HrdemClient:
+    def __init__(
+        self, http: httpx.Client, base: str = STAC_URL, *, allow_local_hrefs: bool = False
+    ) -> None:
+        self.http = http
+        self.base = base
+        self.allow_local_hrefs = allow_local_hrefs
+
+    def search(self, bbox_ll: tuple[float, float, float, float]) -> list[HrdemItem]:
+        params = {
+            "collections": COLLECTION,
+            "bbox": ",".join(f"{v}" for v in bbox_ll),
+            "limit": str(SEARCH_LIMIT),
+        }
+        r = self.http.get(f"{self.base}/search", params=params)
+        r.raise_for_status()
+        body = r.json()
+        feats = body["features"]
+        matched = body.get("numberMatched")
+        if len(feats) >= SEARCH_LIMIT or (matched is not None and matched > len(feats)):
+            raise ValueError(f"STAC search truncated at {len(feats)} items; narrow the bbox")
+        return [_parse_item(f, self.allow_local_hrefs) for f in feats]
+
+
+def _parse_item(f: dict[str, Any], allow_local: bool = False) -> HrdemItem:
+    item_id = f.get("id", "")
+    try:
+        if not _ID_RE.match(item_id):
+            raise ValueError(f"unsafe STAC item id {item_id!r}")
+        m = re.search(r"-(\d+(?:\.\d+)?)m$", item_id)
+        if m is None:
+            raise ValueError("cannot read resolution from the item id")
+        props = f["properties"]
+        when = props.get("datetime") or props.get("start_datetime")
+        if not when or not re.match(r"^\d{4}-\d{2}-\d{2}", str(when)):
+            raise ValueError("no acquisition date (datetime/start_datetime)")
+        href = f["assets"]["dtm"]["href"]
+        if not allow_local and not href.startswith("https://"):
+            raise ValueError(f"DTM href is not https: {href!r}")
+        return HrdemItem(item_id, str(when)[:10], float(m.group(1)), int(props["proj:epsg"]), href)
+    except KeyError as e:
+        raise ValueError(f"STAC item {item_id!r} is missing {e}") from e
+    except ValueError as e:
+        raise ValueError(f"STAC item {item_id!r}: {e}") from e
+
+
+def horizontal_epsg(crs: Any) -> int | None:
+    c = CRS.from_user_input(crs.to_wkt())
+    if c.is_compound:
+        c = next(sub for sub in c.sub_crs_list if not sub.is_vertical)
+    return c.to_epsg()
+
+
+def _open(href: str, epsg: int | None) -> DatasetReader:
+    """Open a DTM raster (call inside ``rasterio.Env(**_GDAL_ENV)``) and run the guards."""
+    src = rasterio.open(href)
+    try:
+        if src.nodata is None:
+            raise ValueError(f"{href}: raster has no nodata value; cannot tell valid cells")
+        if src.crs is None:
+            raise ValueError(f"{href}: raster has no CRS")
+        if epsg is not None and horizontal_epsg(src.crs) != epsg:
+            raise ValueError(f"{href}: CRS {horizontal_epsg(src.crs)} but STAC says EPSG:{epsg}")
+        datum = declared_vertical_datum(src.crs.to_wkt())
+        if datum is not None and datum is not WORKING_VDATUM:
+            raise DatumMismatchError(f"{href} declares {datum}; working datum is {WORKING_VDATUM}")
+    except Exception:
+        src.close()
+        raise
+    return src
+
+
+def _snapped_window(src: DatasetReader, bounds: tuple[float, float, float, float]) -> Window:
+    w = from_bounds(*bounds, transform=src.transform)
+    c0, r0 = math.floor(w.col_off), math.floor(w.row_off)
+    c1, r1 = math.ceil(w.col_off + w.width), math.ceil(w.row_off + w.height)
+    win = Window(c0, r0, c1 - c0, r1 - r0)
+    if win.width * win.height > MAX_CELLS:
+        raise ValueError(f"window of {win.width:.0f} x {win.height:.0f} cells exceeds the limit")
+    return win
+
+
+def _read(src: DatasetReader, win: Window) -> tuple[np.ndarray, np.ndarray]:
+    data = src.read(1, window=win, boundless=True, fill_value=src.nodata)
+    valid = np.isfinite(data) & (data != src.nodata)
+    return data, valid
+
+
+def coverage_fraction(
+    href: str,
+    bounds: tuple[float, float, float, float],
+    *,
+    area: BaseGeometry | None = None,
+    epsg: int | None = None,
+) -> float:
+    """Share of valid cells in the cell-snapped window; outside the raster counts as invalid.
+
+    With ``area`` (raster CRS) only cells whose centre lies inside it are counted.
+    """
+    with rasterio.Env(**_GDAL_ENV), _open(href, epsg) as src:
+        win = _snapped_window(src, bounds)
+        _, valid = _read(src, win)
+        if area is not None:
+            inside = geometry_mask(
+                [area.__geo_interface__],
+                out_shape=valid.shape,
+                transform=window_transform(win, src.transform),
+                invert=True,
+            )
+            if not inside.any():
+                return 0.0
+            valid = valid[inside]
+    return float(valid.mean())
+
+
+def download_window(
+    href: str,
+    bounds: tuple[float, float, float, float],
+    dest: Path,
+    *,
+    epsg: int | None = None,
+) -> dict[str, Any]:
+    """Write the cell-snapped window around ``bounds`` (raster CRS) to ``dest`` unchanged."""
+    with rasterio.Env(**_GDAL_ENV), _open(href, epsg) as src:
+        win = _snapped_window(src, bounds)
+        data, valid = _read(src, win)
+        if not valid.any():
+            raise ValueError(f"no valid cells in window {bounds} of {href}")
+        crs = CRS.from_user_input(src.crs.to_wkt())
+        if crs.is_compound:  # store the 2D CRS only; the datum lives in dem_sources.json
+            crs = next(sub for sub in crs.sub_crs_list if not sub.is_vertical)
+        profile = {
+            "driver": "GTiff",
+            "width": int(win.width),
+            "height": int(win.height),
+            "count": 1,
+            "dtype": "float32",
+            "crs": crs.to_wkt(),
+            "transform": window_transform(win, src.transform),
+            "nodata": src.nodata,
+            "compress": "deflate",
+        }
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dest.with_name(dest.name + ".tmp")
+        with rasterio.open(tmp, "w", **profile) as out:
+            out.write(data.astype("float32"), 1)
+        os.replace(tmp, dest)
+        return {
+            "crs": f"EPSG:{horizontal_epsg(src.crs)}",
+            "shape": [int(win.height), int(win.width)],
+            "coverage": float(valid.mean()),
+        }

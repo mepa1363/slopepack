@@ -87,3 +87,32 @@ def transform_geometry[G: BaseGeometry](geom: G, src: str) -> G:
         return np.column_stack([x, y])
 
     return shapely.transform(geom, fn)
+
+
+def declared_vertical_datum(crs: str | CRS) -> VerticalDatum | None:
+    """Vertical datum declared by a compound CRS, or None if the CRS is 2D only."""
+    c = CRS.from_user_input(crs)
+    if not c.is_compound:
+        return None
+    for sub in c.sub_crs_list:
+        if sub.is_vertical:
+            return vertical_datum_from_crs(sub)
+    return None
+
+
+def transform_bounds(
+    bounds: tuple[float, float, float, float], src: str, dst: str
+) -> tuple[float, float, float, float]:
+    """Transform a bounding box (densified edges) between CRSs, double precision."""
+    return _transformer(src, dst).transform_bounds(*bounds, densify_pts=21, errcheck=True)
+
+
+def reproject_geometry[G: BaseGeometry](geom: G, src: str, dst: str) -> G:
+    """Transform a shapely geometry between any two CRSs (x/lon, y/lat order)."""
+    t = _transformer(src, dst)
+
+    def fn(coords: np.ndarray) -> np.ndarray:
+        x, y = t.transform(coords[:, 0], coords[:, 1], errcheck=True)
+        return np.column_stack([x, y])
+
+    return shapely.transform(geom, fn)

@@ -24,6 +24,7 @@ class DemConfig(BaseModel):
 
     source: Literal["hrdem", "city20"] = "hrdem"
     buffer_m: float = Field(5.0, gt=0, allow_inf_nan=False)
+    project: str | None = None  # chosen HRDEM project when several overlap
 
 
 class ProjectConfig(BaseModel):
