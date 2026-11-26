@@ -10,7 +10,8 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
-WORKING_CRS = "EPSG:2955"
+from slopepack.geodesy import WORKING_CRS
+
 VERTICAL_DATUM = "CGVD2013"
 
 

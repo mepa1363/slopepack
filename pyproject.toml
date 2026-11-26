@@ -5,6 +5,7 @@ description = "Calgary address to slope-true site pack for landscape and retaini
 requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.14.4",
+    "pyproj>=3.8.0",
     "pyyaml>=6.0.4",
     "typer>=0.12",
 ]
