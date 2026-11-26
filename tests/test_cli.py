@@ -5,7 +5,7 @@ from typer.testing import CliRunner
 
 from slopepack.cli import app
 
-STUBS = ["dem", "clip", "fuse", "derive", "check", "package", "qa", "run"]
+STUBS = ["clip", "fuse", "derive", "check", "package", "qa", "run"]
 COMMANDS = ["init", "resolve", "dem", "clip", "fuse", "derive", "check", "package", "qa", "run"]
 
 runner = CliRunner()
@@ -36,3 +36,16 @@ def test_init_creates_lot(tmp_path: Path) -> None:
     assert result.exit_code == 0
     assert (tmp_path / "lot-001" / "project.yaml").exists()
     assert runner.invoke(app, ["init", "x", "--root", str(tmp_path)]).exit_code == 1
+
+
+def test_dem_rejects_unimplemented_source(tmp_path: Path) -> None:
+    result = runner.invoke(app, ["dem", "--lot", str(tmp_path), "--source", "city20"])
+    assert result.exit_code == 1
+    assert "only --source hrdem" in result.output
+
+
+def test_dem_without_resolve_exits_1(tmp_path: Path) -> None:
+    runner.invoke(app, ["init", "x", "--root", str(tmp_path)])
+    result = runner.invoke(app, ["dem", "--lot", str(tmp_path / "lot-001")])
+    assert result.exit_code == 1
+    assert "resolve" in result.output

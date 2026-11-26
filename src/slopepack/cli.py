@@ -7,8 +7,11 @@ from typing import Annotated, NoReturn
 import httpx
 import typer
 
+from slopepack.geodesy import DatumMismatchError
 from slopepack.project import LotPaths, ProjectConfig
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
+from slopepack.sources.hrdem import HrdemClient
+from slopepack.steps.dem import dem as dem_step
 from slopepack.steps.resolve import resolve as resolve_step
 
 app = typer.Typer(help="Calgary address to slope-true site pack.", no_args_is_help=True)
@@ -74,9 +77,29 @@ def resolve(
 
 
 @app.command()
-def dem(source: DemSource = DemSource.hrdem, check: bool = False) -> None:
+def dem(
+    lot: LotOpt = Path("."),
+    source: DemSource = DemSource.hrdem,
+    check: Annotated[bool, typer.Option(help="Report coverage and year only.")] = False,
+    project: Annotated[str | None, typer.Option(help="HRDEM project (STAC item id).")] = None,
+) -> None:
     """Find and download DEM tiles covering parcel + buffer."""
-    _stub("dem")
+    if source is not DemSource.hrdem:
+        typer.echo("dem: only --source hrdem is implemented", err=True)
+        raise typer.Exit(code=1)
+    try:
+        with httpx.Client(timeout=60) as http:
+            report = dem_step(LotPaths(lot), HrdemClient(http), check=check, project=project)
+    except (LookupError, httpx.HTTPError, ValueError, OSError, DatumMismatchError) as e:
+        typer.echo(f"dem failed: {e}", err=True)
+        raise typer.Exit(code=1) from e
+    for r in report["items"]:
+        typer.echo(
+            f"{r['id']}  acquired {r['acquired']}  {r['resolution_m']:g} m  "
+            f"EPSG:{r['epsg']}  coverage {r['coverage']:.1%}"
+        )
+    if not check:
+        typer.echo(f"downloaded {report['selected']['raw_file']}")
 
 
 @app.command()
