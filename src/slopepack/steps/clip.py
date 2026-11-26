@@ -7,7 +7,6 @@ Writes work/dem.tif (float32, nodata outside the clip), work/dem_mask.tif (uint8
 import json
 import math
 import os
-from datetime import date
 from typing import Any
 
 import numpy as np
@@ -24,17 +23,24 @@ from slopepack.geodesy import (
     declared_vertical_datum,
     get_transformer,
     require_single_datum,
+    transform_bounds,
 )
 from slopepack.project import Lock, LotPaths, ProjectConfig, fingerprint
 from slopepack.provenance import Provenance, RasterProvenance, Status, write_raster_sidecar
+from slopepack.sources.hrdem import horizontal_epsg
 
 STEP = "clip"
 NODATA = -32767.0
 MEASURED, INFERRED = 1, 2
+STEP_VERSION = 1  # bump when the algorithm or constants change, so the step reruns
 # Vertical sigma assumptions (sigma_from "assumed" until `qa` measures them; ADR 0001 decision 1).
 HRDEM_SIGMA_V_M = 0.15  # spec example for HRDEM DTM
-RESAMPLE_SIGMA_V_M = 0.05  # extra error from NRCan's reprojection to EPSG:3979 (placeholder)
-INFERRED_SIGMA_V_M = 0.50  # DTM under buildings is interpolated by the producer (placeholder)
+# Placeholder for the extra error of NRCan's reprojection to EPSG:3979. It does NOT yet include
+# this step's own 3979 -> 2955 bilinear pass, which smooths the surface a little more.
+RESAMPLE_SIGMA_V_M = 0.05
+# Placeholder for cells under a roofline, interpolated by the producer: terrain error under
+# the building, plus the resampling terms above are not added here.
+INFERRED_SIGMA_V_M = 0.50
 
 
 def _provenance(item: dict[str, Any], status: Status, sigma: float, method: str) -> Provenance:
@@ -51,7 +57,7 @@ def _provenance(item: dict[str, Any], status: Status, sigma: float, method: str)
     )
 
 
-def clip(lot: LotPaths, today: date | None = None) -> dict[str, Any]:
+def clip(lot: LotPaths) -> dict[str, Any]:
     sources_path = lot.work / "dem_sources.json"
     site_path = lot.work / "site.json"
     for need, hint in ((site_path, "resolve"), (sources_path, "dem")):
@@ -66,15 +72,34 @@ def clip(lot: LotPaths, today: date | None = None) -> dict[str, Any]:
     dem_out, mask_out = lot.work / "dem.tif", lot.work / "dem_mask.tif"
     side = dem_out.with_name(dem_out.name + ".provenance.json")
     lock = Lock(lot.lock)
-    fp = fingerprint([lot.project_yaml, site_path, sources_path, raw], {"step": STEP}, lot.root)
+    params = {
+        "step": STEP,
+        "version": STEP_VERSION,
+        "sigmas": [HRDEM_SIGMA_V_M, RESAMPLE_SIGMA_V_M, INFERRED_SIGMA_V_M],
+        "nodata": NODATA,
+    }
+    fp = fingerprint([lot.project_yaml, site_path, sources_path, raw], params, lot.root)
     if not lock.is_stale(STEP, fp, [dem_out, mask_out, side]):
         return {"dem": str(dem_out), "mask": str(mask_out), "skipped": True}
+
+    # Any failure from here on must not leave the previous run's outputs looking valid.
+    lock.invalidate(STEP)
+    for f in (dem_out, mask_out, side):
+        f.unlink(missing_ok=True)
 
     cfg = ProjectConfig.load(lot.project_yaml)
     # The datum guard: every input must declare CGVD2013, or we refuse.
     declared = [cfg.vdatum, sources.get("vertical_datum", "")]
-    with rasterio.open(raw) as probe:
-        file_datum = declared_vertical_datum(probe.crs.to_wkt()) if probe.crs else None
+    with rasterio.Env(GTIFF_REPORT_COMPD_CS="YES"), rasterio.open(raw) as probe:
+        if probe.crs is None or probe.nodata is None:
+            raise ValueError(f"{raw}: raster needs a CRS and a nodata value")
+        if horizontal_epsg(probe.crs) != item["epsg"]:
+            raise ValueError(
+                f"{raw}: CRS EPSG:{horizontal_epsg(probe.crs)} but dem_sources.json says "
+                f"EPSG:{item['epsg']}"
+            )
+        file_datum = declared_vertical_datum(probe.crs.to_wkt())
+        raw_bounds = probe.bounds
     if file_datum is not None:
         declared.append(file_datum.value)
     require_single_datum(declared)
@@ -88,7 +113,17 @@ def clip(lot: LotPaths, today: date | None = None) -> dict[str, Any]:
     width, height = round((x1 - x0) / res), round((y1 - y0) / res)
     transform = from_origin(x0, y1, res, res)
 
-    lock.invalidate(STEP)
+    need = transform_bounds((x0, y0, x1, y1), WORKING_CRS, f"EPSG:{item['epsg']}")
+    if (
+        need[0] - res < raw_bounds.left
+        or need[1] - res < raw_bounds.bottom
+        or need[2] + res > raw_bounds.right
+        or need[3] + res > raw_bounds.top
+    ):
+        raise ValueError(
+            "the raw DEM does not extend past parcel + buffer; the buffer changed? "
+            "rerun `slopepack dem`"
+        )
     with rasterio.open(raw) as src:
         src_crs = f"EPSG:{CRS.from_user_input(src.crs.to_wkt()).to_epsg()}"
         dst = bilinear_resample(
@@ -104,8 +139,9 @@ def clip(lot: LotPaths, today: date | None = None) -> dict[str, Any]:
     mask = np.zeros((height, width), dtype="uint8")
     mask[inside] = MEASURED
     if site["footprints"]:
-        shapes = [f["geometry"] for f in site["footprints"]]
-        # all_touched: any cell a roofline touches is flagged, which is the conservative choice
+        # Each output cell blends source cells up to ~1.4 px away, so flag everything within one
+        # source pixel of a roofline (all_touched adds the half cell on the output grid).
+        shapes = [shape(f["geometry"]).buffer(res) for f in site["footprints"]]
         under = ~geometry_mask(shapes, (height, width), transform, all_touched=True)
         mask[under & inside] = INFERRED
 

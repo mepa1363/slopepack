@@ -1,6 +1,5 @@
 import json
 import math
-from datetime import date
 
 import numpy as np
 import pytest
@@ -18,7 +17,7 @@ from tests.conftest import FOOTPRINT, PARCEL, RAMP_BASE, RAMP_DX, RAMP_DY, make_
 ITEM = "NRCAN-Test_utm11_2020-1m"
 
 
-def _sources(lot: LotPaths, datum: str = "CGVD2013") -> None:
+def _sources(lot: LotPaths, datum: str = "CGVD2013", epsg: int = 3979) -> None:
     rel = f"raw/dem/{ITEM}-dtm.tif"
     doc = {
         "vertical_datum": datum,
@@ -26,7 +25,7 @@ def _sources(lot: LotPaths, datum: str = "CGVD2013") -> None:
             "id": ITEM,
             "acquired": "2020-10-08",
             "resolution_m": 1.0,
-            "epsg": 3979,
+            "epsg": epsg,
             "raw_file": rel,
         },
     }
@@ -48,7 +47,7 @@ def _raw_2955(lot: LotPaths, hole: bool = False) -> None:
         crs="EPSG:2955", transform=from_origin(x0, y0, 1, 1), nodata=NODATA,
     ) as d:  # fmt: skip
         d.write(z, 1)
-    _sources(lot)
+    _sources(lot, epsg=2955)
 
 
 def _expected_cells(lot_buffer: float = 5.0):
@@ -60,7 +59,7 @@ def _expected_cells(lot_buffer: float = 5.0):
 
 def test_identity_clip_is_exact(lot: LotPaths) -> None:
     _raw_2955(lot)
-    clip(lot, today=date(2026, 11, 26))
+    clip(lot)
     area, (x0, y0, x1, y1) = _expected_cells()
     with rasterio.open(lot.work / "dem.tif") as d, rasterio.open(lot.work / "dem_mask.tif") as m:
         assert d.crs.to_epsg() == 2955
@@ -80,18 +79,19 @@ def test_identity_clip_is_exact(lot: LotPaths) -> None:
                     assert mask[row, col] == 0
 
 
-def test_footprint_cells_are_inferred(lot: LotPaths) -> None:
+def test_footprint_cells_are_inferred_with_a_one_pixel_margin(lot: LotPaths) -> None:
     _raw_2955(lot)
-    clip(lot, today=date(2026, 11, 26))
+    clip(lot)
     fp = box(*FOOTPRINT)
     with rasterio.open(lot.work / "dem_mask.tif") as m:
         mask = m.read(1)
         for row in range(m.height):
             for col in range(m.width):
                 cx, cy = m.xy(row, col)
-                if fp.contains(Point(cx, cy)):
+                p = Point(cx, cy)
+                if fp.buffer(1.0).contains(p):
                     assert mask[row, col] == INFERRED
-                elif not fp.buffer(1.5).contains(Point(cx, cy)) and mask[row, col] != 0:
+                elif not fp.buffer(2.5).contains(p) and mask[row, col] != 0:
                     assert mask[row, col] == MEASURED
 
 
@@ -99,7 +99,7 @@ def test_reprojects_from_3979_with_bilinear(lot: LotPaths) -> None:
     (lot.raw / "dem").mkdir(parents=True, exist_ok=True)
     west, north = make_ramp_cog(lot.raw / "dem" / f"{ITEM}-dtm.tif")
     _sources(lot)
-    clip(lot, today=date(2026, 11, 26))
+    clip(lot)
     t = Transformer.from_crs("EPSG:2955", "EPSG:3979", always_xy=True)
     with rasterio.open(lot.work / "dem.tif") as d:
         z = d.read(1)
@@ -118,7 +118,7 @@ def test_reprojects_from_3979_with_bilinear(lot: LotPaths) -> None:
 
 def test_provenance_sidecar(lot: LotPaths) -> None:
     _raw_2955(lot)
-    clip(lot, today=date(2026, 11, 26))
+    clip(lot)
     prov = read_raster_sidecar(lot.work / "dem.tif")
     m, i = prov.cells["measured"], prov.cells["inferred"]
     assert m.project == ITEM and m.acquired == "2020-10-08"
@@ -132,9 +132,9 @@ def test_provenance_sidecar(lot: LotPaths) -> None:
 @pytest.mark.parametrize("datum", ["CGVD28", "MSL", ""])
 def test_datum_mismatch_fails_loudly_and_writes_nothing(lot: LotPaths, datum: str) -> None:
     _raw_2955(lot)
-    _sources(lot, datum=datum)
+    _sources(lot, datum=datum, epsg=2955)
     with pytest.raises(DatumMismatchError):
-        clip(lot, today=date(2026, 11, 26))
+        clip(lot)
     assert not (lot.work / "dem.tif").exists()
 
 
@@ -144,31 +144,31 @@ def test_project_datum_vs_source_datum_mixed_refused(lot: LotPaths) -> None:
     doc["vertical_datum"] = "CGVD28"
     (lot.work / "dem_sources.json").write_text(json.dumps(doc))
     with pytest.raises(DatumMismatchError, match="CGVD28"):
-        clip(lot, today=date(2026, 11, 26))
+        clip(lot)
 
 
 def test_gap_inside_clip_area_refused(lot: LotPaths) -> None:
     _raw_2955(lot, hole=True)
     with pytest.raises(ValueError, match="missing"):
-        clip(lot, today=date(2026, 11, 26))
+        clip(lot)
     assert not (lot.work / "dem.tif").exists()
 
 
 def test_missing_inputs_fail_loudly(lot: LotPaths) -> None:
     with pytest.raises(FileNotFoundError, match="dem"):
-        clip(lot, today=date(2026, 11, 26))
+        clip(lot)
 
 
 def test_skips_when_unchanged_and_reruns_on_input_change(lot: LotPaths) -> None:
     _raw_2955(lot)
-    clip(lot, today=date(2026, 11, 26))
+    clip(lot)
     mtime = (lot.work / "dem.tif").stat().st_mtime_ns
-    clip(lot, today=date(2026, 11, 27))
+    clip(lot)
     assert (lot.work / "dem.tif").stat().st_mtime_ns == mtime
     site = json.loads((lot.work / "site.json").read_text())
     site["footprints"] = []
     (lot.work / "site.json").write_text(json.dumps(site))
-    clip(lot, today=date(2026, 11, 27))
+    clip(lot)
     assert (lot.work / "dem.tif").stat().st_mtime_ns != mtime
     with rasterio.open(lot.work / "dem_mask.tif") as m:
         assert INFERRED not in m.read(1)
@@ -178,3 +178,52 @@ def test_parcel_polygon_unused_geometry_check(lot: LotPaths) -> None:
     # sanity: the conftest parcel really is the 30 x 40 box the expectations above assume
     site = json.loads((lot.work / "site.json").read_text())
     assert shape(site["parcel"]["geometry"]).bounds == PARCEL
+
+
+def test_failed_clip_removes_previous_outputs(lot: LotPaths) -> None:
+    _raw_2955(lot)
+    clip(lot)
+    assert (lot.work / "dem.tif").exists()
+    _sources(lot, datum="CGVD28", epsg=2955)
+    with pytest.raises(DatumMismatchError):
+        clip(lot)
+    for name in ("dem.tif", "dem_mask.tif", "dem.tif.provenance.json"):
+        assert not (lot.work / name).exists()
+
+
+def test_raw_file_declaring_another_vertical_datum_refused(lot: LotPaths) -> None:
+    _raw_2955(lot)
+    raw = lot.raw / "dem" / f"{ITEM}-dtm.tif"
+    with rasterio.open(raw, "r+") as d:
+        d.crs = rasterio.crs.CRS.from_string("EPSG:2955+5713")  # CGVD28
+    with pytest.raises(DatumMismatchError, match="CGVD28"):
+        clip(lot)
+
+
+def test_raw_crs_must_match_dem_sources(lot: LotPaths) -> None:
+    _raw_2955(lot)
+    _sources(lot, epsg=3979)  # file is really 2955
+    with pytest.raises(ValueError, match="dem_sources.json says"):
+        clip(lot)
+
+
+def test_larger_buffer_than_downloaded_says_rerun_dem(lot: LotPaths) -> None:
+    from slopepack.project import ProjectConfig
+
+    _raw_2955(lot)
+    cfg = ProjectConfig.load(lot.project_yaml)
+    cfg.dem.buffer_m = 300.0
+    cfg.save(lot.project_yaml)
+    with pytest.raises(ValueError, match="rerun `slopepack dem`"):
+        clip(lot)
+
+
+def test_invalid_buffer_assignment_rejected() -> None:
+    from pydantic import ValidationError
+
+    from slopepack.project import ProjectConfig
+
+    cfg = ProjectConfig(name="x", address="y")
+    with pytest.raises(ValidationError):
+        cfg.dem.buffer_m = -5.0
+    assert cfg.dem.buffer_m == 5.0

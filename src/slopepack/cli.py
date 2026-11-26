@@ -41,6 +41,8 @@ def _stub(name: str) -> NoReturn:
 
 
 _STEP_ERRORS = (
+    KeyError,
+    LookupError,
     CalgaryLookupError,
     httpx.HTTPError,
     ValueError,
@@ -82,7 +84,7 @@ def resolve(
             cfg.save(paths.project_yaml)
         with httpx.Client(timeout=60) as http:
             site = resolve_step(paths, CalgaryClient(http))
-    except (CalgaryLookupError, httpx.HTTPError, ValueError, OSError) as e:
+    except _STEP_ERRORS as e:
         typer.echo(f"resolve failed: {e}", err=True)
         raise typer.Exit(code=1) from e
     typer.echo(f"parcel {site['parcel']['roll_number']}, {len(site['footprints'])} footprint(s)")
@@ -107,15 +109,7 @@ def dem(
             cfg.save(paths.project_yaml)
         with httpx.Client(timeout=60) as http:
             report = dem_step(paths, HrdemClient(http), check=check)
-    except (
-        LookupError,
-        httpx.HTTPError,
-        ValueError,
-        OSError,
-        DatumMismatchError,
-        RasterioError,
-        ProjError,
-    ) as e:
+    except _STEP_ERRORS as e:
         typer.echo(f"dem failed: {e}", err=True)
         raise typer.Exit(code=1) from e
     for r in report["items"]:
