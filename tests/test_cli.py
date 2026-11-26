@@ -57,7 +57,11 @@ def test_run_chains_steps_in_order_and_stops_at_until(
     import slopepack.cli as cli
 
     calls: list[str] = []
-    site = {"parcel": {"roll_number": "1"}, "footprints": []}
+    site = {
+        "parcel": {"roll_number": "1"},
+        "footprints": [],
+        "dls": {"status": "unknown", "reason": "x"},
+    }
     monkeypatch.setattr(cli, "resolve_step", lambda *a, **k: calls.append("resolve") or site)
     monkeypatch.setattr(
         cli,

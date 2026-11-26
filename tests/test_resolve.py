@@ -108,11 +108,12 @@ def test_every_layer_has_provenance(tmp_path: Path) -> None:
     assert "roof" in site["provenance"]["footprints"]["method"].lower()
 
 
-def test_dls_unknown_until_client_exists(tmp_path: Path) -> None:
+def test_dls_unknown_without_key(tmp_path: Path) -> None:
     lp = _lot(tmp_path)
     site = resolve(lp, _client(), today=date(2026, 11, 26))
     assert site["dls"]["status"] == "unknown"
-    assert "not implemented" in site["dls"]["reason"]
+    assert "TOWNSHIP_CANADA_API_KEY not set" in site["dls"]["reason"]
+    assert "dls" not in site["provenance"]
 
 
 def test_unknown_address_fails_loudly(tmp_path: Path) -> None:
@@ -221,3 +222,103 @@ def test_full_mailing_address_is_reduced_to_the_street_part(typed: str) -> None:
 
     CalgaryClient(httpx.Client(transport=httpx.MockTransport(handler))).find_address(typed)
     assert seen == ["address='123 EXAMPLE ST SW'"]
+
+
+TOWNSHIP_FIX = Path(__file__).parent / "fixtures" / "township" / "section_response.json"
+
+
+def _township(lp: LotPaths, dx_deg: float = 0.0, dy_deg: float = 0.0, calls=None):
+    """Township client whose answer is the recorded section, shifted so it holds the address."""
+    from shapely.geometry import shape
+
+    from slopepack.sources.township import TownshipClient
+
+    addr = _load("address_example.json")[0]
+    lon, lat = float(addr["longitude"]), float(addr["latitude"])
+    doc = json.loads(TOWNSHIP_FIX.read_text())
+    grid = next(f for f in doc["features"] if f["properties"]["shape"] == "grid")
+    c = shape(grid["geometry"]).centroid
+    sx, sy = lon - c.x + dx_deg, lat - c.y + dy_deg
+
+    def move(o):
+        if isinstance(o, list) and o and isinstance(o[0], float):
+            return [o[0] + sx, o[1] + sy]
+        return [move(v) for v in o] if isinstance(o, list) else o
+
+    for f in doc["features"]:
+        f["geometry"]["coordinates"] = move(f["geometry"]["coordinates"])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if calls is not None:
+            calls.append(request)
+        return httpx.Response(200, json=doc)
+
+    return TownshipClient(httpx.Client(transport=httpx.MockTransport(handler)), "k")
+
+
+def test_dls_known_with_provenance(tmp_path: Path) -> None:
+    lp = _lot(tmp_path)
+    site = resolve(lp, _client(), today=date(2026, 11, 26), township=_township(lp))
+    assert site["dls"] == {"status": "known", "legal_location": "15-24-1-W5", "unit": "Section"}
+    from slopepack.provenance import Provenance
+
+    prov = Provenance.model_validate(site["provenance"]["dls"])
+    assert prov.dims == 2 and prov.sigma_h_m is not None
+
+
+def test_dls_near_section_boundary_is_unknown(tmp_path: Path) -> None:
+    from shapely.geometry import shape
+
+    lp = _lot(tmp_path)
+    t = _township(lp)
+    # find the section edge nearest the address and move the section so the edge is ~1 m away
+    probe = resolve(_lot(tmp_path / "p"), _client(), today=date(2026, 11, 26), township=t)
+    assert probe["dls"]["status"] == "known"
+    addr = _load("address_example.json")[0]["point"]["coordinates"]
+    grid = next(
+        f
+        for f in t.http.get("https://developer.townshipcanada.com/search/coordinates").json()[
+            "features"
+        ]
+        if f["properties"]["shape"] == "grid"
+    )
+    poly = shape(grid["geometry"])
+    from shapely.geometry import Point
+    from shapely.ops import nearest_points
+
+    edge = nearest_points(poly.boundary, Point(addr))[0]
+    lp2 = _lot(tmp_path / "q")
+    t2 = _township(lp2, dx_deg=(addr[0] - edge.x) * 1.0 + 0.00001, dy_deg=(addr[1] - edge.y) * 1.0)
+    site = resolve(lp2, _client(), today=date(2026, 11, 26), township=t2)
+    assert site["dls"]["status"] == "unknown"
+    assert "boundary" in site["dls"]["reason"]
+
+
+def test_dls_section_not_containing_point_fails(tmp_path: Path) -> None:
+    from slopepack.sources.township import DlsError
+
+    lp = _lot(tmp_path)
+    with pytest.raises(DlsError, match="does not contain"):
+        resolve(lp, _client(), today=date(2026, 11, 26), township=_township(lp, dx_deg=1.0))
+
+
+def test_dls_none_is_unknown_with_reason(tmp_path: Path) -> None:
+    from slopepack.sources.township import TownshipClient
+
+    lp = _lot(tmp_path)
+    empty = TownshipClient(
+        httpx.Client(
+            transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"features": []}))
+        ),
+        "k",
+    )
+    site = resolve(lp, _client(), today=date(2026, 11, 26), township=empty)
+    assert site["dls"]["status"] == "unknown" and "no DLS section" in site["dls"]["reason"]
+
+
+def test_adding_a_key_reruns_resolve(tmp_path: Path) -> None:
+    lp = _lot(tmp_path)
+    first = resolve(lp, _client(), today=date(2026, 11, 26))
+    assert first["dls"]["status"] == "unknown"
+    again = resolve(lp, _client(), today=date(2026, 11, 26), township=_township(lp))
+    assert again["dls"]["status"] == "known"

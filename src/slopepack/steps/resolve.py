@@ -6,16 +6,24 @@ from typing import Any
 
 from shapely.geometry import mapping, shape
 
-from slopepack.geodesy import NAD83_CSRS_GEOGRAPHIC, WORKING_CRS, transform_geometry
+from slopepack.geodesy import (
+    NAD83_CSRS_GEOGRAPHIC,
+    WORKING_CRS,
+    reproject_geometry,
+    transform_geometry,
+)
 from slopepack.project import Lock, LotPaths, ProjectConfig, atomic_write, fingerprint
 from slopepack.provenance import Provenance, Status
 from slopepack.sources.calgary import CalgaryClient, NoFootprintError, pick_parcel
+from slopepack.sources.township import DlsError, TownshipClient
 
 STEP = "resolve"
 # Decision 3 in docs/adr/0001: City vectors are served as EPSG:4326 but treated as
 # NAD83(CSRS) geographic; the 1-2 m realisation ambiguity is carried as horizontal sigma.
 SIGMA_H_M = 2.0
-DLS_NOTE = "Township Canada client not implemented yet (TOWNSHIP_CANADA_API_KEY unused)"
+NO_KEY = "TOWNSHIP_CANADA_API_KEY not set"
+NO_SECTION = "Township Canada has no DLS section at this point"
+NEAR_EDGE = "address point is within the horizontal uncertainty of a section boundary"
 
 
 def _prov(source: str, method: str, acquired: str) -> dict[str, Any]:
@@ -34,11 +42,12 @@ def resolve(
     lot: LotPaths,
     client: CalgaryClient,
     today: date | None = None,
+    township: TownshipClient | None = None,
 ) -> dict[str, Any]:
     today = today or date.today()
     out = lot.work / "site.json"
     lock = Lock(lot.lock)
-    fp = fingerprint([lot.project_yaml], {"step": STEP}, root=lot.root)
+    fp = fingerprint([lot.project_yaml], {"step": STEP, "dls": township is not None}, root=lot.root)
     if not lock.is_stale(STEP, fp, [out]):
         return json.loads(out.read_text())
     lock.invalidate(STEP)
@@ -95,9 +104,37 @@ def resolve(
         max(mod_dates) if mod_dates else today.isoformat(),
     )
 
-    site["dls"] = {"status": "unknown", "reason": DLS_NOTE}
+    site["dls"] = _dls(township, lon, lat, point, provenance, today)
 
     text = json.dumps(site, indent=2)
     atomic_write(out, text)
     lock.record(STEP, fp, [out])
     return json.loads(text)
+
+
+def _dls(
+    township: TownshipClient | None,
+    lon: float,
+    lat: float,
+    point: Any,
+    provenance: dict[str, Any],
+    today: date,
+) -> dict[str, Any]:
+    if township is None:
+        return {"status": "unknown", "reason": NO_KEY}
+    section = township.section_at(lon, lat)
+    if section is None:
+        return {"status": "unknown", "reason": NO_SECTION}
+    boundary = reproject_geometry(shape(section.boundary), NAD83_CSRS_GEOGRAPHIC, WORKING_CRS)
+    if not boundary.contains(point):
+        raise DlsError(
+            f"Township Canada section {section.legal_location} does not contain the address point"
+        )
+    provenance["dls"] = _prov(
+        "Township Canada Search API (DLS, unit Section)",
+        "section containing the address point",
+        today.isoformat(),
+    )
+    if boundary.boundary.distance(point) <= SIGMA_H_M:
+        return {"status": "unknown", "reason": NEAR_EDGE, "candidate": section.legal_location}
+    return {"status": "known", "legal_location": section.legal_location, "unit": "Section"}
