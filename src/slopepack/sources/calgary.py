@@ -57,7 +57,8 @@ class CalgaryClient:
         return rows
 
     def find_address(self, address: str) -> dict[str, Any]:
-        norm = " ".join(address.upper().split()).replace("'", "''")
+        street = address.split(",")[0]  # drop city, province, postal code
+        norm = " ".join(street.upper().split()).replace("'", "''")
         rows = self._get(ADDRESS_DS, f"address='{norm}'")
         if not rows:
             raise AddressNotFoundError(f"no City of Calgary address point matches {address!r}")

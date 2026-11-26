@@ -202,3 +202,22 @@ def test_skips_when_unchanged(tmp_path: Path) -> None:
     dead = CalgaryClient(httpx.Client(transport=httpx.MockTransport(boom)))
     again = resolve(lp, dead, today=date(2026, 11, 27))
     assert again == first
+
+
+@pytest.mark.parametrize(
+    "typed",
+    [
+        "123 Example St SW, Calgary, AB, T2T 1A1",
+        "  123  example st sw ,Calgary",
+        "123 EXAMPLE ST SW",
+    ],
+)
+def test_full_mailing_address_is_reduced_to_the_street_part(typed: str) -> None:
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.params["$where"])
+        return httpx.Response(200, json=_load("address_example.json"))
+
+    CalgaryClient(httpx.Client(transport=httpx.MockTransport(handler))).find_address(typed)
+    assert seen == ["address='123 EXAMPLE ST SW'"]
