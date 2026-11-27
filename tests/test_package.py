@@ -258,3 +258,60 @@ def test_size_note_counts_the_single_file_once(lot, tmp_path, monkeypatch) -> No
     html = (lot.pack / "index.html").stat().st_size
     both = (lot.pack / "pack.json").stat().st_size + (lot.pack / "terrain.bin").stat().st_size
     assert html < both * 1.5  # index.html is about one copy of the data, not json + bin + html
+
+
+def _with_options(lot, a=0.1):
+    from shapely.geometry import LineString, box
+
+    from slopepack.steps.check import check
+    from tests.synthetic import feature, write_options
+
+    make_plane_lot(lot, a=a, b=0.0)
+    low = feature(
+        box(705_002, 5_659_022, 705_012, 5_659_030), option="A", level_m=1000.7, surface="lawn"
+    )
+    high = feature(
+        box(705_012, 5_659_022, 705_022, 5_659_030), option="A", level_m=1002.0, surface="patio"
+    )
+    wall = feature(
+        LineString([(705_012, 5_659_022), (705_012, 5_659_030)]), option="A", type="block"
+    )
+    keep = feature(box(705_004, 5_659_024, 705_006, 5_659_026), kind="tree")
+    write_options(lot.root / "options.gpkg", terraces=[low, high], walls=[wall], keep=[keep])
+    derive(lot)
+    check(lot)
+
+
+def test_options_and_checks_travel_in_the_pack(lot) -> None:
+    _with_options(lot)
+    package(lot)
+    pack = Pack.model_validate_json((lot.pack / "pack.json").read_text())
+    (opt,) = pack.options
+    assert opt.option == "A" and [t.level_m for t in opt.terraces] == [1000.7, 1002.0]
+    assert opt.walls[0].id == "A-1" and opt.walls[0].samples[0][1] == pytest.approx(1.3)
+    assert pack.keep[0].kind == "tree" and pack.checks is not None
+    assert pack.checks.options[0].walls[0].permit is True
+    # local coordinates: the wall's start is its project coordinate minus the origin
+    x, y = opt.walls[0].coords[0]
+    assert (x + pack.origin.e, y + pack.origin.n) == (705_012.0, 5_659_022.0)
+
+
+def test_a_lot_with_options_but_no_checks_is_refused(lot) -> None:
+    make_plane_lot(lot, a=0.1, b=0.0)
+    derive(lot)
+    (lot.root / "options.gpkg").write_bytes(b"x")
+    with pytest.raises(FileNotFoundError, match="slopepack check"):
+        package(lot)
+
+
+def test_the_pack_without_options_is_unchanged_in_shape(lot) -> None:
+    pack, _ = _packed(lot)
+    assert pack.options == [] and pack.keep == [] and pack.checks is None
+
+
+def test_options_add_little_to_the_pack_size(lot) -> None:
+    pack, _ = _packed(lot)
+    base = (lot.pack / "pack.json").stat().st_size
+    _with_options(lot)
+    package(lot)
+    assert (lot.pack / "pack.json").stat().st_size - base < 50_000  # SPEC section 8 budget

@@ -17,6 +17,7 @@ import rasterio
 from shapely.geometry import shape
 
 from slopepack import gdalcli
+from slopepack.checkschema import ChecksDoc
 from slopepack.packschema import (
     BufferView,
     ClassBuffer,
@@ -25,6 +26,10 @@ from slopepack.packschema import (
     Layers,
     Origin,
     Pack,
+    PackKeep,
+    PackOption,
+    PackTerrace,
+    PackWall,
     PolygonLayer,
     Site,
     Spot,
@@ -79,7 +84,14 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
         if not (work / name).exists():
             raise FileNotFoundError(f"{work / name} missing; run `slopepack {hint}` first")
     sidecars = [work / f"{n}.provenance.json" for n in ("dem.tif", *FLOAT_RASTERS.values())]
-    inputs = [work / n for n in needed] + sidecars + ([viewer_html] if viewer_html else [])
+    options_gpkg = lot.root / "options.gpkg"
+    has_checks = (work / "checks.json").exists() and (work / "options.json").exists()
+    if options_gpkg.exists() and not has_checks:
+        raise FileNotFoundError(
+            f"{options_gpkg.name} exists but {work / 'checks.json'} does not: run `slopepack check`"
+        )
+    extra = [work / "checks.json", work / "options.json"] if has_checks else []
+    inputs = [work / n for n in needed] + sidecars + extra + ([viewer_html] if viewer_html else [])
     out_json, out_bin, out_html = (
         lot.pack / "pack.json",
         lot.pack / "terrain.bin",
@@ -181,6 +193,40 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
         class_buffers[name] = ClassBuffer(buffer=buf, values=values)
 
     dls = {k: str(v) for k, v in site["dls"].items() if v is not None}
+    options_out: list[PackOption] = []
+    keep_out: list[PackKeep] = []
+    checks: ChecksDoc | None = None
+    if has_checks:
+        checks = ChecksDoc.model_validate_json((work / "checks.json").read_text(encoding="utf-8"))
+        oj = json.loads((work / "options.json").read_text(encoding="utf-8"))
+        for o in oj["options"]:
+            options_out.append(
+                PackOption(
+                    option=o["option"],
+                    terraces=[
+                        PackTerrace(
+                            id=t["id"],
+                            level_m=round(t["level_m"], 3),
+                            surface=t["surface"],
+                            polygons=_polygons(shape(t["geometry"]), e, n),
+                        )
+                        for t in o["terraces"]
+                    ],
+                    walls=[
+                        PackWall(
+                            id=w["id"],
+                            type=w["type"],
+                            coords=_local(w["coords"], e, n),
+                            samples=[tuple(x) for x in w["samples"]],  # type: ignore[misc]
+                        )
+                        for w in o["walls"]
+                    ],
+                )
+            )
+        for k in oj["keep"]:
+            keep_out.append(
+                PackKeep(id=k["id"], kind=k["kind"], polygons=_polygons(shape(k["geometry"]), e, n))
+            )
     pack = Pack(
         origin=Origin(
             e=e, n=n, h=h0,
@@ -207,6 +253,9 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
             roll_number=site["parcel"].get("roll_number"),
             dls=dls,
         ),
+        options=options_out,
+        keep=keep_out,
+        checks=checks,
         provenance=provenance,
         class_buffers=class_buffers,
     )  # fmt: skip

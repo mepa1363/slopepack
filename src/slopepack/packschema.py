@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, model_validator
 
+from slopepack.checkschema import ChecksDoc
 from slopepack.provenance import Provenance
 
 Point = tuple[float, float]
@@ -72,6 +73,32 @@ class Layers(_M):
     footprints: list[PolygonLayer]
 
 
+class PackTerrace(_M):
+    id: str
+    level_m: float  # absolute CGVD2013 height, like contours and spots
+    surface: str
+    polygons: list[list[list[Point]]]
+
+
+class PackWall(_M):
+    id: str
+    type: str
+    coords: list[Point]  # local metres
+    samples: list[tuple[float, float | None, float | None]]  # chainage, height, sigma
+
+
+class PackOption(_M):
+    option: Literal["A", "B", "C"]
+    terraces: list[PackTerrace]
+    walls: list[PackWall]
+
+
+class PackKeep(_M):
+    id: str
+    kind: str
+    polygons: list[list[list[Point]]]
+
+
 class Site(_M):
     name: str
     address: str | None
@@ -92,6 +119,9 @@ class Pack(_M):
     heightfield: Heightfield
     layers: Layers
     site: Site
+    options: list[PackOption] = []
+    keep: list[PackKeep] = []
+    checks: ChecksDoc | None = None  # the full checks.json, shown as the comparison table
     provenance: dict[str, dict[str, Provenance]]
     class_buffers: dict[str, ClassBuffer]  # raster layer -> its class buffer
 

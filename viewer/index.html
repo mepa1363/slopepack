@@ -37,6 +37,14 @@
   #legend i { display:inline-block; width:90px; height:8px; vertical-align:middle; background:linear-gradient(90deg,#59a64d,#f2a640,#f2403a); border-radius:2px; }
   #legend s { display:inline-block; width:14px; height:8px; vertical-align:middle; background:#9a9a9a; border-radius:2px; text-decoration:none; }
   .muted { color:var(--muted); }
+  #switch { display:flex; gap:4px; margin-bottom:4px; flex-wrap:wrap; }
+  #switch button { border:1px solid var(--line); background:none; color:var(--fg); padding:2px 8px; border-radius:6px; cursor:pointer; font:inherit; }
+  #switch button[aria-pressed="true"] { border-color:var(--accent); color:var(--accent); font-weight:600; }
+  .badge { display:inline-block; padding:0 6px; border-radius:4px; font-size:12px; font-weight:600; color:#fff; }
+  .badge.yes { background:#c62828; } .badge.no { background:#607d8b; } .badge.maybe { background:#e08600; }
+  .badge.pass { background:#2e7d32; } .badge.fail { background:#c62828; } .badge.unknown { background:#e08600; }
+  #opts table { table-layout:auto; } #opts td.num { font-variant-numeric:tabular-nums; }
+  #opts .note { margin:6px 0; }
 </style>
 </head>
 <body>
@@ -45,6 +53,7 @@
     <button role="tab" data-tab="3d" aria-selected="true">3D</button>
     <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
     <button role="tab" data-tab="section" aria-selected="false">Section</button>
+    <button role="tab" data-tab="options" aria-selected="false" hidden>Options</button>
     <button role="tab" data-tab="data" aria-selected="false">Data</button>
     <span class="title" id="title"></span>
   </nav>
@@ -57,6 +66,7 @@
     </div>
     <div id="probe" role="status" aria-live="polite"></div>
     <div class="panel" id="sec"></div>
+    <div class="panel" id="opts"></div>
     <div class="panel" id="data"></div>
     <div id="err" role="alert"></div>
   </main>

@@ -52,7 +52,7 @@ def page_and_lot(browser, lot):
 def test_opens_from_file_with_no_errors(page_and_lot) -> None:
     page, _, errors = page_and_lot
     assert errors == []
-    assert page.locator("nav button").count() == 4
+    assert page.locator("nav button:visible").count() == 4
 
 
 def test_elevation_matches_python_bilinear_within_a_millimetre(page_and_lot) -> None:
@@ -236,3 +236,94 @@ def test_north_arrow_is_hidden_on_the_non_map_tabs(page_and_lot) -> None:
     assert not page.is_visible("#north")
     page.click('nav button[data-tab="3d"]')
     assert page.is_visible("#north")
+
+
+@pytest.fixture
+def options_page(browser, lot):
+    from shapely.geometry import LineString, box
+    from tests.synthetic import feature, write_options
+
+    from slopepack.steps.check import check
+
+    make_plane_lot(lot, a=0.1, b=0.0)
+    low = feature(
+        box(705_002, 5_659_022, 705_012, 5_659_030), option="A", level_m=1000.7, surface="lawn"
+    )
+    high = feature(
+        box(705_012, 5_659_022, 705_022, 5_659_030), option="A", level_m=1002.0, surface="patio"
+    )
+    wall = feature(
+        LineString([(705_012, 5_659_022), (705_012, 5_659_030)]), option="A", type="block"
+    )
+    keep = feature(box(705_004, 5_659_024, 705_006, 5_659_026), kind="tree")
+    write_options(lot.root / "options.gpkg", terraces=[low, high], walls=[wall], keep=[keep])
+    derive(lot)
+    check(lot)
+    package(lot, viewer_html=DIST)
+    page = browser.new_page()
+    errors: list[str] = []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto((lot.pack / "index.html").as_uri())
+    page.wait_for_function("window.__slopepack && window.__slopepack.ready")
+    yield page, lot, errors
+    page.close()
+
+
+def test_option_switcher_has_existing_plus_each_option(options_page) -> None:
+    page, _, errors = options_page
+    assert page.locator("#switch button").all_inner_texts() == ["Existing", "Option A"]
+    assert errors == []
+    assert page.locator('nav button[data-tab="options"]').is_visible()
+
+
+def test_design_height_matches_the_python_rule_within_a_millimetre(options_page) -> None:
+    page, lot, _ = options_page
+    pack = json.loads((lot.pack / "pack.json").read_text())
+    e, n = pack["origin"]["e"], pack["origin"]["n"]
+    page.evaluate("window.__slopepack.setOption('A')")
+    rng = [(705_000 + 1.1 * i + 0.37, 5_659_018 + 0.65 * i + 0.11) for i in range(20)]
+    for ex, ny in rng:
+        if 705_004 <= ex <= 705_006 and 5_659_024 <= ny <= 5_659_026:
+            want = 1000.0 + 0.1 * (ex - 705_000)  # inside keep: existing ground
+        elif 705_002 <= ex < 705_012 and 5_659_022 <= ny <= 5_659_030:
+            want = 1000.7
+        elif 705_012 <= ex <= 705_022 and 5_659_022 <= ny <= 5_659_030:
+            want = 1002.0
+        else:
+            want = 1000.0 + 0.1 * (ex - 705_000)
+        got = page.evaluate("([x, y]) => window.__slopepack.designHeightAt(x, y)", [ex - e, ny - n])
+        assert got == pytest.approx(want, abs=1e-3)
+    # a point inside the keep area uses the existing ground even though a terrace covers it
+    got = page.evaluate(
+        "([x, y]) => window.__slopepack.designHeightAt(x, y)", [705_005 - e, 5_659_025 - n]
+    )
+    assert got == pytest.approx(1000.5, abs=1e-3)
+    page.evaluate("window.__slopepack.setOption(null)")
+    got = page.evaluate(
+        "([x, y]) => window.__slopepack.designHeightAt(x, y)", [705_008 - e, 5_659_026 - n]
+    )
+    assert got == pytest.approx(1000.8, abs=1e-3)
+
+
+def test_options_table_shows_the_checks_json_values(options_page) -> None:
+    page, lot, _ = options_page
+    checks = json.loads((lot.work / "checks.json").read_text())
+    (opt,) = checks["options"]
+    page.evaluate("window.__slopepack.setTab('options')")
+    text = page.evaluate("window.__slopepack.optionsTableText()")
+    assert f"{opt['cut_m3']['value']:.2f}" in text and f"{opt['fill_m3']['value']:.2f}" in text
+    assert "Option A" in text and "Not checked" in text
+    wall = opt["walls"][0]
+    assert wall["id"] in text
+    assert page.locator("#opts .badge").count() >= 2  # a permit badge and a drainage badge
+    want = {True: "permit needed", False: "no permit", None: "permit unknown"}[wall["permit"]]
+    assert want in text
+
+
+def test_switching_option_toggles_the_scene_and_the_readout(options_page) -> None:
+    page, _, _ = options_page
+    page.locator('#switch button[data-option="A"]').click()
+    assert page.locator('#switch button[data-option="A"]').get_attribute("aria-pressed") == "true"
+    page.locator('#switch button[data-option=""]').click()
+    assert page.locator('#switch button[data-option=""]').get_attribute("aria-pressed") == "true"
