@@ -26,3 +26,34 @@ def write_options(
     }
     gdalcli.write_layers(path, layers, srs=srs)
     return path
+
+
+def plane_surface(
+    a: float = 0.1,
+    b: float = 0.0,
+    extent: tuple[float, float, float, float] = (-20.0, -20.0, 20.0, 20.0),
+    cell: float = 0.2,
+    sigmas: tuple[float, float, float, float] = (0.05, 0.03, 0.25, 0.20),
+    base: float = 1000.0,
+):
+    """An in-memory Surface z = base + a*x + b*y over ``extent`` (EPSG:2955-like local metres).
+
+    ``sigmas`` = (sigma_v measured, random measured, sigma_v inferred, random inferred), so the
+    systematic part is sqrt(0.05^2 - 0.03^2) = 0.04 exactly. Cell centres carry the plane value.
+    """
+    import numpy as np
+    from rasterio.transform import from_origin
+
+    from slopepack.design import Sigmas, Surface
+
+    x0, y0, x1, y1 = extent
+    n, m = round((x1 - x0) / cell), round((y1 - y0) / cell)
+    cols, rows = np.meshgrid(np.arange(n) + 0.5, np.arange(m) + 0.5)
+    xs, ys = x0 + cols * cell, y1 - rows * cell
+    z = base + a * xs + b * ys
+    return Surface(
+        z=z,
+        mask=np.ones((m, n), dtype="uint8"),
+        transform=from_origin(x0, y1, cell, cell),
+        sigmas=Sigmas(*sigmas),
+    )
