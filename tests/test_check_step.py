@@ -178,3 +178,77 @@ def test_the_check_command(lot) -> None:
     assert r.exit_code == 0 and "checks: work/checks.json" in r.output
     bad = CliRunner().invoke(app, ["check", "--lot", str(lot.root), "--options", "/no/such.gpkg"])
     assert bad.exit_code == 1 and "check failed" in bad.output
+
+
+def test_unsaved_qgis_edits_are_refused_even_when_the_main_file_is_unchanged(lot) -> None:
+    make_lot(lot, [T1])
+    check(lot)
+    (lot.root / "options.gpkg-wal").write_bytes(b"saved in QGIS, not yet in the main file")
+    with pytest.raises(OptionsError, match="unsaved changes"):
+        check(lot)  # must not answer "up to date"
+
+
+def test_an_explicit_rules_path_is_never_replaced_by_the_bundled_pack(lot, tmp_path) -> None:
+    make_lot(lot, [T1])
+    with pytest.raises(FileNotFoundError, match="rules file"):
+        check(lot, rules_path=tmp_path / "typo" / "calgary.yaml")
+
+
+def test_changing_the_rules_reruns_the_check(lot, tmp_path) -> None:
+    import yaml
+
+    from slopepack.rules_model import BUNDLED
+
+    make_lot(lot, [T1])
+    check(lot)
+    doc = yaml.safe_load(BUNDLED.read_text())
+    doc["takeoff"]["base_width_m"]["value"] = 0.9
+    custom = tmp_path / "r.yaml"
+    custom.write_text(yaml.safe_dump(doc))
+    assert not check(lot, rules_path=custom)["skipped"]
+    assert load(lot).rules["takeoff.base_width_m"].value == 0.9
+
+
+def test_two_terraces_add_their_volumes_and_bands(lot) -> None:
+    a = feature(
+        box(705_002, 5_659_022, 705_012, 5_659_030), option="A", level_m=1000.7, surface="lawn"
+    )
+    b = feature(
+        box(705_014, 5_659_022, 705_024, 5_659_030), option="A", level_m=1001.9, surface="patio"
+    )
+    make_lot(lot, [a, b])
+    check(lot)
+    opt = load(lot).options[0]
+    one = [t for t in opt.terraces]
+    assert len(one) == 2
+    # each terrace is balanced against the plane at its own centre (x = 705007 and 705019)
+    assert opt.cut_m3.value == pytest.approx(20.0, rel=1e-6)
+    assert opt.fill_m3.value == pytest.approx(20.0, rel=1e-6)
+    assert opt.cut_m3.sigma > 0 and opt.cut_m3.low < 20.0 < opt.cut_m3.high
+
+
+def test_options_json_has_one_entry_per_option_with_terraces_and_walls(lot) -> None:
+    low = feature(
+        box(705_002, 5_659_022, 705_012, 5_659_030), option="A", level_m=1000.7, surface="lawn"
+    )
+    high = feature(
+        box(705_012, 5_659_022, 705_022, 5_659_030), option="A", level_m=1002.0, surface="patio"
+    )
+    wall = feature(
+        LineString([(705_012, 5_659_022), (705_012, 5_659_030)]), option="A", type="block"
+    )
+    make_lot(lot, [low, high], walls=[wall])
+    check(lot)
+    oj = json.loads((lot.work / "options.json").read_text())
+    assert oj["version"] == 1 and [o["option"] for o in oj["options"]] == ["A"]
+    assert len(oj["options"][0]["terraces"]) == 2 and oj["options"][0]["walls"][0]["id"] == "A-1"
+    assert oj["options"][0]["walls"][0]["samples"][0][1] == pytest.approx(1.3)
+
+
+def test_drainage_cites_the_footprints_and_the_dem_classes(lot) -> None:
+    make_lot(lot, [T1])
+    check(lot)
+    d = load(lot).existing_drainage
+    keys = set(d.transects.prov)
+    assert {"footprints", "dem.measured", "dem.inferred", "options"} <= keys
+    assert "rules.foundation_drainage.zone_m" in keys

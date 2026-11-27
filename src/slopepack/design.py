@@ -15,8 +15,9 @@ import shapely
 from affine import Affine
 from shapely.geometry import Point
 from shapely.geometry.base import BaseGeometry
+from shapely.geometry.polygon import orient
 
-from slopepack.options import Terrace, Wall
+from slopepack.options import Keep, Terrace, Wall
 from slopepack.terrain import sample_bilinear
 
 CORR_LENGTH_M = 1.0  # placeholder correlation length of random LiDAR error (ADR 0007)
@@ -466,11 +467,8 @@ def takeoff(r: WallResult, rules: TakeoffRulesIn) -> TakeoffResult:
 
 # --- drainage ------------------------------------------------------------------------------
 
-from shapely.geometry.polygon import orient  # noqa: E402
-
-from slopepack.options import Keep  # noqa: E402
-
 TRANSECT_STEP_M = 0.25
+MAX_SHIFT_M = 3.0  # how far from the foundation line to look for the first usable ground
 
 
 @dataclass(frozen=True)
@@ -478,7 +476,7 @@ class DrainageRulesIn:
     zone_m: float
     min_slope_pct: float
     foundation_offset_m: float | None  # roofline to foundation; None = unknown
-    placeholder: bool  # True if zone or slope is a placeholder: never a pass or fail
+    placeholder: bool  # True if zone, slope or offset is a placeholder: never a pass or fail
 
 
 @dataclass
@@ -491,6 +489,9 @@ class DrainageResult:
     unknown_count: int
     min_fall_pct: float | None
     min_fall_sigma: float | None
+    blocked: int = 0  # transects that run into a building and are not counted
+    max_shift_m: float = 0.0  # furthest the start was moved out past the eaves
+    min_fall_existing_only: bool = False  # the lowest fall used existing ground at both ends
 
 
 def _ground(surface: Surface, x: float, y: float) -> tuple[float, float, bool] | None:
@@ -506,9 +507,9 @@ def _ground(surface: Surface, x: float, y: float) -> tuple[float, float, bool] |
 
 def _end(
     surface: Surface, terraces: list[Terrace], keep: list[Keep], x: float, y: float
-) -> tuple[float, float, str, bool] | None | str:
-    """(height, sigma, kind, is_random_basis) at a point, or a reason string if it cannot be used.
-    kind is 'designed' or 'existing'."""
+) -> tuple[float, float, str] | str:
+    """(height, sigma, kind) at a point, or the reason it cannot be used. kind is 'designed' or
+    'existing'."""
     p = Point(x, y)
     for k in keep:
         if k.geometry.covers(p) and k.kind == "deck":
@@ -516,13 +517,13 @@ def _end(
     if not any(k.geometry.covers(p) for k in keep):
         for t in terraces:
             if t.geometry.covers(p):
-                return (t.level_m, 0.0, "designed", False)
+                return (t.level_m, 0.0, "designed")
     g = _ground(surface, x, y)
     if g is None:
         return "no DEM data"
     if g[2]:
         return "ground is inferred (under a roofline)"
-    return (g[0], g[1], "existing", True)
+    return (g[0], g[1], "existing")
 
 
 def drainage(
@@ -534,66 +535,106 @@ def drainage(
 ) -> DrainageResult:
     """Does the ground fall away from the foundation at least ``min_slope_pct`` over ``zone_m``?
 
-    Transects start every 0.25 m along the foundation line and run straight out. The fall uses
-    the design surface at both ends. Each transect is a pass only beyond 2 sigma, a fail only
-    beyond 2 sigma, else unknown (ADR 0007). Ends on inferred ground, under a deck or off the DEM
-    are unknown. Placeholder thresholds or an unknown foundation offset never give pass or fail:
-    the answer is unknown and the result the numbers would give is kept as ``indicative``.
+    Transects start every 0.25 m along the foundation line and run straight out. The roofline
+    band is inferred ground, so each transect starts at the first usable (measured or designed)
+    point outside it, up to 3 m out, and covers ``zone_m`` from there (ADR 0007). The fall uses the
+    design surface at both ends, and any rise along the way (a berm or raised bed) is a fail.
+    Each transect passes or fails only beyond 2 sigma, else it is unknown. A transect that runs
+    into a building is not counted (``blocked``). Ends under a deck or off the DEM are unknown.
+    Placeholder thresholds or an unknown foundation offset never give pass or fail: the answer is
+    unknown and what the numbers would say is kept as ``indicative``.
     """
     offset = rules.foundation_offset_m or 0.0
     zone, minimum = rules.zone_m, rules.min_slope_pct
+    n_zone = max(1, round(zone / TRANSECT_STEP_M))
+    n_far = round(MAX_SHIFT_M / TRANSECT_STEP_M) + n_zone
+    sig = surface.sigmas
     counts = {"pass": 0, "fail": 0, "unknown": 0}
     reasons: dict[str, int] = {}
-    min_fall: tuple[float, float] | None = None
-    for fp in footprints:
-        polys = list(fp.geoms) if hasattr(fp, "geoms") else [fp]
-        for poly in polys:
-            shrunk = poly.buffer(-offset) if offset > 0 else poly
-            for part in list(shrunk.geoms) if hasattr(shrunk, "geoms") else [shrunk]:
-                if part.is_empty:
+    min_fall: tuple[float, float, bool] | None = None
+    blocked, max_shift = 0, 0.0
+    all_fp = [g for fp in footprints for g in (list(fp.geoms) if hasattr(fp, "geoms") else [fp])]
+
+    def note(kind: str, why: str) -> None:
+        counts[kind] += 1
+        reasons[why] = reasons.get(why, 0) + 1
+
+    for poly in all_fp:
+        shrunk = poly.buffer(-offset) if offset > 0 else poly
+        for part in list(shrunk.geoms) if hasattr(shrunk, "geoms") else [shrunk]:
+            if part.is_empty:
+                continue
+            coords = list(orient(part, 1.0).exterior.coords)  # counter-clockwise: outside = right
+            for (x0, y0), (x1, y1) in zip(coords, coords[1:], strict=False):
+                seg = math.hypot(x1 - x0, y1 - y0)
+                if seg < 1e-9:
                     continue
-                ring = orient(part, 1.0).exterior  # counter-clockwise: the outside is on the right
-                coords = list(ring.coords)
-                for (x0, y0), (x1, y1) in zip(coords, coords[1:], strict=False):
-                    seg = math.hypot(x1 - x0, y1 - y0)
-                    if seg < 1e-9:
-                        continue
-                    ux, uy = (x1 - x0) / seg, (y1 - y0) / seg
-                    nx, ny = uy, -ux
-                    stops = (
-                        [TRANSECT_STEP_M * k for k in range(1, math.ceil(seg / TRANSECT_STEP_M))]
-                        if seg > 2 * TRANSECT_STEP_M
-                        else [seg / 2]
+                ux, uy = (x1 - x0) / seg, (y1 - y0) / seg
+                nx, ny = uy, -ux
+                stops = (
+                    [TRANSECT_STEP_M * k for k in range(1, math.ceil(seg / TRANSECT_STEP_M))]
+                    if seg > 2 * TRANSECT_STEP_M
+                    else [seg / 2]
+                )
+                for d0 in stops:
+                    px, py = x0 + ux * d0, y0 + uy * d0
+                    pts = [
+                        (px + nx * TRANSECT_STEP_M * k, py + ny * TRANSECT_STEP_M * k)
+                        for k in range(n_far + 1)
+                    ]
+                    prof = [_end(surface, terraces, keep, x, y) for x, y in pts]
+                    in_building = [any(g.covers(Point(x, y)) for g in all_fp) for x, y in pts]
+                    start = next(
+                        (
+                            k
+                            for k in range(n_far - n_zone + 1)
+                            if not in_building[k] and not isinstance(prof[k], str)
+                        ),
+                        None,
                     )
-                    for d in stops:
-                        px, py = x0 + ux * d, y0 + uy * d
-                        a = _end(surface, terraces, keep, px, py)
-                        b = _end(surface, terraces, keep, px + nx * zone, py + ny * zone)
-                        if isinstance(a, str) or isinstance(b, str):
-                            why = a if isinstance(a, str) else b
-                            counts["unknown"] += 1
-                            reasons[why] = reasons.get(why, 0) + 1  # type: ignore[arg-type]
-                            continue
-                        fall = 100.0 * (a[0] - b[0]) / zone
-                        sig = surface.sigmas
-                        if a[2] == "existing" and b[2] == "existing":
-                            sd = math.sqrt(2.0) * (sig.random_measured or sig.measured)
-                        else:
-                            sd = max(a[1], b[1])
-                        sigma = 100.0 * sd / zone
-                        if min_fall is None or fall < min_fall[0]:
-                            min_fall = (fall, sigma)
-                        if fall + 2 * sigma < minimum:
-                            counts["fail"] += 1
-                        elif fall - 2 * sigma >= minimum:
-                            counts["pass"] += 1
-                        else:
-                            counts["unknown"] += 1
-                            why = f"the fall is within 2 sigma of the {minimum:g} % minimum"
-                            reasons[why] = reasons.get(why, 0) + 1
+                    if start is None:
+                        first = next((r for r in prof if isinstance(r, str)), "no usable ground")
+                        note("unknown", f"no usable ground within {MAX_SHIFT_M:g} m ({first})")
+                        continue
+                    end = start + n_zone
+                    seg_idx = range(start, end + 1)
+                    if any(in_building[k] for k in seg_idx):
+                        blocked += 1
+                        continue
+                    bad = next((prof[k] for k in seg_idx if isinstance(prof[k], str)), None)
+                    if bad is not None:
+                        note("unknown", bad)  # type: ignore[arg-type]
+                        continue
+                    a, b = prof[start], prof[end]
+                    max_shift = max(max_shift, start * TRANSECT_STEP_M)
+                    fall = 100.0 * (a[0] - b[0]) / zone  # type: ignore[index]
+                    both_existing = a[2] == "existing" and b[2] == "existing"  # type: ignore[index]
+                    sd = (
+                        math.sqrt(2.0) * (sig.random_measured or sig.measured)
+                        if both_existing
+                        else max(a[1], b[1])  # type: ignore[index]
+                    )
+                    sigma = 100.0 * sd / zone
+                    # a rise away from the house inside the zone ponds water against it
+                    tol = 2.0 * sd
+                    heights = [prof[k][0] for k in seg_idx]  # type: ignore[index]
+                    ponds = any(h2 - h1 > tol for h1, h2 in zip(heights, heights[1:], strict=False))
+                    if min_fall is None or fall < min_fall[0]:
+                        min_fall = (fall, sigma, both_existing)
+                    if ponds:
+                        note("fail", "the ground rises away from the house inside the zone")
+                    elif fall + 2 * sigma < minimum:
+                        counts["fail"] += 1
+                    elif fall - 2 * sigma >= minimum:
+                        counts["pass"] += 1
+                    else:
+                        note("unknown", f"the fall is within 2 sigma of the {minimum:g} % minimum")
     total = sum(counts.values())
     if total == 0:
-        computed, why_text = "unknown", "no foundation line to check"
+        computed = "unknown"
+        why_text: str | None = (
+            "every transect runs into a building" if blocked else "no foundation line to check"
+        )
     elif counts["fail"]:
         computed, why_text = "fail", None
     elif counts["unknown"]:
@@ -604,7 +645,7 @@ def drainage(
     status, reason, indicative = computed, why_text, None
     if rules.placeholder:
         status, indicative = "unknown", computed
-        reason = "the drainage zone or minimum slope is a placeholder (confirm with the City)"
+        reason = "the drainage zone, minimum slope or foundation offset is a placeholder"
     elif rules.foundation_offset_m is None:
         status, indicative = "unknown", computed
         reason = "foundation offset unknown: footprints are rooflines, not foundations (ADR 0001)"
@@ -612,4 +653,5 @@ def drainage(
         status, reason, indicative, total, counts["fail"], counts["unknown"],
         None if min_fall is None else min_fall[0],
         None if min_fall is None else min_fall[1],
+        blocked, max_shift, False if min_fall is None else min_fall[2],
     )  # fmt: skip
