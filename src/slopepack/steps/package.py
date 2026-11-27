@@ -227,7 +227,10 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
         atomic_write(out_html, html)
     else:
         notes.append("viewer not built: wrote pack.json and terrain.bin only")
-    total = sum(f.stat().st_size for f in produced)
+    # index.html already carries pack.json and terrain.bin, so it alone is what gets shared
+    total = (
+        out_html.stat().st_size if viewer_html else out_json.stat().st_size + out_bin.stat().st_size
+    )
     if total > 2_000_000:  # SPEC section 8: <= 2 MB without a scan
         notes.append(
             f"pack is {total / 1e6:.2f} MB, over the 2 MB budget "
