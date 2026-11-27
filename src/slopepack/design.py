@@ -655,3 +655,20 @@ def drainage(
         None if min_fall is None else min_fall[1],
         blocked, max_shift, False if min_fall is None else min_fall[2],
     )  # fmt: skip
+
+
+def design_height_at(
+    surface: Surface,
+    option_terraces: list[Terrace],
+    keep: BaseGeometry | None,
+    x: float,
+    y: float,
+) -> float:
+    """Height of the design surface at a point: a terrace level inside a terrace (and outside keep
+    areas), else the existing ground (NaN where there is no data). The viewer mirrors this rule."""
+    p = Point(x, y)
+    if keep is None or not keep.covers(p):
+        for t in option_terraces:
+            if t.geometry.covers(p):
+                return t.level_m
+    return sample_bilinear(surface.z, surface.transform, x, y)

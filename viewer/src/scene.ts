@@ -190,3 +190,86 @@ export function buildScene(pack: Pack, t: Terrain): Built {
   scene.add(marker);
   return { scene, terrain, groups: { terrain, contours, flow, outlines, spots }, center, radius, marker };
 }
+
+const OPTION_COLOUR: Record<string, number> = { A: 0xe07b00, B: 0x00897b, C: 0x7e57c2 };
+
+function ringsToShape(rings: Point[][]): THREE.Shape {
+  const [outer, ...holes] = rings as [Point[], ...Point[][]];
+  const shape = new THREE.Shape(outer.map(([x, y]) => new THREE.Vector2(x, y)));
+  for (const h of holes) shape.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+  return shape;
+}
+
+/** One group per option: terrace plates at their design level, their outlines, and the walls as
+ *  ribbons (top = the higher design side, height = the sampled wall height). Hidden by default. */
+export function buildOptionGroups(
+  pack: Pack,
+  designAt: (option: string, x: number, y: number) => number,
+): Map<string, THREE.Group> {
+  const out = new Map<string, THREE.Group>();
+  const permit = new Map<string, boolean | null>();
+  for (const oc of pack.checks?.options ?? []) for (const w of oc.walls) permit.set(`${oc.option}:${w.id}`, w.permit);
+  for (const o of pack.options ?? []) {
+    const grp = new THREE.Group();
+    const colour = OPTION_COLOUR[o.option] ?? 0xe07b00;
+    for (const t of o.terraces) {
+      const y = t.level_m - pack.origin.h;
+      for (const rings of t.polygons) {
+        const geo = new THREE.ShapeGeometry(ringsToShape(rings));
+        // ShapeGeometry lies in x/y; stand it flat: three x = x, three z = -y, height = level
+        geo.rotateX(-Math.PI / 2); // (x, y, 0) -> (x, 0, -y)
+        geo.translate(0, y, 0);
+        grp.add(
+          new THREE.Mesh(
+            geo,
+            new THREE.MeshBasicMaterial({
+              color: colour, transparent: true, opacity: 0.45, side: THREE.DoubleSide,
+              polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+            }),
+          ),
+        );
+        const edge: number[] = [];
+        for (const r of rings)
+          for (let i = 0; i < r.length - 1; i++)
+            edge.push(r[i]![0], y + 0.02, -r[i]![1], r[i + 1]![0], y + 0.02, -r[i + 1]![1]);
+        grp.add(lines(edge, colour));
+      }
+    }
+    for (const w of o.walls) {
+      const cum = [0];
+      for (let i = 1; i < w.coords.length; i++)
+        cum.push(cum[i - 1]! + Math.hypot(w.coords[i]![0] - w.coords[i - 1]![0], w.coords[i]![1] - w.coords[i - 1]![1]));
+      const at = (s: number): [number, number, number, number] => {
+        let i = 1;
+        while (i < cum.length - 1 && cum[i]! < s) i++;
+        const f = Math.min(1, Math.max(0, (s - cum[i - 1]!) / Math.max(cum[i]! - cum[i - 1]!, 1e-9)));
+        const [x0, y0] = w.coords[i - 1]!;
+        const [x1, y1] = w.coords[i]!;
+        const dx = x1 - x0, dy = y1 - y0, n = Math.hypot(dx, dy) || 1;
+        return [x0 + dx * f, y0 + dy * f, -dy / n, dx / n];
+      };
+      const verts: number[] = [];
+      const idx: number[] = [];
+      let k = 0;
+      for (const [s, h] of w.samples) {
+        if (h === null) continue;
+        const [x, y, nx, ny] = at(s);
+        const top = Math.max(designAt(o.option, x + 0.3 * nx, y + 0.3 * ny), designAt(o.option, x - 0.3 * nx, y - 0.3 * ny));
+        if (!Number.isFinite(top)) continue;
+        verts.push(x, top - pack.origin.h, -y, x, top - pack.origin.h - h, -y);
+        if (k > 0) idx.push(2 * k - 2, 2 * k - 1, 2 * k, 2 * k - 1, 2 * k + 1, 2 * k);
+        k++;
+      }
+      if (k < 2) continue;
+      const p = permit.get(`${o.option}:${w.id}`);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+      g.setIndex(idx);
+      const col = p === true ? 0xd32f2f : p === false ? 0x78909c : 0xffa000; // permit, no, cannot tell
+      grp.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })));
+    }
+    grp.visible = false;
+    out.set(o.option, grp);
+  }
+  return out;
+}

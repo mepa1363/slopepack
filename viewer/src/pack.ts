@@ -20,6 +20,55 @@ export interface Prov {
 export interface BufferView { name: string; dtype: "float32" | "uint8"; offset: number; length: number }
 export interface ClassBuffer { buffer: string; values: Record<string, number> }
 
+export interface PackTerrace { id: string; level_m: number; surface: string; polygons: Point[][][] }
+export interface PackWall {
+  id: string;
+  type: string;
+  coords: Point[];
+  samples: [number, number | null, number | null][];
+}
+export interface PackOption { option: "A" | "B" | "C"; terraces: PackTerrace[]; walls: PackWall[] }
+export interface PackKeep { id: string; kind: string; polygons: Point[][][] }
+export interface Quantity {
+  value: number | null;
+  low: number | null;
+  high: number | null;
+  sigma: number | null;
+  unit: string;
+  status: string;
+  prov: string[];
+  method: string;
+  reason: string | null;
+}
+export interface WallCheck {
+  id: string;
+  type: string;
+  max_height_m: Quantity;
+  combined_height_m: Quantity;
+  combined_with: string[];
+  permit: boolean | null;
+  reason: string | null;
+}
+export interface DrainageCheck { status: string; reason: string | null; indicative: string | null; min_fall_pct: Quantity | null }
+export interface OptionCheck {
+  option: string;
+  cut_m3: Quantity;
+  fill_m3: Quantity;
+  changed_area_m2: Quantity;
+  inferred_area_m2: Quantity;
+  walls: WallCheck[];
+  conflicts: { kind: string; a: string; b: string; status: string; overlap_m2: Quantity }[];
+  drainage: DrainageCheck;
+  takeoff: { block_courses: Quantity; base_gravel_m3: Quantity; backfill_m3: Quantity };
+}
+export interface ChecksDoc {
+  provenance: Record<string, Prov>;
+  rules: Record<string, { value: number; status: string; source: string }>;
+  not_checked: string[];
+  existing_drainage: DrainageCheck | null;
+  options: OptionCheck[];
+}
+
 export interface Pack {
   version: 1;
   origin: { e: number; n: number; h: number; crs: string; vdatum: string; method: string };
@@ -30,6 +79,9 @@ export interface Pack {
     parcel: { polygons: Point[][][] };
     footprints: { polygons: Point[][][]; kind: string | null; area_m2: number | null }[];
   };
+  options?: PackOption[];
+  keep?: PackKeep[];
+  checks?: ChecksDoc | null;
   site: { name: string; address: string | null; roll_number: string | null; dls: Record<string, string> };
   provenance: Record<string, Record<string, Prov>>;
   class_buffers: Record<string, ClassBuffer>;

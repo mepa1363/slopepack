@@ -1,10 +1,19 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { loadAll, type Pack, type Terrain } from "./pack";
+import {
+  loadAll,
+  type DrainageCheck,
+  type OptionCheck,
+  type Pack,
+  type Quantity,
+  type Terrain,
+  type WallCheck,
+} from "./pack";
 import { elevationAt, formatHeight, formatValue, profile, readingAt, relativeHeightAt } from "./probe";
-import { buildScene } from "./scene";
+import { buildOptionGroups, buildScene } from "./scene";
+import { cutAt, designHeightAt } from "./options";
 
-type Tab = "3d" | "plan" | "section" | "data";
+type Tab = "3d" | "plan" | "section" | "options" | "data";
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
   if (!el) throw new Error(`missing #${id}`);
@@ -30,6 +39,10 @@ interface SlopepackApi {
   /** Screen position (CSS px, page coordinates) of a local point on the terrain in the current view. */
   screenOf: (x: number, y: number) => { x: number; y: number };
   setTab: (t: Tab) => void;
+  setOption: (o: string | null) => void;
+  probe: (x: number, y: number) => boolean;
+  designHeightAt: (x: number, y: number) => number;
+  optionsTableText: () => string;
   probeText: () => string;
   layerVisible: (id: string) => boolean;
   origin: Pack["origin"];
@@ -47,6 +60,9 @@ declare global {
 async function main(): Promise<void> {
   const { pack, terrain } = await loadAll();
   const built = buildScene(pack, terrain);
+  let option: string | null = null;
+  const optionGroups = buildOptionGroups(pack, (o, x, y) => designHeightAt(pack, terrain, o, x, y));
+  for (const g of optionGroups.values()) built.scene.add(g);
   $("title").textContent = pack.site.address ?? pack.site.name;
   document.title = `slopepack: ${pack.site.address ?? pack.site.name}`;
 
@@ -89,6 +105,10 @@ async function main(): Promise<void> {
       return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
     },
     setTab: (t) => setTab(t),
+    setOption: (o) => setOption(o),
+    probe: (x, y) => showReading(x, y),
+    designHeightAt: (x, y) => designHeightAt(pack, terrain, option, x, y),
+    optionsTableText: () => $("opts").innerText,
     probeText: () => probe.textContent ?? "",
     northAngleDeg: () => northAngle(),
     layerVisible: (id) => defs.find((d) => d[0] === id)?.[3].visible ?? false,
@@ -185,6 +205,30 @@ async function main(): Promise<void> {
   legend.innerHTML = "slope 0 <i></i> 40 %<br><s></s> greyed = inferred (under the house)<br>dashed lines = inferred contours";
   layerBox.append(legend);
 
+  const setOption = (o: string | null): void => {
+    option = o;
+    for (const [k, g] of optionGroups) g.visible = k === o;
+    for (const b of document.querySelectorAll<HTMLButtonElement>("#switch button"))
+      b.setAttribute("aria-pressed", String((b.dataset.option ?? "") === (o ?? "")));
+    if (tab === "section") secUi.redraw();
+    if (lastProbe) showReading(...lastProbe);
+    render();
+  };
+  const present = (pack.options ?? []).map((q) => q.option);
+  if (present.length) {
+    const sw = document.createElement("div");
+    sw.id = "switch";
+    for (const key of ["", ...present]) {
+      const b = document.createElement("button");
+      b.dataset.option = key;
+      b.textContent = key === "" ? "Existing" : `Option ${key}`;
+      b.setAttribute("aria-pressed", String(key === ""));
+      b.addEventListener("click", () => setOption(key === "" ? null : key));
+      sw.append(b);
+    }
+    layerBox.prepend(sw);
+  }
+
   // click for elevation (primary pointer only, so lifting a finger after a pinch is not a pick)
   const probe = $("probe");
   const ray = new THREE.Raycaster();
@@ -201,25 +245,43 @@ async function main(): Promise<void> {
     if (hit) showReading(hit.point.x, -hit.point.z);
   });
 
+  let lastProbe: [number, number] | null = null;
   const showReading = (x: number, y: number): boolean => {
+    lastProbe = [x, y];
     const rd = readingAt(pack, terrain, x, y);
     if (!rd) return false;
     built.marker.position.set(x, rd.h - pack.origin.h + 0.2, -y);
     built.marker.visible = true;
     probe.style.display = "block";
+    const cut = option === null ? null : cutAt(pack, terrain, option, x, y);
+    let design = "";
+    if (cut !== null && option !== null) {
+      const dh = designHeightAt(pack, terrain, option, x, y);
+      const cs = rd.sigma; // the design level is exact, so the existing ground sets the uncertainty
+      const verdict =
+        Math.abs(cut) < 2 * cs
+          ? `cut or fill, cannot tell (${formatValue(cut, cs, "m")})`
+          : `${cut > 0 ? "cut" : "fill"} ${formatValue(Math.abs(cut), cs, "m")}`;
+      design = ` \u00b7 option ${option}: design ${dh.toFixed(2)} m, ${verdict} (${rd.status})`;
+    }
     const slope = rd.slope ? ` · slope ${esc(formatValue(rd.slope.pct, rd.slope.sigma, "%"))} (${esc(rd.slope.status)})` : "";
     probe.innerHTML =
       `<b>${esc(formatHeight(rd.h, rd.sigma))}</b> <span class="muted">${esc(pack.origin.vdatum)}</span>` +
-      `<small>${esc(rd.status)} · ${esc(rd.prov.source)}${rd.prov.project ? ` (${esc(rd.prov.project)})` : ""}, acquired ${esc(rd.prov.acquired)}${slope}</small>`;
+      `<small>${esc(rd.status)} · ${esc(rd.prov.source)}${rd.prov.project ? ` (${esc(rd.prov.project)})` : ""}, acquired ${esc(rd.prov.acquired)}${slope}${esc(design)}</small>`;
     render();
     return true;
   };
 
   const sec = $("sec");
-  const secUi = buildSection(sec, pack, terrain);
+  const secUi = buildSection(sec, pack, terrain, () => option);
   $("data").innerHTML = dataHtml(pack);
+  $("opts").innerHTML = optionsHtml(pack);
+  const optionsTab = document.querySelector<HTMLButtonElement>('nav button[data-tab="options"]');
+  if (optionsTab && present.length) optionsTab.hidden = false;
 
-  const panels: Record<Tab, HTMLElement | null> = { "3d": null, plan: null, section: sec, data: $("data") };
+  const panels: Record<Tab, HTMLElement | null> = {
+    "3d": null, plan: null, section: sec, options: $("opts"), data: $("data"),
+  };
   const setTab = (next: Tab): void => {
     tab = next;
     for (const b of document.querySelectorAll<HTMLButtonElement>("nav button"))
@@ -242,7 +304,7 @@ async function main(): Promise<void> {
   render();
 }
 
-function buildSection(host: HTMLElement, pack: Pack, t: Terrain): { redraw: () => void } {
+function buildSection(host: HTMLElement, pack: Pack, t: Terrain, getOption: () => string | null): { redraw: () => void } {
   host.innerHTML =
     '<p class="muted">Click two points on the map to cut a section.</p><canvas id="secmap"></canvas><canvas id="secprof"></canvas><div id="sectext" class="muted"></div>';
   const map = host.querySelector<HTMLCanvasElement>("#secmap")!;
@@ -295,6 +357,13 @@ function buildSection(host: HTMLElement, pack: Pack, t: Terrain): { redraw: () =
     if (valid.length < 2) { text.textContent = "That line is not on the surveyed area."; return; }
     const hs = valid.map((q) => q.h!), sg = valid.map((q) => q.sigma);
     let lo = Math.min(...hs.map((h, i) => h - sg[i]!)), hi = Math.max(...hs.map((h, i) => h + sg[i]!));
+    const opt = getOption();
+    const A = pts[0]!, B = pts[1]!;
+    const dz = opt === null ? [] : p.map((q) => {
+      const f = len > 0 ? q.d / len : 0;
+      return designHeightAt(pack, t, opt, A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f);
+    });
+    for (const h of dz) if (Number.isFinite(h)) { lo = Math.min(lo, h); hi = Math.max(hi, h); }
     const pad = 0.1 * (hi - lo || 1); lo -= pad; hi += pad;
     const X = (d: number) => 40 + (d / len) * (prof.width - 50);
     const Y = (h: number) => prof.height - 24 - ((h - lo) / (hi - lo)) * (prof.height - 40);
@@ -319,6 +388,19 @@ function buildSection(host: HTMLElement, pack: Pack, t: Terrain): { redraw: () =
     };
     for (const q of p) { if (q.h === null) flush(); else run.push(q); }
     flush();
+    if (opt !== null) {
+      // design profile: terrace levels over the existing ground, dashed blue
+      c.strokeStyle = "#1f5fbf"; c.lineWidth = 2; c.setLineDash([6, 3]);
+      c.beginPath();
+      let pen = false;
+      p.forEach((q, i) => {
+        const h = dz[i]!;
+        if (!Number.isFinite(h)) { pen = false; return; }
+        if (pen) c.lineTo(X(q.d), Y(h)); else c.moveTo(X(q.d), Y(h));
+        pen = true;
+      });
+      c.stroke(); c.setLineDash([]); c.lineWidth = 1;
+    }
     c.fillStyle = "#888"; c.font = "11px system-ui";
     c.fillText(`${hi.toFixed(1)} m`, 2, 12); c.fillText(`${lo.toFixed(1)} m`, 2, prof.height - 26);
     c.fillText("0", 40, prof.height - 8); c.fillText(`${len.toFixed(1)} m`, prof.width - 50, prof.height - 8);
@@ -327,7 +409,7 @@ function buildSection(host: HTMLElement, pack: Pack, t: Terrain): { redraw: () =
     if (a.h === null || b.h === null) notes.push("An end of the line is off the surveyed area, so no height change is given.");
     else notes.push(`Change in height ${formatValue(b.h - a.h, Math.hypot(a.sigma, b.sigma), "m")}.`);
     if (p.some((q) => q.h === null)) notes.push("Gaps are parts of the line with no data.");
-    notes.push("Band = ± sigma; dashed = inferred (under the house).");
+    notes.push("Band = ± sigma; grey dashed = inferred (under the house)." + (opt !== null ? ` Blue dashed = option ${opt} design.` : ""));
     text.textContent = notes.join(" ");
   };
 
@@ -355,6 +437,53 @@ function provRows(pack: Pack): string {
           `<td>${p.sigma_v_m !== null ? `±${p.sigma_v_m.toPrecision(2)} m` : ""}${p.sigma_h_m !== null ? ` h ±${p.sigma_h_m} m` : ""}${p.sigma !== null ? ` (${esc(p.quantity ?? "")} ±${p.sigma.toPrecision(2)})` : ""}</td><td>${esc(p.sigma_from)}</td></tr>`,
       );
   return rows.join("");
+}
+
+function qty(q: Quantity | null | undefined): string {
+  if (!q || q.value === null) return `<span class="muted">unknown${q?.reason ? ` (${esc(q.reason)})` : ""}</span>`;
+  const dp = q.unit === "count" ? 0 : q.unit === "pct" ? 1 : 2;
+  const unit = q.unit === "pct" ? "%" : q.unit === "m2" ? "m\u00b2" : q.unit === "m3" ? "m\u00b3" : q.unit;
+  const range = q.low !== null && q.high !== null ? ` <span class="muted">(${q.low.toFixed(dp)} to ${q.high.toFixed(dp)})</span>` : "";
+  return `${q.value.toFixed(dp)} ${esc(unit)}${range} <span class="muted">${esc(q.status)}</span>`;
+}
+
+function badge(status: string): string {
+  return `<span class="badge ${esc(status)}">${esc(status)}</span>`;
+}
+
+function optionsHtml(pack: Pack): string {
+  const c = pack.checks;
+  if (!c || !c.options.length) return "";
+  const head = c.options.map((o) => `<th>Option ${esc(o.option)}</th>`).join("");
+  const row = (label: string, f: (o: OptionCheck) => string): string =>
+    `<tr><td>${esc(label)}</td>${c.options.map((o) => `<td class="num">${f(o)}</td>`).join("")}</tr>`;
+  const permit = (w: WallCheck): string =>
+    w.permit === true ? '<span class="badge yes">permit needed</span>' : w.permit === false ? '<span class="badge no">no permit</span>' : '<span class="badge maybe">permit unknown</span>';
+  const walls = (o: OptionCheck): string =>
+    o.walls.length
+      ? o.walls.map((w) => `${esc(w.id)}: ${qty(w.combined_height_m)} ${permit(w)}`).join("<br>")
+      : '<span class="muted">none</span>';
+  const drain = (d: DrainageCheck): string =>
+    `${badge(d.status)}${d.reason ? `<br><span class="muted">${esc(d.reason)}</span>` : ""}${d.indicative ? `<br><span class="muted">indicative: ${esc(d.indicative)}</span>` : ""}`;
+  const rules = Object.entries(c.rules)
+    .map(([k, r]) => `<tr><td>${esc(k)}</td><td>${r.value}</td><td>${esc(r.status)}</td><td>${esc(r.source)}</td></tr>`)
+    .join("");
+  return (
+    `<h2>Terrace options</h2><table><tr><th></th>${head}</tr>` +
+    row("Cut", (o) => qty(o.cut_m3)) + row("Fill", (o) => qty(o.fill_m3)) +
+    row("Changed area", (o) => qty(o.changed_area_m2)) +
+    row("of it inferred", (o) => qty(o.inferred_area_m2)) + row("Walls", walls) +
+    row("Drainage", (o) => drain(o.drainage)) +
+    row("Block courses", (o) => qty(o.takeoff.block_courses)) +
+    row("Base gravel", (o) => qty(o.takeoff.base_gravel_m3)) + row("Backfill", (o) => qty(o.takeoff.backfill_m3)) +
+    row("Conflicts", (o) => (o.conflicts.length ? o.conflicts.map((k) => `${esc(k.a)} / ${esc(k.b)} (${esc(k.status)})`).join("<br>") : '<span class="muted">none</span>')) +
+    `</table>` +
+    (c.existing_drainage ? `<p class="note">Existing ground drainage: ${drain(c.existing_drainage)}</p>` : "") +
+    `<h2>Rules used</h2><table><tr><th>Rule</th><th>Value</th><th>Status</th><th>Source</th></tr>${rules}</table>` +
+    `<h2>Where the check numbers come from</h2><table><tr><th>Key</th><th>Source</th><th>Method</th><th>Status</th><th>Acquired</th></tr>${Object.entries(c.provenance).map(([k, p]) => `<tr><td>${esc(k)}</td><td>${esc(p.source)}</td><td>${esc(p.method)}</td><td>${esc(p.status)}</td><td>${esc(p.acquired)}</td></tr>`).join("")}</table>` +
+    (c.not_checked.length ? `<h2>Not checked</h2><ul>${c.not_checked.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : "") +
+    `<p class="muted">Volumes are value with low to high range. Unknown means the data cannot support the check.</p>`
+  );
 }
 
 function dataHtml(pack: Pack): string {
