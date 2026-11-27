@@ -243,3 +243,18 @@ def test_pack_rejects_nan_and_unresolved_prov_keys() -> None:
 
     with pytest.raises(ValidationError):
         Origin(e=float("nan"), n=0, h=0, method="x")
+
+
+def test_size_note_counts_the_single_file_once(lot, tmp_path, monkeypatch) -> None:
+    make_plane_lot(lot, a=0.1, b=0.0)
+    derive(lot)
+    tpl = tmp_path / "index.html"
+    tpl.write_text(
+        '<script type="application/json" id="pack"></script>'
+        '<script type="application/octet-stream" id="terrain"></script>'
+    )
+    notes = package(lot, viewer_html=tpl)["notes"]
+    assert not any("budget" in n for n in notes)  # tiny pack: no note
+    html = (lot.pack / "index.html").stat().st_size
+    both = (lot.pack / "pack.json").stat().st_size + (lot.pack / "terrain.bin").stat().st_size
+    assert html < both * 1.5  # index.html is about one copy of the data, not json + bin + html
