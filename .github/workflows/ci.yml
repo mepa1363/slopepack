@@ -16,6 +16,7 @@ jobs:
           enable-cache: true
       - run: uv sync --locked
       - run: uv run python -m slopepack.wbt fetch
+      - run: uv run python -m slopepack.grids fetch
       - uses: actions/setup-node@v4
         with:
           node-version: 24
