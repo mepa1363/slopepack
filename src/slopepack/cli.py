@@ -10,6 +10,7 @@ from pyproj.exceptions import ProjError
 from rasterio.errors import RasterioError
 
 from slopepack.env import get_secret
+from slopepack.gdalcli import GdalError
 from slopepack.geodesy import DatumMismatchError
 from slopepack.project import LotPaths, ProjectConfig
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
@@ -17,6 +18,7 @@ from slopepack.sources.hrdem import HrdemClient
 from slopepack.sources.township import DlsError, TownshipClient
 from slopepack.steps.clip import clip as clip_step
 from slopepack.steps.dem import dem as dem_step
+from slopepack.steps.derive import derive as derive_step
 from slopepack.steps.resolve import resolve as resolve_step
 
 app = typer.Typer(help="Calgary address to slope-true site pack.", no_args_is_help=True)
@@ -157,9 +159,22 @@ def fuse() -> None:
 
 
 @app.command()
-def derive() -> None:
-    """Contours, slope, aspect, flow, spot elevations."""
-    _stub("derive")
+def derive(
+    lot: LotOpt = Path("."),
+    interval: Annotated[
+        str, typer.Option(help="Contour interval in metres, or 'auto' (2 x sigma rule).")
+    ] = "auto",
+) -> None:
+    """Contours, slope, aspect, spot elevations."""
+    try:
+        every = None if interval == "auto" else float(interval)
+        result = derive_step(LotPaths(lot), interval=every)
+    except (*_STEP_ERRORS, GdalError) as e:
+        typer.echo(f"derive failed: {e}", err=True)
+        raise typer.Exit(code=1) from e
+    for note in result["notes"]:
+        typer.echo(f"note: {note}")
+    typer.echo("terrain: work/terrain.gpkg" + (" (up to date)" if result["skipped"] else ""))
 
 
 @app.command()
@@ -180,14 +195,15 @@ def qa() -> None:
     _stub("qa")
 
 
-IMPLEMENTED = [Step.resolve, Step.dem, Step.clip]
+IMPLEMENTED = [Step.resolve, Step.dem, Step.clip, Step.derive]
 
 
 @app.command()
 def run(lot: LotOpt = Path("."), until: Step = Step.package) -> None:
     """Run every step in order, stopping after --until."""
     order = list(Step)
-    todo = order[: order.index(until) + 1]
+    # `fuse` needs a phone scan (M4); `run` skips it when there is none
+    todo = [s for s in order[: order.index(until) + 1] if s is not Step.fuse]
     missing = [s.value for s in todo if s not in IMPLEMENTED]
     if missing:
         typer.echo(f"run: not implemented yet: {', '.join(missing)}", err=True)
@@ -198,5 +214,7 @@ def run(lot: LotOpt = Path("."), until: Step = Step.package) -> None:
             resolve(lot=lot, parcel_id=None)
         elif step is Step.dem:
             dem(lot=lot, source=DemSource.hrdem, check=False, project=None)
-        else:
+        elif step is Step.clip:
             clip(lot=lot, buffer=None)
+        else:
+            derive(lot=lot, interval="auto")

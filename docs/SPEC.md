@@ -71,7 +71,7 @@ slopepack/
 | `dem` | Finds and downloads DEM tiles covering parcel + buffer | `--source hrdem` or `--source city20 --file <tile>`; `--check` only reports coverage and year | `raw/dem/`, `work/dem_sources.json` |
 | `clip` | Mosaics, reprojects to EPSG:2955, enforces one vertical datum, clips to parcel + 5 m, masks footprint as `inferred` | `--buffer 5` | `work/dem.tif` + provenance sidecar |
 | `fuse` | Fits a phone scan to DEM + footprint (4 parameters), merges it, reports checkpoint errors | `--scan`, `--checkpoints`, `--gps lat,lon` | `work/scan_fit.json`, `work/dem_fused.tif` |
-| `derive` | Contours, slope, aspect, flow, spot elevations | `--interval auto` | `work/terrain.gpkg` |
+| `derive` | Contours, slope, aspect, flow, spot elevations | `--interval auto` | `work/terrain.gpkg` (vector layers), `work/slope_pct.tif`, `work/aspect_deg.tif`, `work/flow_*.tif` |
 | `check` | Runs the rule pack on each option | `--options`, `--rules` | `work/checks.json` |
 | `package` | Viewer, PDF, DXF, data folder | `--no-pdf`, `--no-scan-mesh` | `pack/` |
 | `qa` | Compares a surface with checkpoints or a second DEM | `--against <csv or tif>` | `work/qa.json` |

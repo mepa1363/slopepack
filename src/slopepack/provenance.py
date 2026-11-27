@@ -32,6 +32,8 @@ class Provenance(BaseModel):
     crs: Literal["EPSG:2955"] = WORKING_CRS  # type: ignore[assignment]
     vdatum: Literal["CGVD2013"] | None = None
     dims: Literal[2, 3] = 3
+    quantity: str | None = None  # what `sigma` is in, for derived layers (e.g. "slope_pct")
+    sigma: float | None = Field(None, gt=0, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def _check_dims(self) -> "Provenance":
@@ -88,3 +90,14 @@ def read_raster_sidecar(data_file: Path) -> RasterProvenance:
     if not side.exists():
         raise FileNotFoundError(f"missing provenance sidecar for {data_file}: {side}")
     return RasterProvenance.model_validate_json(side.read_text())
+
+
+def write_layer_provenance(path: Path, layers: dict[str, dict[str, Provenance]]) -> None:
+    """Provenance of vector layers: layer name -> cell class -> record."""
+    doc = {k: {c: p.model_dump(mode="json") for c, p in v.items()} for k, v in layers.items()}
+    atomic_write(path, json.dumps(doc, indent=2))
+
+
+def read_layer_provenance(path: Path) -> dict[str, dict[str, Provenance]]:
+    raw = json.loads(path.read_text())
+    return {k: {c: Provenance.model_validate(p) for c, p in v.items()} for k, v in raw.items()}

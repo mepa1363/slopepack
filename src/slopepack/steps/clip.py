@@ -6,7 +6,6 @@ Writes work/dem.tif (float32, nodata outside the clip), work/dem_mask.tif (uint8
 
 import json
 import math
-import os
 from typing import Any
 
 import numpy as np
@@ -27,10 +26,10 @@ from slopepack.geodesy import (
 )
 from slopepack.project import Lock, LotPaths, ProjectConfig, fingerprint
 from slopepack.provenance import Provenance, RasterProvenance, Status, write_raster_sidecar
+from slopepack.raster import NODATA, write_raster
 from slopepack.sources.hrdem import horizontal_epsg
 
 STEP = "clip"
-NODATA = -32767.0
 MEASURED, INFERRED = 1, 2
 STEP_VERSION = 1  # bump when the algorithm or constants change, so the step reruns
 # Vertical sigma assumptions (sigma_from "assumed" until `qa` measures them; ADR 0001 decision 1).
@@ -145,8 +144,8 @@ def clip(lot: LotPaths) -> dict[str, Any]:
         under = ~geometry_mask(shapes, (height, width), transform, all_touched=True)
         mask[under & inside] = INFERRED
 
-    _write(dem_out, dst, transform, "float32", NODATA)
-    _write(mask_out, mask, transform, "uint8", None)
+    write_raster(dem_out, dst, transform, "float32", NODATA)
+    write_raster(mask_out, mask, transform, "uint8", None)
     sigma = math.hypot(HRDEM_SIGMA_V_M, RESAMPLE_SIGMA_V_M)
     method = (
         f"windowed COG read, bilinear reproject EPSG:{item['epsg']} to {WORKING_CRS}, "
@@ -205,22 +204,3 @@ def bilinear_resample(
         acc += wgt * v
     out[ok] = acc[ok]
     return out.astype("float32")
-
-
-def _write(path, data: np.ndarray, transform, dtype: str, nodata: float | None) -> None:  # noqa: ANN001
-    tmp = path.with_name(path.name + ".tmp")
-    with rasterio.open(
-        tmp,
-        "w",
-        driver="GTiff",
-        width=data.shape[1],
-        height=data.shape[0],
-        count=1,
-        dtype=dtype,
-        crs=WORKING_CRS,
-        transform=transform,
-        nodata=nodata,
-        compress="deflate",
-    ) as out:
-        out.write(data, 1)
-    os.replace(tmp, path)

@@ -76,7 +76,7 @@ def test_wrong_datum_rejected() -> None:
 
 def test_unknown_field_rejected() -> None:
     with pytest.raises(ValidationError):
-        Provenance.model_validate({**GOOD, "sigma": 1})
+        Provenance.model_validate({**GOOD, "sigma_x": 1})
 
 
 def test_sidecar_round_trip(tmp_path: Path) -> None:

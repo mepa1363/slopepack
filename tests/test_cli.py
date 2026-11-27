@@ -5,7 +5,7 @@ from typer.testing import CliRunner
 
 from slopepack.cli import app
 
-STUBS = ["fuse", "derive", "check", "package", "qa"]
+STUBS = ["fuse", "check", "package", "qa"]
 COMMANDS = ["init", "resolve", "dem", "clip", "fuse", "derive", "check", "package", "qa", "run"]
 
 runner = CliRunner()
@@ -75,16 +75,24 @@ def test_run_chains_steps_in_order_and_stops_at_until(
         "clip_step",
         lambda *a, **k: calls.append("clip") or {"dem": "d.tif", "skipped": False},
     )
+    monkeypatch.setattr(
+        cli,
+        "derive_step",
+        lambda *a, **k: calls.append("derive") or {"skipped": False, "notes": []},
+    )
     result = runner.invoke(app, ["run", "--lot", str(tmp_path), "--until", "clip"])
     assert result.exit_code == 0, result.output
     assert calls == ["resolve", "dem", "clip"]
+    calls.clear()
+    assert runner.invoke(app, ["run", "--lot", str(tmp_path), "--until", "derive"]).exit_code == 0
+    assert calls == ["resolve", "dem", "clip", "derive"]
     calls.clear()
     assert runner.invoke(app, ["run", "--lot", str(tmp_path), "--until", "dem"]).exit_code == 0
     assert calls == ["resolve", "dem"]
 
 
 def test_run_beyond_clip_refuses(tmp_path: Path) -> None:
-    result = runner.invoke(app, ["run", "--lot", str(tmp_path), "--until", "derive"])
+    result = runner.invoke(app, ["run", "--lot", str(tmp_path), "--until", "check"])
     assert result.exit_code == 1
     assert "not implemented" in result.output
 
