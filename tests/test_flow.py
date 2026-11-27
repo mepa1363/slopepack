@@ -142,3 +142,50 @@ def test_the_binary_that_runs_is_the_private_copy() -> None:
     wbt = get_wbt()
     assert "slopepack-wbt-" in wbt.exe_path
     assert wbt.exe_path != str(__import__("slopepack.wbt", fromlist=["x"]).binary_path().parent)
+
+
+def _plane_east(n: int = 40, slope: float = 0.01, cell: float = 0.2) -> np.ndarray:
+    cols, _ = np.meshgrid(np.arange(n), np.arange(n))
+    return 100.0 - slope * cell * cols
+
+
+def test_a_noise_level_pit_is_filled_and_does_not_break_the_flow() -> None:
+    from slopepack.wbt import condition_for_flow
+
+    t = from_origin(705_000, 5_659_100, 0.2, 0.2)
+    z = _plane_east()
+    valid = np.ones(z.shape, bool)
+    pit = z.copy()
+    pit[20, 20] -= 0.03  # a 3 cm pit, inside the noise
+    cond = condition_for_flow(pit, valid, t, max_depth_m=0.05)
+    assert np.allclose(cond[20, 20], z[20, 20], atol=3e-3)  # filled to its lowest rim
+    _, acc_plane = d_inf_flow(z, valid, t)
+    _, acc_cond = d_inf_flow(cond, valid, t)
+    # the row through the pit accumulates like the pit-free plane at the downstream edge
+    assert acc_cond[20, -1] == pytest.approx(acc_plane[20, -1], rel=0.02)
+    _, acc_raw = d_inf_flow(pit, valid, t)
+    assert acc_raw[20, -1] < acc_plane[20, -1] * 0.98  # unconditioned, the pit breaks it
+
+
+def test_a_real_basin_is_kept() -> None:
+    from slopepack.wbt import condition_for_flow
+
+    t = from_origin(705_000, 5_659_100, 0.2, 0.2)
+    z = _plane_east()
+    z[15:20, 15:20] -= 0.30  # 5 x 5 cells, 30 cm deep: ponding, not noise
+    cond = condition_for_flow(z, np.ones(z.shape, bool), t, max_depth_m=0.05)
+    assert np.array_equal(cond, z)  # nothing to fill: the basin is deeper than the limit
+
+
+def test_conditioning_never_touches_invalid_cells_or_the_input() -> None:
+    from slopepack.wbt import condition_for_flow
+
+    t = from_origin(705_000, 5_659_100, 0.2, 0.2)
+    z = _plane_east()
+    z[20, 20] -= 0.03
+    valid = np.ones(z.shape, bool)
+    valid[5, 5] = False
+    before = z.copy()
+    cond = condition_for_flow(z, valid, t, max_depth_m=0.05)
+    assert np.array_equal(z, before)  # input untouched
+    assert cond[5, 5] == z[5, 5]

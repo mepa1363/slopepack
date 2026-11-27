@@ -38,10 +38,10 @@ from slopepack.terrain import (
     slope_sigma_pct,
     spot_sigma,
 )
-from slopepack.wbt import WBT_VERSION, d_inf_flow
+from slopepack.wbt import WBT_VERSION, condition_for_flow, d_inf_flow
 
 STEP = "derive"
-STEP_VERSION = 1
+STEP_VERSION = 2
 CLASSES = {1: "measured", 2: "inferred"}
 INDEX_EVERY = 5  # every 5th contour is an index contour
 
@@ -264,7 +264,11 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
     )
     write_raster(outputs["mask"], status, transform, "uint8", None)
     # Flow: inferred cells (the house) are nodata, so the building is an obstacle (ADR 0004).
-    direction, area = d_inf_flow(z, valid & (mask == 1), transform)
+    flow_valid = valid & (mask == 1)
+    # Fill pits that are within the measurement noise (twice the random sigma of measured cells);
+    # real depressions stay as ponding (ADR 0004). Heights in the outputs are never changed.
+    z_flow = condition_for_flow(z, flow_valid, transform, max_depth_m=2 * rand[1])
+    direction, area = d_inf_flow(z_flow, flow_valid, transform)
     # Direction is as noisy as aspect: publish it only where aspect is known.
     direction = np.where((direction == -1) | np.isfinite(aspect), direction, np.nan)
     for key, arr in (("flow_dir", direction), ("flow_acc", area)):
@@ -315,7 +319,10 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
                 "from terrain inside the clip; indicative: it is driven by per-cell directions "
                 "that are noise on gentle ground"
             )
-        method += "; roofline cells are nodata (the house is an obstacle); pits not filled"
+        method += (
+            "; roofline cells are nodata (the house is an obstacle); "
+            "pits within 2 x the random sigma are filled, deeper ones stay"
+        )
         # Flow cells are all measured (inferred cells are nodata), so there is one record.
         write_raster_sidecar(
             outputs[key],

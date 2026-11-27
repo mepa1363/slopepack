@@ -9,7 +9,9 @@ import hashlib
 import platform
 import shutil
 import tempfile
+import time
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import rasterio
@@ -87,10 +89,44 @@ def get_wbt():  # noqa: ANN201
         )
     wbt = whitebox.WhiteboxTools()  # does not run the binary
     wbt.set_whitebox_dir(str(_private_verified_copy(exe)))
-    wbt.verbose = False  # set the attribute: set_verbose_mode() would run the binary
+    # Set the attribute (set_verbose_mode() would run the binary). Verbose mode makes each tool call
+    # run to completion before returning; with it off, WhiteboxTools starts a background process and
+    # returns at once, so the output file may not exist yet (seen as intermittent missing outputs).
+    # Our callbacks collect the messages, so nothing is printed.
+    wbt.verbose = True
     if not wbt.version().startswith(f"WhiteboxTools {WBT_VERSION}"):
         raise WbtError(f"expected WhiteboxTools {WBT_VERSION}, got: {wbt.version()[:60]!r}")
     return wbt
+
+
+def _wait_for_output(path: Path, timeout_s: float = 20.0) -> bool:
+    """True once the file exists with a stable, non-zero size. The tool call can return before
+    its output is complete (seen intermittently on the first call of a process)."""
+    deadline = time.monotonic() + timeout_s
+    last = -1
+    while time.monotonic() < deadline:
+        size = path.stat().st_size if path.exists() else 0
+        if size > 0 and size == last:
+            return True
+        last = size
+        time.sleep(0.05)
+    return False
+
+
+def _run(call: Any, out: Path, what: str, attempts: int = 3) -> None:
+    """Run a WhiteboxTools call until its output exists. The tool sometimes panics internally
+    (seen: fill_depressions.rs "Error unwrapping 'output'", about 1 run in 10); a retry works.
+    The tool's log goes into the error if every attempt fails."""
+    log: list[str] = []
+    for _ in range(attempts):
+        out.unlink(missing_ok=True)
+        log.clear()
+        call(log.append)
+        if _wait_for_output(out, timeout_s=3.0):
+            return
+    raise WbtError(
+        f"WhiteboxTools {what} produced no output after {attempts} tries: {' | '.join(log)[-400:]}"
+    )
 
 
 def check_grid(
@@ -98,6 +134,81 @@ def check_grid(
 ) -> None:
     if got_transform != transform or got_shape != shape:
         raise WbtError("WhiteboxTools changed the grid; refusing to use its output")
+
+
+def condition_for_flow(
+    z: np.ndarray, valid: np.ndarray, transform: Affine, max_depth_m: float
+) -> np.ndarray:
+    """Fill pits whose depth is within the noise, so they do not cut the flow; keep real ones.
+
+    WhiteboxTools fills every depression; we copy its result only into connected regions whose
+    deepest cell is at most ``max_depth_m`` below its spill level. Deeper pits (ponding) and
+    all invalid cells keep their original values. Heights in the pack are never changed: this
+    array is used for flow only.
+    """
+    wbt = get_wbt()
+    with tempfile.TemporaryDirectory() as d:
+        dem, out = Path(d) / "dem.tif", Path(d) / "filled.tif"
+        write_raster(dem, np.where(valid, z, NODATA), transform, "float32", NODATA)
+        _run(
+            lambda cb: wbt.fill_depressions(str(dem), str(out), fix_flats=True, callback=cb),
+            out,
+            "fill_depressions",
+        )
+        with rasterio.open(out) as f:
+            check_grid(f.transform, f.shape, transform, z.shape)
+            filled = f.read(1).astype("float64")
+            nd = f.nodata
+    filled[~valid | (filled == nd)] = np.nan
+    # the tool works in float32: compare in float32 and ignore differences below 0.1 mm
+    depth = np.where(valid & np.isfinite(filled), filled - z.astype("float32"), 0.0)
+    pit = depth > 1e-4
+    if not pit.any():
+        return z.copy()
+    from rasterio.features import rasterize, shapes
+
+    regions = [
+        (g, i + 1)
+        for i, (g, _) in enumerate(shapes(pit.astype("uint8"), mask=pit, transform=transform))
+    ]
+    ids = rasterize(regions, out_shape=z.shape, transform=transform, dtype="int32")
+    deepest = np.zeros(len(regions) + 1)
+    np.maximum.at(deepest, ids[pit], depth[pit])
+    shallow = pit & (deepest[ids] <= max_depth_m)
+    out_z = z.copy()
+    out_z[shallow] = filled[shallow]
+    return _relax(out_z, shallow, valid)
+
+
+def _relax(z: np.ndarray, free: np.ndarray, valid: np.ndarray, iterations: int = 200) -> np.ndarray:
+    """Smooth the free cells toward the mean of their neighbours (harmonic interpolation).
+
+    Filling a pit to its spill level leaves a flat cell, which D-infinity cannot route through
+    (no direction), so the flow would stop there. A harmonic surface has no interior minimum and
+    keeps a gradient across the filled cells. Cells outside ``free`` never change.
+    """
+    if not free.any():
+        return z
+    out = z.copy()
+    ok = valid & np.isfinite(out)
+    for _ in range(iterations):
+        pad = np.pad(np.where(ok, out, 0.0), 1)
+        cnt = np.pad(ok.astype("float64"), 1)
+        total = np.zeros_like(out)
+        n = np.zeros_like(out)
+        for dr in (0, 1, 2):
+            for dc in (0, 1, 2):
+                if dr == 1 and dc == 1:
+                    continue
+                total += pad[dr : dr + out.shape[0], dc : dc + out.shape[1]]
+                n += cnt[dr : dr + out.shape[0], dc : dc + out.shape[1]]
+        mean = np.divide(total, n, out=out.copy(), where=n > 0)
+        new = np.where(free, mean, out)
+        if np.abs(new - out).max() < 1e-7:
+            out = new
+            break
+        out = new
+    return out
 
 
 def d_inf_flow(
@@ -110,15 +221,15 @@ def d_inf_flow(
     are nodata in both outputs. Pits are not filled: ponding is information.
     """
     wbt = get_wbt()
-    log: list[str] = []
     with tempfile.TemporaryDirectory() as d:
         dem, ptr, acc = (Path(d) / n for n in ("dem.tif", "ptr.tif", "acc.tif"))
         write_raster(dem, np.where(valid, z, NODATA), transform, "float32", NODATA)
-        wbt.d_inf_pointer(str(dem), str(ptr), callback=log.append)
-        wbt.d_inf_flow_accumulation(str(dem), str(acc), out_type="ca", callback=log.append)
-        for out in (ptr, acc):
-            if not out.exists():
-                raise WbtError(f"WhiteboxTools produced no {out.name}: {' '.join(log)[-300:]}")
+        _run(lambda cb: wbt.d_inf_pointer(str(dem), str(ptr), callback=cb), ptr, "d_inf_pointer")
+        _run(
+            lambda cb: wbt.d_inf_flow_accumulation(str(dem), str(acc), out_type="ca", callback=cb),
+            acc,
+            "d_inf_flow_accumulation",
+        )
         with rasterio.open(ptr) as p, rasterio.open(acc) as a:
             check_grid(p.transform, p.shape, transform, z.shape)
             check_grid(a.transform, a.shape, transform, z.shape)
