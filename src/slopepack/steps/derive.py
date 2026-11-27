@@ -210,7 +210,8 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
         for cls, sg in sigmas.items():
             if interval < 2 * sg - 1e-12:
                 raise ValueError(
-                    f"interval {interval} m is below 2 x sigma ({2 * sg:.3f} m) of {CLASSES[cls]} cells"
+                    f"interval {interval} m is below 2 x sigma ({2 * sg:.3f} m) "
+                    f"of {CLASSES[cls]} cells"
                 )
     lock = Lock(lot.lock)
     if not lock.is_stale(STEP, fp, produced):
