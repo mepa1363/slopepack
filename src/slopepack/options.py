@@ -132,7 +132,8 @@ def load_options(path: Path) -> Options:
         epsg = gdalcli.layer_srs_epsg(path, name)
         if epsg != 2955:
             problems.append(
-                f"layer {name} is EPSG:{epsg}; options must be {WORKING_CRS} (they are never reprojected)"
+                f"layer {name} is EPSG:{epsg}; options must be {WORKING_CRS} "
+                "(they are never reprojected)"
             )
             continue
         feats[name] = gdalcli.read_layer(path, name, preserve_fid=True)
