@@ -82,7 +82,7 @@ class Site(_M):
 class ClassBuffer(_M):
     """Which heightfield buffer says whether a cell is measured or inferred for a layer."""
 
-    buffer: Literal["status", "derive_status"]
+    buffer: Literal["status", "derive_status", "flow_status"]
     values: dict[str, int]  # class name -> value in that buffer
 
 

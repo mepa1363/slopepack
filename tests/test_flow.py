@@ -83,7 +83,7 @@ def test_derive_writes_flow_rasters_with_exact_values(lot) -> None:
     side = read_raster_sidecar(lot.work / "flow_acc_m2.tif")
     assert side.cells["measured"].quantity == "area_m2"
     assert "D-infinity" in side.cells["measured"].method
-    assert set(side.cells) == {"measured"} and side.mask_file == "dem_mask.tif"
+    assert "measured" in side.cells and side.mask_file == "flow_mask.tif"
 
 
 def test_flow_direction_is_nodata_on_gentle_ground(lot) -> None:
@@ -144,48 +144,152 @@ def test_the_binary_that_runs_is_the_private_copy() -> None:
     assert wbt.exe_path != str(__import__("slopepack.wbt", fromlist=["x"]).binary_path().parent)
 
 
-def _plane_east(n: int = 40, slope: float = 0.01, cell: float = 0.2) -> np.ndarray:
+def _plane_east(n: int = 40, slope: float = 0.01, cell: float = 0.2, base: float = 100.0):
     cols, _ = np.meshgrid(np.arange(n), np.arange(n))
-    return 100.0 - slope * cell * cols
+    return base - slope * cell * cols
 
 
-def test_a_noise_level_pit_is_filled_and_does_not_break_the_flow() -> None:
+T02 = from_origin(705_000, 5_659_100, 0.2, 0.2)
+OK = np.ones((40, 40), bool)
+
+
+@pytest.mark.parametrize("base", [100.0, 1050.0])
+def test_a_noise_level_pit_is_smoothed_and_does_not_break_the_flow(base: float) -> None:
     from slopepack.wbt import condition_for_flow
 
-    t = from_origin(705_000, 5_659_100, 0.2, 0.2)
-    z = _plane_east()
-    valid = np.ones(z.shape, bool)
+    z = _plane_east(base=base)
     pit = z.copy()
     pit[20, 20] -= 0.03  # a 3 cm pit, inside the noise
-    cond = condition_for_flow(pit, valid, t, max_depth_m=0.05)
-    assert np.allclose(cond[20, 20], z[20, 20], atol=3e-3)  # filled to its lowest rim
-    _, acc_plane = d_inf_flow(z, valid, t)
-    _, acc_cond = d_inf_flow(cond, valid, t)
-    # the row through the pit accumulates like the pit-free plane at the downstream edge
+    cond, changed = condition_for_flow(pit, OK, T02, max_depth_m=0.05)
+    assert changed.sum() == 1 and changed[20, 20]
+    # a plane is its own harmonic interpolation: the pit cell returns to the plane
+    assert cond[20, 20] == pytest.approx(z[20, 20], abs=1e-6)
+    _, acc_plane = d_inf_flow(z, OK, T02)
+    _, acc_cond = d_inf_flow(cond, OK, T02)
     assert acc_cond[20, -1] == pytest.approx(acc_plane[20, -1], rel=0.02)
-    _, acc_raw = d_inf_flow(pit, valid, t)
+    _, acc_raw = d_inf_flow(pit, OK, T02)
     assert acc_raw[20, -1] < acc_plane[20, -1] * 0.98  # unconditioned, the pit breaks it
 
 
 def test_a_real_basin_is_kept() -> None:
     from slopepack.wbt import condition_for_flow
 
-    t = from_origin(705_000, 5_659_100, 0.2, 0.2)
     z = _plane_east()
     z[15:20, 15:20] -= 0.30  # 5 x 5 cells, 30 cm deep: ponding, not noise
-    cond = condition_for_flow(z, np.ones(z.shape, bool), t, max_depth_m=0.05)
-    assert np.array_equal(cond, z)  # nothing to fill: the basin is deeper than the limit
+    cond, changed = condition_for_flow(z, OK, T02, max_depth_m=0.05)
+    assert not changed.any() and np.array_equal(cond, z)
 
 
-def test_conditioning_never_touches_invalid_cells_or_the_input() -> None:
+def test_depth_limit_and_its_shrinking_with_the_region_size() -> None:
     from slopepack.wbt import condition_for_flow
 
-    t = from_origin(705_000, 5_659_100, 0.2, 0.2)
+    for depth, expect in ((0.04, True), (0.09, False)):  # rim is 0.002 above the plane cell
+        z = _plane_east()
+        z[20, 20] -= depth
+        _, changed = condition_for_flow(z, OK, T02, max_depth_m=0.05)
+        assert changed.any() == expect, depth
+    # a 4-cell pit 0.04 deep is not noise: the limit is 0.05 / sqrt(4) = 0.025
+    z = _plane_east()
+    z[20:22, 20:22] -= 0.04
+    _, changed = condition_for_flow(z, OK, T02, max_depth_m=0.05)
+    assert not changed.any()
+
+
+def test_a_diagonal_chain_is_one_depression() -> None:
+    from slopepack.wbt import condition_for_flow
+
+    z = _plane_east()
+    for k in range(6):  # a deep diagonal arm: cells touch only at corners
+        z[10 + k, 10 + k] -= 0.30
+    z[14, 12] -= 0.02  # a shallow cell touching the chain only at the corner of (13, 13)
+    _, changed = condition_for_flow(z, OK, T02, max_depth_m=0.05)
+    assert not changed.any()  # 8-connected: it belongs to the deep depression
+
+
+def test_shallow_and_deep_pits_in_one_grid() -> None:
+    from slopepack.wbt import condition_for_flow
+
+    z = _plane_east()
+    z[8, 8] -= 0.03  # noise
+    z[25:30, 25:30] -= 0.30  # real
+    cond, changed = condition_for_flow(z, OK, T02, max_depth_m=0.05)
+    assert changed[8, 8] and not changed[25:30, 25:30].any()
+    assert np.array_equal(cond[25:30, 25:30], z[25:30, 25:30])
+
+
+def test_invalid_cells_and_the_input_are_never_changed() -> None:
+    from slopepack.wbt import condition_for_flow
+
     z = _plane_east()
     z[20, 20] -= 0.03
-    valid = np.ones(z.shape, bool)
-    valid[5, 5] = False
+    valid = OK.copy()
+    valid[10:14, 10:14] = False  # the house hole
     before = z.copy()
-    cond = condition_for_flow(z, valid, t, max_depth_m=0.05)
-    assert np.array_equal(z, before)  # input untouched
-    assert cond[5, 5] == z[5, 5]
+    cond, changed = condition_for_flow(z, valid, T02, max_depth_m=0.05)
+    assert np.array_equal(z, before)
+    assert not changed[~valid].any() and np.array_equal(cond[~valid], z[~valid])
+
+
+def test_relaxation_keeps_a_gradient_and_makes_no_new_pits() -> None:
+    from slopepack.wbt import _relax, count_new_pits
+
+    z = _plane_east()
+    free = np.zeros(z.shape, bool)
+    free[18:22, 18:22] = True
+    z[free] = 99.0  # a flat-bottomed hole, as filling would leave it
+    out = _relax(z, free, OK)
+    assert np.array_equal(out[~free], z[~free])
+    assert np.all(np.diff(out[20, 17:23]) < 0)  # strictly falling toward the east
+    assert count_new_pits(z, out, OK, free) == 0
+
+
+def test_run_retries_a_call_that_wrote_nothing_and_reports_it(tmp_path) -> None:
+    import slopepack.wbt as w
+
+    out = tmp_path / "o.tif"
+    calls: list[int] = []
+
+    def flaky(cb) -> None:
+        calls.append(1)
+        cb(f"attempt {len(calls)}")
+        if len(calls) >= 2:
+            out.write_bytes(b"data")
+
+    w.RETRIES.clear()
+    w._run(flaky, out, "toy")
+    assert len(calls) == 2 and w.RETRIES == ["toy needed 2 attempts"]
+
+    def never(cb) -> None:
+        cb("thread 'main' panicked")
+
+    with pytest.raises(WbtError, match="panicked"):
+        w._run(never, tmp_path / "x.tif", "toy", attempts=2)
+
+
+def test_derive_marks_conditioned_flow_cells_inferred(lot, monkeypatch) -> None:
+    import slopepack.steps.derive as dmod
+
+    make_plane_lot(lot, a=-0.05, b=0.0)  # 1 m cells: the plane falls 5 cm per cell
+
+    real = dmod.condition_for_flow
+
+    def with_a_pit(z, valid, transform, max_depth_m):
+        from scipy import ndimage
+
+        z2 = z.copy()
+        # a cell whose whole 7 x 7 neighbourhood is valid, so water cannot leave through nodata
+        inner = ndimage.binary_erosion(valid, structure=np.ones((7, 7)))
+        r, c = np.nonzero(inner)
+        k = len(r) // 2
+        z2[r[k], c[k]] -= 0.15  # 15 cm below its cell; the east rim is 5 cm lower: a 10 cm pit
+        out = real(z2, valid, transform, max_depth_m)
+        return out
+
+    monkeypatch.setattr(dmod, "condition_for_flow", with_a_pit)
+    result = derive(lot)
+    assert any("noise-level pits were smoothed" in n for n in result["notes"])
+    with rasterio.open(lot.work / "flow_mask.tif") as m:
+        assert (m.read(1) == 2).sum() >= 1
+    side = read_raster_sidecar(lot.work / "flow_acc_m2.tif")
+    assert set(side.cells) == {"measured", "inferred"}
+    assert side.mask_file == "flow_mask.tif" and side.mask_values["inferred"] == 2

@@ -16,6 +16,8 @@ from typing import Any
 import numpy as np
 import rasterio
 from affine import Affine
+from scipy import ndimage, sparse
+from scipy.sparse.linalg import spsolve
 
 from slopepack.raster import NODATA, write_raster
 
@@ -89,10 +91,8 @@ def get_wbt():  # noqa: ANN201
         )
     wbt = whitebox.WhiteboxTools()  # does not run the binary
     wbt.set_whitebox_dir(str(_private_verified_copy(exe)))
-    # Set the attribute (set_verbose_mode() would run the binary). Verbose mode makes each tool call
-    # run to completion before returning; with it off, WhiteboxTools starts a background process and
-    # returns at once, so the output file may not exist yet (seen as intermittent missing outputs).
-    # Our callbacks collect the messages, so nothing is printed.
+    # Set the attribute (set_verbose_mode() would run the binary). With verbose on, the tool's
+    # messages reach our callbacks (kept in the error if a call fails); nothing is printed.
     wbt.verbose = True
     if not wbt.version().startswith(f"WhiteboxTools {WBT_VERSION}"):
         raise WbtError(f"expected WhiteboxTools {WBT_VERSION}, got: {wbt.version()[:60]!r}")
@@ -100,8 +100,7 @@ def get_wbt():  # noqa: ANN201
 
 
 def _wait_for_output(path: Path, timeout_s: float = 20.0) -> bool:
-    """True once the file exists with a stable, non-zero size. The tool call can return before
-    its output is complete (seen intermittently on the first call of a process)."""
+    """True once the file exists with a stable, non-zero size."""
     deadline = time.monotonic() + timeout_s
     last = -1
     while time.monotonic() < deadline:
@@ -113,16 +112,24 @@ def _wait_for_output(path: Path, timeout_s: float = 20.0) -> bool:
     return False
 
 
+RETRIES: list[str] = []  # one entry per retried call; derive reports them in its notes
+
+
 def _run(call: Any, out: Path, what: str, attempts: int = 3) -> None:
-    """Run a WhiteboxTools call until its output exists. The tool sometimes panics internally
-    (seen: fill_depressions.rs "Error unwrapping 'output'", about 1 run in 10); a retry works.
-    The tool's log goes into the error if every attempt fails."""
+    """Run a WhiteboxTools call until its output exists.
+
+    The tool sometimes panics internally (seen: fill_depressions.rs "Error unwrapping 'output'",
+    about 1 run in 10) while the call still returns 0, so the only test is that the output file
+    exists. Each retry is recorded in ``RETRIES``. The tool's log is in the error if all fail.
+    """
     log: list[str] = []
-    for _ in range(attempts):
+    for attempt in range(1, attempts + 1):
         out.unlink(missing_ok=True)
         log.clear()
         call(log.append)
         if _wait_for_output(out, timeout_s=3.0):
+            if attempt > 1:
+                RETRIES.append(f"{what} needed {attempt} attempts")
             return
     raise WbtError(
         f"WhiteboxTools {what} produced no output after {attempts} tries: {' | '.join(log)[-400:]}"
@@ -136,20 +143,30 @@ def check_grid(
         raise WbtError("WhiteboxTools changed the grid; refusing to use its output")
 
 
+def _local_heights(z: np.ndarray, valid: np.ndarray) -> tuple[np.ndarray, float]:
+    """Heights relative to the lowest valid cell. float32 has a step of 1.2e-4 m at 1050 m, which
+    would round away the small gradients flow routing needs; slope and depth do not change."""
+    base = float(np.nanmin(np.where(valid, z, np.nan)))
+    return np.where(valid, z - base, NODATA), base
+
+
 def condition_for_flow(
     z: np.ndarray, valid: np.ndarray, transform: Affine, max_depth_m: float
-) -> np.ndarray:
-    """Fill pits whose depth is within the noise, so they do not cut the flow; keep real ones.
+) -> tuple[np.ndarray, np.ndarray]:
+    """Replace noise-level pits so they do not cut the flow; keep real depressions.
 
-    WhiteboxTools fills every depression; we copy its result only into connected regions whose
-    deepest cell is at most ``max_depth_m`` below its spill level. Deeper pits (ponding) and
-    all invalid cells keep their original values. Heights in the pack are never changed: this
-    array is used for flow only.
+    WhiteboxTools ``fill_depressions`` finds each depression (8-connected) and its depth. A
+    region is noise if its deepest cell is at most ``max_depth_m / sqrt(cells)`` (independent
+    errors average down over the region). Those cells are replaced by a harmonic interpolation
+    of their surroundings, which keeps a gradient. Deeper regions and invalid cells are
+    unchanged. Returns (conditioned heights, mask of changed cells). The pack's heights are never
+    changed: the array is used for flow only.
     """
     wbt = get_wbt()
+    rel, base = _local_heights(z, valid)
     with tempfile.TemporaryDirectory() as d:
         dem, out = Path(d) / "dem.tif", Path(d) / "filled.tif"
-        write_raster(dem, np.where(valid, z, NODATA), transform, "float32", NODATA)
+        write_raster(dem, rel, transform, "float32", NODATA)
         _run(
             lambda cb: wbt.fill_depressions(str(dem), str(out), fix_flats=True, callback=cb),
             out,
@@ -161,54 +178,75 @@ def condition_for_flow(
             nd = f.nodata
     filled[~valid | (filled == nd)] = np.nan
     # the tool works in float32: compare in float32 and ignore differences below 0.1 mm
-    depth = np.where(valid & np.isfinite(filled), filled - z.astype("float32"), 0.0)
+    depth = np.where(valid & np.isfinite(filled), filled - rel.astype("float32"), 0.0)
     pit = depth > 1e-4
+    none = np.zeros(z.shape, dtype=bool)
     if not pit.any():
-        return z.copy()
-    from rasterio.features import rasterize, shapes
-
-    regions = [
-        (g, i + 1)
-        for i, (g, _) in enumerate(shapes(pit.astype("uint8"), mask=pit, transform=transform))
-    ]
-    ids = rasterize(regions, out_shape=z.shape, transform=transform, dtype="int32")
-    deepest = np.zeros(len(regions) + 1)
-    np.maximum.at(deepest, ids[pit], depth[pit])
-    shallow = pit & (deepest[ids] <= max_depth_m)
-    out_z = z.copy()
-    out_z[shallow] = filled[shallow]
-    return _relax(out_z, shallow, valid)
+        return z.copy(), none
+    labels, n = ndimage.label(pit, structure=np.ones((3, 3)))
+    idx = np.arange(1, n + 1)
+    deepest = np.concatenate([[0.0], ndimage.maximum(depth, labels, idx)])
+    size = np.concatenate([[1.0], ndimage.sum(pit, labels, idx)])
+    shallow = pit & (deepest[labels] <= max_depth_m / np.sqrt(size[labels]))
+    if not shallow.any():
+        return z.copy(), none
+    return _relax(z, shallow, valid), shallow
 
 
-def _relax(z: np.ndarray, free: np.ndarray, valid: np.ndarray, iterations: int = 200) -> np.ndarray:
-    """Smooth the free cells toward the mean of their neighbours (harmonic interpolation).
+def _relax(z: np.ndarray, free: np.ndarray, valid: np.ndarray) -> np.ndarray:
+    """Set the free cells to the harmonic interpolation of their surroundings.
 
-    Filling a pit to its spill level leaves a flat cell, which D-infinity cannot route through
-    (no direction), so the flow would stop there. A harmonic surface has no interior minimum and
-    keeps a gradient across the filled cells. Cells outside ``free`` never change.
+    Each free cell equals the mean of its valid 8-neighbours (free ones are unknowns, the rest
+    fixed): a sparse linear system, solved exactly. Filling a pit to its spill level instead leaves
+    a flat cell that D-infinity cannot route through. Cells outside ``free`` never change.
     """
-    if not free.any():
-        return z
     out = z.copy()
-    ok = valid & np.isfinite(out)
-    for _ in range(iterations):
-        pad = np.pad(np.where(ok, out, 0.0), 1)
-        cnt = np.pad(ok.astype("float64"), 1)
-        total = np.zeros_like(out)
-        n = np.zeros_like(out)
+    rows, cols = np.nonzero(free)
+    index = -np.ones(z.shape, dtype=int)
+    index[rows, cols] = np.arange(rows.size)
+    h, w = z.shape
+    ok = valid & np.isfinite(z)
+    data, ri, ci = [], [], []
+    rhs = np.zeros(rows.size)
+    for k, (r, c) in enumerate(zip(rows, cols, strict=True)):
+        count = 0
+        for dr in (-1, 0, 1):
+            for dc in (-1, 0, 1):
+                rr, cc = r + dr, c + dc
+                if (dr == 0 and dc == 0) or not (0 <= rr < h and 0 <= cc < w) or not ok[rr, cc]:
+                    continue
+                count += 1
+                if free[rr, cc]:
+                    data.append(-1.0)
+                    ri.append(k)
+                    ci.append(index[rr, cc])
+                else:
+                    rhs[k] += z[rr, cc]
+        data.append(float(max(count, 1)))
+        ri.append(k)
+        ci.append(k)
+    a = sparse.coo_matrix((data, (ri, ci)), shape=(rows.size, rows.size)).tocsc()
+    out[rows, cols] = spsolve(a, rhs)
+    return out
+
+
+def count_new_pits(
+    before: np.ndarray, after: np.ndarray, valid: np.ndarray, near: np.ndarray
+) -> int:
+    """Cells near the changed region that had a lower neighbour before and have none now."""
+
+    def has_lower(arr: np.ndarray) -> np.ndarray:
+        pad = np.pad(arr, 1, constant_values=np.inf)
+        lower = np.zeros(arr.shape, dtype=bool)
         for dr in (0, 1, 2):
             for dc in (0, 1, 2):
                 if dr == 1 and dc == 1:
                     continue
-                total += pad[dr : dr + out.shape[0], dc : dc + out.shape[1]]
-                n += cnt[dr : dr + out.shape[0], dc : dc + out.shape[1]]
-        mean = np.divide(total, n, out=out.copy(), where=n > 0)
-        new = np.where(free, mean, out)
-        if np.abs(new - out).max() < 1e-7:
-            out = new
-            break
-        out = new
-    return out
+                lower |= pad[dr : dr + arr.shape[0], dc : dc + arr.shape[1]] < arr - 1e-9
+        return lower
+
+    zone = ndimage.binary_dilation(near, structure=np.ones((3, 3))) & valid
+    return int((has_lower(before) & ~has_lower(after) & zone).sum())
 
 
 def d_inf_flow(
@@ -218,12 +256,13 @@ def d_inf_flow(
     and accumulation (contributing area in m^2, own cell included) for the valid cells.
 
     Invalid cells are nodata in the input; flow into them is lost (they act as sinks) and they
-    are nodata in both outputs. Pits are not filled: ponding is information.
+    are nodata in both outputs. The caller decides about pits (see ``condition_for_flow``).
     """
     wbt = get_wbt()
+    rel, _ = _local_heights(z, valid)
     with tempfile.TemporaryDirectory() as d:
         dem, ptr, acc = (Path(d) / n for n in ("dem.tif", "ptr.tif", "acc.tif"))
-        write_raster(dem, np.where(valid, z, NODATA), transform, "float32", NODATA)
+        write_raster(dem, rel, transform, "float32", NODATA)
         _run(lambda cb: wbt.d_inf_pointer(str(dem), str(ptr), callback=cb), ptr, "d_inf_pointer")
         _run(
             lambda cb: wbt.d_inf_flow_accumulation(str(dem), str(acc), out_type="ca", callback=cb),
