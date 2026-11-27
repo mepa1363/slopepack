@@ -4,13 +4,15 @@ Built from the validated pack so the DXF and the viewer cannot disagree. Heights
 contours and terraces are polylines at their elevation, spot heights are 3D points with a label.
 """
 
+import json
 from pathlib import Path
 
 import ezdxf
 from ezdxf import zoom
 from ezdxf.document import Drawing
+from pydantic import BaseModel
 
-from slopepack.packschema import Pack
+from slopepack.packschema import Pack, PackWall
 
 INSUNITS_METRES = 6
 LAYERS = {
@@ -32,15 +34,20 @@ def _open_ring(ring: list[tuple[float, float]]) -> list[tuple[float, float]]:
     return list(ring[:-1]) if len(ring) > 1 and ring[0] == ring[-1] else list(ring)
 
 
-def _wall_label(pack: Pack, option: str, wall_id: str, wall_type: str) -> str:
+def _wall_label(pack: Pack, option: str, wall: PackWall) -> str:
     """Height and permit flag come from checks.json, never recomputed here."""
-    label = f"{wall_id} {wall_type}"
+    label = f"{wall.id} {wall.type}"
     for oc in pack.checks.options if pack.checks else []:
         for w in oc.walls:
-            if oc.option == option and w.id == wall_id:
+            if oc.option == option and w.id == wall.id:
                 q = w.max_height_m
+                permit = {True: "permit needed", False: "no permit", None: "permit unknown"}[
+                    w.permit
+                ]
+                if w.reason:
+                    permit += f" ({w.reason})"
                 if q.value is None:
-                    return f"{label} height unknown ({q.reason or 'no reason given'})"
+                    return f"{label} height unknown ({q.reason}), {permit}"
                 sig = f" %%p{q.sigma:.2f}" if q.sigma is not None else ""
                 rng = (
                     f" ({q.low:.2f} to {q.high:.2f})"
@@ -51,10 +58,9 @@ def _wall_label(pack: Pack, option: str, wall_id: str, wall_type: str) -> str:
                 if w.combined_with and w.combined_height_m.value is not None:
                     others = "+".join(w.combined_with)
                     comb = f", combined {w.combined_height_m.value:.2f} m with {others}"
-                permit = {True: "permit needed", False: "no permit", None: "permit unknown"}[
-                    w.permit
-                ]
-                return f"{label} max {q.value:.2f}{sig} m{rng}{comb}, {permit}"
+                partial = any(height is None for _, height, _ in wall.samples)
+                height = "highest known" if partial else "max"
+                return f"{label} {height} {q.value:.2f}{sig} m{rng}{comb}, {permit}"
     return f"{label} height not checked"
 
 
@@ -66,6 +72,14 @@ def _polygons(msp, polys, layer: str, e: float, n: float, elevation: float = 0.0
                 close=True,
                 dxfattribs={"layer": layer, "elevation": elevation},
             )
+
+
+def _header_record(doc: Drawing, name: str, record: BaseModel) -> None:
+    value = json.dumps(record.model_dump(mode="json", exclude_none=True), separators=(",", ":"))
+    # DXF string values are limited to 255 bytes. ASCII JSON splits safely by character.
+    for offset in range(0, len(value), 250):
+        key = name if offset == 0 else f"{name} {offset // 250 + 1}"
+        doc.header.custom_vars.append(key, value[offset : offset + 250])
 
 
 def build_dxf(pack: Pack) -> Drawing:
@@ -81,11 +95,12 @@ def build_dxf(pack: Pack) -> Drawing:
     )
     for layer, classes in pack.provenance.items():
         for cls, p in classes.items():
-            sig = f"; sigma_v {p.sigma_v_m} m" if p.sigma_v_m is not None else ""
-            custom.append(
-                f"PROV {layer}.{cls}",
-                f"{p.source}; {p.method}; {p.status}; acquired {p.acquired}{sig}"[:250],
-            )
+            _header_record(doc, f"PROV {layer}.{cls}", p)
+    if pack.checks:
+        for key, record in pack.checks.provenance.items():
+            _header_record(doc, f"PROV checks.{key}", record)
+        for key, rule in pack.checks.rules.items():
+            _header_record(doc, f"RULE {key}", rule)
     intervals = sorted({c.interval_m for c in pack.layers.contours})
     if intervals:
         custom.append("CONTOUR_INTERVAL_M", ", ".join(f"{i:g}" for i in intervals))
@@ -123,7 +138,7 @@ def build_dxf(pack: Pack) -> Drawing:
         for w in o.walls:
             pts = _abs(w.coords, e, n)
             msp.add_lwpolyline(pts, dxfattribs={"layer": w_layer})
-            tag = _wall_label(pack, o.option, w.id, w.type)
+            tag = _wall_label(pack, o.option, w)
             msp.add_text(tag, height=0.4, dxfattribs={"layer": w_layer, "insert": pts[0]})
     zoom.extents(msp)
     return doc

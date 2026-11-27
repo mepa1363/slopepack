@@ -109,3 +109,58 @@ def test_all_contours_share_one_layer_and_spot_labels_use_plus_minus_code(lot) -
     assert any(
         "%%p" in e.dxf.text for e in msp if e.dxftype() == "TEXT" and e.dxf.layer == "SPOT_ELEV"
     )
+
+
+def test_provenance_preserves_long_methods_and_design_records(lot) -> None:
+    import json
+
+    _with_options(lot)
+    sidecar = lot.work / "dem.tif.provenance.json"
+    data = json.loads(sidecar.read_text())
+    method = "Synthetic analytic plane for provenance round trip. " * 12
+    data["cells"]["measured"]["method"] = method
+    data["cells"]["measured"]["sigma_v_m"] = 0.125
+    sidecar.write_text(json.dumps(data))
+    package(lot)
+
+    properties = _doc(lot).header.custom_vars.properties
+    dem = [
+        v for k, v in properties if k == "PROV dem.measured" or k.startswith("PROV dem.measured ")
+    ]
+    record = json.loads("".join(dem))
+    assert record["method"] == method
+    assert record["status"] == "measured"
+    assert record["sigma_v_m"] == 0.125
+    options = [
+        v
+        for k, v in properties
+        if k == "PROV checks.options" or k.startswith("PROV checks.options ")
+    ]
+    assert json.loads("".join(options))["status"] == "designed"
+
+
+def test_wall_label_records_why_permit_is_unknown(lot) -> None:
+    import json
+
+    _with_options(lot)
+    path = lot.work / "checks.json"
+    checks = json.loads(path.read_text())
+    wall = checks["options"][0]["walls"][0]
+    wall["permit"] = None
+    wall["reason"] = "no data under 3 samples"
+    path.write_text(json.dumps(checks))
+    path = lot.work / "options.json"
+    options = json.loads(path.read_text())
+    samples = options["options"][0]["walls"][0]["samples"]
+    for sample in samples[:3]:
+        sample[1:] = [None, None]
+    path.write_text(json.dumps(options))
+    package(lot)
+
+    (label,) = [
+        e.dxf.text
+        for e in _doc(lot).modelspace()
+        if e.dxf.layer == "OPT_A_WALL" and e.dxftype() == "TEXT"
+    ]
+    assert "highest known 1.30" in label
+    assert "permit unknown (no data under 3 samples)" in label

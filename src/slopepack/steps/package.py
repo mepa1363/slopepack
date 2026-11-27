@@ -44,7 +44,7 @@ from slopepack.raster import NODATA
 from slopepack.steps.dxf import write_dxf
 
 STEP = "package"
-STEP_VERSION = 2
+STEP_VERSION = 3
 ROUND_M = 0.01  # vector coordinates are rounded to a centimetre
 FLOAT_RASTERS = {
     "slope_pct": "slope_pct.tif",
