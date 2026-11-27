@@ -9,6 +9,7 @@ on a 4-byte boundary. See docs/adr/0005.
 import base64
 import json
 import re
+from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 
@@ -42,9 +43,10 @@ from slopepack.provenance import (
 )
 from slopepack.raster import NODATA
 from slopepack.steps.dxf import write_dxf
+from slopepack.steps.sheet import write_sheet
 
 STEP = "package"
-STEP_VERSION = 3
+STEP_VERSION = 4
 ROUND_M = 0.01  # vector coordinates are rounded to a centimetre
 FLOAT_RASTERS = {
     "slope_pct": "slope_pct.tif",
@@ -69,7 +71,9 @@ def _same_grid(ds: Any, ref: tuple[Any, Any, tuple[int, int]]) -> None:
         raise ValueError(f"{Path(ds.name).name} is not on dem.tif's grid; rerun `slopepack derive`")
 
 
-def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
+def package(
+    lot: LotPaths, viewer_html: Path | None = None, *, no_pdf: bool = False
+) -> dict[str, Any]:
     work = lot.work
     needed = {
         "dem.tif": "clip",
@@ -106,16 +110,24 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
         lot.pack / "index.html",
     )
     out_dxf = lot.pack / "site.dxf"
+    out_pdf = lot.pack / "sheet.pdf"
     produced = [out_json, out_bin, out_dxf] + ([out_html] if viewer_html else [])
+    if not no_pdf:
+        produced.append(out_pdf)
     lock = Lock(lot.lock)
-    params = {"step": STEP, "version": STEP_VERSION, "viewer": viewer_html is not None}
+    params = {
+        "step": STEP,
+        "version": STEP_VERSION,
+        "viewer": viewer_html is not None,
+        "playwright": None if no_pdf else version("playwright"),
+    }
     fp = fingerprint(inputs, params, lot.root)
     notes: list[str] = []
     if not lock.is_stale(STEP, fp, produced):
         return {"skipped": True, "notes": notes}
     lock.invalidate(STEP)
     lot.pack.mkdir(parents=True, exist_ok=True)
-    for f in (out_json, out_bin, out_html, out_dxf):
+    for f in (out_json, out_bin, out_html, out_dxf, out_pdf):
         f.unlink(missing_ok=True)
 
     site = json.loads((work / "site.json").read_text(encoding="utf-8"))
@@ -271,6 +283,8 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
     pack_text = pack.model_dump_json()
     atomic_write(out_json, pack_text)
     write_dxf(pack, out_dxf)
+    if not no_pdf:
+        write_sheet(pack, out_pdf)
     tmp = out_bin.with_name(out_bin.name + ".tmp")
     tmp.write_bytes(bytes(blob))
     tmp.replace(out_bin)

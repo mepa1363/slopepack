@@ -7,6 +7,7 @@ dependencies = [
     "ezdxf>=1.4.5",
     "httpx>=0.29.0",
     "numpy>=2.5.5",
+    "playwright>=1.65.2",
     "pydantic>=2.14.4",
     "pyproj>=3.8.0",
     "pyyaml>=6.0.4",
@@ -22,7 +23,6 @@ slopepack = "slopepack.cli:app"
 
 [dependency-groups]
 dev = [
-    "playwright>=1.65.2",
     "pytest>=8",
     "ruff>=0.6",
 ]
