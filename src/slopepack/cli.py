@@ -221,15 +221,15 @@ def package(
         Path | None,
         typer.Option("--viewer", help="Built viewer index.html (default: viewer/dist)."),
     ] = None,
-    no_pdf: Annotated[bool, typer.Option("--no-pdf", help="Skip the PDF (not built yet).")] = False,
+    no_pdf: Annotated[bool, typer.Option("--no-pdf", help="Skip the one-page PDF.")] = False,
     no_scan_mesh: Annotated[
         bool, typer.Option("--no-scan-mesh", help="Skip the scan mesh (not built yet).")
     ] = False,
 ) -> None:
-    """Build pack/: pack.json, terrain.bin and, if the viewer is built, index.html."""
+    """Build the viewer, site DXF and PDF from the prepared lot."""
     viewer = viewer_html or (VIEWER_HTML if VIEWER_HTML.exists() else None)
     try:
-        result = package_step(LotPaths(lot), viewer_html=viewer)
+        result = package_step(LotPaths(lot), viewer_html=viewer, no_pdf=no_pdf)
     except _STEP_ERRORS as e:
         typer.echo(f"package failed: {e}", err=True)
         raise typer.Exit(code=1) from e
