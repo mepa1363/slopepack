@@ -83,7 +83,7 @@ def lot(tmp_path: Path) -> LotPaths:
     return lp
 
 
-def make_plane_lot(lot: LotPaths, a: float, b: float) -> None:
+def make_plane_lot(lot: LotPaths, a: float, b: float, cxy: float = 0.0) -> None:
     """Run clip on a synthetic EPSG:2955 plane z = 1000 + a*(x-705000) + b*(y-5659000).
 
     The raw raster is on the integer metre grid, so the clipped DEM holds the plane exactly at
@@ -94,7 +94,8 @@ def make_plane_lot(lot: LotPaths, a: float, b: float) -> None:
     item = "NRCAN-Plane_utm11_2020-1m"
     x0, y0, w, h = 704_900, 5_659_150, 250, 250
     cols, rows = np.meshgrid(np.arange(w) + 0.5, np.arange(h) + 0.5)
-    z = (1000.0 + a * (x0 + cols - 705_000) + b * (y0 - rows - 5_659_000)).astype("float32")
+    dx, dy = x0 + cols - 705_000, y0 - rows - 5_659_000
+    z = (1000.0 + a * dx + b * dy + cxy * dx * dy).astype("float32")  # cxy: a bilinear cross term
     raw = lot.raw / "dem" / f"{item}-dtm.tif"
     raw.parent.mkdir(parents=True, exist_ok=True)
     with rasterio.open(

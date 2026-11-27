@@ -1,0 +1,187 @@
+"""Browser tests of the built viewer on a synthetic lot. Needs `npm run build` in viewer/."""
+
+import json
+import math
+import os
+from pathlib import Path
+
+import pytest
+import rasterio
+from tests.conftest import make_plane_lot
+
+from slopepack.steps.derive import derive
+from slopepack.steps.package import package
+from slopepack.terrain import sample_bilinear
+
+pytestmark = pytest.mark.viewer
+DIST = Path(__file__).resolve().parents[2] / "viewer" / "dist" / "index.html"
+
+if not DIST.exists():
+    if os.environ.get("CI"):
+        raise RuntimeError("CI must build the viewer before running the viewer tests")
+    pytest.skip(
+        "viewer/dist/index.html not built (cd viewer && npm run build)", allow_module_level=True
+    )
+
+sync_api = pytest.importorskip("playwright.sync_api")
+
+
+@pytest.fixture(scope="module")
+def browser():
+    with sync_api.sync_playwright() as p:
+        b = p.chromium.launch()
+        yield b
+        b.close()
+
+
+@pytest.fixture
+def page_and_lot(browser, lot):
+    make_plane_lot(lot, a=-0.3, b=0.05, cxy=0.004)  # the cross term makes bilinear != planar
+    derive(lot)
+    package(lot, viewer_html=DIST)
+    page = browser.new_page()
+    errors: list[str] = []
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto((lot.pack / "index.html").as_uri())  # file://: the pack must be self-contained
+    page.wait_for_function("window.__slopepack && window.__slopepack.ready")
+    yield page, lot, errors
+    page.close()
+
+
+def test_opens_from_file_with_no_errors(page_and_lot) -> None:
+    page, _, errors = page_and_lot
+    assert errors == []
+    assert page.locator("nav button").count() == 4
+
+
+def test_elevation_matches_python_bilinear_within_a_millimetre(page_and_lot) -> None:
+    page, lot, _ = page_and_lot
+    pack = json.loads((lot.pack / "pack.json").read_text())
+    e, n = pack["origin"]["e"], pack["origin"]["n"]
+    with rasterio.open(lot.work / "dem.tif") as d:
+        z, t = d.read(1).astype("float64"), d.transform
+        z[z == d.nodata] = float("nan")
+    for x, y in [(-10.3, -12.7), (0.4, 3.1), (9.25, 14.5), (-14.6, 17.8)]:
+        want = sample_bilinear(z, t, e + x, n + y)
+        got = page.evaluate("([x, y]) => window.__slopepack.elevationAt(x, y)", [x, y])
+        assert got == pytest.approx(want, abs=1e-3)
+    assert math.isnan(page.evaluate("window.__slopepack.elevationAt(500, 500)"))
+
+
+def test_click_shows_height_with_sigma_status_and_source(page_and_lot) -> None:
+    page, _, _ = page_and_lot
+    assert page.evaluate("window.__slopepack.click(-12, -15)")  # open ground: measured
+    text = page.evaluate("window.__slopepack.probeText()")
+    assert "± 0.2 m" in text and "CGVD2013" in text and "measured" in text
+    assert "HRDEM" in text and "2020-10-08" in text
+    assert page.evaluate("window.__slopepack.click(-0.0, 0.0)")  # the house: inferred
+    assert "inferred" in page.evaluate("window.__slopepack.probeText()")
+    assert "± 0.5 m" in page.evaluate("window.__slopepack.probeText()")
+
+
+def test_click_outside_the_data_reports_nothing(page_and_lot) -> None:
+    page, _, _ = page_and_lot
+    assert page.evaluate("window.__slopepack.click(400, 400)") is False
+
+
+def test_tabs_and_layer_toggles(page_and_lot) -> None:
+    page, _, _ = page_and_lot
+    for tab in ("plan", "section", "data", "3d"):
+        page.click(f'nav button[data-tab="{tab}"]')
+    page.click('nav button[data-tab="data"]')
+    assert "Where every number comes from" in page.inner_text("#data")
+    assert "HRDEM" in page.inner_text("#data")
+    page.click('nav button[data-tab="3d"]')
+    page.uncheck("#layer-contours")
+    assert not page.is_checked("#layer-contours")
+
+
+def test_section_profile_is_drawn_after_two_clicks(page_and_lot) -> None:
+    page, _, errors = page_and_lot
+    page.click('nav button[data-tab="section"]')
+    box = page.locator("#secmap").bounding_box()
+    page.mouse.click(box["x"] + box["width"] * 0.3, box["y"] + box["height"] * 0.5)
+    page.mouse.click(box["x"] + box["width"] * 0.7, box["y"] + box["height"] * 0.5)
+    assert "Length" in page.inner_text("#sectext")
+    assert errors == []
+
+
+def test_first_render_time_and_frame_cost_are_reported(page_and_lot, browser) -> None:
+    page, lot, _ = page_and_lot
+    first = page.evaluate("window.__slopepack.firstRenderMs")
+    assert first is not None  # `ready` is only set after a frame was drawn
+    frame = page.evaluate("window.__slopepack.benchmark(60)")
+    # Software GL on a tiny synthetic lot: this is a smoke test, not the 60/30 fps target in
+    # SPEC section 8, which must be checked by hand on lot-001 on a laptop and a phone.
+    print(f"first render {first:.0f} ms, {frame:.2f} ms per frame (software GL, pixel read-back)")
+    assert first <= 3000
+    p2 = browser.new_page()
+    cdp = p2.context.new_cdp_session(p2)
+    cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})  # roughly a recent phone
+    p2.goto((lot.pack / "index.html").as_uri())
+    p2.wait_for_function("window.__slopepack && window.__slopepack.ready")
+    slow = p2.evaluate("window.__slopepack.firstRenderMs")
+    print(f"first render with 4x CPU throttle {slow:.0f} ms")
+    assert slow <= 5000
+    p2.close()
+
+
+def test_pack_file_size_is_within_budget(page_and_lot) -> None:
+    _, lot, _ = page_and_lot
+    assert (lot.pack / "index.html").stat().st_size < 2_000_000
+
+
+def _expected(lot, x: float, y: float) -> float:
+    pack = json.loads((lot.pack / "pack.json").read_text())
+    with rasterio.open(lot.work / "dem.tif") as d:
+        z, t = d.read(1).astype("float64"), d.transform
+        z[z == d.nodata] = float("nan")
+    return sample_bilinear(z, t, pack["origin"]["e"] + x, pack["origin"]["n"] + y)
+
+
+@pytest.mark.parametrize("tab", ["plan", "3d"])
+def test_clicking_the_screen_hits_the_right_place(page_and_lot, tab: str) -> None:
+    """Project a known local point to the screen, click it, and compare with the Python value.
+    A north/south flip in the mesh or a wrong camera orientation would show up here."""
+    page, lot, _ = page_and_lot
+    page.evaluate(f'window.__slopepack.setTab("{tab}")')
+    page.wait_for_timeout(300)
+    for x, y in [(-10.0, -14.0), (-10.0, 14.0), (10.0, -14.0), (9.0, 15.0)]:  # open ground, N and S
+        pos = page.evaluate("([x, y]) => window.__slopepack.screenOf(x, y)", [x, y])
+        page.mouse.click(pos["x"], pos["y"])
+        text = page.evaluate("window.__slopepack.probeText()")
+        shown = float(text.split(" \u00b1")[0])
+        # one screen pixel is a few centimetres to decimetres on the ground; the plane tilts 0.3
+        assert shown == pytest.approx(_expected(lot, x, y), abs=0.6), (tab, x, y, text)
+    south = page.evaluate("window.__slopepack.screenOf(0, -14)")
+    north = page.evaluate("window.__slopepack.screenOf(0, 14)")
+    if tab == "plan":
+        assert north["y"] < south["y"]  # north is up on screen
+
+
+def test_layer_toggle_hides_the_layer(page_and_lot) -> None:
+    page, _, _ = page_and_lot
+    assert page.evaluate('window.__slopepack.layerVisible("contours")')
+    page.uncheck("#layer-contours")
+    assert not page.evaluate('window.__slopepack.layerVisible("contours")')
+
+
+def test_section_reports_height_change_with_uncertainty(page_and_lot) -> None:
+    page, _, _ = page_and_lot
+    page.click('nav button[data-tab="section"]')
+    box = page.locator("#secmap").bounding_box()
+    page.mouse.click(box["x"] + box["width"] * 0.35, box["y"] + box["height"] * 0.5)
+    page.mouse.click(box["x"] + box["width"] * 0.65, box["y"] + box["height"] * 0.5)
+    text = page.inner_text("#sectext")
+    assert "Change in height" in text and "\u00b1" in text
+
+
+def test_section_line_off_the_data_gives_no_height_change(page_and_lot) -> None:
+    page, _, _ = page_and_lot
+    page.click('nav button[data-tab="section"]')
+    box = page.locator("#secmap").bounding_box()
+    page.mouse.click(box["x"] + 2, box["y"] + 2)  # the map's corner is outside the clip
+    page.mouse.click(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.5)
+    text = page.inner_text("#sectext")
+    assert "off the surveyed area" in text and "Change in height" not in text

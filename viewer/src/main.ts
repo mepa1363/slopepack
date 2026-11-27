@@ -1,0 +1,356 @@
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { loadAll, type Pack, type Terrain } from "./pack";
+import { elevationAt, formatHeight, formatValue, profile, readingAt, relativeHeightAt } from "./probe";
+import { buildScene } from "./scene";
+
+type Tab = "3d" | "plan" | "section" | "data";
+const $ = <T extends HTMLElement>(id: string): T => {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`missing #${id}`);
+  return el as T;
+};
+
+function showError(msg: string): void {
+  const e = $("err");
+  e.style.display = "block";
+  e.textContent = `Could not open this pack: ${msg}`;
+}
+
+function esc(s: string): string {
+  return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string);
+}
+
+interface SlopepackApi {
+  ready: boolean;
+  firstRenderMs: number | null;
+  elevationAt: (x: number, y: number) => number;
+  relativeHeightAt: (x: number, y: number) => number;
+  click: (x: number, y: number) => boolean;
+  /** Screen position (CSS px, page coordinates) of a local point on the terrain in the current view. */
+  screenOf: (x: number, y: number) => { x: number; y: number };
+  setTab: (t: Tab) => void;
+  probeText: () => string;
+  layerVisible: (id: string) => boolean;
+  origin: Pack["origin"];
+  /** Average ms per render, forced to complete by reading a pixel back. */
+  benchmark: (n: number) => number;
+}
+declare global {
+  interface Window {
+    __slopepack?: SlopepackApi;
+  }
+}
+
+async function main(): Promise<void> {
+  const { pack, terrain } = await loadAll();
+  const built = buildScene(pack, terrain);
+  $("title").textContent = pack.site.address ?? pack.site.name;
+  document.title = `slopepack: ${pack.site.address ?? pack.site.name}`;
+
+  const canvas = $<HTMLCanvasElement>("gl");
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0xeeede6);
+
+  const persp = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
+  const dir = new THREE.Vector3(-0.7, 0.9, 1.1).normalize();
+  persp.position.copy(built.center).addScaledVector(dir, built.radius * 2.4);
+  const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, -2000, 2000);
+  ortho.position.set(built.center.x, 500, built.center.z);
+  ortho.up.set(0, 0, -1); // north is up on screen
+  ortho.lookAt(built.center.x, 0, built.center.z);
+
+  const orbit = new OrbitControls(persp, canvas);
+  orbit.target.copy(built.center);
+  const pan = new OrbitControls(ortho, canvas);
+  pan.target.set(built.center.x, 0, built.center.z);
+  pan.enableRotate = false;
+  pan.screenSpacePanning = true;
+  pan.enabled = false;
+
+  let tab: Tab = "3d";
+  let queued = false;
+  let contextLost = false;
+  const activeCamera = (): THREE.Camera => (tab === "plan" ? ortho : persp);
+
+  const api: SlopepackApi = {
+    ready: false,
+    firstRenderMs: null,
+    elevationAt: (x, y) => elevationAt(pack, terrain, x, y),
+    relativeHeightAt: (x, y) => relativeHeightAt(terrain, x, y),
+    click: (x, y) => showReading(x, y),
+    screenOf: (x, y) => {
+      const h = relativeHeightAt(terrain, x, y);
+      const v = new THREE.Vector3(x, Number.isFinite(h) ? h : 0, -y).project(activeCamera());
+      const r = canvas.getBoundingClientRect();
+      return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+    },
+    setTab: (t) => setTab(t),
+    probeText: () => probe.textContent ?? "",
+    layerVisible: (id) => defs.find((d) => d[0] === id)?.[3].visible ?? false,
+    origin: pack.origin,
+    benchmark: (n) => {
+      const gl = renderer.getContext();
+      const px = new Uint8Array(4);
+      const t0 = performance.now();
+      for (let i = 0; i < n; i++) renderer.render(built.scene, activeCamera());
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // waits for the GPU to finish
+      return (performance.now() - t0) / n;
+    },
+  };
+
+  const draw = (): void => {
+    queued = false;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w === 0 || h === 0 || contextLost) return; // hidden tab or lost context: nothing to draw
+    const pr = renderer.getPixelRatio();
+    if (canvas.width !== Math.floor(w * pr) || canvas.height !== Math.floor(h * pr)) renderer.setSize(w, h, false);
+    persp.aspect = w / h;
+    persp.updateProjectionMatrix();
+    const half = built.radius * 1.15;
+    const aspect = w / h;
+    ortho.left = -half * Math.max(1, aspect);
+    ortho.right = half * Math.max(1, aspect);
+    ortho.top = half * Math.max(1, 1 / aspect);
+    ortho.bottom = -half * Math.max(1, 1 / aspect);
+    ortho.updateProjectionMatrix();
+    renderer.render(built.scene, activeCamera());
+    if (api.firstRenderMs === null) {
+      performance.mark("first-render");
+      api.firstRenderMs = performance.now();
+      api.ready = true; // only now: tests and users may rely on a frame having been drawn
+    }
+  };
+  const render = (): void => {
+    if (!queued) {
+      queued = true;
+      requestAnimationFrame(draw);
+    }
+  };
+  orbit.addEventListener("change", render);
+  pan.addEventListener("change", render);
+  new ResizeObserver(render).observe(canvas);
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault(); // phones drop the context when the app is backgrounded
+    contextLost = true;
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    contextLost = false;
+    render();
+  });
+
+  // layer toggles and legend
+  const layerBox = $("layers");
+  const defs: [string, string, boolean, THREE.Object3D][] = [
+    ["terrain", "Terrain (slope)", true, built.groups.terrain],
+    ["contours", "Contours", true, built.groups.contours],
+    ["flow", "Flow", true, built.groups.flow],
+    ["outlines", "Parcel and house", true, built.groups.outlines],
+    ["spots", "Spot heights", true, built.groups.spots],
+  ];
+  for (const [id, label, on, obj] of defs) {
+    const l = document.createElement("label");
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = on;
+    cb.id = `layer-${id}`;
+    cb.addEventListener("change", () => {
+      obj.visible = cb.checked;
+      render();
+    });
+    l.append(cb, label);
+    layerBox.append(l);
+  }
+  const legend = document.createElement("div");
+  legend.id = "legend";
+  legend.innerHTML = "slope 0 <i></i> 40 %<br><s></s> greyed = inferred (under the house)<br>dashed lines = inferred contours";
+  layerBox.append(legend);
+
+  // click for elevation (primary pointer only, so lifting a finger after a pinch is not a pick)
+  const probe = $("probe");
+  const ray = new THREE.Raycaster();
+  let down: [number, number] | null = null;
+  canvas.addEventListener("pointerdown", (e) => {
+    down = e.isPrimary ? [e.clientX, e.clientY] : null;
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    if (!e.isPrimary || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    const r = canvas.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
+    ray.setFromCamera(ndc, activeCamera());
+    const hit = ray.intersectObject(built.terrain)[0];
+    if (hit) showReading(hit.point.x, -hit.point.z);
+  });
+
+  const showReading = (x: number, y: number): boolean => {
+    const rd = readingAt(pack, terrain, x, y);
+    if (!rd) return false;
+    built.marker.position.set(x, rd.h - pack.origin.h + 0.2, -y);
+    built.marker.visible = true;
+    probe.style.display = "block";
+    const slope = rd.slope ? ` · slope ${esc(formatValue(rd.slope.pct, rd.slope.sigma, "%"))} (${esc(rd.slope.status)})` : "";
+    probe.innerHTML =
+      `<b>${esc(formatHeight(rd.h, rd.sigma))}</b> <span class="muted">${esc(pack.origin.vdatum)}</span>` +
+      `<small>${esc(rd.status)} · ${esc(rd.prov.source)}${rd.prov.project ? ` (${esc(rd.prov.project)})` : ""}, acquired ${esc(rd.prov.acquired)}${slope}</small>`;
+    render();
+    return true;
+  };
+
+  const sec = $("sec");
+  const secUi = buildSection(sec, pack, terrain);
+  $("data").innerHTML = dataHtml(pack);
+
+  const panels: Record<Tab, HTMLElement | null> = { "3d": null, plan: null, section: sec, data: $("data") };
+  const setTab = (next: Tab): void => {
+    tab = next;
+    for (const b of document.querySelectorAll<HTMLButtonElement>("nav button"))
+      b.setAttribute("aria-selected", String(b.dataset.tab === next));
+    for (const [k, el] of Object.entries(panels)) el?.classList.toggle("on", k === next);
+    const gl = next === "3d" || next === "plan";
+    canvas.style.display = gl ? "block" : "none";
+    layerBox.style.display = gl ? "flex" : "none";
+    probe.style.display = gl && built.marker.visible ? "block" : "none";
+    orbit.enabled = next === "3d";
+    pan.enabled = next === "plan";
+    if (next === "section") secUi.redraw();
+    render();
+  };
+  for (const b of document.querySelectorAll<HTMLButtonElement>("nav button"))
+    b.addEventListener("click", () => setTab(b.dataset.tab as Tab));
+
+  window.__slopepack = api;
+  render();
+}
+
+function buildSection(host: HTMLElement, pack: Pack, t: Terrain): { redraw: () => void } {
+  host.innerHTML =
+    '<p class="muted">Click two points on the map to cut a section.</p><canvas id="secmap"></canvas><canvas id="secprof"></canvas><div id="sectext" class="muted"></div>';
+  const map = host.querySelector<HTMLCanvasElement>("#secmap")!;
+  const prof = host.querySelector<HTMLCanvasElement>("#secprof")!;
+  const text = host.querySelector<HTMLDivElement>("#sectext")!;
+  const pts: [number, number][] = [];
+  const W = 760;
+  const px = Math.max(1, Math.floor(W / t.width));
+  map.width = t.width * px;
+  map.height = t.height * px;
+  prof.width = W;
+  prof.height = 260;
+  const toMap = (x: number, y: number): [number, number] => [((x - t.x0) / t.cell + 0.5) * px, ((t.y0 - y) / t.cell + 0.5) * px];
+
+  const drawMap = (): void => {
+    const c = map.getContext("2d")!;
+    c.clearRect(0, 0, map.width, map.height);
+    let lo = Infinity, hi = -Infinity;
+    for (const z of t.z) if (Number.isFinite(z)) { lo = Math.min(lo, z); hi = Math.max(hi, z); }
+    for (let r = 0; r < t.height; r++)
+      for (let q = 0; q < t.width; q++) {
+        const i = r * t.width + q;
+        if (t.status[i] === 0 || !Number.isFinite(t.z[i]!)) continue;
+        const k = (t.z[i]! - lo) / Math.max(1e-6, hi - lo);
+        c.fillStyle = t.status[i] === 2 ? `hsl(220 8% ${35 + 40 * k}%)` : `hsl(${120 - 100 * k} 45% ${35 + 25 * k}%)`;
+        c.fillRect(q * px, r * px, px, px);
+      }
+    c.strokeStyle = "#1f5fbf";
+    for (const poly of pack.layers.parcel.polygons) for (const ring of poly) {
+      c.beginPath();
+      ring.forEach(([x, y], i) => { const [mx, my] = toMap(x, y); if (i) c.lineTo(mx, my); else c.moveTo(mx, my); });
+      c.stroke();
+    }
+    if (pts.length) {
+      c.strokeStyle = "#ff2d55"; c.fillStyle = "#ff2d55"; c.lineWidth = 2;
+      pts.forEach((p, i) => { const [mx, my] = toMap(...p); c.beginPath(); c.arc(mx, my, 4, 0, 7); c.fill(); if (i) { const [ax, ay] = toMap(...pts[0]!); c.beginPath(); c.moveTo(ax, ay); c.lineTo(mx, my); c.stroke(); } });
+      c.lineWidth = 1;
+    }
+  };
+
+  const drawProfile = (): void => {
+    const c = prof.getContext("2d")!;
+    c.clearRect(0, 0, prof.width, prof.height);
+    if (pts.length < 2) { text.textContent = ""; return; }
+    const p = profile(pack, t, pts[0]!, pts[1]!);
+    const valid = p.filter((q) => q.h !== null);
+    const len = p[p.length - 1]!.d;
+    if (valid.length < 2) { text.textContent = "That line is not on the surveyed area."; return; }
+    const hs = valid.map((q) => q.h!), sg = valid.map((q) => q.sigma);
+    let lo = Math.min(...hs.map((h, i) => h - sg[i]!)), hi = Math.max(...hs.map((h, i) => h + sg[i]!));
+    const pad = 0.1 * (hi - lo || 1); lo -= pad; hi += pad;
+    const X = (d: number) => 40 + (d / len) * (prof.width - 50);
+    const Y = (h: number) => prof.height - 24 - ((h - lo) / (hi - lo)) * (prof.height - 40);
+    // draw run by run: a gap in the data breaks the line and the band
+    let run: typeof p = [];
+    const flush = (): void => {
+      if (run.length > 1) {
+        c.fillStyle = "#2f6f4f33";
+        c.beginPath();
+        run.forEach((q, i) => (i ? c.lineTo(X(q.d), Y(q.h! + q.sigma)) : c.moveTo(X(q.d), Y(q.h! + q.sigma))));
+        for (let i = run.length - 1; i >= 0; i--) c.lineTo(X(run[i]!.d), Y(run[i]!.h! - run[i]!.sigma));
+        c.fill();
+        c.lineWidth = 2;
+        for (let i = 1; i < run.length; i++) {
+          c.strokeStyle = run[i]!.status === "inferred" ? "#888" : "#2f6f4f";
+          c.setLineDash(run[i]!.status === "inferred" ? [5, 4] : []);
+          c.beginPath(); c.moveTo(X(run[i - 1]!.d), Y(run[i - 1]!.h!)); c.lineTo(X(run[i]!.d), Y(run[i]!.h!)); c.stroke();
+        }
+        c.setLineDash([]);
+      }
+      run = [];
+    };
+    for (const q of p) { if (q.h === null) flush(); else run.push(q); }
+    flush();
+    c.fillStyle = "#888"; c.font = "11px system-ui";
+    c.fillText(`${hi.toFixed(1)} m`, 2, 12); c.fillText(`${lo.toFixed(1)} m`, 2, prof.height - 26);
+    c.fillText("0", 40, prof.height - 8); c.fillText(`${len.toFixed(1)} m`, prof.width - 50, prof.height - 8);
+    const a = p[0]!, b = p[p.length - 1]!;
+    const notes = [`Length ${len.toFixed(1)} m (between the two clicks).`];
+    if (a.h === null || b.h === null) notes.push("An end of the line is off the surveyed area, so no height change is given.");
+    else notes.push(`Change in height ${formatValue(b.h - a.h, Math.hypot(a.sigma, b.sigma), "m")}.`);
+    if (p.some((q) => q.h === null)) notes.push("Gaps are parts of the line with no data.");
+    notes.push("Band = ± sigma; dashed = inferred (under the house).");
+    text.textContent = notes.join(" ");
+  };
+
+  let downAt: [number, number] | null = null;
+  map.addEventListener("pointerdown", (e) => { downAt = e.isPrimary ? [e.clientX, e.clientY] : null; });
+  map.addEventListener("pointerup", (e) => {
+    if (!e.isPrimary || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+    const r = map.getBoundingClientRect();
+    const x = t.x0 + (((e.clientX - r.left) / r.width) * (map.width / px) - 0.5) * t.cell;
+    const y = t.y0 - (((e.clientY - r.top) / r.height) * (map.height / px) - 0.5) * t.cell;
+    if (pts.length >= 2) pts.length = 0;
+    pts.push([x, y]);
+    drawMap(); drawProfile();
+  });
+  return { redraw: () => { drawMap(); drawProfile(); } };
+}
+
+function provRows(pack: Pack): string {
+  const rows: string[] = [];
+  for (const [layer, classes] of Object.entries(pack.provenance))
+    for (const [cls, p] of Object.entries(classes))
+      rows.push(
+        `<tr><td>${esc(layer)}</td><td>${esc(cls)}</td><td>${esc(p.source)}${p.project ? `<br><span class="muted">${esc(p.project)}</span>` : ""}</td>` +
+          `<td>${esc(p.method)}</td><td>${esc(p.status)}</td><td>${esc(p.acquired)}</td>` +
+          `<td>${p.sigma_v_m !== null ? `±${p.sigma_v_m.toPrecision(2)} m` : ""}${p.sigma_h_m !== null ? ` h ±${p.sigma_h_m} m` : ""}${p.sigma !== null ? ` (${esc(p.quantity ?? "")} ±${p.sigma.toPrecision(2)})` : ""}</td><td>${esc(p.sigma_from)}</td></tr>`,
+      );
+  return rows.join("");
+}
+
+function dataHtml(pack: Pack): string {
+  const o = pack.origin;
+  const spots = pack.layers.spots
+    .map((s) => `<tr><td>${esc(s.kind)}</td><td>${esc(formatHeight(s.h, s.sigma_v_m))}</td><td>${esc(s.status)}</td></tr>`)
+    .join("");
+  const dls = pack.site.dls;
+  return (
+    `<h2>Site</h2><table><tr><td>Address</td><td>${esc(pack.site.address ?? "")}</td></tr>` +
+    `<tr><td>Parcel roll</td><td>${esc(pack.site.roll_number ?? "")}</td></tr>` +
+    `<tr><td>DLS section</td><td>${esc(dls["legal_location"] ?? `unknown: ${dls["reason"] ?? ""}`)}</td></tr>` +
+    `<tr><td>Coordinates</td><td>${esc(o.crs)}, heights ${esc(o.vdatum)}; local origin E ${o.e} N ${o.n} H ${o.h}</td></tr></table>` +
+    `<h2>Spot heights</h2><table><tr><th>Kind</th><th>Height</th><th>Status</th></tr>${spots}</table>` +
+    `<h2>Where every number comes from</h2><table><tr><th>Layer</th><th>Class</th><th>Source</th><th>Method</th><th>Status</th><th>Acquired</th><th>Sigma</th><th>Sigma is</th></tr>${provRows(pack)}</table>` +
+    `<p class="muted">Not a legal survey. Heights under the house are inferred.</p>`
+  );
+}
+
+main().catch((e: unknown) => showError(e instanceof Error ? e.message : String(e)));

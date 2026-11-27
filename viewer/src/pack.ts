@@ -1,0 +1,105 @@
+// Types for pack.json (see src/slopepack/packschema.py) and the decoded terrain.bin.
+
+export type Point = [number, number];
+export type Status = "measured" | "inferred";
+
+export interface Prov {
+  source: string;
+  project: string | null;
+  acquired: string;
+  method: string;
+  status: string;
+  sigma_v_m: number | null;
+  sigma_h_m: number | null;
+  sigma_from: string;
+  quantity: string | null;
+  sigma: number | null;
+  dims: 2 | 3;
+}
+
+export interface BufferView { name: string; dtype: "float32" | "uint8"; offset: number; length: number }
+export interface ClassBuffer { buffer: string; values: Record<string, number> }
+
+export interface Pack {
+  version: 1;
+  origin: { e: number; n: number; h: number; crs: string; vdatum: string; method: string };
+  heightfield: { width: number; height: number; cell_m: number; x0: number; y0: number; nodata: "NaN"; buffers: BufferView[] };
+  layers: {
+    contours: { elev: number; interval_m: number; index: boolean; status: Status; prov: string; line: Point[] }[];
+    spots: { kind: string; x: number; y: number; h: number; sigma_v_m: number; status: Status; prov: string }[];
+    parcel: { polygons: Point[][][] };
+    footprints: { polygons: Point[][][]; kind: string | null; area_m2: number | null }[];
+  };
+  site: { name: string; address: string | null; roll_number: string | null; dls: Record<string, string> };
+  provenance: Record<string, Record<string, Prov>>;
+  class_buffers: Record<string, ClassBuffer>;
+}
+
+/** Decoded heightfield. Row 0 is north. x is east, y is north, in local metres. */
+export interface Terrain {
+  width: number;
+  height: number;
+  cell: number;
+  x0: number;
+  y0: number;
+  z: Float32Array; // height minus origin.h, NaN = no data
+  status: Uint8Array; // 0 outside, 1 measured, 2 inferred
+  deriveStatus: Uint8Array;
+  slope: Float32Array; // percent
+  aspect: Float32Array; // degrees clockwise from north
+  flowDir: Float32Array; // degrees clockwise from north, -1 = no downslope neighbour
+  flowAcc: Float32Array; // m^2
+}
+
+export function decodeTerrain(pack: Pack, bin: ArrayBuffer): Terrain {
+  const hf = pack.heightfield;
+  const need = hf.width * hf.height;
+  const get = <T extends Float32Array | Uint8Array>(name: string): T => {
+    const v = hf.buffers.find((b) => b.name === name);
+    if (!v) throw new Error(`terrain.bin has no buffer "${name}"`);
+    if (v.length !== need) throw new Error(`buffer "${name}" has ${v.length} cells, expected ${need}`);
+    if (v.offset % 4 !== 0 || v.offset + v.length * (v.dtype === "float32" ? 4 : 1) > bin.byteLength)
+      throw new Error(`buffer "${name}" lies outside terrain.bin`);
+    return (v.dtype === "float32" ? new Float32Array(bin, v.offset, v.length) : new Uint8Array(bin, v.offset, v.length)) as T;
+  };
+  return {
+    width: hf.width,
+    height: hf.height,
+    cell: hf.cell_m,
+    x0: hf.x0,
+    y0: hf.y0,
+    z: get("z"),
+    status: get("status"),
+    deriveStatus: get("derive_status"),
+    slope: get("slope_pct"),
+    aspect: get("aspect_deg"),
+    flowDir: get("flow_dir_deg"),
+    flowAcc: get("flow_acc_m2"),
+  };
+}
+
+function base64ToBuffer(b64: string): ArrayBuffer {
+  const bin = atob(b64.trim());
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}
+
+/** Read the inlined pack (opens from file://); fall back to fetching files next to the page. */
+export async function loadAll(): Promise<{ pack: Pack; terrain: Terrain }> {
+  const packTag = document.getElementById("pack")?.textContent?.trim();
+  const terrainTag = document.getElementById("terrain")?.textContent?.trim();
+  let pack: Pack;
+  let bin: ArrayBuffer;
+  if (packTag && terrainTag) {
+    pack = JSON.parse(packTag) as Pack;
+    bin = base64ToBuffer(terrainTag);
+  } else {
+    const [p, b] = await Promise.all([fetch("pack.json"), fetch("terrain.bin")]);
+    if (!p.ok || !b.ok) throw new Error("no inlined pack and pack.json / terrain.bin could not be fetched");
+    pack = (await p.json()) as Pack;
+    bin = await b.arrayBuffer();
+  }
+  if (pack.version !== 1) throw new Error(`unsupported pack version ${String(pack.version)}`);
+  return { pack, terrain: decodeTerrain(pack, bin) };
+}

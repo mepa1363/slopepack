@@ -20,6 +20,7 @@ slopepack = "slopepack.cli:app"
 
 [dependency-groups]
 dev = [
+    "playwright>=1.65.2",
     "pytest>=8",
     "ruff>=0.6",
 ]
@@ -37,3 +38,4 @@ select = ["E", "F", "I", "B", "UP", "BLE", "S110"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["viewer: browser tests of the built viewer (needs npm run build)"]
