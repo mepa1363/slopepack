@@ -45,7 +45,8 @@ def _stub(name: str) -> NoReturn:
     raise typer.Exit(code=1)
 
 
-VIEWER_HTML = Path("viewer/dist/index.html")
+# Fixed to the repository checkout, not the current directory, so a lot folder cannot supply it.
+VIEWER_HTML = Path(__file__).resolve().parents[2] / "viewer" / "dist" / "index.html"
 _STEP_ERRORS = (
     DlsError,
     KeyError,
@@ -188,13 +189,17 @@ def check() -> None:
 @app.command()
 def package(
     lot: LotOpt = Path("."),
+    viewer_html: Annotated[
+        Path | None,
+        typer.Option("--viewer", help="Built viewer index.html (default: viewer/dist)."),
+    ] = None,
     no_pdf: Annotated[bool, typer.Option("--no-pdf", help="Skip the PDF (not built yet).")] = False,
     no_scan_mesh: Annotated[
         bool, typer.Option("--no-scan-mesh", help="Skip the scan mesh (not built yet).")
     ] = False,
 ) -> None:
     """Build pack/: pack.json, terrain.bin and, if the viewer is built, index.html."""
-    viewer = VIEWER_HTML if VIEWER_HTML.exists() else None
+    viewer = viewer_html or (VIEWER_HTML if VIEWER_HTML.exists() else None)
     try:
         result = package_step(LotPaths(lot), viewer_html=viewer)
     except _STEP_ERRORS as e:
@@ -235,4 +240,4 @@ def run(lot: LotOpt = Path("."), until: Step = Step.package) -> None:
         elif step is Step.derive:
             derive(lot=lot, interval="auto")
         else:
-            package(lot=lot, no_pdf=False, no_scan_mesh=False)
+            package(lot=lot, viewer_html=None, no_pdf=False, no_scan_mesh=False)

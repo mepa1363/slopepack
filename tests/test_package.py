@@ -174,3 +174,24 @@ def test_viewer_html_gets_the_pack_inlined(lot, tmp_path) -> None:
     assert json.loads(pack_json) == json.loads((lot.pack / "pack.json").read_text())
     b64 = re.search(r'id="terrain">(.*?)</script>', html, re.S).group(1)
     assert base64.b64decode(b64) == (lot.pack / "terrain.bin").read_bytes()
+
+
+def test_script_breaking_text_is_escaped_in_the_inlined_json(lot, tmp_path) -> None:
+    import re
+
+    make_plane_lot(lot, a=0.1, b=0.0)
+    site = json.loads((lot.work / "site.json").read_text())
+    site["name"] = "</script><script>alert(1)</script> & \u2028"
+    (lot.work / "site.json").write_text(json.dumps(site))
+    derive(lot)
+    tpl = tmp_path / "index.html"
+    tpl.write_text(
+        '<script type="application/json" id="pack"></script>'
+        '<script type="application/octet-stream" id="terrain"></script>'
+    )
+    package(lot, viewer_html=tpl)
+    html = (lot.pack / "index.html").read_text()
+    assert html.count("<script") == 2 and html.count("</script>") == 2
+    assert "alert(1)" in html and "<script>alert" not in html
+    body = re.search(r'id="pack">(.*?)</script>', html, re.S).group(1)
+    assert json.loads(body)["site"]["name"] == site["name"]  # unchanged once parsed

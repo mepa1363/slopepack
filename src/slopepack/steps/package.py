@@ -190,7 +190,13 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
 
     if viewer_html is not None:
         html = viewer_html.read_text()
-        for tag, payload in (("pack", pack_text), ("terrain", base64.b64encode(blob).decode())):
+        # JSON inside <script>: escape what could end the element or the string (JSON.parse
+        # reads \u003c as "<", so the data is unchanged).
+        safe_json = (
+            pack_text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+            .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+        )  # fmt: skip
+        for tag, payload in (("pack", safe_json), ("terrain", base64.b64encode(blob).decode())):
             pat = re.compile(rf'(<script[^>]*id="{tag}"[^>]*>)(.*?)(</script>)', re.S)
             if not pat.search(html):
                 raise ValueError(f"{viewer_html} has no script slot with id {tag!r}")
