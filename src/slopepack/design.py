@@ -195,59 +195,60 @@ def cut_fill(surface: Surface, terrace: Terrace, keep: BaseGeometry | None) -> V
 
 WALL_STEP_M = 0.25
 SIDE_OFFSET_M = 0.25
-HEIGHT_ROUND_M = 0.001  # heights are rounded to a millimetre before any comparison
+PARALLEL_COS = math.cos(math.radians(30.0))  # walls within 30 degrees of parallel can stack
+MIN_STACK_OVERLAP_M = 0.25
 
 
 def _mm(v: float) -> float:
-    return round(v / HEIGHT_ROUND_M) * HEIGHT_ROUND_M
+    """Round to a millimetre (nearest float, so 0.071 stays 0.071 in checks.json)."""
+    return round(v, 3)
 
 
 @dataclass
 class WallResult:
     samples: list[tuple[float, float | None, float | None]]  # (chainage, height, sigma)
     length: float
-    max_height: float | None
+    max_height: float | None  # highest known sample
     sigma_at_max: float | None
     at_chainage: float | None
     permit: bool | None
     reason: str | None
+    lower: float | None = None  # max over known samples of height - 2 sigma
+    upper: float | None = None  # max over known samples of height + 2 sigma
+    unknown: int = 0  # samples with no data
 
 
-def _inside(geoms: list[Terrace], keep: BaseGeometry | None, p: Point) -> Terrace | None:
+def _covering(geoms: list[Terrace], keep: BaseGeometry | None, p: Point) -> list[Terrace]:
     if keep is not None and keep.covers(p):
-        return None
-    for t in geoms:
-        if t.geometry.covers(p):
-            return t
-    return None
+        return []
+    return [t for t in geoms if t.geometry.covers(p)]
 
 
 def _existing(surface: Surface, x: float, y: float) -> tuple[float, float] | None:
-    """(height, total sigma) of the existing ground at a point, or None if there is no data."""
+    """(height, sigma) of the existing ground at a point, or None if there is no data. The sigma
+    is the largest of the four cells the bilinear sample blends, so ground next to a building
+    does not borrow the smaller measured sigma."""
     z = sample_bilinear(surface.z, surface.transform, x, y)
     if not math.isfinite(z):
         return None
     fc, fr = (~surface.transform) @ (x, y)
-    r, c = int(math.floor(fr)), int(math.floor(fc))
-    cls = (
-        int(surface.mask[r, c])
-        if 0 <= r < surface.mask.shape[0] and 0 <= c < surface.mask.shape[1]
-        else 0
-    )
-    if cls == 0:
+    c0, r0 = math.floor(fc - 0.5), math.floor(fr - 0.5)
+    block = surface.mask[r0 : r0 + 2, c0 : c0 + 2]
+    if block.shape != (2, 2) or (block == 0).any():
         return None
-    return z, (surface.sigmas.inferred if cls == 2 else surface.sigmas.measured)
+    sig = surface.sigmas
+    return z, (sig.inferred if (block == 2).any() else sig.measured)
 
 
-def _decide(
-    h_sig: list[tuple[float, float]], unknown: int, threshold: float
+def _decide_bounds(
+    lower: float | None, upper: float | None, unknown: int, threshold: float
 ) -> tuple[bool | None, str | None]:
-    """Permit answer from (height, sigma) pairs: True beyond 2 sigma above, False only when every
-    sample is known and beyond 2 sigma below, else None with the reason."""
+    """Permit answer from the bounds of the height: True when even the lower bound reaches the
+    threshold, False only when every sample is known and the upper bound is below it, else None."""
     eps = 1e-9
-    if any(h - 2 * s >= threshold - eps for h, s in h_sig):
+    if lower is not None and lower >= threshold - eps:
         return True, None
-    if unknown == 0 and h_sig and all(h + 2 * s < threshold - eps for h, s in h_sig):
+    if unknown == 0 and upper is not None and upper < threshold - eps:
         return False, None
     if unknown:
         return None, f"no data under {unknown} sample(s) of the wall"
@@ -267,7 +268,9 @@ def wall_heights(
 
     A side inside a terrace of this option (and outside keep areas) has that terrace's level;
     any other side is the existing ground, taken on the wall line itself so a sloping untouched
-    side is not biased by the offset. Heights are rounded to a millimetre.
+    side is not biased by the offset. Where several terraces cover a side point (a shared edge),
+    the pairing with the larger step is used: the conservative choice. Heights are rounded to a
+    millimetre. A wall with no data on some samples reports the highest known height and says so.
     """
     g = wall.geometry
     length = float(g.length)
@@ -278,45 +281,52 @@ def wall_heights(
         a, b = g.interpolate(max(s - 0.01, 0.0)), g.interpolate(min(s + 0.01, length))
         tx, ty = b.x - a.x, b.y - a.y
         norm = math.hypot(tx, ty)
-        nx, ny = -ty / norm, tx / norm
-        p = g.interpolate(s)
-        sides = [
-            _inside(option_terraces, keep, Point(p.x + sgn * offset * nx, p.y + sgn * offset * ny))
-            for sgn in (1, -1)
-        ]
-        existing = _existing(surface, p.x, p.y)
-        heights: list[float] = []
-        ok = True
-        for t in sides:
-            if t is not None:
-                heights.append(t.level_m)
-            elif existing is None:
-                ok = False
-            else:
-                heights.append(existing[0])
-        if not ok:
+        if norm < 1e-9:  # a wall that doubles back on itself at this point
             samples.append((s, None, None))
             continue
-        designed = sum(t is not None for t in sides)
-        sigma = 0.0 if designed != 1 else existing[1]  # type: ignore[index]
-        samples.append((s, _mm(abs(heights[0] - heights[1])), sigma))
+        nx, ny = -ty / norm, tx / norm
+        p = g.interpolate(s)
+        cand = [
+            _covering(option_terraces, keep, Point(p.x + k * offset * nx, p.y + k * offset * ny))
+            for k in (1, -1)
+        ]
+        existing = _existing(surface, p.x, p.y)
+        # each side is a designed level (one per candidate terrace) or the existing ground
+        options = [
+            [(t.level_m, 0) for t in side] or [(existing[0], 1) if existing else None]
+            for side in cand
+        ]
+        best: tuple[float, float] | None = None
+        for h1 in options[0]:
+            for h2 in options[1]:
+                if h1 is None or h2 is None:
+                    continue
+                step_h = _mm(abs(h1[0] - h2[0]))
+                designed_sides = (h1[1] == 0) + (h2[1] == 0)
+                sigma = existing[1] if (designed_sides == 1 and existing) else 0.0
+                if best is None or step_h + 2 * sigma > best[0] + 2 * best[1]:
+                    best = (step_h, sigma)
+        samples.append((s, best[0], best[1]) if best else (s, None, None))
     known = [(h, sg) for _, h, sg in samples if h is not None and sg is not None]
     unknown = len(samples) - len(known)
     if not known:
         return WallResult(
-            samples,
-            length,
-            None,
-            None,
-            None,
-            None,
-            f"no data under {unknown} sample(s) of the wall",
-        )
+            samples, length, None, None, None, None,
+            f"no data under {unknown} sample(s) of the wall", None, None, unknown,
+        )  # fmt: skip
+    lower = max(h - 2 * sg for h, sg in known)
+    upper = max(h + 2 * sg for h, sg in known)
     top = max(range(len(samples)), key=lambda i: (samples[i][1] is not None, samples[i][1] or -1.0))
-    permit, reason = _decide(known, unknown, permit_height_m)
+    permit, reason = _decide_bounds(lower, upper, unknown, permit_height_m)
+    if reason is None:
+        shown = "yes" if permit else "no"
+        reason = f"retains {samples[top][1]:.3f} m; threshold {permit_height_m:g} m ({shown})"
+        if unknown:
+            reason += f"; {unknown} sample(s) have no data"
     return WallResult(
-        samples, length, samples[top][1], samples[top][2], samples[top][0], permit, reason
-    )
+        samples, length, samples[top][1], samples[top][2], samples[top][0], permit, reason,
+        lower, upper, unknown,
+    )  # fmt: skip
 
 
 @dataclass
@@ -327,15 +337,41 @@ class CombinedWall:
     reason: str | None
 
 
+def _stacked(a: Wall, b: Wall) -> bool:
+    """True if wall b stands behind wall a, as in terraces: roughly parallel and overlapping
+    along their length. An L-shaped corner drawn as two features is not stacked."""
+
+    def direction(w: Wall) -> tuple[float, float]:
+        (x0, y0), (x1, y1) = w.geometry.coords[0][:2], w.geometry.coords[-1][:2]
+        d = math.hypot(x1 - x0, y1 - y0) or 1.0
+        return (x1 - x0) / d, (y1 - y0) / d
+
+    da, db = direction(a), direction(b)
+    if abs(da[0] * db[0] + da[1] * db[1]) < PARALLEL_COS:
+        return False
+
+    def span(w: Wall) -> tuple[float, float]:
+        t = [p[0] * da[0] + p[1] * da[1] for p in w.geometry.coords]
+        return min(t), max(t)
+
+    (a0, a1), (b0, b1) = span(a), span(b)
+    return min(a1, b1) - max(a0, b0) >= MIN_STACK_OVERLAP_M
+
+
 def combine_walls(
     walls: list[Wall],
     results: list[WallResult],
     combine_within_m: float,
     permit_height_m: float,
 ) -> list[CombinedWall]:
-    """Walls of one option whose nearest points are within ``combine_within_m`` count together:
-    their maximum heights add (conservative), and a group at or above the permit height flags
-    every member."""
+    """Stacked walls of one option within ``combine_within_m`` count together (ADR 0007).
+
+    Their maximum heights add. The bounds add too (linear sums are safe whatever the signs of the
+    shared systematic offset): the group is a permit if the sum of the lower bounds reaches the
+    threshold, and not a permit only if every member is fully known and the sum of the upper
+    bounds stays below it. Nearby walls that are not stacked (an L-shaped corner drawn as two
+    features) are not combined.
+    """
     n = len(walls)
     parent = list(range(n))
 
@@ -347,10 +383,8 @@ def combine_walls(
 
     for i in range(n):
         for j in range(i + 1, n):
-            if (
-                walls[i].option == walls[j].option
-                and walls[i].geometry.distance(walls[j].geometry) <= combine_within_m + 1e-9
-            ):
+            close = walls[i].geometry.distance(walls[j].geometry) <= combine_within_m + 1e-9
+            if walls[i].option == walls[j].option and close and _stacked(walls[i], walls[j]):
                 parent[find(i)] = find(j)
     out: list[CombinedWall] = []
     for i, r in enumerate(results):
@@ -359,24 +393,27 @@ def combine_walls(
         if len(group) == 1:
             out.append(CombinedWall(r.permit, r.max_height, [], r.reason))
             continue
-        if any(results[k].max_height is None for k in group):
-            out.append(
-                CombinedWall(
-                    r.permit if r.permit else None, None, others, "a combined wall has no data"
-                )
-            )
+        members = [results[k] for k in group]
+        if any(m.lower is None for m in members):
+            own = True if r.permit is True else None
+            out.append(CombinedWall(own, None, others, "a combined wall has no data"))
             continue
-        h = _mm(sum(results[k].max_height for k in group))  # type: ignore[misc]
-        sg = math.sqrt(sum((results[k].sigma_at_max or 0.0) ** 2 for k in group))
-        gp, greason = _decide([(h, sg)], 0, permit_height_m)
+        h = _mm(sum(m.max_height for m in members))  # type: ignore[misc]
+        lower = sum(m.lower for m in members)  # type: ignore[misc]
+        upper = sum(m.upper for m in members)  # type: ignore[misc]
+        unknown = sum(m.unknown for m in members)
+        gp, greason = _decide_bounds(lower, upper, unknown, permit_height_m)
         if r.permit is True or gp is True:
             permit: bool | None = True
         elif r.permit is False and gp is False:
             permit = False
         else:
             permit = None
+        why = (
+            f"combined with {', '.join(others)}: retains {h:.3f} m; threshold {permit_height_m:g} m"
+        )
         out.append(
-            CombinedWall(permit, h, others, None if permit is not None else greason or r.reason)
+            CombinedWall(permit, h, others, why if permit is not None else greason or r.reason)
         )
     return out
 
@@ -405,18 +442,16 @@ def _courses(height: float, course: float) -> int:
     return max(0, math.ceil(height / course - 1e-9))
 
 
-def takeoff(wall: Wall, r: WallResult, rules: TakeoffRulesIn) -> TakeoffResult:
-    """Quantities for one wall: block courses (whole courses, rounded up), base gravel and the
-    drainage backfill behind it. Ranges use height -/+ 2 sigma."""
+def takeoff(r: WallResult, rules: TakeoffRulesIn) -> TakeoffResult:
+    """Quantities for one wall: block courses (whole courses, rounded up from the highest point;
+    no buried course is assumed), base gravel and the drainage backfill behind it. Ranges use the
+    height bounds (height -/+ 2 sigma)."""
     gravel = r.length * rules.base_width_m * rules.base_depth_m
-    if r.max_height is None or any(h is None for _, h, _ in r.samples):
+    if r.max_height is None or r.unknown:
         return TakeoffResult(None, None, gravel, None, None)
-    sg = r.sigma_at_max or 0.0
     courses = _courses(r.max_height, rules.block_course_m)
-    rng = (
-        _courses(r.max_height - 2 * sg, rules.block_course_m),
-        _courses(r.max_height + 2 * sg, rules.block_course_m),
-    )
+    low = _courses(r.lower if r.lower is not None else r.max_height, rules.block_course_m)
+    high = _courses(r.upper if r.upper is not None else r.max_height, rules.block_course_m)
 
     def backfill(sign: int) -> float:
         total = 0.0
@@ -426,4 +461,4 @@ def takeoff(wall: Wall, r: WallResult, rules: TakeoffRulesIn) -> TakeoffResult:
             total += (a + b) / 2.0 * (s1 - s0)
         return total * rules.drain_zone_m
 
-    return TakeoffResult(courses, rng, gravel, backfill(0), (backfill(-1), backfill(1)))
+    return TakeoffResult(courses, (low, high), gravel, backfill(0), (backfill(-1), backfill(1)))

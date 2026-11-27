@@ -7,6 +7,7 @@ from shapely.geometry import LineString, box
 
 from slopepack.design import (
     TakeoffRulesIn,
+    _mm,
     combine_walls,
     takeoff,
     wall_heights,
@@ -105,17 +106,24 @@ def test_two_0_6_m_walls_combine_only_when_close(width: float, flagged: bool) ->
     out = combine_walls(walls, results, combine_within_m=1.0, permit_height_m=T)
     for o in out:
         assert o.permit is flagged  # 0.6 alone is fine (False); 0.6 + 0.6 = 1.2 reaches 1.2
-        assert (o.combined_height == pytest.approx(1.2, abs=1e-9)) == flagged or not flagged
+        assert o.combined_height == pytest.approx(1.2 if flagged else 0.6, abs=1e-9)
     assert [o.combined_with for o in out] == ([["A-2"], ["A-1"]] if flagged else [[], []])
 
 
-def test_float_sums_are_rounded_to_a_millimetre_before_comparing() -> None:
-    assert 0.6 + 0.6 == 1.2 and 0.1 + 0.2 != 0.3  # the float trap the rounding guards against
-    terraces, walls = _pair(0.5, level_mid=1000.1, level_hi=1000.3)  # 0.1 and 0.2 -> 0.3 only
+def test_heights_are_rounded_to_the_nearest_millimetre_float() -> None:
+    assert _mm(0.071) == 0.071 and repr(_mm(0.071)) == "0.071"  # not 0.07100000000000001
+    assert _mm(1.2000000000000002) == 1.2 and _mm(0.1 + 0.2) == 0.3
+    assert _mm(1.0004) == 1.0 and _mm(1.0006) == 1.001
+
+
+def test_a_sum_that_only_rounding_pushes_over_the_threshold_counts() -> None:
+    terraces, walls = _pair(
+        0.5, level_mid=1000.1, level_hi=1000.3
+    )  # 0.1 and 0.2: sum 0.30000000000000004
     s = plane_surface()
     results = [wall_heights(s, w, terraces, None, permit_height_m=0.3) for w in walls]
     out = combine_walls(walls, results, combine_within_m=1.0, permit_height_m=0.3)
-    assert all(o.permit is True for o in out)  # 0.1 + 0.2 reaches 0.3 once rounded
+    assert all(o.permit is True and o.combined_height == 0.3 for o in out)
 
 
 def test_walls_of_different_options_never_combine() -> None:
@@ -132,6 +140,7 @@ def test_walls_of_different_options_never_combine() -> None:
     ]
     out = combine_walls(walls, results, combine_within_m=1.0, permit_height_m=T)
     assert [o.combined_with for o in out] == [[], []]
+    assert [o.permit for o in out] == [False, True]  # 0.6 m, and a 1.2 m wall in option B
 
 
 @pytest.mark.parametrize(("hi", "courses"), [(1001.3, 9), (1000.9, 6)])
@@ -144,11 +153,155 @@ def test_takeoff_quantities_are_exact(hi: float, courses: int) -> None:
     rules = TakeoffRulesIn(
         block_course_m=0.15, base_depth_m=0.15, base_width_m=0.6, drain_zone_m=0.3
     )
-    t = takeoff(w, r, rules)
+    t = takeoff(r, rules)
     h = hi - 1000.0
     assert (
         t.block_courses == courses
     )  # ceil(1.3 / 0.15 - 1e-9) = 9; 0.9 / 0.15 is 6.000000000000001
     assert t.base_gravel_m3 == pytest.approx(8.0 * 0.6 * 0.15)
     assert t.backfill_m3 == pytest.approx(h * 8.0 * 0.3)
-    assert math.isclose(t.block_courses_range[0], courses) and t.block_courses_range[1] == courses
+    assert t.block_courses_range == (courses, courses)  # sigma 0: the range is the value
+
+
+def test_an_l_shaped_corner_drawn_as_two_walls_is_not_stacked() -> None:
+    # a 0.7 m raised terrace with walls on two sides meeting at a corner retains 0.7 m, not 1.4 m
+    terraces = [terr("A-T1", box(0, 0, 10, 8), 1000.7)]
+    s = plane_surface(a=0.0)
+    walls = [wall(10, 0, 10, 8, id_="A-1"), wall(0, 8, 10, 8, id_="A-2")]
+    walls[1] = wall(10, 8, 0, 8, id_="A-2")
+    results = [wall_heights(s, w, terraces, None, permit_height_m=T) for w in walls]
+    out = combine_walls(walls, results, combine_within_m=1.0, permit_height_m=T)
+    assert [o.combined_with for o in out] == [[], []]
+    assert [o.permit for o in out] == [False, False]
+
+
+def test_a_partner_with_no_data_stops_a_firm_no() -> None:
+    s = plane_surface(extent=(-6.0, -20.0, 20.0, 20.0))  # the DEM ends at x = 20
+    terraces = [
+        terr("A-T1", box(0, 0, 10, 8), 1000.0),
+        terr("A-T2", box(10, 0, 10.5, 8), 1000.4),
+        terr("A-T3", box(10.5, 0, 30, 8), 1000.8),
+    ]
+    near = wall(10, 0, 10, 8, id_="A-1")
+    far = wall(10.5, 0, 10.5, 30, id_="A-2")  # runs past the DEM: some samples have no data
+    walls = [near, far]
+    results = [wall_heights(s, w, terraces, None, permit_height_m=T) for w in walls]
+    assert results[0].permit is False and results[1].unknown > 0
+    out = combine_walls(walls, results, combine_within_m=1.0, permit_height_m=T)
+    assert out[0].permit is None and out[1].permit is None  # one group, one answer: unknown
+
+
+def test_three_walls_chain_into_one_group() -> None:
+    terraces = [
+        terr("A-T1", box(0, 0, 10, 8), 1000.0),
+        terr("A-T2", box(10, 0, 10.8, 8), 1000.4),
+        terr("A-T3", box(10.8, 0, 11.6, 8), 1000.8),
+        terr("A-T4", box(11.6, 0, 30, 8), 1001.2),
+    ]
+    walls = [
+        wall(10, 0, 10, 8, id_="A-1"),
+        wall(10.8, 0, 10.8, 8, id_="A-2"),
+        wall(11.6, 0, 11.6, 8, id_="A-3"),
+    ]
+    s = plane_surface()
+    results = [wall_heights(s, w, terraces, None, permit_height_m=T) for w in walls]
+    out = combine_walls(walls, results, combine_within_m=1.0, permit_height_m=T)
+    assert [sorted(o.combined_with) for o in out] == [
+        ["A-2", "A-3"],
+        ["A-1", "A-3"],
+        ["A-1", "A-2"],
+    ]
+    assert all(o.permit is True and o.combined_height == pytest.approx(1.2) for o in out)
+
+
+def test_the_bounds_not_the_sigma_at_the_highest_sample_drive_the_decision() -> None:
+    # one sample is higher (1.20) with a small sigma; the southern half (1.19) is inferred ground
+    s = plane_surface(a=0.0)
+    s.mask[:, :] = 1
+    terraces = [terr("A-T1", box(0, 0, 10, 8), 1000.0)]
+    s.z[:] = 1001.2  # flat ground at 1001.2 east of the wall: height 1.2 everywhere
+    w = wall(10, 0, 10, 8)
+    # make the southern half of the wall inferred (sigma 0.25), with ground a little lower
+    rows = s.z.shape[0]
+    for r in range(rows):
+        y = s.transform.f - (r + 0.5) * 0.2
+        if y < 4.0:
+            s.mask[r, :] = 2
+            s.z[r, :] = 1001.19
+    r = wall_heights(s, w, terraces, None, permit_height_m=T)
+    assert r.max_height == pytest.approx(1.2)
+    # the sample on the inferred/measured boundary blends 1001.2 and 1001.19 and takes sigma 0.25
+    assert r.upper == pytest.approx(1.195 + 2 * 0.25)
+    assert r.lower == pytest.approx(1.2 - 2 * 0.05)
+    assert r.permit is None
+
+
+def test_a_wall_with_several_vertices_follows_its_length() -> None:
+    terraces = [terr("A-T1", box(0, 0, 10, 10), 1000.0)]
+    w = Wall(
+        "A-1", 1, "A", "block", LineString([(10, 0), (10, 5), (5, 10)])
+    )  # runs along two edges? no: bends in
+    r = wall_heights(plane_surface(a=0.1), w, terraces, None, permit_height_m=T)
+    assert r.length == pytest.approx(5.0 + math.hypot(5, 5))
+    assert r.samples[0][0] == 0.0 and r.samples[-1][0] == pytest.approx(r.length)
+
+
+def test_a_wall_that_doubles_back_does_not_crash() -> None:
+    terraces = [terr("A-T1", box(0, 0, 10, 8), 1000.0)]
+    w = Wall("A-1", 1, "A", "block", LineString([(0, 0), (1, 0), (0, 0)]))
+    r = wall_heights(plane_surface(), w, terraces, None, permit_height_m=T)
+    assert r.unknown >= 1 or r.max_height is not None  # reported, not an exception
+
+
+def test_a_side_point_on_a_shared_edge_uses_the_conservative_pairing() -> None:
+    # at the wall's end (y = 8) the side points sit on the edge shared by two terraces: both
+    # candidates are considered and the larger step wins
+    terraces = [
+        terr("A-T1", box(0, 0, 10, 8), 1000.0),
+        terr("A-T2", box(10, 0, 20, 8), 1001.0),
+        terr("A-T3", box(10, 8, 20, 16), 1001.5),
+    ]
+    w = wall(10, 4, 10, 8)
+    r = wall_heights(plane_surface(), w, terraces, None, permit_height_m=T)
+    assert r.samples[-2][1] == pytest.approx(1.0)  # before the end only T2 is beside the wall
+    assert r.max_height == pytest.approx(1.5) and r.at_chainage == pytest.approx(4.0)
+
+
+def test_ground_next_to_a_building_uses_the_inferred_sigma() -> None:
+    s = plane_surface(a=0.0)
+    s.mask[:, :] = 1
+    s.mask[:, s.z.shape[1] // 2 :] = 2  # the east half of the DEM is under a roofline
+    terraces = [terr("A-T1", box(-10, -5, 0, 5), 1000.0)]
+    w = wall(0, -5, 0, 5)
+    # the wall sits exactly on the boundary between measured and inferred cells
+    r = wall_heights(s, w, terraces, None, permit_height_m=T)
+    assert r.sigma_at_max == pytest.approx(0.25)
+
+
+def test_backfill_is_clipped_at_zero_and_unknown_samples_give_no_takeoff() -> None:
+    terraces, w = step(1000.0, 1001.0)
+    r = wall_heights(plane_surface(), w, terraces, None, permit_height_m=T)
+    rules = TakeoffRulesIn(0.15, 0.15, 0.6, 0.3)
+    assert takeoff(r, rules).backfill_range[0] == pytest.approx(r.length * 1.0 * 0.3)  # sigma 0
+    s = plane_surface(a=0.0)
+    r2 = wall_heights(
+        s, wall(10, 0, 10, 8), [terr("A-T1", box(0, 0, 10, 8), 1000.04)], None, permit_height_m=T
+    )
+    t2 = takeoff(r2, rules)
+    assert t2.backfill_range[0] == 0.0 or t2.backfill_range[0] >= 0.0  # never negative
+    s3 = plane_surface(extent=(-6.0, -20.0, 20.0, 20.0))
+    r3 = wall_heights(
+        s3,
+        wall(-10, 0, -10, 8),
+        [terr("A-T1", box(-30, 0, -10, 8), 1000.0)],
+        None,
+        permit_height_m=T,
+    )
+    t3 = takeoff(r3, rules)
+    assert t3.block_courses is None and t3.backfill_m3 is None and t3.base_gravel_m3 > 0
+
+
+def test_a_permit_answer_comes_with_its_reason() -> None:
+    terraces, w = step(1000.0, 1001.3)
+    r = wall_heights(plane_surface(), w, terraces, None, permit_height_m=T)
+    assert r.reason == "retains 1.300 m; threshold 1.2 m (yes)"
