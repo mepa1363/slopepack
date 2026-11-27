@@ -58,10 +58,26 @@ def lot(tmp_path: Path) -> LotPaths:
     lp = LotPaths(tmp_path / "lot-001")
     lp.ensure()
     ProjectConfig(name="lot-001", address="123 EXAMPLE ST SW").save(lp.project_yaml)
+    prov = {
+        "source": "City of Calgary (synthetic)",
+        "method": "synthetic",
+        "acquired": "2026-01-01",
+        "status": "measured",
+        "sigma_h_m": 2.0,
+        "sigma_from": "assumed",
+        "dims": 2,
+    }
     site = {
+        "name": "lot-001",
         "crs": "EPSG:2955",
-        "parcel": {"geometry": box(PARCEL)},
+        "address": {
+            "matched": "123 EXAMPLE ST SW",
+            "geometry": {"type": "Point", "coordinates": [0, 0]},
+        },
+        "parcel": {"roll_number": "000000001", "geometry": box(PARCEL)},
         "footprints": [{"kind": "house", "area_m2": 100.0, "geometry": box(FOOTPRINT)}],
+        "dls": {"status": "unknown", "reason": "synthetic"},
+        "provenance": {"address": prov, "parcel": prov, "footprints": prov},
     }
     (lp.work / "site.json").write_text(json.dumps(site))
     return lp

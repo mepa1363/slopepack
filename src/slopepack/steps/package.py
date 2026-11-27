@@ -1,0 +1,202 @@
+"""package: write pack/pack.json and pack/terrain.bin (and index.html if a viewer is built).
+
+terrain.bin layout (little endian, row-major, row 0 = north): buffers `z` (float32, height minus
+origin.h, NaN = no data), `status` (uint8: 0 outside, 1 measured, 2 inferred), then float32
+`slope_pct`, `aspect_deg`, `flow_dir_deg`, `flow_acc_m2` (NaN = no data). Every buffer starts
+on a 4-byte boundary. See docs/adr/0005.
+"""
+
+import base64
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import rasterio
+from shapely.geometry import shape
+
+from slopepack import gdalcli
+from slopepack.packschema import (
+    BufferView,
+    ContourLine,
+    Heightfield,
+    Layers,
+    Origin,
+    Pack,
+    PolygonLayer,
+    Site,
+    Spot,
+)
+from slopepack.project import Lock, LotPaths, atomic_write, fingerprint
+from slopepack.provenance import (
+    Provenance,
+    read_layer_provenance,
+    read_raster_sidecar,
+)
+from slopepack.raster import NODATA
+
+STEP = "package"
+STEP_VERSION = 1
+ROUND_M = 0.01  # vector coordinates are rounded to a centimetre
+FLOAT_RASTERS = {
+    "slope_pct": "slope_pct.tif",
+    "aspect_deg": "aspect_deg.tif",
+    "flow_dir_deg": "flow_dir_deg.tif",
+    "flow_acc_m2": "flow_acc_m2.tif",
+}
+
+
+def _local(coords: Any, e: float, n: float) -> list[tuple[float, float]]:
+    return [(round(float(x) - e, 2), round(float(y) - n, 2)) for x, y, *_ in coords]
+
+
+def _rings(geom: Any, e: float, n: float) -> list[list[tuple[float, float]]]:
+    polys = list(geom.geoms) if hasattr(geom, "geoms") else [geom]
+    return [_local(r.coords, e, n) for p in polys for r in (p.exterior, *p.interiors)]
+
+
+def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
+    work = lot.work
+    needed = {
+        "dem.tif": "clip",
+        "dem_mask.tif": "clip",
+        "site.json": "resolve",
+        "terrain.gpkg": "derive",
+        "terrain.provenance.json": "derive",
+        **{v: "derive" for v in FLOAT_RASTERS.values()},
+    }
+    for name, hint in needed.items():
+        if not (work / name).exists():
+            raise FileNotFoundError(f"{work / name} missing; run `slopepack {hint}` first")
+    sidecars = [work / f"{n}.provenance.json" for n in ("dem.tif", *FLOAT_RASTERS.values())]
+    inputs = [work / n for n in needed] + sidecars + ([viewer_html] if viewer_html else [])
+    out_json, out_bin, out_html = (
+        lot.pack / "pack.json",
+        lot.pack / "terrain.bin",
+        lot.pack / "index.html",
+    )
+    produced = [out_json, out_bin] + ([out_html] if viewer_html else [])
+    lock = Lock(lot.lock)
+    params = {"step": STEP, "version": STEP_VERSION, "viewer": viewer_html is not None}
+    fp = fingerprint(inputs, params, lot.root)
+    notes: list[str] = []
+    if not lock.is_stale(STEP, fp, produced):
+        return {"skipped": True, "notes": notes}
+    lock.invalidate(STEP)
+    lot.pack.mkdir(parents=True, exist_ok=True)
+    for f in (out_json, out_bin, out_html):
+        f.unlink(missing_ok=True)
+
+    site = json.loads((work / "site.json").read_text())
+    parcel = shape(site["parcel"]["geometry"])
+    cx, cy = parcel.centroid.x, parcel.centroid.y
+    e, n = float(round(cx)), float(round(cy))
+
+    with rasterio.open(work / "dem.tif") as d:
+        dem, transform = d.read(1), d.transform
+        cell = float(d.res[0])
+    with rasterio.open(work / "dem_mask.tif") as m:
+        mask = m.read(1)
+    valid = (mask > 0) & (dem != NODATA)
+    measured = valid & (mask == 1)
+    h0 = float(round(float(dem[measured].mean() if measured.any() else dem[valid].mean())))
+
+    arrays: list[tuple[str, np.ndarray]] = [
+        ("z", np.where(valid, dem.astype("float64") - h0, np.nan).astype("float32")),
+        ("status", mask.astype("uint8")),
+    ]
+    for name, tif in FLOAT_RASTERS.items():
+        with rasterio.open(work / tif) as r:
+            a = r.read(1).astype("float32")
+            a[a == r.nodata] = np.nan
+        arrays.append((name, a))
+
+    blob = bytearray()
+    views: list[BufferView] = []
+    for name, a in arrays:
+        if a.shape != dem.shape:
+            raise ValueError(f"{name} has shape {a.shape}, expected {dem.shape}")
+        blob += b"\0" * (-len(blob) % 4)
+        views.append(
+            BufferView(name=name, dtype=str(a.dtype), offset=len(blob), length=int(a.size))  # type: ignore[arg-type]
+        )
+        blob += np.ascontiguousarray(a).astype(a.dtype.newbyteorder("<")).tobytes()
+
+    contours = []
+    for f in gdalcli.read_layer(work / "terrain.gpkg", "contours"):
+        p = f["properties"]
+        contours.append(
+            ContourLine(
+                elev=p["elev"],
+                interval_m=p["interval_m"],
+                index=bool(p["index"]),
+                status=p["status"],
+                prov=p["prov"],
+                line=_local(f["geometry"]["coordinates"], e, n),
+            )  # fmt: skip
+        )
+    spots = []
+    for f in gdalcli.read_layer(work / "terrain.gpkg", "spots"):
+        p, (x, y) = f["properties"], f["geometry"]["coordinates"][:2]
+        spots.append(
+            Spot(kind=p["kind"], x=round(x - e, 2), y=round(y - n, 2), h=p["z"],
+                 sigma_v_m=p["sigma_v_m"], status=p["status"], prov=p["prov"])
+        )  # fmt: skip
+
+    provenance: dict[str, dict[str, Provenance]] = {}
+    provenance["dem"] = dict(read_raster_sidecar(work / "dem.tif").cells)
+    for name, tif in FLOAT_RASTERS.items():
+        provenance[name] = dict(read_raster_sidecar(work / tif).cells)
+    provenance |= read_layer_provenance(work / "terrain.provenance.json")
+    for key in ("parcel", "footprints", "dls"):
+        if key in site["provenance"]:
+            provenance[key] = {"all": Provenance.model_validate(site["provenance"][key])}
+
+    dls = {k: str(v) for k, v in site["dls"].items()}
+    pack = Pack(
+        origin=Origin(
+            e=e, n=n, h=h0,
+            method="parcel centroid rounded to 1 m; height = mean measured cell rounded to 1 m",
+        ),
+        heightfield=Heightfield(
+            width=dem.shape[1], height=dem.shape[0], cell_m=cell,
+            x0=round(transform.c + cell / 2 - e, 6), y0=round(transform.f - cell / 2 - n, 6),
+            buffers=views,
+        ),
+        layers=Layers(
+            contours=contours,
+            spots=spots,
+            parcel=PolygonLayer(rings=_rings(parcel, e, n)),
+            footprints=[
+                PolygonLayer(rings=_rings(shape(f["geometry"]), e, n), kind=f.get("kind"),
+                             area_m2=f.get("area_m2"))
+                for f in site["footprints"]
+            ],
+        ),
+        site=Site(
+            name=site["name"],
+            address=(site.get("address") or {}).get("matched"),
+            roll_number=site["parcel"].get("roll_number"),
+            dls=dls,
+        ),
+        provenance=provenance,
+    )  # fmt: skip
+    pack_text = pack.model_dump_json()
+    atomic_write(out_json, pack_text)
+    tmp = out_bin.with_name(out_bin.name + ".tmp")
+    tmp.write_bytes(bytes(blob))
+    tmp.replace(out_bin)
+
+    if viewer_html is not None:
+        html = viewer_html.read_text()
+        for tag, payload in (("pack", pack_text), ("terrain", base64.b64encode(blob).decode())):
+            pat = re.compile(rf'(<script[^>]*id="{tag}"[^>]*>)(.*?)(</script>)', re.S)
+            if not pat.search(html):
+                raise ValueError(f"{viewer_html} has no script slot with id {tag!r}")
+            html = pat.sub(lambda m, p=payload: m.group(1) + p + m.group(3), html, count=1)
+        atomic_write(out_html, html)
+    else:
+        notes.append("viewer not built: wrote pack.json and terrain.bin only")
+    lock.record(STEP, fp, produced)
+    return {"skipped": False, "notes": notes}

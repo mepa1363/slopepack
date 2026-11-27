@@ -4,8 +4,10 @@ The `whitebox` package downloads the pre-compiled binary on first use. We pin it
 its sha256 per platform, and refuse to run a different binary.
 """
 
+import atexit
 import hashlib
 import platform
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -37,14 +39,27 @@ def binary_path() -> Path:
     return Path(whitebox.__file__).resolve().parent / "whitebox_tools"
 
 
-def _verify(exe: Path) -> None:
-    """Check the pin before the binary is ever run (even `--version` or verbose-mode calls)."""
+_PRIVATE_DIR: Path | None = None
+
+
+def _private_verified_copy(exe: Path) -> Path:
+    """Hash the binary's bytes against the pin, then run a private copy of those same bytes,
+    so a file swapped after the check cannot be the one that runs."""
+    global _PRIVATE_DIR
     pinned = PINNED_SHA256.get(platform_key())
     if pinned is None:
         raise WbtError(f"no pinned sha256 for {platform_key()}; refusing to run {exe}")
-    actual = hashlib.sha256(exe.read_bytes()).hexdigest()
+    data = exe.read_bytes()
+    actual = hashlib.sha256(data).hexdigest()
     if actual != pinned:
         raise WbtError(f"whitebox_tools sha256 {actual} does not match the pinned {pinned}")
+    if _PRIVATE_DIR is None or not (_PRIVATE_DIR / "whitebox_tools").exists():
+        _PRIVATE_DIR = Path(tempfile.mkdtemp(prefix="slopepack-wbt-"))  # mode 0700
+        atexit.register(shutil.rmtree, _PRIVATE_DIR, ignore_errors=True)
+        copy = _PRIVATE_DIR / "whitebox_tools"
+        copy.write_bytes(data)
+        copy.chmod(0o700)
+    return _PRIVATE_DIR
 
 
 def fetch() -> None:
@@ -52,21 +67,25 @@ def fetch() -> None:
     import whitebox
 
     whitebox.WhiteboxTools()  # its constructor downloads the binary if missing
-    _verify(binary_path())
+    _private_verified_copy(binary_path())
     print(f"whitebox_tools verified at {binary_path()}")
 
 
 def get_wbt():  # noqa: ANN201
-    """A verified WhiteboxTools handle. Never downloads: run `python -m slopepack.wbt fetch`."""
+    """A verified WhiteboxTools handle. Never downloads: run `python -m slopepack.wbt fetch`.
+
+    The constructor cannot download because we require the binary to exist first. The copy we
+    run is the one whose bytes were hashed (nothing runs before that, not even --version).
+    """
+    import whitebox
+
     exe = binary_path()
     if not exe.exists():
         raise WbtError(
             f"whitebox_tools not found at {exe}; run `uv run python -m slopepack.wbt fetch`"
         )
-    _verify(exe)
-    import whitebox
-
-    wbt = whitebox.WhiteboxTools()
+    wbt = whitebox.WhiteboxTools()  # does not run the binary
+    wbt.set_whitebox_dir(str(_private_verified_copy(exe)))
     wbt.verbose = False  # set the attribute: set_verbose_mode() would run the binary
     if not wbt.version().startswith(f"WhiteboxTools {WBT_VERSION}"):
         raise WbtError(f"expected WhiteboxTools {WBT_VERSION}, got: {wbt.version()[:60]!r}")

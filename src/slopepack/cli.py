@@ -19,6 +19,7 @@ from slopepack.sources.township import DlsError, TownshipClient
 from slopepack.steps.clip import clip as clip_step
 from slopepack.steps.dem import dem as dem_step
 from slopepack.steps.derive import derive as derive_step
+from slopepack.steps.package import package as package_step
 from slopepack.steps.resolve import resolve as resolve_step
 
 app = typer.Typer(help="Calgary address to slope-true site pack.", no_args_is_help=True)
@@ -44,6 +45,7 @@ def _stub(name: str) -> NoReturn:
     raise typer.Exit(code=1)
 
 
+VIEWER_HTML = Path("viewer/dist/index.html")
 _STEP_ERRORS = (
     DlsError,
     KeyError,
@@ -184,9 +186,23 @@ def check() -> None:
 
 
 @app.command()
-def package() -> None:
-    """Build viewer, PDF, DXF, data folder."""
-    _stub("package")
+def package(
+    lot: LotOpt = Path("."),
+    no_pdf: Annotated[bool, typer.Option("--no-pdf", help="Skip the PDF (not built yet).")] = False,
+    no_scan_mesh: Annotated[
+        bool, typer.Option("--no-scan-mesh", help="Skip the scan mesh (not built yet).")
+    ] = False,
+) -> None:
+    """Build pack/: pack.json, terrain.bin and, if the viewer is built, index.html."""
+    viewer = VIEWER_HTML if VIEWER_HTML.exists() else None
+    try:
+        result = package_step(LotPaths(lot), viewer_html=viewer)
+    except _STEP_ERRORS as e:
+        typer.echo(f"package failed: {e}", err=True)
+        raise typer.Exit(code=1) from e
+    for note in result["notes"]:
+        typer.echo(f"note: {note}")
+    typer.echo("pack: pack/" + (" (up to date)" if result["skipped"] else ""))
 
 
 @app.command()
@@ -195,7 +211,7 @@ def qa() -> None:
     _stub("qa")
 
 
-IMPLEMENTED = [Step.resolve, Step.dem, Step.clip, Step.derive]
+IMPLEMENTED = [Step.resolve, Step.dem, Step.clip, Step.derive, Step.package]
 
 
 @app.command()
@@ -216,5 +232,7 @@ def run(lot: LotOpt = Path("."), until: Step = Step.package) -> None:
             dem(lot=lot, source=DemSource.hrdem, check=False, project=None)
         elif step is Step.clip:
             clip(lot=lot, buffer=None)
-        else:
+        elif step is Step.derive:
             derive(lot=lot, interval="auto")
+        else:
+            package(lot=lot, no_pdf=False, no_scan_mesh=False)
