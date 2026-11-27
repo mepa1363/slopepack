@@ -5,7 +5,7 @@ from typer.testing import CliRunner
 
 from slopepack.cli import app
 
-STUBS = ["fuse", "check", "qa"]
+STUBS = ["fuse", "qa"]
 COMMANDS = ["init", "resolve", "dem", "clip", "fuse", "derive", "check", "package", "qa", "run"]
 
 runner = CliRunner()
@@ -95,13 +95,6 @@ def test_run_chains_steps_in_order_and_stops_at_until(
     assert calls == ["resolve", "dem"]
 
 
-def test_run_beyond_clip_refuses(tmp_path: Path) -> None:
-    (tmp_path / "options.gpkg").write_bytes(b"x")  # with options, `check` is real work
-    result = runner.invoke(app, ["run", "--lot", str(tmp_path), "--until", "check"])
-    assert result.exit_code == 1
-    assert "not implemented" in result.output
-
-
 def test_resolve_passes_township_only_when_a_key_exists(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -127,7 +120,7 @@ def test_resolve_passes_township_only_when_a_key_exists(
     assert seen[1] is not None and "DLS 1-2-3-W5" in r.output
 
 
-def test_run_skips_check_without_options_but_refuses_with_them(
+def test_run_skips_check_without_options_and_runs_it_with_them(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     import slopepack.cli as cli
@@ -162,7 +155,10 @@ def test_run_skips_check_without_options_but_refuses_with_them(
     assert calls == ["resolve", "dem", "clip", "derive", "package"]
     assert "check (skipped" in r.output
     (tmp_path / "options.gpkg").write_bytes(b"x")
+    monkeypatch.setattr(
+        cli, "check_step", lambda *a, **k: calls.append("check") or {"skipped": False, "notes": []}
+    )
     calls.clear()
     r = runner.invoke(app, ["run", "--lot", str(tmp_path)])
-    assert r.exit_code == 1 and "check" in r.output and "not implemented" in r.output
-    assert calls == []
+    assert r.exit_code == 0, r.output
+    assert calls == ["resolve", "dem", "clip", "derive", "check", "package"]

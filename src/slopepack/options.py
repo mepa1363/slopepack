@@ -151,6 +151,17 @@ def _digest(path: Path) -> str:
         return hashlib.file_digest(fh, "sha256").hexdigest()
 
 
+def refuse_unsaved_edits(path: Path) -> None:
+    """QGIS keeps saved edits in the -wal file until a checkpoint; the main file (and its hash)
+    does not change, so a step could report stale results as up to date. Refuse instead."""
+    wal = path.with_name(path.name + "-wal")
+    if wal.exists() and wal.stat().st_size > 0:
+        raise OptionsError(
+            [f"{wal.name} holds unsaved changes (the file is open in QGIS?): close the project "
+             "so the edits are written into options.gpkg, then rerun"]
+        )  # fmt: skip
+
+
 def load_options(path: Path) -> Options:
     if not path.is_file():
         raise OptionsError([f"{path} not found"])
@@ -287,4 +298,13 @@ def load_options(path: Path) -> Options:
     return Options(terraces, walls, keep, digest, local.date().isoformat(), warnings)
 
 
-__all__ = ["Keep", "Options", "OptionsError", "Terrace", "Wall", "finite_level", "load_options"]
+__all__ = [
+    "Keep",
+    "Options",
+    "OptionsError",
+    "Terrace",
+    "Wall",
+    "finite_level",
+    "load_options",
+    "refuse_unsaved_edits",
+]

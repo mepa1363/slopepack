@@ -1,0 +1,488 @@
+"""check: run the rule pack on each option and write work/checks.json (SPEC sections 6 and 7).
+
+Inputs: work/dem.tif + dem_mask.tif + sidecar, work/site.json, options.gpkg, the rule pack.
+Outputs: work/checks.json (schema: slopepack.checkschema) and work/options.json (the normalised
+options and wall samples, for the pack). Every number is a Quantity with provenance (ADR 0007).
+"""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import rasterio
+from shapely.geometry import mapping, shape
+from shapely.ops import unary_union
+
+from slopepack import design
+from slopepack.checkschema import (
+    ChecksDoc,
+    Conflict,
+    Drainage,
+    OptionChecks,
+    Quantity,
+    Takeoff,
+    TerraceCheck,
+    WallCheck,
+)
+from slopepack.design import (
+    DrainageRulesIn,
+    Sigmas,
+    Surface,
+    TakeoffRulesIn,
+    VolumeResult,
+    combine_walls,
+    cut_fill,
+    drainage,
+    effective_geometry,
+    takeoff,
+    wall_heights,
+)
+from slopepack.options import Options, load_options, refuse_unsaved_edits
+from slopepack.project import Lock, LotPaths, ProjectConfig, atomic_write, fingerprint
+from slopepack.provenance import Provenance, read_raster_sidecar
+from slopepack.raster import NODATA
+from slopepack.rules_model import load_rules, resolve_rules_path
+
+STEP = "check"
+STEP_VERSION = 1
+LEVEL_MARGIN_M = 3.0  # a design level this far outside the DEM's heights is probably relative
+NOT_CHECKED = [
+    "property-line setbacks",
+    "the lot-grading bylaw beyond the foundation drainage rule",
+    "fences on or above walls",
+    "any City rule that is not in rules/calgary.yaml",
+]
+BASIS = ["dem.measured", "dem.inferred", "options"]
+
+
+def _q(
+    value: float | None,
+    unit: str,
+    status: str = "designed",
+    method: str = "",
+    prov: list[str] | None = None,
+    low: float | None = None,
+    high: float | None = None,
+    sigma: float | None = None,
+    reason: str | None = None,
+) -> Quantity:
+    if value is None:
+        return Quantity(
+            value=None,
+            unit=unit,
+            status="unknown",
+            prov=prov or BASIS,
+            method=method,
+            reason=reason or "no data",
+        )  # type: ignore[arg-type]
+    return Quantity(
+        value=value,
+        low=low,
+        high=high,
+        sigma=sigma,
+        unit=unit,
+        status=status,  # type: ignore[arg-type]
+        prov=prov or BASIS,
+        method=method,
+        reason=reason,
+    )
+
+
+def _surface(lot: LotPaths) -> tuple[Surface, dict[str, Provenance]]:
+    with rasterio.open(lot.work / "dem.tif") as d, rasterio.open(lot.work / "dem_mask.tif") as m:
+        z = d.read(1).astype("float64")
+        z[z == NODATA] = np.nan
+        mask = m.read(1)
+        transform = d.transform
+    side = read_raster_sidecar(lot.work / "dem.tif")
+    meas, inf = side.cells["measured"], side.cells["inferred"]
+    sigmas = Sigmas(
+        meas.sigma_v_m,
+        meas.sigma_random_m,
+        inf.sigma_v_m,
+        inf.sigma_random_m,  # type: ignore[arg-type]
+    )
+    return Surface(z, mask, transform, sigmas), {"dem.measured": meas, "dem.inferred": inf}
+
+
+def _volume_quantities(parts: list[VolumeResult], which: str) -> tuple[Quantity, Quantity]:
+    """Option total of cut or fill. Terrace bands add linearly: the systematic offset is shared."""
+    method = "bank volume on the DEM grid, terrace minus keep areas; no swell or compaction factor"
+    unknown = [p for p in parts if getattr(p, which) is None]
+    if unknown:
+        why = "; ".join(p.reason or "no data" for p in unknown)
+        return _q(None, "m3", method=method, reason=why), _q(None, "m2", method="area", reason=why)
+    value = sum(getattr(p, which) for p in parts)
+    lo = sum(getattr(p, f"{which}_range")[0] for p in parts)
+    hi = sum(getattr(p, f"{which}_range")[1] for p in parts)
+    sigma = sum(getattr(p, f"sigma_{which}") for p in parts)
+    area = sum(getattr(p, f"{which}_area") for p in parts)
+    status = "inferred" if sum(p.inferred_area for p in parts) > 0 else "designed"
+    return (
+        _q(value, "m3", status, method, low=lo, high=hi, sigma=sigma),
+        _q(area, "m2", status, "area where the design surface differs from the ground"),
+    )
+
+
+def check(
+    lot: LotPaths, options_path: Path | None = None, rules_path: Path | None = None
+) -> dict[str, Any]:
+    for name, hint in (("dem.tif", "clip"), ("dem_mask.tif", "clip"), ("site.json", "resolve")):
+        if not (lot.work / name).exists():
+            raise FileNotFoundError(f"{lot.work / name} missing; run `slopepack {hint}` first")
+    options_file = options_path or lot.root / "options.gpkg"
+    if not options_file.exists():
+        raise FileNotFoundError(f"{options_file} missing: draw the terrace options in QGIS first")
+    cfg = ProjectConfig.load(lot.project_yaml)
+    if (
+        rules_path is not None
+    ):  # an explicit path is used as given, never replaced by the bundled pack
+        if not rules_path.is_file():
+            raise FileNotFoundError(f"rules file {rules_path} not found")
+        rules_file = rules_path
+    else:
+        rules_file = resolve_rules_path(cfg.rules, lot.root)
+    refuse_unsaved_edits(options_file)  # before the lock check: a stale file must not look fresh
+    sidecar = lot.work / "dem.tif.provenance.json"
+    inputs = [lot.work / "dem.tif", lot.work / "dem_mask.tif", sidecar, lot.work / "site.json"]
+    inputs += [options_file, rules_file]
+    out, out_options = lot.work / "checks.json", lot.work / "options.json"
+    lock = Lock(lot.lock)
+    params = {
+        "step": STEP,
+        "version": STEP_VERSION,
+        "constants": [
+            design.TRANSECT_STEP_M, design.MAX_SHIFT_M, design.CORR_LENGTH_M, design.WALL_STEP_M,
+            design.SIDE_OFFSET_M, LEVEL_MARGIN_M, design.PARALLEL_COS, design.MIN_STACK_OVERLAP_M,
+        ],
+    }  # fmt: skip
+    fp = fingerprint(inputs, params, lot.root)
+    if not lock.is_stale(STEP, fp, [out, out_options]):
+        return {"skipped": True, "notes": []}
+    lock.invalidate(STEP)
+    for f in (out, out_options):
+        f.unlink(missing_ok=True)
+
+    options = load_options(options_file)
+    rules = load_rules(rules_file)
+    surface, dem_prov = _surface(lot)
+    site = json.loads((lot.work / "site.json").read_text())
+    footprints = [shape(f["geometry"]) for f in site["footprints"]]
+    _sanity_check_levels(options, surface)
+
+    prov: dict[str, Provenance] = {
+        **dem_prov,
+        "options": Provenance(
+            source=f"options file {options_file.name} (contractor design)",
+            method="drawn in QGIS; levels are absolute CGVD2013 heights",
+            acquired=options.file_date,
+            status="designed",  # type: ignore[arg-type]
+            sigma_v_m=0.0,
+            sigma_from="assumed",
+            dims=3,
+        ),
+    }
+    if "footprints" in site["provenance"]:
+        prov["footprints"] = Provenance.model_validate(site["provenance"]["footprints"])
+    flat = rules.flat()
+    keep_all = unary_union([k.geometry for k in options.keep]) if options.keep else None
+
+    result_options: list[OptionChecks] = []
+    options_json: list[dict[str, Any]] = []
+    walls_json: dict[str, list[dict[str, Any]]] = {}
+    for opt in sorted({t.option for t in options.terraces}):
+        terraces = [t for t in options.terraces if t.option == opt]
+        walls = [w for w in options.walls if w.option == opt]
+        parts = [cut_fill(surface, t, keep_all) for t in terraces]
+        cut_q, cut_area = _volume_quantities(parts, "cut")
+        fill_q, fill_area = _volume_quantities(parts, "fill")
+        changed = sum(p.changed_area for p in parts)
+        inferred = sum(p.inferred_area for p in parts)
+        terrace_checks = [
+            TerraceCheck(
+                id=t.id,
+                surface=t.surface,
+                level_m=_q(
+                    t.level_m, "m", "designed", "level_m from options.gpkg (CGVD2013)", ["options"]
+                ),
+                area_m2=_q(
+                    effective_geometry(t, keep_all).area,
+                    "m2",
+                    "designed",
+                    "polygon area minus keep areas",
+                    ["options"],
+                ),
+            )
+            for t in terraces
+        ]
+        conflicts = _conflicts(terraces, options.keep, footprints, "footprints" in prov)
+        permit_rule = flat["retaining_wall.permit_height_m"]
+        combine_rule = flat["retaining_wall.combine_within_m"]
+        wres = [wall_heights(surface, w, terraces, keep_all, permit_rule.value) for w in walls]
+        comb = combine_walls(walls, wres, combine_rule.value, permit_rule.value)
+        tk_rules = TakeoffRulesIn(
+            flat["takeoff.block_course_m"].value,
+            flat["takeoff.base_depth_m"].value,
+            flat["takeoff.base_width_m"].value,
+            flat["takeoff.drain_zone_m"].value,
+        )
+        wall_checks, takeoffs = [], []
+        for w, r, c in zip(walls, wres, comb, strict=True):
+            tk = takeoff(r, tk_rules)
+            takeoffs.append(tk)
+            rp = ["rules.retaining_wall.permit_height_m", "dem.measured", "dem.inferred", "options"]
+            why = c.reason
+            wall_checks.append(
+                WallCheck(
+                    id=w.id,
+                    type=w.type,
+                    length_m=_q(r.length, "m", "designed", "length of the drawn line", ["options"]),
+                    max_height_m=_q(
+                        r.max_height,
+                        "m",
+                        "designed",
+                        "step between the two sides, sampled every 0.25 m",
+                        rp,
+                        sigma=r.sigma_at_max,
+                        low=None if r.lower is None else r.lower,
+                        high=r.upper,
+                        reason=r.reason if r.max_height is None else None,
+                    ),
+                    at_chainage_m=_q(
+                        r.at_chainage,
+                        "m",
+                        "designed",
+                        "chainage of the highest sample",
+                        ["options"],
+                    ),
+                    combined_height_m=_q(
+                        c.combined_height,
+                        "m",
+                        "designed",
+                        "sum of the highest heights of stacked walls within the combine distance",
+                        rp + ["rules.retaining_wall.combine_within_m"],
+                        reason=c.reason,
+                    ),
+                    combined_with=c.combined_with,
+                    permit=c.permit,
+                    reason=why,
+                )
+            )
+            options_json_wall = {
+                "id": w.id,
+                "type": w.type,
+                "coords": [list(p) for p in w.geometry.coords],
+                "samples": [[s, h, sg] for s, h, sg in r.samples],
+            }
+            walls_json.setdefault(opt, []).append(options_json_wall)
+        takeoff_q = _takeoff_total(takeoffs, walls)
+        dr_rules = _dr_rules(flat)
+        dr = drainage(surface, footprints, terraces, options.keep, dr_rules)
+        result_options.append(
+            OptionChecks(
+                option=opt,  # type: ignore[arg-type]
+                terraces=terrace_checks,
+                cut_m3=cut_q,
+                fill_m3=fill_q,
+                changed_area_m2=_q(
+                    changed, "m2", "designed", "area of the terraces that is reshaped"
+                ),
+                inferred_area_m2=_q(
+                    inferred, "m2", "inferred", "reshaped area under a roofline (inferred ground)"
+                ),
+                walls=wall_checks,
+                conflicts=conflicts,
+                drainage=_drainage_model(
+                    dr, set(prov), "foundation_drainage.foundation_offset_m" in flat
+                ),
+                takeoff=takeoff_q,
+            )
+        )
+        options_json.append(
+            {
+                "option": opt,
+                "walls": walls_json.get(opt, []),
+                "terraces": [
+                    {
+                        "id": t.id,
+                        "level_m": t.level_m,
+                        "surface": t.surface,
+                        "geometry": mapping(t.geometry),
+                    }
+                    for t in terraces
+                ],
+            }
+        )
+    existing = _drainage_model(
+        drainage(surface, footprints, [], options.keep, _dr_rules(flat)),
+        set(prov),
+        "foundation_drainage.foundation_offset_m" in flat,
+    )
+    doc = ChecksDoc(
+        provenance=prov,
+        rules=flat,
+        not_checked=NOT_CHECKED,
+        existing_drainage=existing,
+        options=result_options,
+    )
+    atomic_write(out, doc.model_dump_json(indent=2))
+    atomic_write(
+        out_options,
+        json.dumps(
+            {
+                "keep": [
+                    {"id": k.id, "kind": k.kind, "geometry": mapping(k.geometry)}
+                    for k in options.keep
+                ],
+                "version": 1,
+                "options": options_json,
+                "warnings": options.warnings,
+            },
+            allow_nan=False,
+        ),
+    )
+    lock.record(STEP, fp, [out, out_options])
+    return {"skipped": False, "notes": options.warnings}
+
+
+def _dr_rules(flat: dict[str, Any]) -> DrainageRulesIn:
+    off = flat.get("foundation_drainage.foundation_offset_m")
+    statuses = [
+        flat["foundation_drainage.zone_m"].status,
+        flat["foundation_drainage.min_slope_pct"].status,
+        off.status if off else "confirmed",
+    ]
+    return DrainageRulesIn(
+        flat["foundation_drainage.zone_m"].value,
+        flat["foundation_drainage.min_slope_pct"].value,
+        off.value if off else None,
+        "placeholder" in statuses,
+    )
+
+
+def _sanity_check_levels(options: Options, surface: Surface) -> None:
+    z = surface.z[np.isfinite(surface.z)]
+    if z.size == 0:
+        raise ValueError("the DEM has no valid cells; rerun `slopepack clip`")
+    lo, hi = float(z.min()) - LEVEL_MARGIN_M, float(z.max()) + LEVEL_MARGIN_M
+    bad = [t for t in options.terraces if not (lo <= t.level_m <= hi)]
+    if bad:
+        names = ", ".join(f"{t.id} ({t.level_m:g} m)" for t in bad)
+        raise ValueError(
+            f"design level(s) {names} are far outside the ground heights "
+            f"{lo + LEVEL_MARGIN_M:.1f} to {hi - LEVEL_MARGIN_M:.1f} m. "
+            "Levels in options.gpkg are absolute CGVD2013 heights, "
+            "not heights relative to the house or a bench mark."
+        )
+
+
+def _conflicts(
+    terraces: list[Any], keep: list[Any], footprints: list[Any], has_fp_prov: bool
+) -> list[Conflict]:
+    out: list[Conflict] = []
+    for t in terraces:
+        for k in keep:
+            area = t.geometry.intersection(k.geometry).area
+            if area > 0.01:
+                out.append(
+                    Conflict(
+                        kind="terrace_overlaps_keep",
+                        a=t.id,
+                        b=k.id,
+                        status="fail",
+                        overlap_m2=_q(
+                            area, "m2", "designed", "terrace area inside a keep area", ["options"]
+                        ),
+                    )
+                )
+        for i, f in enumerate(footprints, start=1):
+            area = t.geometry.intersection(f).area
+            if area > 0.01:
+                out.append(
+                    Conflict(
+                        kind="terrace_overlaps_building",
+                        a=t.id,
+                        b=f"footprint {i}",
+                        status="unknown",
+                        overlap_m2=_q(
+                            area,
+                            "m2",
+                            "designed",
+                            "terrace area under the roofline (eaves?)",
+                            ["options", "footprints"] if has_fp_prov else ["options"],
+                        ),
+                    )
+                )
+    return out
+
+
+def _takeoff_total(takeoffs: list[Any], walls: list[Any]) -> Takeoff:
+    m = "sum over this option's walls"
+    rules = [
+        "rules.takeoff.block_course_m",
+        "rules.takeoff.base_depth_m",
+        "rules.takeoff.base_width_m",
+        "rules.takeoff.drain_zone_m",
+    ]
+    prov = [*rules, "dem.measured", "options"]
+    gravel = sum(t.base_gravel_m3 for t in takeoffs)
+    if any(t.block_courses is None for t in takeoffs):
+        why = "a wall has no data under part of its length"
+        return Takeoff(
+            block_courses=_q(None, "count", method=m, prov=prov, reason=why),
+            base_gravel_m3=_q(gravel, "m3", "designed", m, prov, low=gravel, high=gravel),
+            backfill_m3=_q(None, "m3", method=m, prov=prov, reason=why),
+        )
+    courses = sum(t.block_courses for t in takeoffs)
+    return Takeoff(
+        block_courses=_q(
+            float(courses),
+            "count",
+            "designed",
+            m,
+            prov,
+            low=float(sum(t.block_courses_range[0] for t in takeoffs)),
+            high=float(sum(t.block_courses_range[1] for t in takeoffs)),
+        ),
+        base_gravel_m3=_q(gravel, "m3", "designed", m, prov, low=gravel, high=gravel),
+        backfill_m3=_q(
+            sum(t.backfill_m3 for t in takeoffs),
+            "m3",
+            "designed",
+            m,
+            prov,
+            low=sum(t.backfill_range[0] for t in takeoffs),
+            high=sum(t.backfill_range[1] for t in takeoffs),
+        ),
+    )
+
+
+def _drainage_model(r: Any, prov_keys: set[str], has_offset: bool) -> Drainage:
+    prov = [
+        "rules.foundation_drainage.zone_m",
+        "rules.foundation_drainage.min_slope_pct",
+        "dem.measured",
+        "dem.inferred",
+        "options",
+    ]
+    if "footprints" in prov_keys:
+        prov.append("footprints")
+    if has_offset:
+        prov.append("rules.foundation_drainage.foundation_offset_m")
+    m = (
+        "fall over the drainage zone from the first usable ground outside the roofline band, "
+        "transects every 0.25 m; a rise inside the zone is a fail"
+    )
+    status = "measured" if r.min_fall_existing_only else "designed"
+    return Drainage(
+        status=r.status,
+        reason=r.reason,
+        indicative=r.indicative,
+        min_fall_pct=None
+        if r.min_fall_pct is None
+        else _q(r.min_fall_pct, "pct", status, m, prov, sigma=r.min_fall_sigma),
+        transects=_q(float(r.transects), "count", status, m, prov),
+        failing=_q(float(r.failing), "count", status, m, prov),
+        unknown_count=_q(float(r.unknown_count), "count", status, m, prov),
+    )
