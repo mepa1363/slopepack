@@ -39,10 +39,11 @@ from slopepack.design import (
     wall_heights,
 )
 from slopepack.options import Options, load_options, refuse_unsaved_edits
-from slopepack.project import Lock, LotPaths, ProjectConfig, atomic_write, fingerprint
-from slopepack.provenance import Provenance, read_raster_sidecar
+from slopepack.project import Lock, LotPaths, ProjectConfig, atomic_write, fingerprint, hash_files
+from slopepack.provenance import Provenance, RasterProvenance
 from slopepack.raster import NODATA
 from slopepack.rules_model import load_rules, resolve_rules_path
+from slopepack.steps.fuse import surface_inputs
 
 STEP = "check"
 STEP_VERSION = 1
@@ -89,13 +90,14 @@ def _q(
     )
 
 
-def _surface(lot: LotPaths) -> tuple[Surface, dict[str, Provenance]]:
-    with rasterio.open(lot.work / "dem.tif") as d, rasterio.open(lot.work / "dem_mask.tif") as m:
+def _surface(lot: LotPaths, fused: bool = False) -> tuple[Surface, dict[str, Provenance]]:
+    dem, mask_path, sidecar = surface_inputs(lot, fused)
+    with rasterio.open(dem) as d, rasterio.open(mask_path) as m:
         z = d.read(1).astype("float64")
         z[z == NODATA] = np.nan
         mask = m.read(1)
         transform = d.transform
-    side = read_raster_sidecar(lot.work / "dem.tif")
+    side = RasterProvenance.model_validate_json(sidecar.read_text())
     meas, inf = side.cells["measured"], side.cells["inferred"]
     sigmas = Sigmas(
         meas.sigma_v_m,
@@ -126,9 +128,14 @@ def _volume_quantities(parts: list[VolumeResult], which: str) -> tuple[Quantity,
 
 
 def check(
-    lot: LotPaths, options_path: Path | None = None, rules_path: Path | None = None
+    lot: LotPaths,
+    options_path: Path | None = None,
+    rules_path: Path | None = None,
+    *,
+    fused: bool = False,
 ) -> dict[str, Any]:
-    for name, hint in (("dem.tif", "clip"), ("dem_mask.tif", "clip"), ("site.json", "resolve")):
+    dem, mask, sidecar = surface_inputs(lot, fused)
+    for name, hint in ((dem.name, "clip"), (mask.name, "clip"), ("site.json", "resolve")):
         if not (lot.work / name).exists():
             raise FileNotFoundError(f"{lot.work / name} missing; run `slopepack {hint}` first")
     options_file = options_path or lot.root / "options.gpkg"
@@ -144,10 +151,12 @@ def check(
     else:
         rules_file = resolve_rules_path(cfg.rules, lot.root)
     refuse_unsaved_edits(options_file)  # before the lock check: a stale file must not look fresh
-    sidecar = lot.work / "dem.tif.provenance.json"
-    inputs = [lot.work / "dem.tif", lot.work / "dem_mask.tif", sidecar, lot.work / "site.json"]
+    inputs = [dem, mask, sidecar, lot.work / "site.json"]
     inputs += [options_file, rules_file]
     out, out_options = lot.work / "checks.json", lot.work / "options.json"
+    surface_sha = hash_files([dem, mask, sidecar], lot.root)
+    out_surface = lot.work / "check_surface.sha256"
+    produced = [out, out_options, out_surface]
     lock = Lock(lot.lock)
     params = {
         "step": STEP,
@@ -158,15 +167,15 @@ def check(
         ],
     }  # fmt: skip
     fp = fingerprint(inputs, params, lot.root)
-    if not lock.is_stale(STEP, fp, [out, out_options]):
+    if not lock.is_stale(STEP, fp, produced):
         return {"skipped": True, "notes": []}
     lock.invalidate(STEP)
-    for f in (out, out_options):
+    for f in produced:
         f.unlink(missing_ok=True)
 
     options = load_options(options_file)
     rules = load_rules(rules_file)
-    surface, dem_prov = _surface(lot)
+    surface, dem_prov = _surface(lot, fused)
     site = json.loads((lot.work / "site.json").read_text())
     footprints = [shape(f["geometry"]) for f in site["footprints"]]
     _sanity_check_levels(options, surface)
@@ -342,7 +351,8 @@ def check(
             allow_nan=False,
         ),
     )
-    lock.record(STEP, fp, [out, out_options])
+    atomic_write(out_surface, surface_sha)
+    lock.record(STEP, fp, produced)
     return {"skipped": False, "notes": options.warnings}
 
 

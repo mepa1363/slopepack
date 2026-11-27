@@ -18,15 +18,15 @@ from shapely.ops import unary_union
 
 from slopepack import gdalcli
 from slopepack import wbt as wbt_mod
-from slopepack.project import Lock, LotPaths, fingerprint
+from slopepack.project import Lock, LotPaths, atomic_write, fingerprint, hash_files
 from slopepack.provenance import (
     Provenance,
     RasterProvenance,
-    read_raster_sidecar,
     write_layer_provenance,
     write_raster_sidecar,
 )
 from slopepack.raster import NODATA, write_raster
+from slopepack.steps.fuse import surface_inputs
 from slopepack.steps.resolve import SIGMA_H_M
 from slopepack.terrain import (
     ASPECT_K,
@@ -178,13 +178,12 @@ def _spots(
     return spots
 
 
-def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
-    dem_path, mask_path = lot.work / "dem.tif", lot.work / "dem_mask.tif"
+def derive(lot: LotPaths, interval: float | None = None, *, fused: bool = False) -> dict[str, Any]:
+    dem_path, mask_path, side = surface_inputs(lot, fused)
     site_path = lot.work / "site.json"
     for need, hint in ((dem_path, "clip"), (mask_path, "clip"), (site_path, "resolve")):
         if not need.exists():
             raise FileNotFoundError(f"{need} missing; run `slopepack {hint}` first")
-    side = dem_path.with_name(dem_path.name + ".provenance.json")
     outputs = {
         "gpkg": lot.work / "terrain.gpkg",
         "slope": lot.work / "slope_pct.tif",
@@ -194,13 +193,14 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
         "flow_acc": lot.work / "flow_acc_m2.tif",
         "flow_mask": lot.work / "flow_mask.tif",
         "prov": lot.work / "terrain.provenance.json",
+        "surface": lot.work / "derive_surface.sha256",
     }
     sidecars = [
         outputs[k].with_name(outputs[k].name + ".provenance.json")
         for k in ("slope", "aspect", "flow_dir", "flow_acc")
     ]
     produced = [*outputs.values(), *sidecars]
-    sidecar = read_raster_sidecar(dem_path)
+    sidecar = RasterProvenance.model_validate_json(side.read_text())
     sigmas = {1: sidecar.cells["measured"].sigma_v_m, 2: sidecar.cells["inferred"].sigma_v_m}
     # Slope and aspect noise comes from the cell-to-cell random part only; a shared offset
     # (e.g. a datum shift) does not change slope. Sources that do not split it use the total.
@@ -218,6 +218,7 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
         "wbt": WBT_VERSION,
         "gdal": [gdalcli.tool_version("gdal_contour"), gdalcli.tool_version("ogr2ogr")],
     }
+    surface_sha = hash_files([dem_path, mask_path, side], lot.root)
     fp = fingerprint([dem_path, mask_path, side, site_path], params, lot.root)
     if interval is not None and not (math.isfinite(interval) and interval > 0):
         raise ValueError(f"interval must be a positive number of metres, got {interval}")
@@ -380,5 +381,6 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
                 mask_values={"outside": 0, "measured": 1, "inferred": 2},
             ),
         )
+    atomic_write(outputs["surface"], surface_sha)
     lock.record(STEP, fp, produced)
     return {"skipped": False, "notes": notes}

@@ -21,6 +21,11 @@ dependencies = [
 [project.scripts]
 slopepack = "slopepack.cli:app"
 
+[project.optional-dependencies]
+scan = [
+    "open3d==0.20.0",
+]
+
 [dependency-groups]
 dev = [
     "pytest>=8",
