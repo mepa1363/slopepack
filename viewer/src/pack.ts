@@ -72,7 +72,7 @@ export interface ChecksDoc {
 export interface Pack {
   version: 1;
   origin: { e: number; n: number; h: number; crs: string; vdatum: string; method: string };
-  heightfield: { width: number; height: number; cell_m: number; x0: number; y0: number; nodata: "NaN"; buffers: BufferView[] };
+  heightfield: { width: number; height: number; cell_m: number; x0: number; y0: number; nodata: "NaN"; buffers: BufferView[]; encoding?: "raw" | "gzip" };
   layers: {
     contours: { elev: number; interval_m: number; index: boolean; status: Status; prov: string; line: Point[] }[];
     spots: { kind: string; x: number; y: number; h: number; sigma_v_m: number; status: Status; prov: string }[];
@@ -139,20 +139,39 @@ function base64ToBuffer(b64: string): ArrayBuffer {
   return out.buffer;
 }
 
+function inflateGzip(buffer: ArrayBuffer): Promise<ArrayBuffer> {
+  const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Response(stream).arrayBuffer();
+}
+
 /** Read the inlined pack (opens from file://); fall back to fetching files next to the page. */
 export async function loadAll(): Promise<{ pack: Pack; terrain: Terrain }> {
-  const packTag = document.getElementById("pack")?.textContent?.trim();
-  const terrainTag = document.getElementById("terrain")?.textContent?.trim();
+  const packElement = document.getElementById("pack");
+  const terrainElement = document.getElementById("terrain");
+  const packTag = packElement?.textContent?.trim();
+  const terrainTag = terrainElement?.textContent?.trim();
   let pack: Pack;
   let bin: ArrayBuffer;
-  if (packTag && terrainTag) {
-    pack = JSON.parse(packTag) as Pack;
-    bin = base64ToBuffer(terrainTag);
+  if (packElement && terrainElement && packTag && terrainTag) {
+    const inlineTerrain = base64ToBuffer(terrainTag);
+    const [json, terrain] = await Promise.all([
+      packElement.dataset.encoding === "gzip"
+        ? inflateGzip(base64ToBuffer(packTag)).then((bytes) => new TextDecoder().decode(bytes))
+        : packTag,
+      terrainElement.dataset.encoding === "gzip" ? inflateGzip(inlineTerrain) : inlineTerrain,
+    ]);
+    pack = JSON.parse(json) as Pack;
+    bin = terrain;
   } else {
-    const [p, b] = await Promise.all([fetch("pack.json"), fetch("terrain.bin")]);
-    if (!p.ok || !b.ok) throw new Error("no inlined pack and pack.json / terrain.bin could not be fetched");
+    const p = await fetch("pack.json");
+    if (!p.ok) throw new Error("no inlined pack and pack.json could not be fetched");
     pack = (await p.json()) as Pack;
+    const compressed = pack.heightfield.encoding === "gzip";
+    const name = compressed ? "terrain.bin.gz" : "terrain.bin";
+    const b = await fetch(name);
+    if (!b.ok) throw new Error(`no inlined terrain and ${name} could not be fetched`);
     bin = await b.arrayBuffer();
+    if (compressed) bin = await inflateGzip(bin);
   }
   if (pack.version !== 1) throw new Error(`unsupported pack version ${String(pack.version)}`);
   return { pack, terrain: decodeTerrain(pack, bin) };

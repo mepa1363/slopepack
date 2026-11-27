@@ -39,6 +39,7 @@ class Heightfield(_M):
     y0: float  # local y of the north-west cell centre
     nodata: Literal["NaN"] = "NaN"  # float buffers use NaN; status 0 = outside
     buffers: list[BufferView]
+    encoding: Literal["raw", "gzip"] = "raw"
 
 
 class ContourLine(_M):

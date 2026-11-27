@@ -230,7 +230,7 @@ def package(
     viewer = viewer_html or (VIEWER_HTML if VIEWER_HTML.exists() else None)
     try:
         result = package_step(LotPaths(lot), viewer_html=viewer, no_pdf=no_pdf)
-    except _STEP_ERRORS as e:
+    except (*_STEP_ERRORS, GdalError) as e:
         typer.echo(f"package failed: {e}", err=True)
         raise typer.Exit(code=1) from e
     for note in result["notes"]:
@@ -248,7 +248,11 @@ IMPLEMENTED = [Step.resolve, Step.dem, Step.clip, Step.derive, Step.check, Step.
 
 
 @app.command()
-def run(lot: LotOpt = Path("."), until: Step = Step.package) -> None:
+def run(
+    lot: LotOpt = Path("."),
+    until: Step = Step.package,
+    no_pdf: Annotated[bool, typer.Option("--no-pdf", help="Skip the one-page PDF.")] = False,
+) -> None:
     """Run every step in order, stopping after --until."""
     order = list(Step)
     # `fuse` needs a phone scan (M4) and `check` needs terrace options (M2): without them
@@ -259,6 +263,9 @@ def run(lot: LotOpt = Path("."), until: Step = Step.package) -> None:
     missing = [s.value for s in todo if s not in IMPLEMENTED]
     if missing:
         typer.echo(f"run: not implemented yet: {', '.join(missing)}", err=True)
+        raise typer.Exit(code=1)
+    if until is Step.package and not VIEWER_HTML.is_file():
+        typer.echo("run: viewer isn't built. Run npm run build in viewer/.", err=True)
         raise typer.Exit(code=1)
     if Step.check in order[: order.index(until) + 1] and Step.check not in todo:
         typer.echo("== check (skipped: no options.gpkg in the lot folder)")
@@ -275,4 +282,4 @@ def run(lot: LotOpt = Path("."), until: Step = Step.package) -> None:
         elif step is Step.check:
             check(lot=lot, options=None, rules=None)
         else:
-            package(lot=lot, viewer_html=None, no_pdf=False, no_scan_mesh=False)
+            package(lot=lot, viewer_html=None, no_pdf=no_pdf, no_scan_mesh=False)

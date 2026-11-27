@@ -45,7 +45,11 @@ def contour(dem: Path, levels: list[float], nodata: float) -> list[dict[str, Any
 
 
 def write_layers(
-    gpkg: Path, layers: dict[str, list[dict[str, Any]]], srs: str = WORKING_CRS
+    gpkg: Path,
+    layers: dict[str, list[dict[str, Any]]],
+    srs: str = WORKING_CRS,
+    *,
+    spatial_index: bool = True,
 ) -> None:
     """Write GeoJSON-feature layers to a new GeoPackage (default EPSG:2955), atomically."""
     tmp = gpkg.with_name(gpkg.stem + ".tmp.gpkg")
@@ -55,6 +59,8 @@ def write_layers(
             src = Path(d) / f"{name}.geojson"
             src.write_text(json.dumps({"type": "FeatureCollection", "features": feats}))
             args = ["-f", "GPKG", "-a_srs", srs, "-nln", name]
+            if not spatial_index:
+                args.extend(["-lco", "SPATIAL_INDEX=NO"])
             if i:
                 args.append("-update")
             run("ogr2ogr", [*args, str(tmp), str(src)])
