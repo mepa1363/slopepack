@@ -65,3 +65,36 @@ def lot(tmp_path: Path) -> LotPaths:
     }
     (lp.work / "site.json").write_text(json.dumps(site))
     return lp
+
+
+def make_plane_lot(lot: LotPaths, a: float, b: float) -> None:
+    """Run clip on a synthetic EPSG:2955 plane z = 1000 + a*(x-705000) + b*(y-5659000).
+
+    The raw raster is on the integer metre grid, so the clipped DEM holds the plane exactly at
+    cell centres. The footprint (10 x 10 m) makes inferred cells, as in a real lot.
+    """
+    from slopepack.steps.clip import clip
+
+    item = "NRCAN-Plane_utm11_2020-1m"
+    x0, y0, w, h = 704_900, 5_659_150, 250, 250
+    cols, rows = np.meshgrid(np.arange(w) + 0.5, np.arange(h) + 0.5)
+    z = (1000.0 + a * (x0 + cols - 705_000) + b * (y0 - rows - 5_659_000)).astype("float32")
+    raw = lot.raw / "dem" / f"{item}-dtm.tif"
+    raw.parent.mkdir(parents=True, exist_ok=True)
+    with rasterio.open(
+        raw, "w", driver="GTiff", width=w, height=h, count=1, dtype="float32",
+        crs="EPSG:2955", transform=from_origin(x0, y0, 1, 1), nodata=NODATA,
+    ) as d:  # fmt: skip
+        d.write(z, 1)
+    doc = {
+        "vertical_datum": "CGVD2013",
+        "selected": {
+            "id": item,
+            "acquired": "2020-10-08",
+            "resolution_m": 1.0,
+            "epsg": 2955,
+            "raw_file": f"raw/dem/{item}-dtm.tif",
+        },
+    }
+    (lot.work / "dem_sources.json").write_text(json.dumps(doc))
+    clip(lot)
