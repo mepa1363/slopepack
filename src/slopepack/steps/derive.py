@@ -38,6 +38,7 @@ from slopepack.terrain import (
     slope_sigma_pct,
     spot_sigma,
 )
+from slopepack.wbt import WBT_VERSION, d_inf_flow
 
 STEP = "derive"
 STEP_VERSION = 1
@@ -187,6 +188,8 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
         "slope": lot.work / "slope_pct.tif",
         "aspect": lot.work / "aspect_deg.tif",
         "mask": lot.work / "derive_mask.tif",
+        "flow_dir": lot.work / "flow_dir_deg.tif",
+        "flow_acc": lot.work / "flow_acc_m2.tif",
         "prov": lot.work / "terrain.provenance.json",
     }
     sidecars = [
@@ -201,6 +204,7 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
         "sigmas": sigmas,
         "interval": interval,
         "sigma_h": SIGMA_H_M,
+        "wbt": WBT_VERSION,
         "gdal": [gdalcli.tool_version("gdal_contour"), gdalcli.tool_version("ogr2ogr")],
     }
     fp = fingerprint([dem_path, mask_path, side, site_path], params, lot.root)
@@ -251,6 +255,12 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
         NODATA,
     )
     write_raster(outputs["mask"], status, transform, "uint8", None)
+    # Flow: inferred cells (the house) are nodata, so the building is an obstacle (ADR 0004).
+    direction, area = d_inf_flow(z, valid & (mask == 1), transform)
+    for key, arr in (("flow_dir", direction), ("flow_acc", area)):
+        write_raster(
+            outputs[key], np.where(np.isfinite(arr), arr, NODATA), transform, "float32", NODATA
+        )
 
     base = {cls: sidecar.cells[name] for cls, name in CLASSES.items()}
 
@@ -283,6 +293,23 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
         },
     }
     write_layer_provenance(outputs["prov"], layers)
+    for key, name in (("flow_dir", "flow_dir_deg"), ("flow_acc", "area_m2")):
+        cells = {}
+        for c, label in CLASSES.items():
+            if key == "flow_dir":
+                method = "D-infinity flow direction (WhiteboxTools); -1 = no downslope neighbour"
+            else:
+                method = "D-infinity contributing area (WhiteboxTools), own cell included"
+            method += "; inferred cells are nodata, pits not filled"
+            cells[label] = derived(c, method, quantity=name, sigma_from="assumed")
+        write_raster_sidecar(
+            outputs[key],
+            RasterProvenance(
+                cells=cells,
+                mask_file=outputs["mask"].name,
+                mask_values={"outside": 0, "measured": 1, "inferred": 2},
+            ),
+        )
     for key, name in (("slope", "slope_pct"), ("aspect", "aspect_deg")):
         cells = {}
         for c, label in CLASSES.items():

@@ -1,0 +1,98 @@
+import numpy as np
+import pytest
+import rasterio
+from rasterio.transform import from_origin
+
+from slopepack.provenance import read_raster_sidecar
+from slopepack.steps.derive import derive
+from slopepack.wbt import WBT_VERSION, WbtError, d_inf_flow, get_wbt
+from tests.conftest import make_plane_lot
+
+T = from_origin(705_000, 5_659_100, 1, 1)
+
+
+def _grid(n: int = 9):
+    cols, rows = np.meshgrid(np.arange(n), np.arange(n))
+    return cols, rows
+
+
+def test_binary_is_the_pinned_build() -> None:
+    assert WBT_VERSION in get_wbt().version()
+
+
+def test_east_dipping_plane_flows_east_and_accumulates_a_row() -> None:
+    cols, _ = _grid()
+    d, a = d_inf_flow(100.0 - 0.5 * cols, np.ones((9, 9), bool), T)
+    assert (d[4, :8] == 90.0).all()
+    assert d[4, 8] == -1  # the edge cell has no downslope neighbour inside the grid
+    assert list(a[4]) == [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+
+def test_south_flow_is_180_degrees() -> None:
+    _, rows = _grid()
+    d, _ = d_inf_flow(100.0 - 0.5 * rows, np.ones((9, 9), bool), T)
+    assert (d[:8, 4] == 180.0).all()
+
+
+def test_invalid_cells_are_nodata_and_swallow_flow() -> None:
+    cols, rows = _grid()
+    valid = np.ones((9, 9), bool)
+    valid[4, 4] = False
+    d, a = d_inf_flow(100.0 - 0.5 * cols, valid, T)
+    assert np.isnan(d[4, 4]) and np.isnan(a[4, 4])
+    assert a[4, 5] == 1.0  # water that entered the house does not re-emerge downstream
+
+
+def test_flat_ground_has_no_direction_and_no_pit_filling() -> None:
+    d, a = d_inf_flow(np.full((9, 9), 100.0), np.ones((9, 9), bool), T)
+    assert (d == -1).all() and (a == 1).all()
+
+
+def test_changed_grid_is_refused(monkeypatch) -> None:
+    import slopepack.wbt as w
+
+    real = w.rasterio.open
+
+    def lying(path, *a, **k):
+        ds = real(path, *a, **k)
+        if str(path).endswith("ptr.tif"):
+
+            class Wrap:
+                transform = from_origin(0, 0, 2, 2)
+                nodata = ds.nodata
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *e):
+                    ds.close()
+
+                def read(self, i):
+                    return ds.read(i)
+
+            return Wrap()
+        return ds
+
+    monkeypatch.setattr(w.rasterio, "open", lying)
+    with pytest.raises(WbtError, match="changed the grid"):
+        d_inf_flow(np.full((4, 4), 1.0), np.ones((4, 4), bool), T)
+
+
+def test_derive_writes_flow_rasters_with_exact_values(lot) -> None:
+    make_plane_lot(lot, a=-0.1, b=0.0)  # descends east
+    derive(lot)
+    with (
+        rasterio.open(lot.work / "flow_dir_deg.tif") as fd,
+        rasterio.open(lot.work / "flow_acc_m2.tif") as fa,
+        rasterio.open(lot.work / "dem_mask.tif") as m,
+    ):
+        r, c = fd.index(705_005.5, 5_659_005.5)
+        assert fd.read(1)[r, c] == 90.0
+        # cells run from the buffered parcel's west edge (x = 704995) to this cell: 11 of them
+        assert fa.read(1)[r, c] == pytest.approx(11.0)
+        inferred = m.read(1) == 2
+        assert (fd.read(1)[inferred] == fd.nodata).all()
+        assert (fa.read(1)[inferred] == fa.nodata).all()
+    side = read_raster_sidecar(lot.work / "flow_acc_m2.tif")
+    assert side.cells["measured"].quantity == "area_m2"
+    assert "D-infinity" in side.cells["measured"].method

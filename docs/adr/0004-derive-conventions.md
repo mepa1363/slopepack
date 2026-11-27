@@ -16,3 +16,14 @@ Status: accepted (2026-11-26).
 ## Tests that catch a wrong assumption
 
 Exact planes in `tests/test_terrain.py` (slope 5.000 %, aspect 216.87, 270, 90, 180, 0) and `tests/test_derive_step.py` (contour x positions within 1 mm, parcel corner heights within 0.1 mm).
+
+## Flow (WhiteboxTools, issue 22)
+
+Probed with WhiteboxTools v2.4.0 on synthetic grids (`tests/test_flow.py`):
+
+- `d_inf_pointer` gives the azimuth of flow in degrees clockwise from north (east-dipping plane = 90, south = 180). `-1` means no downslope neighbour (flat ground, grid edge cells, pits). We keep `-1` as a real value in `flow_dir_deg.tif`; nodata (-32767) means no data.
+- `d_inf_flow_accumulation(out_type="ca")` is contributing area in m^2 with the cell's own area included (a 1 m cell on its own is 1.0). On an east-dipping plane it counts 1, 2, 3, ... along a row. Cells on the grid edge still collect everything upstream of them inside the grid.
+- The tool keeps the CRS, transform and nodata of its input. We still check that the grid is unchanged and refuse to use the output otherwise.
+- **Inferred cells are nodata in the input**, so the house is an obstacle. Flow that reaches it is lost (it does not re-emerge downstream), which is the safe reading for a contractor: roof runoff goes to downspouts, not across the footprint. Accumulation counts only terrain inside the clipped area, so cells near the clip edge under-count what really drains to them from outside.
+- Pits are not filled: ponding is information.
+- The binary is pinned by version (v2.4.0) and by sha256 per platform. The `whitebox` package downloads it on first use.
