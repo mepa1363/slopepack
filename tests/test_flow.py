@@ -136,3 +136,9 @@ def test_unpinned_platform_is_refused_without_running(monkeypatch) -> None:
     monkeypatch.setattr(w, "platform_key", lambda: "plan9-mips")
     with pytest.raises(WbtError, match="no pinned sha256"):
         w.get_wbt()
+
+
+def test_the_binary_that_runs_is_the_private_copy() -> None:
+    wbt = get_wbt()
+    assert "slopepack-wbt-" in wbt.exe_path
+    assert wbt.exe_path != str(__import__("slopepack.wbt", fromlist=["x"]).binary_path().parent)

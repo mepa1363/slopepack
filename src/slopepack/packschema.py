@@ -3,7 +3,7 @@ heights are absolute (CGVD2013) in vectors and relative to ``origin.h`` in the h
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from slopepack.provenance import Provenance
 
@@ -11,7 +11,7 @@ Point = tuple[float, float]
 
 
 class _M(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
 class Origin(_M):
@@ -60,7 +60,7 @@ class Spot(_M):
 
 
 class PolygonLayer(_M):
-    rings: list[list[Point]]
+    polygons: list[list[list[Point]]]  # polygons, each [exterior, hole, ...]
     kind: str | None = None
     area_m2: float | None = None
 
@@ -79,6 +79,13 @@ class Site(_M):
     dls: dict[str, str]
 
 
+class ClassBuffer(_M):
+    """Which heightfield buffer says whether a cell is measured or inferred for a layer."""
+
+    buffer: Literal["status", "derive_status"]
+    values: dict[str, int]  # class name -> value in that buffer
+
+
 class Pack(_M):
     version: Literal[1] = 1
     origin: Origin
@@ -86,3 +93,21 @@ class Pack(_M):
     layers: Layers
     site: Site
     provenance: dict[str, dict[str, Provenance]]
+    class_buffers: dict[str, ClassBuffer]  # raster layer -> its class buffer
+
+    @model_validator(mode="after")
+    def _provenance_is_complete(self) -> "Pack":
+        for need in ("dem", "parcel"):
+            if need not in self.provenance:
+                raise ValueError(f"provenance for {need!r} is missing")
+        if self.layers.footprints and "footprints" not in self.provenance:
+            raise ValueError("provenance for 'footprints' is missing")
+        for item in (*self.layers.contours, *self.layers.spots):
+            layer, _, cls = item.prov.partition(".")
+            if cls not in self.provenance.get(layer, {}):
+                raise ValueError(f"prov key {item.prov!r} does not resolve")
+        buffers = {b.name for b in self.heightfield.buffers}
+        for layer, cb in self.class_buffers.items():
+            if layer not in self.provenance or cb.buffer not in buffers:
+                raise ValueError(f"class buffer for {layer!r} points at nothing")
+        return self

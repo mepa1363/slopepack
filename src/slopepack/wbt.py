@@ -54,11 +54,12 @@ def _private_verified_copy(exe: Path) -> Path:
     if actual != pinned:
         raise WbtError(f"whitebox_tools sha256 {actual} does not match the pinned {pinned}")
     if _PRIVATE_DIR is None or not (_PRIVATE_DIR / "whitebox_tools").exists():
-        _PRIVATE_DIR = Path(tempfile.mkdtemp(prefix="slopepack-wbt-"))  # mode 0700
-        atexit.register(shutil.rmtree, _PRIVATE_DIR, ignore_errors=True)
-        copy = _PRIVATE_DIR / "whitebox_tools"
+        d = Path(tempfile.mkdtemp(prefix="slopepack-wbt-"))  # mode 0700
+        atexit.register(shutil.rmtree, d, ignore_errors=True)
+        copy = d / "whitebox_tools"
         copy.write_bytes(data)
         copy.chmod(0o700)
+        _PRIVATE_DIR = d  # only once the copy is complete
     return _PRIVATE_DIR
 
 
@@ -67,7 +68,7 @@ def fetch() -> None:
     import whitebox
 
     whitebox.WhiteboxTools()  # its constructor downloads the binary if missing
-    _private_verified_copy(binary_path())
+    get_wbt()  # hashes it against the pin and runs it once
     print(f"whitebox_tools verified at {binary_path()}")
 
 

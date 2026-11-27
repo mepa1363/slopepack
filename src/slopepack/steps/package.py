@@ -19,6 +19,7 @@ from shapely.geometry import shape
 from slopepack import gdalcli
 from slopepack.packschema import (
     BufferView,
+    ClassBuffer,
     ContourLine,
     Heightfield,
     Layers,
@@ -51,9 +52,15 @@ def _local(coords: Any, e: float, n: float) -> list[tuple[float, float]]:
     return [(round(float(x) - e, 2), round(float(y) - n, 2)) for x, y, *_ in coords]
 
 
-def _rings(geom: Any, e: float, n: float) -> list[list[tuple[float, float]]]:
+def _polygons(geom: Any, e: float, n: float) -> list[list[list[tuple[float, float]]]]:
     polys = list(geom.geoms) if hasattr(geom, "geoms") else [geom]
-    return [_local(r.coords, e, n) for p in polys for r in (p.exterior, *p.interiors)]
+    return [[_local(r.coords, e, n) for r in (p.exterior, *p.interiors)] for p in polys]
+
+
+def _same_grid(ds: Any, ref: tuple[Any, Any, tuple[int, int]]) -> None:
+    """Every raster must sit on dem.tif's grid; otherwise a step was not rerun after `clip`."""
+    if (ds.transform, ds.crs, ds.shape) != ref:
+        raise ValueError(f"{Path(ds.name).name} is not on dem.tif's grid; rerun `slopepack derive`")
 
 
 def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
@@ -61,6 +68,7 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
     needed = {
         "dem.tif": "clip",
         "dem_mask.tif": "clip",
+        "derive_mask.tif": "derive",
         "site.json": "resolve",
         "terrain.gpkg": "derive",
         "terrain.provenance.json": "derive",
@@ -88,7 +96,7 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
     for f in (out_json, out_bin, out_html):
         f.unlink(missing_ok=True)
 
-    site = json.loads((work / "site.json").read_text())
+    site = json.loads((work / "site.json").read_text(encoding="utf-8"))
     parcel = shape(site["parcel"]["geometry"])
     cx, cy = parcel.centroid.x, parcel.centroid.y
     e, n = float(round(cx)), float(round(cy))
@@ -96,18 +104,25 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
     with rasterio.open(work / "dem.tif") as d:
         dem, transform = d.read(1), d.transform
         cell = float(d.res[0])
+        d_ref = (d.transform, d.crs, d.shape)
     with rasterio.open(work / "dem_mask.tif") as m:
         mask = m.read(1)
+        _same_grid(m, d_ref)
     valid = (mask > 0) & (dem != NODATA)
     measured = valid & (mask == 1)
     h0 = float(round(float(dem[measured].mean() if measured.any() else dem[valid].mean())))
 
+    with rasterio.open(work / "derive_mask.tif") as dm:
+        derive_status = dm.read(1)
+        _same_grid(dm, d_ref)
     arrays: list[tuple[str, np.ndarray]] = [
         ("z", np.where(valid, dem.astype("float64") - h0, np.nan).astype("float32")),
         ("status", mask.astype("uint8")),
+        ("derive_status", derive_status.astype("uint8")),
     ]
     for name, tif in FLOAT_RASTERS.items():
         with rasterio.open(work / tif) as r:
+            _same_grid(r, d_ref)
             a = r.read(1).astype("float32")
             a[a == r.nodata] = np.nan
         arrays.append((name, a))
@@ -128,7 +143,7 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
         p = f["properties"]
         contours.append(
             ContourLine(
-                elev=p["elev"],
+                elev=round(p["elev"], 3),
                 interval_m=p["interval_m"],
                 index=bool(p["index"]),
                 status=p["status"],
@@ -140,7 +155,7 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
     for f in gdalcli.read_layer(work / "terrain.gpkg", "spots"):
         p, (x, y) = f["properties"], f["geometry"]["coordinates"][:2]
         spots.append(
-            Spot(kind=p["kind"], x=round(x - e, 2), y=round(y - n, 2), h=p["z"],
+            Spot(kind=p["kind"], x=round(x - e, 2), y=round(y - n, 2), h=round(p["z"], 3),
                  sigma_v_m=p["sigma_v_m"], status=p["status"], prov=p["prov"])
         )  # fmt: skip
 
@@ -152,8 +167,15 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
     for key in ("parcel", "footprints", "dls"):
         if key in site["provenance"]:
             provenance[key] = {"all": Provenance.model_validate(site["provenance"][key])}
+        elif key != "dls":
+            raise ValueError(f"site.json has no provenance record for {key!r}; rerun `resolve`")
+    values = {"measured": 1, "inferred": 2}
+    class_buffers = {"dem": ClassBuffer(buffer="status", values=values)}
+    for name in FLOAT_RASTERS:
+        buf = "derive_status" if name in ("slope_pct", "aspect_deg") else "status"
+        class_buffers[name] = ClassBuffer(buffer=buf, values=values)
 
-    dls = {k: str(v) for k, v in site["dls"].items()}
+    dls = {k: str(v) for k, v in site["dls"].items() if v is not None}
     pack = Pack(
         origin=Origin(
             e=e, n=n, h=h0,
@@ -167,9 +189,9 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
         layers=Layers(
             contours=contours,
             spots=spots,
-            parcel=PolygonLayer(rings=_rings(parcel, e, n)),
+            parcel=PolygonLayer(polygons=_polygons(parcel, e, n)),
             footprints=[
-                PolygonLayer(rings=_rings(shape(f["geometry"]), e, n), kind=f.get("kind"),
+                PolygonLayer(polygons=_polygons(shape(f["geometry"]), e, n), kind=f.get("kind"),
                              area_m2=f.get("area_m2"))
                 for f in site["footprints"]
             ],
@@ -181,6 +203,7 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
             dls=dls,
         ),
         provenance=provenance,
+        class_buffers=class_buffers,
     )  # fmt: skip
     pack_text = pack.model_dump_json()
     atomic_write(out_json, pack_text)
@@ -189,7 +212,7 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
     tmp.replace(out_bin)
 
     if viewer_html is not None:
-        html = viewer_html.read_text()
+        html = viewer_html.read_text(encoding="utf-8")
         # JSON inside <script>: escape what could end the element or the string (JSON.parse
         # reads \u003c as "<", so the data is unchanged).
         safe_json = (

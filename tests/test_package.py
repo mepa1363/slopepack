@@ -99,7 +99,7 @@ def test_buffers_are_aligned_and_inside_the_file(lot) -> None:
 
 def test_vector_coordinates_recover_project_coordinates(lot) -> None:
     pack, _ = _packed(lot)
-    ring = pack.layers.parcel.rings[0]
+    ring = pack.layers.parcel.polygons[0][0]
     xs = sorted({round(x + pack.origin.e, 2) for x, _ in ring})
     ys = sorted({round(y + pack.origin.n, 2) for _, y in ring})
     assert xs == [705_000.0, 705_030.0] and ys == [5_659_000.0, 5_659_040.0]
@@ -195,3 +195,51 @@ def test_script_breaking_text_is_escaped_in_the_inlined_json(lot, tmp_path) -> N
     assert "alert(1)" in html and "<script>alert" not in html
     body = re.search(r'id="pack">(.*?)</script>', html, re.S).group(1)
     assert json.loads(body)["site"]["name"] == site["name"]  # unchanged once parsed
+
+
+def test_slope_ring_next_to_the_house_is_inferred_in_derive_status(lot) -> None:
+    pack, raw = _packed(lot)
+    status, dstatus = _buf(pack, raw, "status"), _buf(pack, raw, "derive_status")
+    ring = (dstatus == 2) & (status == 1)
+    assert ring.any(), "cells whose 3x3 window touches the house are inferred for slope"
+    assert pack.class_buffers["slope_pct"].buffer == "derive_status"
+    assert pack.class_buffers["flow_acc_m2"].buffer == "status"
+    assert pack.class_buffers["dem"].values == {"measured": 1, "inferred": 2}
+
+
+def test_missing_site_provenance_fails_loudly(lot) -> None:
+    make_plane_lot(lot, a=0.1, b=0.0)
+    derive(lot)
+    site = json.loads((lot.work / "site.json").read_text())
+    del site["provenance"]["footprints"]
+    (lot.work / "site.json").write_text(json.dumps(site))
+    with pytest.raises(ValueError, match="footprints"):
+        package(lot)
+
+
+def test_a_raster_on_another_grid_is_refused(lot) -> None:
+    make_plane_lot(lot, a=0.1, b=0.0)
+    derive(lot)
+    from rasterio.transform import from_origin
+
+    with rasterio.open(lot.work / "slope_pct.tif", "r+") as r:
+        r.transform = from_origin(10, 20, 1, 1)
+    with pytest.raises(ValueError, match="not on dem.tif's grid"):
+        package(lot)
+
+
+def test_vector_heights_are_rounded_to_a_millimetre(lot) -> None:
+    pack, _ = _packed(lot)
+    for s in pack.layers.spots:
+        assert s.h == round(s.h, 3)
+    for c in pack.layers.contours:
+        assert c.elev == round(c.elev, 3)
+
+
+def test_pack_rejects_nan_and_unresolved_prov_keys() -> None:
+    from pydantic import ValidationError
+
+    from slopepack.packschema import Origin
+
+    with pytest.raises(ValidationError):
+        Origin(e=float("nan"), n=0, h=0, method="x")
