@@ -13,10 +13,13 @@ from slopepack.env import get_secret
 from slopepack.gdalcli import GdalError
 from slopepack.geodesy import DatumMismatchError
 from slopepack.grids import GridError
+from slopepack.options import OptionsError
 from slopepack.project import LotPaths, ProjectConfig
+from slopepack.rules_model import RulesError
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
 from slopepack.sources.hrdem import HrdemClient
 from slopepack.sources.township import DlsError, TownshipClient
+from slopepack.steps.check import check as check_step
 from slopepack.steps.clip import clip as clip_step
 from slopepack.steps.dem import dem as dem_step
 from slopepack.steps.derive import derive as derive_step
@@ -193,9 +196,22 @@ def derive(
 
 
 @app.command()
-def check() -> None:
-    """Run the rule pack on each option."""
-    _stub("check")
+def check(
+    lot: LotOpt = Path("."),
+    options: Annotated[
+        Path | None, typer.Option(help="options.gpkg (default: in the lot).")
+    ] = None,
+    rules: Annotated[Path | None, typer.Option(help="Rule pack (default: project.yaml).")] = None,
+) -> None:
+    """Run the rule pack on each option and write work/checks.json."""
+    try:
+        result = check_step(LotPaths(lot), options_path=options, rules_path=rules)
+    except (*_STEP_ERRORS, OptionsError, RulesError) as e:
+        typer.echo(f"check failed: {e}", err=True)
+        raise typer.Exit(code=1) from e
+    for note in result["notes"]:
+        typer.echo(f"note: {note}")
+    typer.echo("checks: work/checks.json" + (" (up to date)" if result["skipped"] else ""))
 
 
 @app.command()
@@ -228,7 +244,7 @@ def qa() -> None:
     _stub("qa")
 
 
-IMPLEMENTED = [Step.resolve, Step.dem, Step.clip, Step.derive, Step.package]
+IMPLEMENTED = [Step.resolve, Step.dem, Step.clip, Step.derive, Step.check, Step.package]
 
 
 @app.command()
@@ -256,5 +272,7 @@ def run(lot: LotOpt = Path("."), until: Step = Step.package) -> None:
             clip(lot=lot, buffer=None)
         elif step is Step.derive:
             derive(lot=lot, interval="auto")
+        elif step is Step.check:
+            check(lot=lot, options=None, rules=None)
         else:
             package(lot=lot, viewer_html=None, no_pdf=False, no_scan_mesh=False)

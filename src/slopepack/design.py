@@ -462,3 +462,154 @@ def takeoff(r: WallResult, rules: TakeoffRulesIn) -> TakeoffResult:
         return total * rules.drain_zone_m
 
     return TakeoffResult(courses, (low, high), gravel, backfill(0), (backfill(-1), backfill(1)))
+
+
+# --- drainage ------------------------------------------------------------------------------
+
+from shapely.geometry.polygon import orient  # noqa: E402
+
+from slopepack.options import Keep  # noqa: E402
+
+TRANSECT_STEP_M = 0.25
+
+
+@dataclass(frozen=True)
+class DrainageRulesIn:
+    zone_m: float
+    min_slope_pct: float
+    foundation_offset_m: float | None  # roofline to foundation; None = unknown
+    placeholder: bool  # True if zone or slope is a placeholder: never a pass or fail
+
+
+@dataclass
+class DrainageResult:
+    status: str  # pass | fail | unknown
+    reason: str | None
+    indicative: str | None
+    transects: int
+    failing: int
+    unknown_count: int
+    min_fall_pct: float | None
+    min_fall_sigma: float | None
+
+
+def _ground(surface: Surface, x: float, y: float) -> tuple[float, float, bool] | None:
+    """(height, sigma, on inferred ground) of the existing surface, or None if no data."""
+    ex = _existing(surface, x, y)
+    if ex is None:
+        return None
+    fc, fr = (~surface.transform) @ (x, y)
+    c0, r0 = math.floor(fc - 0.5), math.floor(fr - 0.5)
+    inferred = bool((surface.mask[r0 : r0 + 2, c0 : c0 + 2] == 2).any())
+    return ex[0], ex[1], inferred
+
+
+def _end(
+    surface: Surface, terraces: list[Terrace], keep: list[Keep], x: float, y: float
+) -> tuple[float, float, str, bool] | None | str:
+    """(height, sigma, kind, is_random_basis) at a point, or a reason string if it cannot be used.
+    kind is 'designed' or 'existing'."""
+    p = Point(x, y)
+    for k in keep:
+        if k.geometry.covers(p) and k.kind == "deck":
+            return "a deck covers the point"
+    if not any(k.geometry.covers(p) for k in keep):
+        for t in terraces:
+            if t.geometry.covers(p):
+                return (t.level_m, 0.0, "designed", False)
+    g = _ground(surface, x, y)
+    if g is None:
+        return "no DEM data"
+    if g[2]:
+        return "ground is inferred (under a roofline)"
+    return (g[0], g[1], "existing", True)
+
+
+def drainage(
+    surface: Surface,
+    footprints: list[BaseGeometry],
+    terraces: list[Terrace],
+    keep: list[Keep],
+    rules: DrainageRulesIn,
+) -> DrainageResult:
+    """Does the ground fall away from the foundation at least ``min_slope_pct`` over ``zone_m``?
+
+    Transects start every 0.25 m along the foundation line and run straight out. The fall uses
+    the design surface at both ends. Each transect is a pass only beyond 2 sigma, a fail only
+    beyond 2 sigma, else unknown (ADR 0007). Ends on inferred ground, under a deck or off the DEM
+    are unknown. Placeholder thresholds or an unknown foundation offset never give pass or fail:
+    the answer is unknown and the result the numbers would give is kept as ``indicative``.
+    """
+    offset = rules.foundation_offset_m or 0.0
+    zone, minimum = rules.zone_m, rules.min_slope_pct
+    counts = {"pass": 0, "fail": 0, "unknown": 0}
+    reasons: dict[str, int] = {}
+    min_fall: tuple[float, float] | None = None
+    for fp in footprints:
+        polys = list(fp.geoms) if hasattr(fp, "geoms") else [fp]
+        for poly in polys:
+            shrunk = poly.buffer(-offset) if offset > 0 else poly
+            for part in list(shrunk.geoms) if hasattr(shrunk, "geoms") else [shrunk]:
+                if part.is_empty:
+                    continue
+                ring = orient(part, 1.0).exterior  # counter-clockwise: the outside is on the right
+                coords = list(ring.coords)
+                for (x0, y0), (x1, y1) in zip(coords, coords[1:], strict=False):
+                    seg = math.hypot(x1 - x0, y1 - y0)
+                    if seg < 1e-9:
+                        continue
+                    ux, uy = (x1 - x0) / seg, (y1 - y0) / seg
+                    nx, ny = uy, -ux
+                    stops = (
+                        [TRANSECT_STEP_M * k for k in range(1, math.ceil(seg / TRANSECT_STEP_M))]
+                        if seg > 2 * TRANSECT_STEP_M
+                        else [seg / 2]
+                    )
+                    for d in stops:
+                        px, py = x0 + ux * d, y0 + uy * d
+                        a = _end(surface, terraces, keep, px, py)
+                        b = _end(surface, terraces, keep, px + nx * zone, py + ny * zone)
+                        if isinstance(a, str) or isinstance(b, str):
+                            why = a if isinstance(a, str) else b
+                            counts["unknown"] += 1
+                            reasons[why] = reasons.get(why, 0) + 1  # type: ignore[arg-type]
+                            continue
+                        fall = 100.0 * (a[0] - b[0]) / zone
+                        sig = surface.sigmas
+                        if a[2] == "existing" and b[2] == "existing":
+                            sd = math.sqrt(2.0) * (sig.random_measured or sig.measured)
+                        else:
+                            sd = max(a[1], b[1])
+                        sigma = 100.0 * sd / zone
+                        if min_fall is None or fall < min_fall[0]:
+                            min_fall = (fall, sigma)
+                        if fall + 2 * sigma < minimum:
+                            counts["fail"] += 1
+                        elif fall - 2 * sigma >= minimum:
+                            counts["pass"] += 1
+                        else:
+                            counts["unknown"] += 1
+                            why = f"the fall is within 2 sigma of the {minimum:g} % minimum"
+                            reasons[why] = reasons.get(why, 0) + 1
+    total = sum(counts.values())
+    if total == 0:
+        computed, why_text = "unknown", "no foundation line to check"
+    elif counts["fail"]:
+        computed, why_text = "fail", None
+    elif counts["unknown"]:
+        top = max(reasons, key=lambda k: reasons[k])
+        computed, why_text = "unknown", f"{counts['unknown']} transect(s) unknown, mostly: {top}"
+    else:
+        computed, why_text = "pass", None
+    status, reason, indicative = computed, why_text, None
+    if rules.placeholder:
+        status, indicative = "unknown", computed
+        reason = "the drainage zone or minimum slope is a placeholder (confirm with the City)"
+    elif rules.foundation_offset_m is None:
+        status, indicative = "unknown", computed
+        reason = "foundation offset unknown: footprints are rooflines, not foundations (ADR 0001)"
+    return DrainageResult(
+        status, reason, indicative, total, counts["fail"], counts["unknown"],
+        None if min_fall is None else min_fall[0],
+        None if min_fall is None else min_fall[1],
+    )  # fmt: skip
