@@ -3,7 +3,7 @@
 import json
 from enum import StrEnum
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -80,11 +80,17 @@ class RasterProvenance(BaseModel):
     cells: dict[str, Provenance]
     mask_file: str
     mask_values: dict[str, int]
+    qa_reports: dict[str, Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]] = Field(
+        default_factory=dict
+    )
 
 
 def write_raster_sidecar(data_file: Path, prov: RasterProvenance) -> Path:
     side = sidecar_path(data_file)
-    atomic_write(side, json.dumps(prov.model_dump(mode="json"), indent=2))
+    record = prov.model_dump(mode="json")
+    if not prov.qa_reports:
+        record.pop("qa_reports")
+    atomic_write(side, json.dumps(record, indent=2))
     return side
 
 

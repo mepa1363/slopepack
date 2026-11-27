@@ -24,6 +24,7 @@ from slopepack.steps.clip import clip as clip_step
 from slopepack.steps.dem import dem as dem_step
 from slopepack.steps.derive import derive as derive_step
 from slopepack.steps.package import package as package_step
+from slopepack.steps.qa import qa as qa_step
 from slopepack.steps.resolve import resolve as resolve_step
 
 app = typer.Typer(help="Calgary address to slope-true site pack.", no_args_is_help=True)
@@ -239,9 +240,47 @@ def package(
 
 
 @app.command()
-def qa() -> None:
+def qa(
+    lot: LotOpt = Path("."),
+    checkpoints: Annotated[Path | None, typer.Option(help="Measured checkpoints CSV.")] = None,
+    against: Annotated[Path | None, typer.Option(help="Reference CSV or GeoTIFF.")] = None,
+    against_datum: Annotated[
+        str | None, typer.Option(help="Declared GeoTIFF vertical datum.")
+    ] = None,
+    surface: Annotated[
+        Path | None, typer.Option(help="Tested raster (default work/dem.tif).")
+    ] = None,
+    anchors: Annotated[
+        Path | None, typer.Option(help="Projected reference anchors for relative tapes.")
+    ] = None,
+    record_sigma: Annotated[
+        list[str] | None, typer.Option(help="Record checkpoint RMSE for a class in project.json.")
+    ] = None,
+) -> None:
     """Compare a surface with checkpoints or a second DEM."""
-    _stub("qa")
+    if (checkpoints is None) == (against is None):
+        typer.echo("qa needs exactly one of --checkpoints and --against", err=True)
+        raise typer.Exit(code=2)
+    reference = checkpoints or against
+    if checkpoints is not None and checkpoints.suffix.lower() != ".csv":
+        typer.echo("--checkpoints requires a CSV", err=True)
+        raise typer.Exit(code=2)
+    try:
+        report = qa_step(
+            LotPaths(lot),
+            reference,
+            datum=against_datum,
+            target=surface,
+            anchors=anchors,
+            save_classes=tuple(record_sigma or ()),
+        )
+    except _STEP_ERRORS as e:
+        typer.echo(f"qa failed: {e}", err=True)
+        raise typer.Exit(code=1) from e
+    for name, verdict in report["classes"].items():
+        reason = f" ({verdict['reason']})" if verdict["reason"] else ""
+        typer.echo(f"{name}: {verdict['status']}{reason}")
+    typer.echo("qa: work/qa.json")
 
 
 IMPLEMENTED = [Step.resolve, Step.dem, Step.clip, Step.derive, Step.check, Step.package]

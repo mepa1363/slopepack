@@ -28,12 +28,13 @@ from slopepack.geodesy import (
 from slopepack.grids import PINNED_SHA256
 from slopepack.project import Lock, LotPaths, ProjectConfig, fingerprint
 from slopepack.provenance import Provenance, RasterProvenance, Status, write_raster_sidecar
+from slopepack.qa_calibration import Calibration
 from slopepack.raster import NODATA, write_raster
 from slopepack.sources.hrdem import horizontal_epsg
 
 STEP = "clip"
 MEASURED, INFERRED = 1, 2
-STEP_VERSION = 1  # bump when the algorithm or constants change, so the step reruns
+STEP_VERSION = 2  # bump when the algorithm or constants change, so the step reruns
 # Vertical sigma assumptions (sigma_from "assumed" until `qa` measures them; ADR 0001 decision 1).
 HRDEM_SIGMA_V_M = 0.15  # spec example for HRDEM DTM
 # Placeholder for the extra error of NRCan's reprojection to EPSG:3979. It does NOT yet include
@@ -110,7 +111,14 @@ def clip(lot: LotPaths) -> dict[str, Any]:
         "sigmas": [HRDEM_SIGMA_V_M, RESAMPLE_SIGMA_V_M, INFERRED_SIGMA_V_M],
         "nodata": NODATA,
     }
-    fp = fingerprint([lot.project_yaml, site_path, sources_path, raw], params, lot.root)
+    inputs = [lot.project_yaml, site_path, sources_path, raw]
+    override_path = lot.root / "project.json"
+    calibration = None
+    if override_path.is_file():
+        inputs.append(override_path)
+        calibration = Calibration.model_validate_json(override_path.read_text())
+        inputs.extend({evidence.archive(lot.work) for evidence in calibration.classes.values()})
+    fp = fingerprint(inputs, params, lot.root)
     if not lock.is_stale(STEP, fp, [dem_out, mask_out, side]):
         return {"dem": str(dem_out), "mask": str(mask_out), "skipped": True}
 
@@ -243,6 +251,8 @@ def clip(lot: LotPaths) -> dict[str, Any]:
         mask_file=mask_out.name,
         mask_values={"outside": 0, "measured": MEASURED, "inferred": INFERRED},
     )
+    if calibration:
+        calibration.apply(lot.root, dem_out, mask_out, prov)
     write_raster_sidecar(dem_out, prov)
     lock.record(STEP, fp, [dem_out, mask_out, side])
     return {"dem": str(dem_out), "mask": str(mask_out), "skipped": False}
