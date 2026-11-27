@@ -174,7 +174,7 @@ Local origin (E, N, H in EPSG:2955 / CGVD2013), terrain heightfield (binary), op
 - Cut = Σ max(existing − design, 0) × cell area; fill is the reverse. Bank volumes, no swell or compaction factor.
 - Drainage: inside `zone_m` of the footprint, design grade must fall away at ≥ `min_slope_pct`. Each check returns pass, fail or unknown.
 
-**Volume uncertainty.** σ_V ≈ σ_b · A_changed + σ_v · A_cell · √n, where σ_b is a systematic offset and the second term is random cell error. The low–high range is value ± 2σ_V.
+**Volume uncertainty.** Superseded by docs/adr/0007: the systematic offset is applied as a shift of the whole surface (so it stays correct where the level crosses the ground), the random part uses a correlation length instead of independent cells, and independent sources add in quadrature. The low–high range is about value ± 2σ_V.
 
 ## 8. Outputs and performance
 

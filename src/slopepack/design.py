@@ -22,18 +22,32 @@ CORR_LENGTH_M = 1.0  # placeholder correlation length of random LiDAR error (ADR
 
 @dataclass(frozen=True)
 class Sigmas:
-    """Vertical sigmas by cell class. ``random_*`` is the cell-to-cell part (None if unknown)."""
+    """Vertical sigmas by cell class. ``random_*`` is the cell-to-cell part (None if unknown, in
+    which case the whole sigma is treated as a shared offset)."""
 
     measured: float
     random_measured: float | None
     inferred: float
     random_inferred: float | None
 
+    def __post_init__(self) -> None:
+        for total, rand, name in (
+            (self.measured, self.random_measured, "measured"),
+            (self.inferred, self.random_inferred, "inferred"),
+        ):
+            if total <= 0 or (rand is not None and not (0 < rand <= total)):
+                raise ValueError(f"bad sigma split for {name} cells: total {total}, random {rand}")
+
     @property
-    def systematic(self) -> float:
+    def systematic_measured(self) -> float:
         """Shared offset of measured cells: sqrt(sigma^2 - random^2), or all of sigma."""
         r = self.random_measured
-        return self.measured if r is None else math.sqrt(max(self.measured**2 - r**2, 0.0))
+        return self.measured if r is None else math.sqrt(self.measured**2 - r**2)
+
+    @property
+    def systematic_inferred(self) -> float:
+        r = self.random_inferred
+        return self.inferred if r is None else math.sqrt(self.inferred**2 - r**2)
 
     @property
     def random(self) -> float:
@@ -41,7 +55,7 @@ class Sigmas:
 
     @property
     def random_under_roofs(self) -> float:
-        return self.random_inferred if self.random_inferred is not None else self.inferred
+        return self.random_inferred or 0.0
 
 
 @dataclass
@@ -50,6 +64,13 @@ class Surface:
     mask: np.ndarray  # 0 outside the DEM, 1 measured, 2 inferred (under a roofline)
     transform: Affine
     sigmas: Sigmas
+
+    def __post_init__(self) -> None:
+        t = self.transform
+        if not (t.b == 0 and t.d == 0 and t.e == -t.a and t.a > 0):
+            raise ValueError("the surface grid must be north-up with square cells")
+        if self.z.shape != self.mask.shape:
+            raise ValueError("z and mask must have the same shape")
 
     @property
     def cell(self) -> float:
@@ -90,7 +111,7 @@ def _coverage(surface: Surface, geom: BaseGeometry) -> tuple[np.ndarray, np.ndar
     x0, y1 = t.c + cols * cell, t.f - rows * cell
     cells = shapely.box(x0, y1 - cell, x0 + cell, y1)
     shapely.prepare(geom)
-    touched = shapely.intersects(cells, geom)
+    touched = shapely.intersects(geom, cells)  # the prepared geometry must come first
     rows, cols, cells = rows[touched], cols[touched], cells[touched]
     inside = shapely.contains(geom, cells)
     frac = np.ones(rows.size)
@@ -124,30 +145,45 @@ def cut_fill(surface: Surface, terrace: Terrace, keep: BaseGeometry | None) -> V
             reason=f"{uncovered:.2f} m2 of the terrace is outside the DEM or has no data",
         )  # fmt: skip
     dz = z - terrace.level_m
-    is_cut, is_fill = dz > 0, dz < 0
-    cut = float((frac * np.where(is_cut, dz, 0.0)).sum() * cell_area)
-    fill = float((-frac * np.where(is_fill, dz, 0.0)).sum() * cell_area)
-    s = surface.sigmas
+    sig = surface.sigmas
     length = max(surface.cell, CORR_LENGTH_M)
+    roof = mask == 2
+    sys_cell = np.where(roof, sig.systematic_inferred, sig.systematic_measured)
 
-    def sigma(selected: np.ndarray) -> tuple[float, float]:
-        total = float(frac[selected].sum() * cell_area)
-        under_roofs = float(frac[selected & (mask == 2)].sum() * cell_area)
-        in_open = total - under_roofs
-        sig = (
-            s.systematic * total
-            + s.random * length * math.sqrt(max(in_open, 0.0))
-            + s.random_under_roofs * under_roofs
-        )
-        return sig, total
+    def volumes(d: np.ndarray) -> tuple[float, float]:
+        c = float((frac * np.where(d > 0, d, 0.0)).sum() * cell_area)
+        f = float((-frac * np.where(d < 0, d, 0.0)).sum() * cell_area)
+        return c, f
 
-    sig_cut, a_cut = sigma(is_cut)
-    sig_fill, a_fill = sigma(is_fill)
+    cut, fill = volumes(dz)
+    # Systematic part: the whole surface may sit higher or lower by 2 sigma_sys, which is the
+    # same as moving the level the other way. Computing the volumes at the shifted levels keeps
+    # the band right where the level crosses the ground (a linear model gives 0 there).
+    cut_up, fill_down = volumes(dz + 2 * sys_cell)  # existing surface higher
+    cut_down, fill_up = volumes(dz - 2 * sys_cell)  # existing surface lower
 
-    def band(v: float, sg: float) -> tuple[float, float]:
-        return (max(v - 2 * sg, 0.0), v + 2 * sg)
+    def random_sigma(selected: np.ndarray) -> float:
+        """1 sigma of the independent random parts over the cells of one quantity."""
+        a_open = float(frac[selected & ~roof].sum() * cell_area)
+        a_roof = float(frac[selected & roof].sum() * cell_area)
+        # correlated over L: sigma_r * L * sqrt(A) for A >= L^2, and sigma_r * A below that
+        open_term = sig.random * math.sqrt(a_open * min(a_open, length**2))
+        return math.hypot(open_term, sig.random_under_roofs * a_roof)
 
+    def band(
+        v: float, up: float, down: float, selected: np.ndarray
+    ) -> tuple[float, tuple[float, float]]:
+        r = random_sigma(selected)
+        hi = math.hypot(up - v, 2 * r)
+        lo = math.hypot(v - down, 2 * r)
+        one_sigma = math.hypot(((up - v) + (v - down)) / 4.0, r)
+        return one_sigma, (max(v - lo, 0.0), v + hi)
+
+    sigma_cut, cut_range = band(cut, cut_up, cut_down, dz > 0)
+    sigma_fill, fill_range = band(fill, fill_up, fill_down, dz < 0)
     return VolumeResult(
-        cut, fill, sig_cut, sig_fill, band(cut, sig_cut), band(fill, sig_fill),
-        changed, inferred, 0.0, cut_area=a_cut, fill_area=a_fill,
+        cut, fill, sigma_cut, sigma_fill, cut_range, fill_range,
+        changed, inferred, 0.0,
+        cut_area=float(frac[dz > 0].sum() * cell_area),
+        fill_area=float(frac[dz < 0].sum() * cell_area),
     )  # fmt: skip
