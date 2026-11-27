@@ -1,4 +1,5 @@
 import math
+import os
 
 import pytest
 import rasterio
@@ -9,10 +10,10 @@ from slopepack.provenance import read_layer_provenance, read_raster_sidecar
 from slopepack.steps.derive import derive
 from tests.conftest import FOOTPRINT, PARCEL, make_plane_lot
 
-pytestmark = pytest.mark.skipif(
-    not (gdalcli.shutil.which("gdal_contour") and gdalcli.shutil.which("ogr2ogr")),
-    reason="GDAL command-line tools not installed",
-)
+_HAVE_GDAL = bool(gdalcli.shutil.which("gdal_contour") and gdalcli.shutil.which("ogr2ogr"))
+if not _HAVE_GDAL and os.environ.get("CI"):
+    raise RuntimeError("CI must install gdal-bin: derive tests cannot be skipped there")
+pytestmark = pytest.mark.skipif(not _HAVE_GDAL, reason="GDAL command-line tools not installed")
 
 
 def _contours(lot):
@@ -62,8 +63,7 @@ def test_index_contours_every_fifth_interval(lot) -> None:
 def test_layer_is_in_epsg_2955(lot) -> None:
     make_plane_lot(lot, a=0.1, b=0.0)
     derive(lot)
-    info = gdalcli.layer_srs(lot.work / "terrain.gpkg", "contours")
-    assert "2955" in info
+    assert gdalcli.layer_srs_epsg(lot.work / "terrain.gpkg", "contours") == 2955
 
 
 def test_slope_and_aspect_rasters(lot) -> None:
@@ -83,6 +83,34 @@ def test_aspect_is_nodata_when_slope_is_inside_its_noise(lot) -> None:
     with rasterio.open(lot.work / "aspect_deg.tif") as a:
         z = a.read(1)
         assert (z == a.nodata).all()
+
+
+def test_aspect_threshold_is_2_45_sigma(lot) -> None:
+    # slope 15 % > 6.84 but < 2.45 * 6.84 = 16.8 %: still nodata; 20 % is valid
+    make_plane_lot(lot, a=0.15, b=0.0)
+    derive(lot)
+    with rasterio.open(lot.work / "aspect_deg.tif") as a:
+        row, col = a.index(705_005.5, 5_659_005.5)
+        assert a.read(1)[row, col] == a.nodata
+    make_plane_lot(lot, a=0.2, b=0.0)
+    derive(lot)
+    with rasterio.open(lot.work / "aspect_deg.tif") as a:
+        assert a.read(1)[row, col] == pytest.approx(270.0, abs=1e-3)
+
+
+def test_aspect_provenance_does_not_claim_a_degree_sigma(lot) -> None:
+    make_plane_lot(lot, a=0.3, b=0.0)
+    derive(lot)
+    prov = read_raster_sidecar(lot.work / "aspect_deg.tif").cells["measured"]
+    assert prov.quantity == "slope_pct"
+    assert "nodata below" in prov.method
+
+
+def test_contour_provenance_follows_the_source_sigma_from(lot) -> None:
+    make_plane_lot(lot, a=0.1, b=0.0)
+    derive(lot)
+    prov = read_layer_provenance(lot.work / "terrain.provenance.json")
+    assert prov["contours"]["measured"].sigma_from == "assumed"  # inherited from dem.tif
 
 
 def test_steep_plane_has_a_valid_aspect(lot) -> None:
@@ -114,7 +142,9 @@ def test_house_corners_are_inferred_and_high_low_are_exact(lot) -> None:
     house = [s for s in spots if s["properties"]["kind"] == "house_corner"]
     assert len(house) == 4
     assert all(s["properties"]["status"] == "inferred" for s in house)
-    assert all(s["properties"]["sigma_v_m"] > 0.5 for s in house)
+    assert all(
+        s["properties"]["sigma_v_m"] == pytest.approx(math.hypot(0.5, 0.2), abs=1e-3) for s in house
+    )
     high = next(s for s in spots if s["properties"]["kind"] == "high")
     low = next(s for s in spots if s["properties"]["kind"] == "low")
     # highest measured cell centre inside the parcel is the easternmost column; ties -> first row
@@ -157,13 +187,39 @@ def test_skips_when_unchanged_and_reruns_on_new_interval(lot) -> None:
     assert not derive(lot, interval=1.0)["skipped"]
 
 
-def test_failed_derive_removes_old_outputs(lot) -> None:
+@pytest.mark.parametrize("bad", [0.0, -1.0, float("nan"), float("inf"), 0.1])
+def test_bad_interval_is_refused_and_keeps_the_good_outputs(lot, bad: float) -> None:
     make_plane_lot(lot, a=0.1, b=0.0)
     derive(lot)
     with pytest.raises(ValueError):
-        derive(lot, interval=0.1)
+        derive(lot, interval=bad)
+    assert (lot.work / "terrain.gpkg").exists() and (lot.work / "slope_pct.tif").exists()
+
+
+def test_failure_after_validation_removes_old_outputs(lot, monkeypatch) -> None:
+    make_plane_lot(lot, a=0.1, b=0.0)
+    derive(lot)
+
+    def boom(*a, **k):
+        raise gdalcli.GdalError("boom")
+
+    monkeypatch.setattr(gdalcli, "contour", boom)
+    with pytest.raises(gdalcli.GdalError):
+        derive(lot, interval=1.0)
     assert not (lot.work / "terrain.gpkg").exists()
     assert not (lot.work / "slope_pct.tif").exists()
+
+
+def test_cli_derive(lot) -> None:
+    from typer.testing import CliRunner
+
+    from slopepack.cli import app
+
+    make_plane_lot(lot, a=0.1, b=0.0)
+    r = CliRunner().invoke(app, ["derive", "--lot", str(lot.root)])
+    assert r.exit_code == 0 and "terrain: work/terrain.gpkg" in r.output
+    r = CliRunner().invoke(app, ["derive", "--lot", str(lot.root), "--interval", "0.1"])
+    assert r.exit_code == 1 and "derive failed" in r.output
 
 
 def test_missing_dem_fails_loudly(lot) -> None:

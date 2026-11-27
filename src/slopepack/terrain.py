@@ -9,6 +9,9 @@ import numpy as np
 from affine import Affine
 
 CONTOUR_INTERVALS_M = (0.1, 0.25, 0.5, 1.0)
+# Aspect is shown only where slope exceeds ASPECT_K x its noise. Flat-ground slope noise is
+# Rayleigh-distributed, so P(slope > k sigma) = exp(-k^2 / 2); k = 2.45 gives 5 %.
+ASPECT_K = 2.45
 
 
 def pick_interval(sigma_v_m: float) -> float | None:
@@ -92,5 +95,5 @@ def sample_bilinear(z: np.ndarray, transform: Affine, x: float, y: float) -> flo
 def spot_sigma(sigma_v_m: float, sigma_h_m: float, gradient: float) -> float:
     """Vertical sigma of a point whose horizontal position is uncertain by ``sigma_h_m``."""
     if not math.isfinite(gradient):
-        return sigma_v_m
+        raise ValueError("gradient is not known here; the horizontal term cannot be added")
     return math.hypot(sigma_v_m, sigma_h_m * abs(gradient))

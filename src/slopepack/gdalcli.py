@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -21,9 +22,9 @@ def run(tool: str, args: list[str]) -> str:
         raise GdalError(
             f"{tool} not found; install GDAL (apt install gdal-bin / brew install gdal)"
         )
-    r = subprocess.run([exe, *args], capture_output=True, text=True, check=False)
+    r = subprocess.run([exe, *args], capture_output=True, text=True, check=False, timeout=300)
     if r.returncode != 0:
-        raise GdalError(f"{tool} failed: {r.stderr.strip()[:500]}")
+        raise GdalError(f"{tool} failed: {r.stderr.strip()[-500:]}")
     return r.stdout
 
 
@@ -63,6 +64,10 @@ def read_layer(gpkg: Path, layer: str) -> list[dict[str, Any]]:
     return json.loads(out)["features"]
 
 
-def layer_srs(gpkg: Path, layer: str) -> str:
+def layer_srs_epsg(gpkg: Path, layer: str) -> int | None:
+    """EPSG code of a layer's SRS, read from the GeoPackage with ogrinfo."""
     info = run("ogrinfo", ["-so", str(gpkg), layer])
-    return info
+    m = re.search(
+        r'ID\["EPSG",(\d+)\]\]\s*$', info.split("Layer SRS WKT:")[-1].split("\n\n")[0], re.M
+    )
+    return int(m.group(1)) if m else None

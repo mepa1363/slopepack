@@ -28,6 +28,7 @@ from slopepack.provenance import (
 from slopepack.raster import NODATA, write_raster
 from slopepack.steps.resolve import SIGMA_H_M
 from slopepack.terrain import (
+    ASPECT_K,
     aspect_deg,
     derived_status,
     horn_gradient,
@@ -134,8 +135,14 @@ def _spots(
         h = value if value is not None else sample_bilinear(z, transform, x, y)
         if not math.isfinite(h):
             return
-        cls = int(status[r, c])
-        sigma = spot_sigma(sigmas[cls], SIGMA_H_M, grad_pct[r, c] / 100.0)
+        if value is not None:  # a DEM cell itself: its position is exact, so no horizontal term
+            cls = int(mask[r, c])
+            sigma = sigmas[cls]
+        else:
+            cls = int(status[r, c])
+            if not math.isfinite(grad_pct[r, c]):
+                return  # no gradient here, so the horizontal term is unknown: drop the spot
+            sigma = spot_sigma(sigmas[cls], SIGMA_H_M, grad_pct[r, c] / 100.0)
         spots.append(
             {
                 "type": "Feature",
@@ -197,6 +204,14 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
         "gdal": [gdalcli.tool_version("gdal_contour"), gdalcli.tool_version("ogr2ogr")],
     }
     fp = fingerprint([dem_path, mask_path, side, site_path], params, lot.root)
+    if interval is not None and not (math.isfinite(interval) and interval > 0):
+        raise ValueError(f"interval must be a positive number of metres, got {interval}")
+    if interval is not None:
+        for cls, sg in sigmas.items():
+            if interval < 2 * sg - 1e-12:
+                raise ValueError(
+                    f"interval {interval} m is below 2 x sigma ({2 * sg:.3f} m) of {CLASSES[cls]} cells"
+                )
     lock = Lock(lot.lock)
     if not lock.is_stale(STEP, fp, produced):
         return {"skipped": True, "notes": []}
@@ -218,10 +233,10 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
         status == 2, slope_sigma_pct(sigmas[2], cell), slope_sigma_pct(sigmas[1], cell)
     )
     slope = slope_pct(gx, gy)
-    aspect = aspect_deg(gx, gy, min_slope_pct=sigma_slope)
+    aspect = aspect_deg(gx, gy, min_slope_pct=ASPECT_K * sigma_slope)
 
-    lines, used, notes = _contours(dem_path, z, mask, transform, sigmas, interval)
-    spots = _spots(z, mask, status, np.nan_to_num(slope, nan=np.nan), transform, sigmas, site)
+    lines, used, notes = _contours(dem_path, z, status, transform, sigmas, interval)
+    spots = _spots(z, mask, status, slope, transform, sigmas, site)
     gdalcli.write_layers(outputs["gpkg"], {"contours": lines, "spots": spots})
 
     write_raster(
@@ -247,7 +262,7 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
             method=method,
             status=b.status,
             sigma_v_m=b.sigma_v_m,
-            sigma_from="assumed",
+            sigma_from=extra.pop("sigma_from", b.sigma_from),
             dims=3,
             **extra,
         )
@@ -272,13 +287,17 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
         for c, label in CLASSES.items():
             s = float(slope_sigma_pct(sigmas[c], cell))
             if key == "slope":
-                cells[label] = derived(c, "Horn 3x3 gradient", quantity=name, sigma=s)
+                cells[label] = derived(
+                    c, "Horn 3x3 gradient", quantity=name, sigma=s, sigma_from="assumed"
+                )
             else:
                 cells[label] = derived(
                     c,
-                    f"Horn 3x3 downslope azimuth, unknown below slope {s:.1f} %",
-                    quantity=name,
+                    f"Horn 3x3 downslope azimuth; nodata below {ASPECT_K * s:.1f} % slope "
+                    f"({ASPECT_K} x slope noise, 5 % false-direction rate)",
+                    quantity="slope_pct",  # sigma is the slope noise used as the mask threshold
                     sigma=s,
+                    sigma_from="assumed",
                 )
         write_raster_sidecar(
             outputs[key],

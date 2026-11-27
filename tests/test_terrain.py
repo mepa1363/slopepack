@@ -116,4 +116,5 @@ def test_sample_bilinear_is_exact_on_a_plane_and_nan_near_gaps() -> None:
 
 def test_spot_sigma_adds_horizontal_error_times_gradient() -> None:
     assert spot_sigma(0.158, 2.0, 0.1) == pytest.approx(math.hypot(0.158, 0.2))
-    assert spot_sigma(0.158, 2.0, float("nan")) == pytest.approx(0.158)
+    with pytest.raises(ValueError):
+        spot_sigma(0.158, 2.0, float("nan"))
