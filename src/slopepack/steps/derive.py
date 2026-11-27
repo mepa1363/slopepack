@@ -17,6 +17,7 @@ from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
 from slopepack import gdalcli
+from slopepack import wbt as wbt_mod
 from slopepack.project import Lock, LotPaths, fingerprint
 from slopepack.provenance import (
     Provenance,
@@ -38,11 +39,12 @@ from slopepack.terrain import (
     slope_sigma_pct,
     spot_sigma,
 )
-from slopepack.wbt import WBT_VERSION, d_inf_flow
+from slopepack.wbt import WBT_VERSION, condition_for_flow, count_new_pits, d_inf_flow
 
 STEP = "derive"
-STEP_VERSION = 1
+STEP_VERSION = 2
 CLASSES = {1: "measured", 2: "inferred"}
+INFERRED_FLOW = 2  # flow cells whose heights were smoothed (noise-level pits)
 INDEX_EVERY = 5  # every 5th contour is an index contour
 
 
@@ -190,6 +192,7 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
         "mask": lot.work / "derive_mask.tif",
         "flow_dir": lot.work / "flow_dir_deg.tif",
         "flow_acc": lot.work / "flow_acc_m2.tif",
+        "flow_mask": lot.work / "flow_mask.tif",
         "prov": lot.work / "terrain.provenance.json",
     }
     sidecars = [
@@ -264,7 +267,23 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
     )
     write_raster(outputs["mask"], status, transform, "uint8", None)
     # Flow: inferred cells (the house) are nodata, so the building is an obstacle (ADR 0004).
-    direction, area = d_inf_flow(z, valid & (mask == 1), transform)
+    flow_valid = valid & (mask == 1)
+    # Fill pits that are within the measurement noise (twice the random sigma of measured cells);
+    # real depressions stay as ponding (ADR 0004). Heights in the outputs are never changed.
+    wbt_mod.RETRIES.clear()
+    z_flow, conditioned = condition_for_flow(z, flow_valid, transform, max_depth_m=2 * rand[1])
+    new_pits = count_new_pits(z, z_flow, flow_valid, conditioned) if conditioned.any() else 0
+    direction, area = d_inf_flow(z_flow, flow_valid, transform)
+    notes.extend(wbt_mod.RETRIES)
+    if conditioned.any():
+        notes.append(
+            f"flow: {int(conditioned.sum())} cells ({conditioned.sum() * cell * cell:.2f} m2) in "
+            "noise-level pits were smoothed before routing; marked inferred in flow_mask.tif"
+        )
+    if new_pits:
+        notes.append(f"flow: smoothing left {new_pits} cells without a lower neighbour")
+    flow_status = np.where(flow_valid, np.where(conditioned, INFERRED_FLOW, 1), 0).astype("uint8")
+    write_raster(outputs["flow_mask"], flow_status, transform, "uint8", None)
     # Direction is as noisy as aspect: publish it only where aspect is known.
     direction = np.where((direction == -1) | np.isfinite(aspect), direction, np.nan)
     for key, arr in (("flow_dir", direction), ("flow_acc", area)):
@@ -315,14 +334,25 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
                 "from terrain inside the clip; indicative: it is driven by per-cell directions "
                 "that are noise on gentle ground"
             )
-        method += "; roofline cells are nodata (the house is an obstacle); pits not filled"
-        # Flow cells are all measured (inferred cells are nodata), so there is one record.
+        method += (
+            "; roofline cells are nodata (the house is an obstacle); "
+            "pits within 2 x the random sigma / sqrt(cells) are smoothed, deeper ones stay"
+        )
+        cells = {"measured": derived(1, method, quantity=name, sigma_from="assumed")}
+        if conditioned.any():
+            cells["inferred"] = derived(
+                2,
+                method + "; THESE cells lie in a noise-level pit whose heights were smoothed "
+                "before routing, so direction and area there are inferred",
+                quantity=name,
+                sigma_from="assumed",
+            )
         write_raster_sidecar(
             outputs[key],
             RasterProvenance(
-                cells={"measured": derived(1, method, quantity=name, sigma_from="assumed")},
-                mask_file="dem_mask.tif",
-                mask_values={"outside": 0, "measured": 1, "inferred": 2},
+                cells=cells,
+                mask_file=outputs["flow_mask"].name,
+                mask_values={"outside": 0, "measured": 1, "inferred": INFERRED_FLOW},
             ),
         )
     for key, name in (("slope", "slope_pct"), ("aspect", "aspect_deg")):

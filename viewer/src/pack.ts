@@ -45,6 +45,7 @@ export interface Terrain {
   z: Float32Array; // height minus origin.h, NaN = no data
   status: Uint8Array; // 0 outside, 1 measured, 2 inferred
   deriveStatus: Uint8Array;
+  flowStatus: Uint8Array;
   slope: Float32Array; // percent
   aspect: Float32Array; // degrees clockwise from north
   flowDir: Float32Array; // degrees clockwise from north, -1 = no downslope neighbour
@@ -71,6 +72,7 @@ export function decodeTerrain(pack: Pack, bin: ArrayBuffer): Terrain {
     z: get("z"),
     status: get("status"),
     deriveStatus: get("derive_status"),
+    flowStatus: get("flow_status"),
     slope: get("slope_pct"),
     aspect: get("aspect_deg"),
     flowDir: get("flow_dir_deg"),

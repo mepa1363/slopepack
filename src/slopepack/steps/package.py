@@ -69,6 +69,7 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
         "dem.tif": "clip",
         "dem_mask.tif": "clip",
         "derive_mask.tif": "derive",
+        "flow_mask.tif": "derive",
         "site.json": "resolve",
         "terrain.gpkg": "derive",
         "terrain.provenance.json": "derive",
@@ -112,6 +113,9 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
     measured = valid & (mask == 1)
     h0 = float(round(float(dem[measured].mean() if measured.any() else dem[valid].mean())))
 
+    with rasterio.open(work / "flow_mask.tif") as fm:
+        flow_status = fm.read(1)
+        _same_grid(fm, d_ref)
     with rasterio.open(work / "derive_mask.tif") as dm:
         derive_status = dm.read(1)
         _same_grid(dm, d_ref)
@@ -119,6 +123,7 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
         ("z", np.where(valid, dem.astype("float64") - h0, np.nan).astype("float32")),
         ("status", mask.astype("uint8")),
         ("derive_status", derive_status.astype("uint8")),
+        ("flow_status", flow_status.astype("uint8")),
     ]
     for name, tif in FLOAT_RASTERS.items():
         with rasterio.open(work / tif) as r:
@@ -172,7 +177,7 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
     values = {"measured": 1, "inferred": 2}
     class_buffers = {"dem": ClassBuffer(buffer="status", values=values)}
     for name in FLOAT_RASTERS:
-        buf = "derive_status" if name in ("slope_pct", "aspect_deg") else "status"
+        buf = "derive_status" if name in ("slope_pct", "aspect_deg") else "flow_status"
         class_buffers[name] = ClassBuffer(buffer=buf, values=values)
 
     dls = {k: str(v) for k, v in site["dls"].items() if v is not None}

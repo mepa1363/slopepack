@@ -203,7 +203,7 @@ def test_slope_ring_next_to_the_house_is_inferred_in_derive_status(lot) -> None:
     ring = (dstatus == 2) & (status == 1)
     assert ring.any(), "cells whose 3x3 window touches the house are inferred for slope"
     assert pack.class_buffers["slope_pct"].buffer == "derive_status"
-    assert pack.class_buffers["flow_acc_m2"].buffer == "status"
+    assert pack.class_buffers["flow_acc_m2"].buffer == "flow_status"
     assert pack.class_buffers["dem"].values == {"measured": 1, "inferred": 2}
 
 
