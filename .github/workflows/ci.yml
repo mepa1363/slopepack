@@ -10,11 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y gdal-bin
+      - run: sudo apt-get update && sudo apt-get install -y gdal-bin libegl1 libgl1
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-      - run: uv sync --locked
+      - run: uv sync --locked --extra scan
       - uses: actions/cache@v4
         with:
           path: .venv/lib/python3.12/site-packages/whitebox/whitebox_tools

@@ -114,6 +114,9 @@ def test_all_contours_share_one_layer_and_spot_labels_use_plus_minus_code(lot) -
 def test_provenance_preserves_long_methods_and_design_records(lot) -> None:
     import json
 
+    from slopepack.steps.check import check
+    from slopepack.steps.derive import derive
+
     _with_options(lot)
     sidecar = lot.work / "dem.tif.provenance.json"
     data = json.loads(sidecar.read_text())
@@ -121,6 +124,8 @@ def test_provenance_preserves_long_methods_and_design_records(lot) -> None:
     data["cells"]["measured"]["method"] = method
     data["cells"]["measured"]["sigma_v_m"] = 0.125
     sidecar.write_text(json.dumps(data))
+    derive(lot)
+    check(lot)
     package(lot)
 
     properties = _doc(lot).header.custom_vars.properties

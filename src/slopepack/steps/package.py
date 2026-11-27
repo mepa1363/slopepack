@@ -36,9 +36,10 @@ from slopepack.packschema import (
     Site,
     Spot,
 )
-from slopepack.project import Lock, LotPaths, atomic_write, fingerprint
+from slopepack.project import Lock, LotPaths, atomic_write, fingerprint, hash_files
 from slopepack.provenance import (
     Provenance,
+    RasterProvenance,
     read_layer_provenance,
     read_raster_sidecar,
 )
@@ -46,10 +47,11 @@ from slopepack.raster import NODATA
 from slopepack.steps.dxf import write_dxf
 from slopepack.steps.exports import FILES as DATA_FILES
 from slopepack.steps.exports import write_exports
+from slopepack.steps.fuse import surface_inputs
 from slopepack.steps.sheet import write_sheet
 
 STEP = "package"
-STEP_VERSION = 5
+STEP_VERSION = 6
 ROUND_M = 0.01  # vector coordinates are rounded to a centimetre
 FLOAT_RASTERS = {
     "slope_pct": "slope_pct.tif",
@@ -75,12 +77,13 @@ def _same_grid(ds: Any, ref: tuple[Any, Any, tuple[int, int]]) -> None:
 
 
 def package(
-    lot: LotPaths, viewer_html: Path | None = None, *, no_pdf: bool = False
+    lot: LotPaths, viewer_html: Path | None = None, *, no_pdf: bool = False, fused: bool = False
 ) -> dict[str, Any]:
     work = lot.work
+    dem_path, mask_path, dem_sidecar = surface_inputs(lot, fused)
     needed = {
-        "dem.tif": "clip",
-        "dem_mask.tif": "clip",
+        dem_path.name: "clip",
+        mask_path.name: "clip",
         "derive_mask.tif": "derive",
         "flow_mask.tif": "derive",
         "site.json": "resolve",
@@ -91,7 +94,7 @@ def package(
     for name, hint in needed.items():
         if not (work / name).exists():
             raise FileNotFoundError(f"{work / name} missing; run `slopepack {hint}` first")
-    sidecars = [work / f"{n}.provenance.json" for n in ("dem.tif", *FLOAT_RASTERS.values())]
+    sidecars = [dem_sidecar, *(work / f"{n}.provenance.json" for n in FLOAT_RASTERS.values())]
     options_gpkg = lot.root / "options.gpkg"
     has_checks = (work / "checks.json").exists() and (work / "options.json").exists()
     if options_gpkg.exists() and not has_checks:
@@ -106,6 +109,19 @@ def package(
     if has_checks and options_gpkg.stat().st_mtime > (work / "checks.json").stat().st_mtime:
         raise ValueError(f"{options_gpkg.name} is newer than checks.json: run `slopepack check`")
     extra = [work / "checks.json", work / "options.json", options_gpkg] if has_checks else []
+    stamps = {"derive": work / "derive_surface.sha256"}
+    if has_checks:
+        stamps["check"] = work / "check_surface.sha256"
+    surface_sha = hash_files([dem_path, mask_path, dem_sidecar], lot.root)
+    for step, stamp in stamps.items():
+        if stamp.is_file():
+            if stamp.read_text() != surface_sha:
+                raise ValueError(f"work outputs use a different DEM. Rerun slopepack {step}.")
+            extra.append(stamp)
+        elif fused:
+            raise ValueError(
+                f"work outputs do not identify the fused DEM. Rerun slopepack {step} --fused."
+            )
     inputs = [work / n for n in needed] + sidecars + extra + ([viewer_html] if viewer_html else [])
     html = viewer_html.read_text(encoding="utf-8") if viewer_html else None
     compact = html is not None and 'id="terrain" data-encoding="gzip"' in html
@@ -144,11 +160,11 @@ def package(
     cx, cy = parcel.centroid.x, parcel.centroid.y
     e, n = float(round(cx)), float(round(cy))
 
-    with rasterio.open(work / "dem.tif") as d:
+    with rasterio.open(dem_path) as d:
         dem, transform = d.read(1), d.transform
         cell = float(d.res[0])
         d_ref = (d.transform, d.crs, d.shape)
-    with rasterio.open(work / "dem_mask.tif") as m:
+    with rasterio.open(mask_path) as m:
         mask = m.read(1)
         _same_grid(m, d_ref)
     valid = (mask > 0) & (dem != NODATA)
@@ -209,7 +225,7 @@ def package(
         )  # fmt: skip
 
     provenance: dict[str, dict[str, Provenance]] = {}
-    provenance["dem"] = dict(read_raster_sidecar(work / "dem.tif").cells)
+    provenance["dem"] = dict(RasterProvenance.model_validate_json(dem_sidecar.read_text()).cells)
     for name, tif in FLOAT_RASTERS.items():
         provenance[name] = dict(read_raster_sidecar(work / tif).cells)
     provenance |= read_layer_provenance(work / "terrain.provenance.json")
@@ -325,9 +341,10 @@ def package(
     else:
         notes.append("viewer not built: index.html was omitted")
     total = sum(path.stat().st_size for path in produced)
-    if total > 2_000_000:  # SPEC section 8: <= 2 MB without a scan
+    limit_mb = 15 if fused else 2
+    if total > limit_mb * 1_000_000:
         notes.append(
-            f"pack is {total / 1e6:.2f} MB, over the 2 MB budget "
+            f"pack is {total / 1e6:.2f} MB, over the {limit_mb} MB budget "
             "(a finer DEM grows terrain.bin; see docs/adr/0005)"
         )
     lock.record(STEP, fp, produced)

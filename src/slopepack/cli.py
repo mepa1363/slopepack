@@ -2,7 +2,7 @@
 
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated, NoReturn
+from typing import Annotated
 
 import httpx
 import typer
@@ -23,6 +23,7 @@ from slopepack.steps.check import check as check_step
 from slopepack.steps.clip import clip as clip_step
 from slopepack.steps.dem import dem as dem_step
 from slopepack.steps.derive import derive as derive_step
+from slopepack.steps.fuse import fuse as fuse_step
 from slopepack.steps.package import package as package_step
 from slopepack.steps.qa import qa as qa_step
 from slopepack.steps.resolve import resolve as resolve_step
@@ -43,11 +44,6 @@ class Step(StrEnum):
     derive = "derive"
     check = "check"
     package = "package"
-
-
-def _stub(name: str) -> NoReturn:
-    typer.echo(f"slopepack {name}: not implemented yet", err=True)
-    raise typer.Exit(code=1)
 
 
 # Fixed to the repository checkout, not the current directory, so a lot folder cannot supply it.
@@ -172,9 +168,35 @@ def clip(
 
 
 @app.command()
-def fuse() -> None:
-    """Fit a phone scan to DEM + footprint and merge."""
-    _stub("fuse")
+def fuse(
+    scan: Annotated[Path, typer.Option(help="Metric local scan file.")],
+    metadata: Annotated[Path, typer.Option(help="Scan frame, provenance and confirmed controls.")],
+    lot: LotOpt = Path("."),
+    initial: Annotated[Path | None, typer.Option(help="Manual alignment seed JSON.")] = None,
+    gps: Annotated[str | None, typer.Option(help="Rough WGS 84 latitude,longitude.")] = None,
+    ground_scan: Annotated[Path | None, typer.Option(help="Confirmed bare-ground returns.")] = None,
+    checkpoints: Annotated[
+        Path | None, typer.Option(help="Independent absolute checkpoints.")
+    ] = None,
+) -> None:
+    """Register a metric scan with x, y, z and heading and merge supported ground."""
+    try:
+        report = fuse_step(
+            LotPaths(lot),
+            scan,
+            metadata,
+            initial=initial,
+            gps=gps,
+            ground_path=ground_scan,
+            checkpoints=checkpoints,
+        )
+    except _STEP_ERRORS as e:
+        typer.echo(f"fuse failed: {e}", err=True)
+        raise typer.Exit(code=1) from e
+    if report["status"] != "pass":
+        typer.echo(f"fuse unknown: {report['reason']} (work/scan_fit.json)", err=True)
+        raise typer.Exit(code=1)
+    typer.echo("fuse: work/scan_fit.json and work/dem_fused.tif")
 
 
 @app.command()
@@ -183,11 +205,12 @@ def derive(
     interval: Annotated[
         str, typer.Option(help="Contour interval in metres, or 'auto' (2 x sigma rule).")
     ] = "auto",
+    fused: Annotated[bool, typer.Option(help="Use the accepted fused DEM.")] = False,
 ) -> None:
     """Contours, slope, aspect, spot elevations."""
     try:
         every = None if interval == "auto" else float(interval)
-        result = derive_step(LotPaths(lot), interval=every)
+        result = derive_step(LotPaths(lot), interval=every, fused=fused)
     except (*_STEP_ERRORS, GdalError) as e:
         typer.echo(f"derive failed: {e}", err=True)
         raise typer.Exit(code=1) from e
@@ -203,10 +226,11 @@ def check(
         Path | None, typer.Option(help="options.gpkg (default: in the lot).")
     ] = None,
     rules: Annotated[Path | None, typer.Option(help="Rule pack (default: project.yaml).")] = None,
+    fused: Annotated[bool, typer.Option(help="Use the accepted fused DEM.")] = False,
 ) -> None:
     """Run the rule pack on each option and write work/checks.json."""
     try:
-        result = check_step(LotPaths(lot), options_path=options, rules_path=rules)
+        result = check_step(LotPaths(lot), options_path=options, rules_path=rules, fused=fused)
     except (*_STEP_ERRORS, OptionsError, RulesError) as e:
         typer.echo(f"check failed: {e}", err=True)
         raise typer.Exit(code=1) from e
@@ -226,11 +250,12 @@ def package(
     no_scan_mesh: Annotated[
         bool, typer.Option("--no-scan-mesh", help="Skip the scan mesh (not built yet).")
     ] = False,
+    fused: Annotated[bool, typer.Option(help="Use the accepted fused DEM.")] = False,
 ) -> None:
     """Build the viewer, site DXF and PDF from the prepared lot."""
     viewer = viewer_html or (VIEWER_HTML if VIEWER_HTML.exists() else None)
     try:
-        result = package_step(LotPaths(lot), viewer_html=viewer, no_pdf=no_pdf)
+        result = package_step(LotPaths(lot), viewer_html=viewer, no_pdf=no_pdf, fused=fused)
     except (*_STEP_ERRORS, GdalError) as e:
         typer.echo(f"package failed: {e}", err=True)
         raise typer.Exit(code=1) from e
@@ -283,7 +308,7 @@ def qa(
     typer.echo("qa: work/qa.json")
 
 
-IMPLEMENTED = [Step.resolve, Step.dem, Step.clip, Step.derive, Step.check, Step.package]
+IMPLEMENTED = list(Step)
 
 
 @app.command()
@@ -291,12 +316,28 @@ def run(
     lot: LotOpt = Path("."),
     until: Step = Step.package,
     no_pdf: Annotated[bool, typer.Option("--no-pdf", help="Skip the one-page PDF.")] = False,
+    scan: Annotated[Path | None, typer.Option(help="Metric local scan file.")] = None,
+    metadata: Annotated[
+        Path | None, typer.Option(help="Scan frame, provenance and controls.")
+    ] = None,
+    initial: Annotated[Path | None, typer.Option(help="Manual alignment seed JSON.")] = None,
+    gps: Annotated[str | None, typer.Option(help="Rough WGS 84 latitude,longitude.")] = None,
+    ground_scan: Annotated[Path | None, typer.Option(help="Confirmed bare-ground returns.")] = None,
+    checkpoints: Annotated[
+        Path | None, typer.Option(help="Independent absolute checkpoints.")
+    ] = None,
 ) -> None:
     """Run every step in order, stopping after --until."""
     order = list(Step)
     # `fuse` needs a phone scan (M4) and `check` needs terrace options (M2): without them
     # `run` skips those steps. With an options file present, check must not be silently skipped.
-    todo = [s for s in order[: order.index(until) + 1] if s is not Step.fuse]
+    if (scan is None) != (metadata is None):
+        typer.echo("run: provide --scan and --metadata together", err=True)
+        raise typer.Exit(code=2)
+    if scan is None and (until is Step.fuse or any((initial, gps, ground_scan, checkpoints))):
+        typer.echo("run: scan options need --scan and --metadata", err=True)
+        raise typer.Exit(code=2)
+    todo = [s for s in order[: order.index(until) + 1] if s is not Step.fuse or scan is not None]
     options = lot / "options.gpkg"
     todo = [s for s in todo if s is not Step.check or options.exists()]
     missing = [s.value for s in todo if s not in IMPLEMENTED]
@@ -316,9 +357,21 @@ def run(
             dem(lot=lot, source=None, check=False, project=None, file=None, vertical_datum=None)
         elif step is Step.clip:
             clip(lot=lot, buffer=None)
+        elif step is Step.fuse:
+            fuse(
+                scan,
+                metadata,
+                lot=lot,
+                initial=initial,
+                gps=gps,
+                ground_scan=ground_scan,
+                checkpoints=checkpoints,
+            )
         elif step is Step.derive:
-            derive(lot=lot, interval="auto")
+            derive(lot=lot, interval="auto", fused=scan is not None)
         elif step is Step.check:
-            check(lot=lot, options=None, rules=None)
+            check(lot=lot, options=None, rules=None, fused=scan is not None)
         else:
-            package(lot=lot, viewer_html=None, no_pdf=no_pdf, no_scan_mesh=False)
+            package(
+                lot=lot, viewer_html=None, no_pdf=no_pdf, no_scan_mesh=False, fused=scan is not None
+            )
