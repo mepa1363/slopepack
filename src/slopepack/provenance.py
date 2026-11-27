@@ -28,6 +28,9 @@ class Provenance(BaseModel):
     status: Status
     sigma_v_m: float | None = Field(None, ge=0, allow_inf_nan=False)
     sigma_h_m: float | None = Field(None, gt=0, allow_inf_nan=False)
+    # Cell-to-cell random part of sigma_v_m (the rest is a shared offset). Slope and aspect noise
+    # use this; contour intervals and heights use the total. None means "same as sigma_v_m".
+    sigma_random_m: float | None = Field(None, gt=0, allow_inf_nan=False)
     sigma_from: Literal["assumed", "measured"]
     crs: Literal["EPSG:2955"] = WORKING_CRS  # type: ignore[assignment]
     vdatum: Literal["CGVD2013"] | None = None

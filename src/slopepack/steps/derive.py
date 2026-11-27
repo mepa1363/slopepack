@@ -199,10 +199,17 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
     produced = [*outputs.values(), *sidecars]
     sidecar = read_raster_sidecar(dem_path)
     sigmas = {1: sidecar.cells["measured"].sigma_v_m, 2: sidecar.cells["inferred"].sigma_v_m}
+    # Slope and aspect noise comes from the cell-to-cell random part only; a shared offset
+    # (e.g. a datum shift) does not change slope. Sources that do not split it use the total.
+    rand = {
+        1: sidecar.cells["measured"].sigma_random_m or sigmas[1],
+        2: sidecar.cells["inferred"].sigma_random_m or sigmas[2],
+    }
     params = {
         "step": STEP,
         "version": STEP_VERSION,
         "sigmas": sigmas,
+        "sigmas_random": rand,
         "interval": interval,
         "sigma_h": SIGMA_H_M,
         "wbt": WBT_VERSION,
@@ -236,7 +243,7 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
     status = derived_status(mask)
     gx, gy = horn_gradient(z, valid, cell)
     sigma_slope = np.where(
-        status == 2, slope_sigma_pct(sigmas[2], cell), slope_sigma_pct(sigmas[1], cell)
+        status == 2, slope_sigma_pct(rand[2], cell), slope_sigma_pct(rand[1], cell)
     )
     slope = slope_pct(gx, gy)
     aspect = aspect_deg(gx, gy, min_slope_pct=ASPECT_K * sigma_slope)
@@ -321,7 +328,7 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
     for key, name in (("slope", "slope_pct"), ("aspect", "aspect_deg")):
         cells = {}
         for c, label in CLASSES.items():
-            s = float(slope_sigma_pct(sigmas[c], cell))
+            s = float(slope_sigma_pct(rand[c], cell))
             if key == "slope":
                 cells[label] = derived(
                     c, "Horn 3x3 gradient", quantity=name, sigma=s, sigma_from="assumed"

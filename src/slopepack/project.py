@@ -25,6 +25,8 @@ class DemConfig(BaseModel):
     source: Literal["hrdem", "city20"] = "hrdem"
     buffer_m: float = Field(5.0, gt=0, allow_inf_nan=False)
     project: str | None = None  # chosen HRDEM project when several overlap
+    file: str | None = None  # city20: path of the delivered ASCII grid
+    vertical_datum: str | None = None  # city20: stated by the user, never defaulted
 
 
 class ProjectConfig(BaseModel):

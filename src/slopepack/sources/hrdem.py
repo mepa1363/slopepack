@@ -96,10 +96,17 @@ def _parse_item(f: dict[str, Any], allow_local: bool = False) -> HrdemItem:
 
 
 def horizontal_epsg(crs: Any) -> int | None:
+    """EPSG code of a raster's horizontal CRS. ESRI-style .prj files (the City's
+    `NAD_1983_3TM_114`) match an EPSG CRS only by their parameters (low confidence), so accept
+    that only when exactly one EPSG CRS matches."""
     c = CRS.from_user_input(crs.to_wkt())
     if c.is_compound:
         c = next(sub for sub in c.sub_crs_list if not sub.is_vertical)
-    return c.to_epsg()
+    code = c.to_epsg()
+    if code is not None:
+        return code
+    matches = [a for a in c.list_authority(min_confidence=20) if a.auth_name == "EPSG"]
+    return int(matches[0].code) if len(matches) == 1 else None
 
 
 def _open(href: str, epsg: int | None) -> DatasetReader:

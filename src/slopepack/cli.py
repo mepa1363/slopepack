@@ -12,6 +12,7 @@ from rasterio.errors import RasterioError
 from slopepack.env import get_secret
 from slopepack.gdalcli import GdalError
 from slopepack.geodesy import DatumMismatchError
+from slopepack.grids import GridError
 from slopepack.project import LotPaths, ProjectConfig
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
 from slopepack.sources.hrdem import HrdemClient
@@ -58,6 +59,7 @@ _STEP_ERRORS = (
     DatumMismatchError,
     RasterioError,
     ProjError,
+    GridError,
 )
 LotOpt = Annotated[Path, typer.Option("--lot", help="Lot folder (default: current directory).")]
 
@@ -108,19 +110,27 @@ def resolve(
 @app.command()
 def dem(
     lot: LotOpt = Path("."),
-    source: DemSource = DemSource.hrdem,
+    source: Annotated[DemSource | None, typer.Option(help="hrdem or city20.")] = None,
     check: Annotated[bool, typer.Option(help="Report coverage and year only.")] = False,
     project: Annotated[str | None, typer.Option(help="HRDEM project (STAC item id).")] = None,
+    file: Annotated[Path | None, typer.Option(help="city20: the delivered .asc file.")] = None,
+    vertical_datum: Annotated[
+        str | None, typer.Option(help="city20: datum of the file's heights, e.g. CGVD28.")
+    ] = None,
 ) -> None:
-    """Find and download DEM tiles covering parcel + buffer."""
-    if source is not DemSource.hrdem:
-        typer.echo("dem: only --source hrdem is implemented", err=True)
-        raise typer.Exit(code=1)
+    """Find and download (hrdem) or import (city20) DEM data covering parcel + buffer."""
     paths = LotPaths(lot)
     try:
-        if project is not None:
+        if any(v is not None for v in (source, project, file, vertical_datum)):
             cfg = ProjectConfig.load(paths.project_yaml)
-            cfg.dem.project = project
+            if source is not None:
+                cfg.dem.source = source.value
+            if project is not None:
+                cfg.dem.project = project
+            if file is not None:
+                cfg.dem.file = str(file.expanduser().resolve())
+            if vertical_datum is not None:
+                cfg.dem.vertical_datum = vertical_datum
             cfg.save(paths.project_yaml)
         with httpx.Client(timeout=60) as http:
             report = dem_step(paths, HrdemClient(http), check=check)
@@ -239,7 +249,7 @@ def run(lot: LotOpt = Path("."), until: Step = Step.package) -> None:
         if step is Step.resolve:
             resolve(lot=lot, parcel_id=None)
         elif step is Step.dem:
-            dem(lot=lot, source=DemSource.hrdem, check=False, project=None)
+            dem(lot=lot, source=None, check=False, project=None, file=None, vertical_datum=None)
         elif step is Step.clip:
             clip(lot=lot, buffer=None)
         elif step is Step.derive:
