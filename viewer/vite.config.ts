@@ -5,7 +5,7 @@ function inlineBundle(): Plugin {
   return {
     name: "slopepack-inline-bundle",
     enforce: "post",
-    generateBundle(_options, bundle) {
+    async generateBundle(_options, bundle) {
       const html = Object.values(bundle).find((f) => f.type === "asset" && f.fileName === "index.html");
       if (!html || html.type !== "asset") throw new Error("index.html not in the bundle");
       let text = String(html.source);
@@ -13,12 +13,21 @@ function inlineBundle(): Plugin {
         if (file.type !== "chunk") continue;
         const tag = new RegExp(`<script type="module"[^>]*src="[^"]*${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*></script>`);
         if (!tag.test(text)) throw new Error(`no script tag for ${name}`);
-        if (/<!--/.test(file.code) && /<script/i.test(file.code))
-          throw new Error("bundle contains <!-- and <script; the HTML parser could misread the inlined code");
-        const code = file.code.replace(/<\/script/gi, "<\\/script");
+        const stream = new Blob([file.code]).stream().pipeThrough(new CompressionStream("gzip"));
+        const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+        const code = btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(""));
         text = text.replace(tag, () => "");
-        // module code goes last, after the data slots it reads
-        text = text.replace("</body>", () => `<script type="module">${code}</script>\n</body>`);
+        // Load the compressed module from memory so the pack still works from file://.
+        text = text.replace("</body>", () => `<script type="module">
+const bytes = Uint8Array.from(atob("${code}"), char => char.charCodeAt(0));
+const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+const module = URL.createObjectURL(new Blob([await new Response(stream).arrayBuffer()], { type: "text/javascript" }));
+try {
+  await import(module);
+} finally {
+  URL.revokeObjectURL(module);
+}
+</script>\n</body>`);
         delete bundle[name];
       }
       html.source = text;

@@ -7,6 +7,7 @@ on a 4-byte boundary. See docs/adr/0005.
 """
 
 import base64
+import gzip
 import json
 import re
 from importlib.metadata import version
@@ -43,10 +44,12 @@ from slopepack.provenance import (
 )
 from slopepack.raster import NODATA
 from slopepack.steps.dxf import write_dxf
+from slopepack.steps.exports import FILES as DATA_FILES
+from slopepack.steps.exports import write_exports
 from slopepack.steps.sheet import write_sheet
 
 STEP = "package"
-STEP_VERSION = 4
+STEP_VERSION = 5
 ROUND_M = 0.01  # vector coordinates are rounded to a centimetre
 FLOAT_RASTERS = {
     "slope_pct": "slope_pct.tif",
@@ -104,14 +107,20 @@ def package(
         raise ValueError(f"{options_gpkg.name} is newer than checks.json: run `slopepack check`")
     extra = [work / "checks.json", work / "options.json", options_gpkg] if has_checks else []
     inputs = [work / n for n in needed] + sidecars + extra + ([viewer_html] if viewer_html else [])
-    out_json, out_bin, out_html = (
+    html = viewer_html.read_text(encoding="utf-8") if viewer_html else None
+    compact = html is not None and 'id="terrain" data-encoding="gzip"' in html
+    out_json, raw_bin, out_html = (
         lot.pack / "pack.json",
         lot.pack / "terrain.bin",
         lot.pack / "index.html",
     )
+    gzip_bin = lot.pack / "terrain.bin.gz"
+    out_bin = gzip_bin if compact else raw_bin
     out_dxf = lot.pack / "site.dxf"
     out_pdf = lot.pack / "sheet.pdf"
-    produced = [out_json, out_bin, out_dxf] + ([out_html] if viewer_html else [])
+    data = lot.pack / "data"
+    data_files = [data / name for name in DATA_FILES]
+    produced = [out_json, out_bin, out_dxf, *data_files] + ([out_html] if viewer_html else [])
     if not no_pdf:
         produced.append(out_pdf)
     lock = Lock(lot.lock)
@@ -127,7 +136,7 @@ def package(
         return {"skipped": True, "notes": notes}
     lock.invalidate(STEP)
     lot.pack.mkdir(parents=True, exist_ok=True)
-    for f in (out_json, out_bin, out_html, out_dxf, out_pdf):
+    for f in (out_json, raw_bin, gzip_bin, out_html, out_dxf, out_pdf, *data_files):
         f.unlink(missing_ok=True)
 
     site = json.loads((work / "site.json").read_text(encoding="utf-8"))
@@ -176,8 +185,9 @@ def package(
         )
         blob += np.ascontiguousarray(a).astype(a.dtype.newbyteorder("<")).tobytes()
 
+    contour_features = gdalcli.read_layer(work / "terrain.gpkg", "contours")
     contours = []
-    for f in gdalcli.read_layer(work / "terrain.gpkg", "contours"):
+    for f in contour_features:
         p = f["properties"]
         contours.append(
             ContourLine(
@@ -189,8 +199,9 @@ def package(
                 line=_local(f["geometry"]["coordinates"], e, n),
             )  # fmt: skip
         )
+    spot_features = gdalcli.read_layer(work / "terrain.gpkg", "spots")
     spots = []
-    for f in gdalcli.read_layer(work / "terrain.gpkg", "spots"):
+    for f in spot_features:
         p, (x, y) = f["properties"], f["geometry"]["coordinates"][:2]
         spots.append(
             Spot(kind=p["kind"], x=round(x - e, 2), y=round(y - n, 2), h=round(p["z"], 3),
@@ -217,6 +228,7 @@ def package(
     options_out: list[PackOption] = []
     keep_out: list[PackKeep] = []
     checks: ChecksDoc | None = None
+    oj = None
     if has_checks:
         checks = ChecksDoc.model_validate_json((work / "checks.json").read_text(encoding="utf-8"))
         oj = json.loads((work / "options.json").read_text(encoding="utf-8"))
@@ -257,6 +269,7 @@ def package(
             width=dem.shape[1], height=dem.shape[0], cell_m=cell,
             x0=round(transform.c + cell / 2 - e, 6), y0=round(transform.f - cell / 2 - n, 6),
             buffers=views,
+            encoding="gzip" if compact else "raw",
         ),
         layers=Layers(
             contours=contours,
@@ -285,30 +298,33 @@ def package(
     write_dxf(pack, out_dxf)
     if not no_pdf:
         write_sheet(pack, out_pdf)
+    write_exports(data, pack, site, contour_features, spot_features, oj)
+    terrain_bytes = gzip.compress(blob, compresslevel=6, mtime=0) if compact else bytes(blob)
     tmp = out_bin.with_name(out_bin.name + ".tmp")
-    tmp.write_bytes(bytes(blob))
+    tmp.write_bytes(terrain_bytes)
     tmp.replace(out_bin)
 
-    if viewer_html is not None:
-        html = viewer_html.read_text(encoding="utf-8")
+    if html is not None:
         # JSON inside <script>: escape what could end the element or the string (JSON.parse
         # reads \u003c as "<", so the data is unchanged).
         safe_json = (
             pack_text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
             .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
         )  # fmt: skip
-        for tag, payload in (("pack", safe_json), ("terrain", base64.b64encode(blob).decode())):
+        if compact:
+            safe_json = base64.b64encode(gzip.compress(pack_text.encode(), mtime=0)).decode()
+        for tag, payload in (
+            ("pack", safe_json),
+            ("terrain", base64.b64encode(terrain_bytes).decode()),
+        ):
             pat = re.compile(rf'(<script[^>]*id="{tag}"[^>]*>)(.*?)(</script>)', re.S)
             if not pat.search(html):
                 raise ValueError(f"{viewer_html} has no script slot with id {tag!r}")
             html = pat.sub(lambda m, p=payload: m.group(1) + p + m.group(3), html, count=1)
         atomic_write(out_html, html)
     else:
-        notes.append("viewer not built: wrote pack.json and terrain.bin only")
-    # index.html already carries pack.json and terrain.bin, so it alone is what gets shared
-    total = (
-        out_html.stat().st_size if viewer_html else out_json.stat().st_size + out_bin.stat().st_size
-    )
+        notes.append("viewer not built: index.html was omitted")
+    total = sum(path.stat().st_size for path in produced)
     if total > 2_000_000:  # SPEC section 8: <= 2 MB without a scan
         notes.append(
             f"pack is {total / 1e6:.2f} MB, over the 2 MB budget "
