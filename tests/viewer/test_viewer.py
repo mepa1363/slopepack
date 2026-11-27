@@ -185,3 +185,54 @@ def test_section_line_off_the_data_gives_no_height_change(page_and_lot) -> None:
     page.mouse.click(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.5)
     text = page.inner_text("#sectext")
     assert "off the surveyed area" in text and "Change in height" not in text
+
+
+def _expected_north_angle_default_view() -> float:
+    """North on screen for the default 3D camera (south-west of the lot, looking north-east),
+    from the camera's right and up vectors; independent of the viewer's projection code."""
+    import numpy as np
+
+    direction = np.array([-0.7, 0.9, 1.1])
+    forward = -direction / np.linalg.norm(direction)
+    right = np.cross(forward, [0.0, 1.0, 0.0])
+    right /= np.linalg.norm(right)
+    up = np.cross(right, forward)
+    north = np.array([0.0, 0.0, -1.0])  # three.js z is south, so north is -z
+    return math.degrees(math.atan2(north @ right, north @ up))
+
+
+def test_north_arrow_in_plan_points_up(page_and_lot) -> None:
+    page, _, _ = page_and_lot
+    page.evaluate('window.__slopepack.setTab("plan")')
+    page.wait_for_timeout(300)
+    assert abs(page.evaluate("window.__slopepack.northAngleDeg()")) < 0.5
+    assert page.is_visible("#north")
+
+
+def test_north_arrow_in_3d_matches_the_camera_and_follows_rotation(page_and_lot) -> None:
+    page, _, _ = page_and_lot
+    page.wait_for_timeout(300)
+    got = page.evaluate("window.__slopepack.northAngleDeg()")
+    assert got == pytest.approx(_expected_north_angle_default_view(), abs=3.0)
+    assert got < -10  # camera is south-west: north points up and to the left
+    shown = page.get_attribute("#needle", "transform")
+    assert shown.startswith("rotate(") and float(shown[7:-1]) == pytest.approx(got, abs=0.2)
+    box = page.locator("#gl").bounding_box()
+    cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(cx, cy)
+    page.mouse.down()
+    page.mouse.move(cx + 120, cy, steps=6)  # orbit about 60 degrees around the lot
+    page.mouse.up()
+    page.wait_for_timeout(300)
+    after = page.evaluate("window.__slopepack.northAngleDeg()")
+    assert abs(after - got) > 15
+    shown2 = page.get_attribute("#needle", "transform")
+    assert float(shown2[7:-1]) == pytest.approx(after, abs=0.2)
+
+
+def test_north_arrow_is_hidden_on_the_non_map_tabs(page_and_lot) -> None:
+    page, _, _ = page_and_lot
+    page.click('nav button[data-tab="data"]')
+    assert not page.is_visible("#north")
+    page.click('nav button[data-tab="3d"]')
+    assert page.is_visible("#north")

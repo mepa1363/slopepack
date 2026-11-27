@@ -15,7 +15,17 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run python -m slopepack.wbt fetch
+      - uses: actions/cache@v4
+        with:
+          path: .venv/lib/python3.12/site-packages/whitebox/whitebox_tools
+          key: wbt-${{ runner.os }}-v2.4.0
+      # whiteboxgeo.com sometimes answers 504 to CI runners: retry, then fail loudly
+      - run: |
+          for i in 1 2 3 4; do
+            uv run python -m slopepack.wbt fetch && exit 0
+            echo "fetch attempt $i failed"; sleep $((i * 30))
+          done
+          exit 1
       - run: uv run python -m slopepack.grids fetch
       - uses: actions/setup-node@v4
         with:

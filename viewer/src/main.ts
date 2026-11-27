@@ -33,6 +33,8 @@ interface SlopepackApi {
   probeText: () => string;
   layerVisible: (id: string) => boolean;
   origin: Pack["origin"];
+  /** Screen angle of north, degrees clockwise from straight up, in the current 3D or Plan view. */
+  northAngleDeg: () => number;
   /** Average ms per render, forced to complete by reading a pixel back. */
   benchmark: (n: number) => number;
 }
@@ -88,6 +90,7 @@ async function main(): Promise<void> {
     },
     setTab: (t) => setTab(t),
     probeText: () => probe.textContent ?? "",
+    northAngleDeg: () => northAngle(),
     layerVisible: (id) => defs.find((d) => d[0] === id)?.[3].visible ?? false,
     origin: pack.origin,
     benchmark: (n) => {
@@ -98,6 +101,20 @@ async function main(): Promise<void> {
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // waits for the GPU to finish
       return (performance.now() - t0) / n;
     },
+  };
+
+  const northAngle = (): number => {
+    // project a point and the point 10 m north of it, and take the angle of that screen vector
+    const cam = activeCamera();
+    const a = built.center.clone().project(cam);
+    const b = built.center.clone().add(new THREE.Vector3(0, 0, -10)).project(cam);
+    // NDC is stretched by the canvas aspect: use true pixel proportions for the angle
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
+    return (Math.atan2((b.x - a.x) * w, (b.y - a.y) * h) * 180) / Math.PI;
+  };
+  const needle = document.getElementById("needle");
+  const updateNorth = (): void => {
+    needle?.setAttribute("transform", `rotate(${northAngle().toFixed(1)})`);
   };
 
   const draw = (): void => {
@@ -116,6 +133,7 @@ async function main(): Promise<void> {
     ortho.bottom = -half * Math.max(1, 1 / aspect);
     ortho.updateProjectionMatrix();
     renderer.render(built.scene, activeCamera());
+    updateNorth();
     if (api.firstRenderMs === null) {
       performance.mark("first-render");
       api.firstRenderMs = performance.now();
@@ -210,6 +228,7 @@ async function main(): Promise<void> {
     const gl = next === "3d" || next === "plan";
     canvas.style.display = gl ? "block" : "none";
     layerBox.style.display = gl ? "flex" : "none";
+    $("north").style.display = gl ? "block" : "none";
     probe.style.display = gl && built.marker.visible ? "block" : "none";
     orbit.enabled = next === "3d";
     pan.enabled = next === "plan";
@@ -251,6 +270,8 @@ function buildSection(host: HTMLElement, pack: Pack, t: Terrain): { redraw: () =
         c.fillStyle = t.status[i] === 2 ? `hsl(220 8% ${35 + 40 * k}%)` : `hsl(${120 - 100 * k} 45% ${35 + 25 * k}%)`;
         c.fillRect(q * px, r * px, px, px);
       }
+    c.fillStyle = "#888"; c.font = "bold 12px system-ui"; c.textAlign = "right";
+    c.fillText("N \u2191", map.width - 6, 16); c.textAlign = "start";  // north is the top of this map
     c.strokeStyle = "#1f5fbf";
     for (const poly of pack.layers.parcel.polygons) for (const ring of poly) {
       c.beginPath();
