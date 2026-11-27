@@ -223,12 +223,17 @@ IMPLEMENTED = [Step.resolve, Step.dem, Step.clip, Step.derive, Step.package]
 def run(lot: LotOpt = Path("."), until: Step = Step.package) -> None:
     """Run every step in order, stopping after --until."""
     order = list(Step)
-    # `fuse` needs a phone scan (M4); `run` skips it when there is none
+    # `fuse` needs a phone scan (M4) and `check` needs terrace options (M2): without them
+    # `run` skips those steps. With an options file present, check must not be silently skipped.
     todo = [s for s in order[: order.index(until) + 1] if s is not Step.fuse]
+    options = lot / "options.gpkg"
+    todo = [s for s in todo if s is not Step.check or options.exists()]
     missing = [s.value for s in todo if s not in IMPLEMENTED]
     if missing:
         typer.echo(f"run: not implemented yet: {', '.join(missing)}", err=True)
         raise typer.Exit(code=1)
+    if Step.check in order[: order.index(until) + 1] and Step.check not in todo:
+        typer.echo("== check (skipped: no options.gpkg in the lot folder)")
     for step in todo:
         typer.echo(f"== {step.value}")
         if step is Step.resolve:

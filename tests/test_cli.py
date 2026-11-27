@@ -97,6 +97,7 @@ def test_run_chains_steps_in_order_and_stops_at_until(
 
 
 def test_run_beyond_clip_refuses(tmp_path: Path) -> None:
+    (tmp_path / "options.gpkg").write_bytes(b"x")  # with options, `check` is real work
     result = runner.invoke(app, ["run", "--lot", str(tmp_path), "--until", "check"])
     assert result.exit_code == 1
     assert "not implemented" in result.output
@@ -125,3 +126,44 @@ def test_resolve_passes_township_only_when_a_key_exists(
     monkeypatch.setattr(cli, "get_secret", lambda name: "k")
     r = runner.invoke(app, ["resolve", "--lot", str(tmp_path)])
     assert seen[1] is not None and "DLS 1-2-3-W5" in r.output
+
+
+def test_run_skips_check_without_options_but_refuses_with_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import slopepack.cli as cli
+
+    calls: list[str] = []
+    site = {
+        "parcel": {"roll_number": "1"},
+        "footprints": [],
+        "dls": {"status": "unknown", "reason": "x"},
+    }
+    monkeypatch.setattr(cli, "resolve_step", lambda *a, **k: calls.append("resolve") or site)
+    monkeypatch.setattr(
+        cli,
+        "dem_step",
+        lambda *a, **k: calls.append("dem") or {"items": [], "selected": {"raw_file": "x"}},
+    )
+    monkeypatch.setattr(
+        cli, "clip_step", lambda *a, **k: calls.append("clip") or {"dem": "d", "skipped": False}
+    )
+    monkeypatch.setattr(
+        cli,
+        "derive_step",
+        lambda *a, **k: calls.append("derive") or {"skipped": False, "notes": []},
+    )
+    monkeypatch.setattr(
+        cli,
+        "package_step",
+        lambda *a, **k: calls.append("package") or {"skipped": False, "notes": []},
+    )
+    r = runner.invoke(app, ["run", "--lot", str(tmp_path)])
+    assert r.exit_code == 0, r.output
+    assert calls == ["resolve", "dem", "clip", "derive", "package"]
+    assert "check (skipped" in r.output
+    (tmp_path / "options.gpkg").write_bytes(b"x")
+    calls.clear()
+    r = runner.invoke(app, ["run", "--lot", str(tmp_path)])
+    assert r.exit_code == 1 and "check" in r.output and "not implemented" in r.output
+    assert calls == []
