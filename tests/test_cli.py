@@ -38,10 +38,9 @@ def test_init_creates_lot(tmp_path: Path) -> None:
     assert runner.invoke(app, ["init", "x", "--root", str(tmp_path)]).exit_code == 1
 
 
-def test_dem_rejects_unimplemented_source(tmp_path: Path) -> None:
+def test_dem_city20_without_a_lot_fails_cleanly(tmp_path: Path) -> None:
     result = runner.invoke(app, ["dem", "--lot", str(tmp_path), "--source", "city20"])
-    assert result.exit_code == 1
-    assert "only --source hrdem" in result.output
+    assert result.exit_code == 1  # no project.yaml in an empty folder
 
 
 def test_dem_without_resolve_exits_1(tmp_path: Path) -> None:

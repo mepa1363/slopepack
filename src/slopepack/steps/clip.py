@@ -19,11 +19,13 @@ from shapely.geometry import shape
 from slopepack.geodesy import (
     WORKING_CRS,
     WORKING_VDATUM,
+    cgvd28_to_cgvd2013,
     declared_vertical_datum,
     get_transformer,
     require_single_datum,
     transform_bounds,
 )
+from slopepack.grids import PINNED_SHA256
 from slopepack.project import Lock, LotPaths, ProjectConfig, fingerprint
 from slopepack.provenance import Provenance, RasterProvenance, Status, write_raster_sidecar
 from slopepack.raster import NODATA, write_raster
@@ -40,11 +42,33 @@ RESAMPLE_SIGMA_V_M = 0.05
 # Placeholder for cells under a roofline, interpolated by the producer: terrain error under
 # the building, plus the resampling terms above are not added here.
 INFERRED_SIGMA_V_M = 0.50
+# City of Calgary 20 cm DEM (ADR 0006). Stated accuracy is +-5 cm at 95 % on flat hard surfaces,
+# so sigma = 0.05 / 1.96 = 0.026 m, which we treat as the random cell-to-cell part.
+CITY20_SIGMA_RANDOM_M = 0.026
+# Placeholder: uncertainty of the CGVD28 to CGVD2013 step (the City's heights come from the GSD95
+# geoid, the official transformation assumes the HT2 definition; the difference is undocumented).
+CITY20_CONVERSION_SIGMA_M = 0.10
+CITY20_INFERRED_SIGMA_M = 0.20  # placeholder: interpolated under roofs, before the conversion term
+FOOTPRINT_MARGIN_M = 1.0  # flag cells within this of a roofline (its position is uncertain by 2 m)
+SOURCE_NAMES = {
+    "hrdem": "HRDEM DTM (NRCan CanElevation, hrdem-lidar)",
+    "city20": "City of Calgary DEM 20 cm (LiDAR 2022-2024)",
+}
 
 
-def _provenance(item: dict[str, Any], status: Status, sigma: float, method: str) -> Provenance:
+def _provenance(
+    item: dict[str, Any],
+    status: Status,
+    sigma: float,
+    method: str,
+    kind: str = "hrdem",
+    random_sigma: float | None = None,
+) -> Provenance:
     return Provenance(
-        source="HRDEM DTM (NRCan CanElevation, hrdem-lidar)",
+        source=SOURCE_NAMES[kind],
+        sigma_random_m=random_sigma,
+        # City heights go through a NAD83 -> CSRS null shift (stated accuracy 2 m, ADR 0006)
+        sigma_h_m=2.0 if kind == "city20" else None,
         project=item["id"],
         acquired=item["acquired"],
         method=method,
@@ -71,7 +95,16 @@ def clip(lot: LotPaths) -> dict[str, Any]:
     dem_out, mask_out = lot.work / "dem.tif", lot.work / "dem_mask.tif"
     side = dem_out.with_name(dem_out.name + ".provenance.json")
     lock = Lock(lot.lock)
+    kind = sources.get("kind", "hrdem")
+    if kind not in SOURCE_NAMES:
+        raise ValueError(f"unknown DEM source kind {kind!r} in dem_sources.json")
+    convert = kind == "city20" and sources.get("vertical_datum") == "CGVD28"
     params = {
+        "kind": kind,
+        "convert": convert,
+        "city20": [CITY20_SIGMA_RANDOM_M, CITY20_CONVERSION_SIGMA_M, CITY20_INFERRED_SIGMA_M],
+        "footprint_margin": FOOTPRINT_MARGIN_M,
+        "grids": sorted(PINNED_SHA256.items()),
         "step": STEP,
         "version": STEP_VERSION,
         "sigmas": [HRDEM_SIGMA_V_M, RESAMPLE_SIGMA_V_M, INFERRED_SIGMA_V_M],
@@ -88,7 +121,9 @@ def clip(lot: LotPaths) -> dict[str, Any]:
 
     cfg = ProjectConfig.load(lot.project_yaml)
     # The datum guard: every input must declare CGVD2013, or we refuse.
-    declared = [cfg.vdatum, sources.get("vertical_datum", "")]
+    # City heights are CGVD28 and are converted explicitly below; anything else must already be
+    # CGVD2013 (HRDEM declared as CGVD28 would be wrong data, so that stays a refusal).
+    declared = [cfg.vdatum, "CGVD2013" if convert else sources.get("vertical_datum", "")]
     with rasterio.Env(GTIFF_REPORT_COMPD_CS="YES"), rasterio.open(raw) as probe:
         if probe.crs is None or probe.nodata is None:
             raise ValueError(f"{raw}: raster needs a CRS and a nodata value")
@@ -107,8 +142,14 @@ def clip(lot: LotPaths) -> dict[str, Any]:
     area = shape(site["parcel"]["geometry"]).buffer(cfg.dem.buffer_m)
     res = float(item["resolution_m"])
     minx, miny, maxx, maxy = area.bounds
-    x0, y0 = math.floor(minx / res) * res, math.floor(miny / res) * res
-    x1, y1 = math.ceil(maxx / res) * res, math.ceil(maxy / res) * res
+    x0, y0 = (
+        round(math.floor(minx / res + 1e-9) * res, 6),
+        round(math.floor(miny / res + 1e-9) * res, 6),
+    )
+    x1, y1 = (
+        round(math.ceil(maxx / res - 1e-9) * res, 6),
+        round(math.ceil(maxy / res - 1e-9) * res, 6),
+    )
     width, height = round((x1 - x0) / res), round((y1 - y0) / res)
     transform = from_origin(x0, y1, res, res)
 
@@ -129,6 +170,18 @@ def clip(lot: LotPaths) -> dict[str, Any]:
             src.read(1), src.transform, src.nodata, src_crs, transform, (height, width)
         )
 
+    shift_note = ""
+    if convert:
+        # CGVD28 -> CGVD2013 with NRCan's grids, at each output cell's position (EPSG:3776).
+        valid = (dst != NODATA) & np.isfinite(dst)
+        rr, cc = np.nonzero(valid)
+        cx, cy = transform @ (cc + 0.5, rr + 0.5)
+        sx, sy = get_transformer(WORKING_CRS, "EPSG:3776").transform(cx, cy, errcheck=True)
+        z28 = dst[rr, cc].astype("float64")
+        z13 = cgvd28_to_cgvd2013(np.asarray(sx), np.asarray(sy), z28)
+        dst[rr, cc] = z13.astype("float32")
+        shift_note = f" (mean shift {float(np.mean(z13 - z28)):+.3f} m)"
+
     inside = geometry_mask([area], (height, width), transform, invert=True)
     missing = int((inside & ((dst == NODATA) | ~np.isfinite(dst))).sum())
     if missing:
@@ -140,25 +193,51 @@ def clip(lot: LotPaths) -> dict[str, Any]:
     if site["footprints"]:
         # Each output cell blends source cells up to ~1.4 px away, so flag everything within one
         # source pixel of a roofline (all_touched adds the half cell on the output grid).
-        shapes = [shape(f["geometry"]).buffer(res) for f in site["footprints"]]
+        shapes = [
+            shape(f["geometry"]).buffer(max(res, FOOTPRINT_MARGIN_M)) for f in site["footprints"]
+        ]
         under = ~geometry_mask(shapes, (height, width), transform, all_touched=True)
         mask[under & inside] = INFERRED
 
     write_raster(dem_out, dst, transform, "float32", NODATA)
     write_raster(mask_out, mask, transform, "uint8", None)
-    sigma = math.hypot(HRDEM_SIGMA_V_M, RESAMPLE_SIGMA_V_M)
-    method = (
-        f"windowed COG read, bilinear reproject EPSG:{item['epsg']} to {WORKING_CRS}, "
-        f"clip to parcel + {cfg.dem.buffer_m:g} m"
-    )
+    if kind == "city20":
+        sigma = math.hypot(CITY20_SIGMA_RANDOM_M, CITY20_CONVERSION_SIGMA_M if convert else 0.0)
+        sigma_inferred = math.hypot(
+            CITY20_INFERRED_SIGMA_M, CITY20_CONVERSION_SIGMA_M if convert else 0.0
+        )
+        random_sigma: float | None = CITY20_SIGMA_RANDOM_M
+        random_inferred: float | None = CITY20_INFERRED_SIGMA_M  # local interpolation under roofs
+        method = (
+            f"windowed read of the City ASCII grid, bilinear reproject EPSG:{item['epsg']} to "
+            f"{WORKING_CRS}"
+            + (
+                f", CGVD28 heights converted to CGVD2013(CGG2013a) with NRCan grids{shift_note}"
+                if convert
+                else ""
+            )
+            + f", clip to parcel + {cfg.dem.buffer_m:g} m"
+            + "; LiDAR 2022-2024 (the date shown is the first year)"
+        )
+    else:
+        sigma = math.hypot(HRDEM_SIGMA_V_M, RESAMPLE_SIGMA_V_M)
+        sigma_inferred = INFERRED_SIGMA_V_M
+        random_sigma = None
+        random_inferred = None
+        method = (
+            f"windowed COG read, bilinear reproject EPSG:{item['epsg']} to {WORKING_CRS}, "
+            f"clip to parcel + {cfg.dem.buffer_m:g} m"
+        )
     prov = RasterProvenance(
         cells={
-            "measured": _provenance(item, Status.measured, sigma, method),
+            "measured": _provenance(item, Status.measured, sigma, method, kind, random_sigma),
             "inferred": _provenance(
                 item,
                 Status.inferred,
-                INFERRED_SIGMA_V_M,
+                sigma_inferred,
                 method + "; under a roofline, interpolated by the data producer",
+                kind,
+                random_inferred,
             ),
         },
         mask_file=mask_out.name,
