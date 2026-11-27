@@ -1,0 +1,82 @@
+import type { Pack, Prov, Status, Terrain } from "./pack";
+
+export interface Reading {
+  h: number; // absolute height, metres (CGVD2013)
+  sigma: number; // vertical sigma, metres
+  status: Status;
+  prov: Prov;
+  slopePct: number | null;
+  x: number;
+  y: number;
+}
+
+/** Bilinear height at local (x, y), the same maths as slopepack.terrain.sample_bilinear.
+ *  Returns NaN outside the data or if any of the four surrounding cells has no data. */
+export function relativeHeightAt(t: Terrain, x: number, y: number): number {
+  const fc = (x - t.x0) / t.cell;
+  const fr = (t.y0 - y) / t.cell;
+  const c0 = Math.floor(fc);
+  const r0 = Math.floor(fr);
+  if (c0 < 0 || r0 < 0 || c0 + 1 >= t.width || r0 + 1 >= t.height) return NaN;
+  const tc = fc - c0;
+  const tr = fr - r0;
+  const i = r0 * t.width + c0;
+  const a = t.z[i], b = t.z[i + 1], c = t.z[i + t.width], d = t.z[i + t.width + 1];
+  if (!(Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(d))) return NaN;
+  return a * (1 - tc) * (1 - tr) + b * tc * (1 - tr) + c * (1 - tc) * tr + d * tc * tr;
+}
+
+export function elevationAt(pack: Pack, t: Terrain, x: number, y: number): number {
+  return pack.origin.h + relativeHeightAt(t, x, y);
+}
+
+/** Inferred if any of the four cells under the bilinear sample is inferred. */
+export function statusAt(t: Terrain, x: number, y: number): Status | null {
+  const fc = (x - t.x0) / t.cell;
+  const fr = (t.y0 - y) / t.cell;
+  const c0 = Math.floor(fc);
+  const r0 = Math.floor(fr);
+  if (c0 < 0 || r0 < 0 || c0 + 1 >= t.width || r0 + 1 >= t.height) return null;
+  const i = r0 * t.width + c0;
+  const s = [t.status[i], t.status[i + 1], t.status[i + t.width], t.status[i + t.width + 1]];
+  if (s.some((v) => v === 0)) return null;
+  return s.some((v) => v === 2) ? "inferred" : "measured";
+}
+
+export function readingAt(pack: Pack, t: Terrain, x: number, y: number): Reading | null {
+  const status = statusAt(t, x, y);
+  const rel = relativeHeightAt(t, x, y);
+  if (status === null || !Number.isFinite(rel)) return null;
+  const prov = pack.provenance["dem"]?.[status];
+  if (!prov || prov.sigma_v_m === null) throw new Error(`pack has no vertical sigma for ${status} cells`);
+  const col = Math.min(t.width - 1, Math.max(0, Math.round((x - t.x0) / t.cell)));
+  const row = Math.min(t.height - 1, Math.max(0, Math.round((t.y0 - y) / t.cell)));
+  const s = t.slope[row * t.width + col];
+  return { h: pack.origin.h + rel, sigma: prov.sigma_v_m, status, prov, slopePct: Number.isFinite(s) ? s : null, x, y };
+}
+
+/** No false precision: show the height to the decimal place of its sigma, and sigma to one
+ *  significant figure (0.158 -> "0.2"). */
+export function formatHeight(h: number, sigma: number): string {
+  const decimals = Math.max(0, -Math.floor(Math.log10(sigma)));
+  const sig = Number(sigma.toPrecision(1));
+  return `${h.toFixed(decimals)} ± ${sig.toFixed(Math.max(decimals, 0))} m`;
+}
+
+export function profile(
+  pack: Pack,
+  t: Terrain,
+  a: [number, number],
+  b: [number, number],
+  step = 0.25,
+): { d: number; h: number; sigma: number; status: Status }[] {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const n = Math.max(1, Math.round(len / step));
+  const out: { d: number; h: number; sigma: number; status: Status }[] = [];
+  for (let i = 0; i <= n; i++) {
+    const f = i / n;
+    const r = readingAt(pack, t, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f);
+    if (r) out.push({ d: len * f, h: r.h, sigma: r.sigma, status: r.status });
+  }
+  return out;
+}

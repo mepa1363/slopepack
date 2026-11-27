@@ -27,3 +27,4 @@ node_modules/
 !tests/**/*.tif
 !tests/**/*.tiff
 !tests/**/*.vrt
+viewer/dist/

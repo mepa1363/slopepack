@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>slopepack site pack</title>
+<style>
+  :root { color-scheme: light dark; --bg:#f6f5f1; --fg:#1d1d1b; --muted:#6b6a64; --card:#ffffffd9; --line:#cfcdc4; --accent:#2f6f4f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#16181a; --fg:#ececea; --muted:#9a9a94; --card:#1f2225d9; --line:#3a3e42; --accent:#6fcf9b; } }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:14px/1.4 system-ui,sans-serif; }
+  #app { position:fixed; inset:0; display:flex; flex-direction:column; }
+  nav { display:flex; gap:4px; padding:6px 8px; border-bottom:1px solid var(--line); align-items:center; flex-wrap:wrap; }
+  nav button { background:none; border:1px solid transparent; color:var(--fg); padding:6px 12px; border-radius:6px; cursor:pointer; font:inherit; }
+  nav button[aria-selected="true"] { border-color:var(--accent); color:var(--accent); font-weight:600; }
+  nav .title { margin-left:auto; color:var(--muted); font-size:12px; }
+  main { position:relative; flex:1; min-height:0; }
+  canvas#gl { position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  .panel { position:absolute; inset:0; overflow:auto; padding:12px 16px; display:none; }
+  .panel.on { display:block; }
+  #layers { position:absolute; left:8px; top:8px; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 10px; display:flex; flex-direction:column; gap:2px; }
+  #layers label { display:flex; gap:6px; align-items:center; cursor:pointer; }
+  #probe { position:absolute; right:8px; bottom:8px; max-width:min(92vw,360px); background:var(--card); border:1px solid var(--line); border-radius:8px; padding:8px 12px; display:none; }
+  #probe b { font-size:16px; }
+  #probe small { color:var(--muted); display:block; }
+  #err { position:absolute; inset:0; display:none; padding:24px; }
+  table { border-collapse:collapse; width:100%; margin:8px 0 18px; }
+  th,td { text-align:left; padding:4px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  h2 { font-size:15px; margin:14px 0 4px; }
+  #sec canvas { width:100%; max-width:760px; display:block; border:1px solid var(--line); border-radius:6px; background:var(--card); margin-bottom:8px; touch-action:none; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<div id="app">
+  <nav role="tablist">
+    <button role="tab" data-tab="3d" aria-selected="true">3D</button>
+    <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
+    <button role="tab" data-tab="section" aria-selected="false">Section</button>
+    <button role="tab" data-tab="data" aria-selected="false">Data</button>
+    <span class="title" id="title"></span>
+  </nav>
+  <main>
+    <canvas id="gl"></canvas>
+    <div id="layers" aria-label="Layers"></div>
+    <div id="probe" role="status" aria-live="polite"></div>
+    <div class="panel" id="sec"></div>
+    <div class="panel" id="data"></div>
+    <div id="err" role="alert"></div>
+  </main>
+</div>
+<script type="application/json" id="pack"></script>
+<script type="application/octet-stream" id="terrain"></script>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
