@@ -96,3 +96,24 @@ def test_derive_writes_flow_rasters_with_exact_values(lot) -> None:
     side = read_raster_sidecar(lot.work / "flow_acc_m2.tif")
     assert side.cells["measured"].quantity == "area_m2"
     assert "D-infinity" in side.cells["measured"].method
+
+
+def test_binary_is_hashed_before_it_is_run(monkeypatch) -> None:
+    import whitebox
+
+    import slopepack.wbt as w
+
+    ran: list[str] = []
+    monkeypatch.setitem(w.PINNED_SHA256, w.platform_key(), "0" * 64)
+    monkeypatch.setattr(whitebox.WhiteboxTools, "version", lambda self: ran.append("v") or "x")
+    with pytest.raises(WbtError, match="does not match"):
+        w.get_wbt()
+    assert ran == [], "the binary must not run before its hash is verified"
+
+
+def test_unpinned_platform_is_refused_without_running(monkeypatch) -> None:
+    import slopepack.wbt as w
+
+    monkeypatch.setattr(w, "platform_key", lambda: "plan9-mips")
+    with pytest.raises(WbtError, match="no pinned sha256"):
+        w.get_wbt()

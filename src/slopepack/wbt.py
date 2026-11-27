@@ -39,14 +39,15 @@ def get_wbt():  # noqa: ANN201
     exe = Path(wbt.exe_path) / "whitebox_tools"
     if not exe.exists():
         raise WbtError(f"whitebox_tools binary not found at {exe}")
-    if not wbt.version().startswith(f"WhiteboxTools {WBT_VERSION}"):
-        raise WbtError(f"expected WhiteboxTools {WBT_VERSION}, got: {wbt.version()[:60]!r}")
-    actual = hashlib.sha256(exe.read_bytes()).hexdigest()
+    # Verify before running anything: `version()` executes the binary.
     pinned = PINNED_SHA256.get(platform_key())
     if pinned is None:
-        raise WbtError(f"no pinned sha256 for {platform_key()}; binary sha256 is {actual}")
+        raise WbtError(f"no pinned sha256 for {platform_key()}; refusing to run {exe}")
+    actual = hashlib.sha256(exe.read_bytes()).hexdigest()
     if actual != pinned:
         raise WbtError(f"whitebox_tools sha256 {actual} does not match the pinned {pinned}")
+    if not wbt.version().startswith(f"WhiteboxTools {WBT_VERSION}"):
+        raise WbtError(f"expected WhiteboxTools {WBT_VERSION}, got: {wbt.version()[:60]!r}")
     return wbt
 
 
