@@ -10,6 +10,7 @@ import platform
 import shutil
 import tempfile
 import time
+from heapq import heappop, heappush
 from pathlib import Path
 from typing import Any
 
@@ -150,36 +151,55 @@ def _local_heights(z: np.ndarray, valid: np.ndarray) -> tuple[np.ndarray, float]
     return np.where(valid, z - base, NODATA), base
 
 
+def priority_flood_fill(z: np.ndarray, valid: np.ndarray) -> np.ndarray:
+    """Depression filling (Barnes' priority flood, 8-connected), in float64.
+
+    Valid cells on the grid edge or next to an invalid cell are outlets (water leaves there).
+    Cells are visited from the lowest outlet upward; each cell's filled height is the higher of
+    its own height and the level it was reached from. Returns the filled heights (invalid cells
+    are NaN). Replaces WhiteboxTools' FillDepressions, which panics intermittently.
+    """
+    h, w = z.shape
+    filled = np.where(valid, z, np.nan).astype("float64")
+    seen = np.zeros(z.shape, dtype=bool)
+    heap: list[tuple[float, int, int]] = []
+    pad = np.pad(valid, 1, constant_values=False)
+    next_to_invalid = np.zeros(z.shape, dtype=bool)
+    for dr in (0, 1, 2):
+        for dc in (0, 1, 2):
+            next_to_invalid |= ~pad[dr : dr + h, dc : dc + w]
+    for r, c in zip(*np.nonzero(valid & next_to_invalid), strict=True):
+        seen[r, c] = True
+        heappush(heap, (float(filled[r, c]), int(r), int(c)))
+    while heap:
+        level, r, c = heappop(heap)
+        for dr in (-1, 0, 1):
+            for dc in (-1, 0, 1):
+                nr, nc = r + dr, c + dc
+                if 0 <= nr < h and 0 <= nc < w and valid[nr, nc] and not seen[nr, nc]:
+                    seen[nr, nc] = True
+                    filled[nr, nc] = max(float(z[nr, nc]), level)
+                    heappush(heap, (float(filled[nr, nc]), nr, nc))
+    return filled
+
+
 def condition_for_flow(
     z: np.ndarray, valid: np.ndarray, transform: Affine, max_depth_m: float
 ) -> tuple[np.ndarray, np.ndarray]:
     """Replace noise-level pits so they do not cut the flow; keep real depressions.
 
-    WhiteboxTools ``fill_depressions`` finds each depression (8-connected) and its depth. A
-    region is noise if its deepest cell is at most ``max_depth_m / sqrt(cells)`` (independent
-    errors average down over the region). Those cells are replaced by a harmonic interpolation
-    of their surroundings, which keeps a gradient. Deeper regions and invalid cells are
-    unchanged. Returns (conditioned heights, mask of changed cells). The pack's heights are never
-    changed: the array is used for flow only.
+    A depression filler (``priority_flood_fill``) finds each 8-connected depression and its
+    depth. A region is noise if its deepest cell is at most ``max_depth_m / sqrt(cells)``
+    (independent errors average down over the region). Those cells are replaced by a harmonic
+    interpolation of their surroundings, which keeps a gradient. Deeper regions and invalid cells
+    are unchanged. Returns (conditioned heights, mask of changed cells). The pack's heights are
+    never changed: the array is used for flow only. ``transform`` is unused (kept for symmetry
+    with ``d_inf_flow``).
     """
-    wbt = get_wbt()
-    rel, base = _local_heights(z, valid)
-    with tempfile.TemporaryDirectory() as d:
-        dem, out = Path(d) / "dem.tif", Path(d) / "filled.tif"
-        write_raster(dem, rel, transform, "float32", NODATA)
-        _run(
-            lambda cb: wbt.fill_depressions(str(dem), str(out), fix_flats=True, callback=cb),
-            out,
-            "fill_depressions",
-        )
-        with rasterio.open(out) as f:
-            check_grid(f.transform, f.shape, transform, z.shape)
-            filled = f.read(1).astype("float64")
-            nd = f.nodata
-    filled[~valid | (filled == nd)] = np.nan
-    # the tool works in float32: compare in float32 and ignore differences below 0.1 mm
-    depth = np.where(valid & np.isfinite(filled), filled - rel.astype("float32"), 0.0)
-    pit = depth > 1e-4
+    filled = priority_flood_fill(z, valid)
+    depth = np.where(valid, filled - z, 0.0)
+    depth[~np.isfinite(depth)] = 0.0
+    pit = depth > 1e-4  # ignore float noise below 0.1 mm
     none = np.zeros(z.shape, dtype=bool)
     if not pit.any():
         return z.copy(), none
