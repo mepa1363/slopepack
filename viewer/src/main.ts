@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { loadAll, type Pack, type Terrain } from "./pack";
-import { elevationAt, formatHeight, profile, readingAt, relativeHeightAt } from "./probe";
+import { elevationAt, formatHeight, formatValue, profile, readingAt, relativeHeightAt } from "./probe";
 import { buildScene } from "./scene";
 
 type Tab = "3d" | "plan" | "section" | "data";
@@ -19,6 +19,27 @@ function showError(msg: string): void {
 
 function esc(s: string): string {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string);
+}
+
+interface SlopepackApi {
+  ready: boolean;
+  firstRenderMs: number | null;
+  elevationAt: (x: number, y: number) => number;
+  relativeHeightAt: (x: number, y: number) => number;
+  click: (x: number, y: number) => boolean;
+  /** Screen position (CSS px, page coordinates) of a local point on the terrain in the current view. */
+  screenOf: (x: number, y: number) => { x: number; y: number };
+  setTab: (t: Tab) => void;
+  probeText: () => string;
+  layerVisible: (id: string) => boolean;
+  origin: Pack["origin"];
+  /** Average ms per render, forced to complete by reading a pixel back. */
+  benchmark: (n: number) => number;
+}
+declare global {
+  interface Window {
+    __slopepack?: SlopepackApi;
+  }
 }
 
 async function main(): Promise<void> {
@@ -50,28 +71,55 @@ async function main(): Promise<void> {
 
   let tab: Tab = "3d";
   let queued = false;
-  let first = true;
+  let contextLost = false;
+  const activeCamera = (): THREE.Camera => (tab === "plan" ? ortho : persp);
+
+  const api: SlopepackApi = {
+    ready: false,
+    firstRenderMs: null,
+    elevationAt: (x, y) => elevationAt(pack, terrain, x, y),
+    relativeHeightAt: (x, y) => relativeHeightAt(terrain, x, y),
+    click: (x, y) => showReading(x, y),
+    screenOf: (x, y) => {
+      const h = relativeHeightAt(terrain, x, y);
+      const v = new THREE.Vector3(x, Number.isFinite(h) ? h : 0, -y).project(activeCamera());
+      const r = canvas.getBoundingClientRect();
+      return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+    },
+    setTab: (t) => setTab(t),
+    probeText: () => probe.textContent ?? "",
+    layerVisible: (id) => defs.find((d) => d[0] === id)?.[3].visible ?? false,
+    origin: pack.origin,
+    benchmark: (n) => {
+      const gl = renderer.getContext();
+      const px = new Uint8Array(4);
+      const t0 = performance.now();
+      for (let i = 0; i < n; i++) renderer.render(built.scene, activeCamera());
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // waits for the GPU to finish
+      return (performance.now() - t0) / n;
+    },
+  };
+
   const draw = (): void => {
     queued = false;
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio()))
-      renderer.setSize(w, h, false);
+    if (w === 0 || h === 0 || contextLost) return; // hidden tab or lost context: nothing to draw
+    const pr = renderer.getPixelRatio();
+    if (canvas.width !== Math.floor(w * pr) || canvas.height !== Math.floor(h * pr)) renderer.setSize(w, h, false);
     persp.aspect = w / h;
     persp.updateProjectionMatrix();
     const half = built.radius * 1.15;
     const aspect = w / h;
-    const zoom = ortho.zoom;
     ortho.left = -half * Math.max(1, aspect);
     ortho.right = half * Math.max(1, aspect);
     ortho.top = half * Math.max(1, 1 / aspect);
     ortho.bottom = -half * Math.max(1, 1 / aspect);
-    ortho.zoom = zoom;
     ortho.updateProjectionMatrix();
-    renderer.render(built.scene, tab === "plan" ? ortho : persp);
-    if (first) {
-      first = false;
+    renderer.render(built.scene, activeCamera());
+    if (api.firstRenderMs === null) {
       performance.mark("first-render");
       api.firstRenderMs = performance.now();
+      api.ready = true; // only now: tests and users may rely on a frame having been drawn
     }
   };
   const render = (): void => {
@@ -83,8 +131,16 @@ async function main(): Promise<void> {
   orbit.addEventListener("change", render);
   pan.addEventListener("change", render);
   new ResizeObserver(render).observe(canvas);
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault(); // phones drop the context when the app is backgrounded
+    contextLost = true;
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    contextLost = false;
+    render();
+  });
 
-  // layer toggles
+  // layer toggles and legend
   const layerBox = $("layers");
   const defs: [string, string, boolean, THREE.Object3D][] = [
     ["terrain", "Terrain (slope)", true, built.groups.terrain],
@@ -106,17 +162,23 @@ async function main(): Promise<void> {
     l.append(cb, label);
     layerBox.append(l);
   }
+  const legend = document.createElement("div");
+  legend.id = "legend";
+  legend.innerHTML = "slope 0 <i></i> 40 %<br><s></s> greyed = inferred (under the house)<br>dashed lines = inferred contours";
+  layerBox.append(legend);
 
-  // click for elevation
+  // click for elevation (primary pointer only, so lifting a finger after a pinch is not a pick)
   const probe = $("probe");
   const ray = new THREE.Raycaster();
   let down: [number, number] | null = null;
-  canvas.addEventListener("pointerdown", (e) => (down = [e.clientX, e.clientY]));
+  canvas.addEventListener("pointerdown", (e) => {
+    down = e.isPrimary ? [e.clientX, e.clientY] : null;
+  });
   canvas.addEventListener("pointerup", (e) => {
-    if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    if (!e.isPrimary || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
     const r = canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
-    ray.setFromCamera(ndc, tab === "plan" ? ortho : persp);
+    ray.setFromCamera(ndc, activeCamera());
     const hit = ray.intersectObject(built.terrain)[0];
     if (hit) showReading(hit.point.x, -hit.point.z);
   });
@@ -124,23 +186,19 @@ async function main(): Promise<void> {
   const showReading = (x: number, y: number): boolean => {
     const rd = readingAt(pack, terrain, x, y);
     if (!rd) return false;
-    const rel = rd.h - pack.origin.h;
-    built.marker.position.set(x, rel + 0.2, -y);
+    built.marker.position.set(x, rd.h - pack.origin.h + 0.2, -y);
     built.marker.visible = true;
     probe.style.display = "block";
+    const slope = rd.slope ? ` · slope ${esc(formatValue(rd.slope.pct, rd.slope.sigma, "%"))} (${esc(rd.slope.status)})` : "";
     probe.innerHTML =
       `<b>${esc(formatHeight(rd.h, rd.sigma))}</b> <span class="muted">${esc(pack.origin.vdatum)}</span>` +
-      `<small>${esc(rd.status)} · ${esc(rd.prov.source)}${rd.prov.project ? ` (${esc(rd.prov.project)})` : ""}, acquired ${esc(rd.prov.acquired)}` +
-      `${rd.slopePct !== null ? ` · slope ${rd.slopePct.toFixed(0)} % ± ${(slopeSigma(pack, rd.status)).toFixed(0)}` : ""}</small>`;
+      `<small>${esc(rd.status)} · ${esc(rd.prov.source)}${rd.prov.project ? ` (${esc(rd.prov.project)})` : ""}, acquired ${esc(rd.prov.acquired)}${slope}</small>`;
     render();
     return true;
   };
 
-  // section tab
   const sec = $("sec");
   const secUi = buildSection(sec, pack, terrain);
-
-  // data tab
   $("data").innerHTML = dataHtml(pack);
 
   const panels: Record<Tab, HTMLElement | null> = { "3d": null, plan: null, section: sec, data: $("data") };
@@ -161,46 +219,8 @@ async function main(): Promise<void> {
   for (const b of document.querySelectorAll<HTMLButtonElement>("nav button"))
     b.addEventListener("click", () => setTab(b.dataset.tab as Tab));
 
-  const api: SlopepackApi = {
-    ready: true,
-    firstRenderMs: null,
-    elevationAt: (x, y) => elevationAt(pack, terrain, x, y),
-    relativeHeightAt: (x, y) => relativeHeightAt(terrain, x, y),
-    click: showReading,
-    setTab,
-    probeText: () => probe.textContent ?? "",
-    origin: pack.origin,
-    benchmark: (n) => {
-      const t0 = performance.now();
-      for (let i = 0; i < n; i++) renderer.render(built.scene, tab === "plan" ? ortho : persp);
-      renderer.getContext().finish();
-      return (performance.now() - t0) / n;
-    },
-  };
   window.__slopepack = api;
   render();
-}
-
-function slopeSigma(pack: Pack, status: "measured" | "inferred"): number {
-  return pack.provenance["slope_pct"]?.[status]?.sigma ?? NaN;
-}
-
-interface SlopepackApi {
-  ready: boolean;
-  firstRenderMs: number | null;
-  elevationAt: (x: number, y: number) => number;
-  relativeHeightAt: (x: number, y: number) => number;
-  click: (x: number, y: number) => boolean;
-  setTab: (t: Tab) => void;
-  probeText: () => string;
-  origin: Pack["origin"];
-  /** Average milliseconds for one render of the current view (n renders). */
-  benchmark: (n: number) => number;
-}
-declare global {
-  interface Window {
-    __slopepack?: SlopepackApi;
-  }
 }
 
 function buildSection(host: HTMLElement, pack: Pack, t: Terrain): { redraw: () => void } {
@@ -220,12 +240,13 @@ function buildSection(host: HTMLElement, pack: Pack, t: Terrain): { redraw: () =
 
   const drawMap = (): void => {
     const c = map.getContext("2d")!;
+    c.clearRect(0, 0, map.width, map.height);
     let lo = Infinity, hi = -Infinity;
     for (const z of t.z) if (Number.isFinite(z)) { lo = Math.min(lo, z); hi = Math.max(hi, z); }
     for (let r = 0; r < t.height; r++)
       for (let q = 0; q < t.width; q++) {
         const i = r * t.width + q;
-        if (t.status[i] === 0 || !Number.isFinite(t.z[i]!)) { c.fillStyle = "#0000"; c.clearRect(q * px, r * px, px, px); continue; }
+        if (t.status[i] === 0 || !Number.isFinite(t.z[i]!)) continue;
         const k = (t.z[i]! - lo) / Math.max(1e-6, hi - lo);
         c.fillStyle = t.status[i] === 2 ? `hsl(220 8% ${35 + 40 * k}%)` : `hsl(${120 - 100 * k} 45% ${35 + 25 * k}%)`;
         c.fillRect(q * px, r * px, px, px);
@@ -248,35 +269,54 @@ function buildSection(host: HTMLElement, pack: Pack, t: Terrain): { redraw: () =
     c.clearRect(0, 0, prof.width, prof.height);
     if (pts.length < 2) { text.textContent = ""; return; }
     const p = profile(pack, t, pts[0]!, pts[1]!);
-    if (p.length < 2) { text.textContent = "That line leaves the surveyed area."; return; }
+    const valid = p.filter((q) => q.h !== null);
     const len = p[p.length - 1]!.d;
-    let lo = Math.min(...p.map((q) => q.h - q.sigma)), hi = Math.max(...p.map((q) => q.h + q.sigma));
+    if (valid.length < 2) { text.textContent = "That line is not on the surveyed area."; return; }
+    const hs = valid.map((q) => q.h!), sg = valid.map((q) => q.sigma);
+    let lo = Math.min(...hs.map((h, i) => h - sg[i]!)), hi = Math.max(...hs.map((h, i) => h + sg[i]!));
     const pad = 0.1 * (hi - lo || 1); lo -= pad; hi += pad;
     const X = (d: number) => 40 + (d / len) * (prof.width - 50);
     const Y = (h: number) => prof.height - 24 - ((h - lo) / (hi - lo)) * (prof.height - 40);
-    c.fillStyle = "#2f6f4f33";
-    c.beginPath();
-    p.forEach((q, i) => (i ? c.lineTo(X(q.d), Y(q.h + q.sigma)) : c.moveTo(X(q.d), Y(q.h + q.sigma))));
-    for (let i = p.length - 1; i >= 0; i--) c.lineTo(X(p[i]!.d), Y(p[i]!.h - p[i]!.sigma));
-    c.fill();
-    c.lineWidth = 2;
-    for (let i = 1; i < p.length; i++) {
-      c.strokeStyle = p[i]!.status === "inferred" ? "#888" : "#2f6f4f";
-      c.setLineDash(p[i]!.status === "inferred" ? [5, 4] : []);
-      c.beginPath(); c.moveTo(X(p[i - 1]!.d), Y(p[i - 1]!.h)); c.lineTo(X(p[i]!.d), Y(p[i]!.h)); c.stroke();
-    }
-    c.setLineDash([]);
+    // draw run by run: a gap in the data breaks the line and the band
+    let run: typeof p = [];
+    const flush = (): void => {
+      if (run.length > 1) {
+        c.fillStyle = "#2f6f4f33";
+        c.beginPath();
+        run.forEach((q, i) => (i ? c.lineTo(X(q.d), Y(q.h! + q.sigma)) : c.moveTo(X(q.d), Y(q.h! + q.sigma))));
+        for (let i = run.length - 1; i >= 0; i--) c.lineTo(X(run[i]!.d), Y(run[i]!.h! - run[i]!.sigma));
+        c.fill();
+        c.lineWidth = 2;
+        for (let i = 1; i < run.length; i++) {
+          c.strokeStyle = run[i]!.status === "inferred" ? "#888" : "#2f6f4f";
+          c.setLineDash(run[i]!.status === "inferred" ? [5, 4] : []);
+          c.beginPath(); c.moveTo(X(run[i - 1]!.d), Y(run[i - 1]!.h!)); c.lineTo(X(run[i]!.d), Y(run[i]!.h!)); c.stroke();
+        }
+        c.setLineDash([]);
+      }
+      run = [];
+    };
+    for (const q of p) { if (q.h === null) flush(); else run.push(q); }
+    flush();
     c.fillStyle = "#888"; c.font = "11px system-ui";
     c.fillText(`${hi.toFixed(1)} m`, 2, 12); c.fillText(`${lo.toFixed(1)} m`, 2, prof.height - 26);
     c.fillText("0", 40, prof.height - 8); c.fillText(`${len.toFixed(1)} m`, prof.width - 50, prof.height - 8);
-    const rise = p[p.length - 1]!.h - p[0]!.h;
-    text.textContent = `Length ${len.toFixed(1)} m, change in height ${rise.toFixed(1)} m (band = ± sigma; dashed = inferred under the house).`;
+    const a = p[0]!, b = p[p.length - 1]!;
+    const notes = [`Length ${len.toFixed(1)} m (between the two clicks).`];
+    if (a.h === null || b.h === null) notes.push("An end of the line is off the surveyed area, so no height change is given.");
+    else notes.push(`Change in height ${formatValue(b.h - a.h, Math.hypot(a.sigma, b.sigma), "m")}.`);
+    if (p.some((q) => q.h === null)) notes.push("Gaps are parts of the line with no data.");
+    notes.push("Band = ± sigma; dashed = inferred (under the house).");
+    text.textContent = notes.join(" ");
   };
 
+  let downAt: [number, number] | null = null;
+  map.addEventListener("pointerdown", (e) => { downAt = e.isPrimary ? [e.clientX, e.clientY] : null; });
   map.addEventListener("pointerup", (e) => {
+    if (!e.isPrimary || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
     const r = map.getBoundingClientRect();
-    const x = t.x0 + ((e.clientX - r.left) / r.width * map.width / px - 0.5) * t.cell;
-    const y = t.y0 - ((e.clientY - r.top) / r.height * map.height / px - 0.5) * t.cell;
+    const x = t.x0 + (((e.clientX - r.left) / r.width) * (map.width / px) - 0.5) * t.cell;
+    const y = t.y0 - (((e.clientY - r.top) / r.height) * (map.height / px) - 0.5) * t.cell;
     if (pts.length >= 2) pts.length = 0;
     pts.push([x, y]);
     drawMap(); drawProfile();

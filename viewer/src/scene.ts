@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Pack, Point, Terrain } from "./pack";
+import { relativeHeightAt } from "./probe";
 
 /** Local (x east, y north, h relative height) -> three.js (x east, y up, z south). */
 export const toThree = (x: number, y: number, h: number): THREE.Vector3 => new THREE.Vector3(x, h, -y);
@@ -40,17 +41,24 @@ export function buildTerrain(t: Terrain): THREE.Mesh {
       col.set([cr, cg, cb], i * 3);
     }
   }
-  const idx: number[] = [];
-  for (let r = 0; r < t.height - 1; r++) {
+  const ok = (k: number): boolean => Number.isFinite(t.z[k]!) && t.status[k]! > 0;
+  let quads = 0;
+  for (let r = 0; r < t.height - 1; r++)
+    for (let c = 0; c < t.width - 1; c++) {
+      const a = r * t.width + c;
+      if (ok(a) && ok(a + 1) && ok(a + t.width) && ok(a + t.width + 1)) quads++;
+    }
+  const idx = new Uint32Array(quads * 6);
+  let o = 0;
+  for (let r = 0; r < t.height - 1; r++)
     for (let c = 0; c < t.width - 1; c++) {
       const a = r * t.width + c, b = a + 1, d = a + t.width, e = d + 1;
-      if ([a, b, d, e].every((k) => Number.isFinite(t.z[k]) && t.status[k] > 0)) idx.push(a, d, b, b, d, e);
+      if (ok(a) && ok(b) && ok(d) && ok(e)) idx.set([a, d, b, b, d, e], (o += 6) - 6);
     }
-  }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  g.setIndex(idx);
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeVertexNormals();
   g.computeBoundingSphere();
   return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
@@ -94,20 +102,34 @@ function contourGroup(pack: Pack): THREE.Group {
   return grp;
 }
 
-function ring(r: Point[], h: number): number[] {
+function ring(r: Point[], height: (x: number, y: number) => number): number[] {
   const out: number[] = [];
-  for (let i = 0; i < r.length - 1; i++) out.push(r[i]![0], h, -r[i]![1], r[i + 1]![0], h, -r[i + 1]![1]);
+  for (let i = 0; i < r.length - 1; i++) {
+    const [x1, y1] = r[i]!, [x2, y2] = r[i + 1]!;
+    // sample along the edge so the line follows the ground instead of floating above it
+    const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 1.0));
+    for (let k = 0; k < n; k++) {
+      const f0 = k / n, f1 = (k + 1) / n;
+      const ax = x1 + (x2 - x1) * f0, ay = y1 + (y2 - y1) * f0, bx = x1 + (x2 - x1) * f1, by = y1 + (y2 - y1) * f1;
+      out.push(ax, height(ax, ay), -ay, bx, height(bx, by), -by);
+    }
+  }
   return out;
 }
 
 function outlineGroup(pack: Pack, t: Terrain): THREE.Group {
   const grp = new THREE.Group();
-  const top = Math.max(...Array.from(t.z).filter(Number.isFinite)) + 0.3;
+  let top = -Infinity;
+  for (let i = 0; i < t.z.length; i++) if (Number.isFinite(t.z[i]!) && t.z[i]! > top) top = t.z[i]!;
+  const height = (x: number, y: number): number => {
+    const h = relativeHeightAt(t, x, y);
+    return (Number.isFinite(h) ? h : top) + 0.15;
+  };
   const parcel: number[] = [];
-  for (const poly of pack.layers.parcel.polygons) for (const r of poly) parcel.push(...ring(r, top));
+  for (const poly of pack.layers.parcel.polygons) for (const r of poly) parcel.push(...ring(r, height));
   grp.add(lines(parcel, 0x1f5fbf));
   const houses: number[] = [];
-  for (const f of pack.layers.footprints) for (const poly of f.polygons) for (const r of poly) houses.push(...ring(r, top));
+  for (const f of pack.layers.footprints) for (const poly of f.polygons) for (const r of poly) houses.push(...ring(r, height));
   grp.add(lines(houses, 0xb02a2a));
   return grp;
 }

@@ -13,6 +13,8 @@ function inlineBundle(): Plugin {
         if (file.type !== "chunk") continue;
         const tag = new RegExp(`<script type="module"[^>]*src="[^"]*${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*></script>`);
         if (!tag.test(text)) throw new Error(`no script tag for ${name}`);
+        if (/<!--/.test(file.code) && /<script/i.test(file.code))
+          throw new Error("bundle contains <!-- and <script; the HTML parser could misread the inlined code");
         const code = file.code.replace(/<\/script/gi, "<\\/script");
         text = text.replace(tag, () => "");
         // module code goes last, after the data slots it reads
@@ -20,12 +22,15 @@ function inlineBundle(): Plugin {
         delete bundle[name];
       }
       html.source = text;
+      const left = Object.keys(bundle).filter((k) => k !== "index.html");
+      if (left.length) throw new Error(`not inlined (would break on file://): ${left.join(", ")}`);
     },
   };
 }
 
 export default defineConfig({
   plugins: [inlineBundle()],
+  base: "./",
   build: {
     target: "es2022",
     cssCodeSplit: false,
