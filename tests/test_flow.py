@@ -293,3 +293,33 @@ def test_derive_marks_conditioned_flow_cells_inferred(lot, monkeypatch) -> None:
     side = read_raster_sidecar(lot.work / "flow_acc_m2.tif")
     assert set(side.cells) == {"measured", "inferred"}
     assert side.mask_file == "flow_mask.tif" and side.mask_values["inferred"] == 2
+
+
+def test_priority_flood_fill_exact_answers() -> None:
+    from slopepack.wbt import priority_flood_fill
+
+    z = np.full((7, 7), 10.0)
+    z[2:5, 2:5] = 5.0  # a 3 x 3 bowl inside a rim at 10
+    z[3, 3] = 2.0
+    filled = priority_flood_fill(z, np.ones(z.shape, bool))
+    assert np.all(filled[2:5, 2:5] == 10.0)  # the whole bowl fills to the rim
+    assert np.array_equal(filled[z == 10.0], z[z == 10.0])
+
+    # a bowl with a notch in its rim spills at the notch height
+    z2 = z.copy()
+    z2[3, 1] = 7.0  # the rim cell west of the bowl is lower, and so is the edge cell beyond it
+    z2[3, 0] = 7.0
+    f2 = priority_flood_fill(z2, np.ones(z.shape, bool))
+    assert np.all(f2[2:5, 2:5] == 7.0)
+
+
+def test_priority_flood_fill_treats_invalid_neighbours_as_outlets() -> None:
+    from slopepack.wbt import priority_flood_fill
+
+    z = np.full((5, 5), 10.0)
+    z[2, 2] = 1.0  # a pit
+    valid = np.ones(z.shape, bool)
+    assert priority_flood_fill(z, valid)[2, 2] == 10.0
+    valid[1, 1] = False  # a hole touching the pit diagonally: water leaves through it
+    assert priority_flood_fill(z, valid)[2, 2] == 1.0
+    assert np.isnan(priority_flood_fill(z, valid)[1, 1])

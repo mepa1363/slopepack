@@ -44,24 +44,39 @@ def contour(dem: Path, levels: list[float], nodata: float) -> list[dict[str, Any
         return json.loads(out.read_text())["features"]
 
 
-def write_layers(gpkg: Path, layers: dict[str, list[dict[str, Any]]]) -> None:
-    """Write GeoJSON-feature layers to a new GeoPackage in EPSG:2955, atomically."""
+def write_layers(
+    gpkg: Path, layers: dict[str, list[dict[str, Any]]], srs: str = WORKING_CRS
+) -> None:
+    """Write GeoJSON-feature layers to a new GeoPackage (default EPSG:2955), atomically."""
     tmp = gpkg.with_name(gpkg.stem + ".tmp.gpkg")
     tmp.unlink(missing_ok=True)
     with tempfile.TemporaryDirectory() as d:
         for i, (name, feats) in enumerate(layers.items()):
             src = Path(d) / f"{name}.geojson"
             src.write_text(json.dumps({"type": "FeatureCollection", "features": feats}))
-            args = ["-f", "GPKG", "-a_srs", WORKING_CRS, "-nln", name]
+            args = ["-f", "GPKG", "-a_srs", srs, "-nln", name]
             if i:
                 args.append("-update")
             run("ogr2ogr", [*args, str(tmp), str(src)])
     os.replace(tmp, gpkg)
 
 
-def read_layer(gpkg: Path, layer: str) -> list[dict[str, Any]]:
-    out = run("ogr2ogr", ["-f", "GeoJSON", "/vsistdout/", str(gpkg), layer])
-    return json.loads(out)["features"]
+def read_layer(gpkg: Path, layer: str, preserve_fid: bool = False) -> list[dict[str, Any]]:
+    """Features of a layer as GeoJSON dicts; with ``preserve_fid`` each has its GeoPackage fid
+    in ``id``."""
+    args = ["-f", "GeoJSON", "/vsistdout/", str(gpkg), layer]
+    if preserve_fid:
+        args.append("-preserve_fid")
+    return json.loads(run("ogr2ogr", args))["features"]
+
+
+def list_layers(gpkg: Path) -> list[tuple[str, str]]:
+    """(name, geometry type) of every layer, in file order."""
+    out = run("ogrinfo", ["-so", str(gpkg)])
+    return [
+        (m.group(1), m.group(2))
+        for m in re.finditer(r"^\d+: (\S+) \((.*)\)\s*$", out, flags=re.MULTILINE)
+    ]
 
 
 def layer_srs_epsg(gpkg: Path, layer: str) -> int | None:

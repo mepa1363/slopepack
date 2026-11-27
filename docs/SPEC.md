@@ -114,9 +114,11 @@ rules: rules/calgary.yaml
 
 | Layer | Geometry | Fields |
 | --- | --- | --- |
-| `terraces` | Polygon | `option` (A/B/C), `level_m` (finished grade, CGVD2013), `surface` (lawn, patio, bed) |
-| `walls` | LineString | `option`, `type` (block, boulder, timber); height is derived, not entered |
-| `keep` | Polygon | areas not to touch: house, deck, trees |
+| `terraces` | Polygon or MultiPolygon | `option` (A/B/C), `level_m` (finished grade, CGVD2013, absolute), `surface` (lawn, patio, bed) |
+| `walls` | LineString (single-part MultiLineString accepted) | `option`, `type` (block, boulder, timber); height is derived, not entered (an entered `height_m` is ignored with a warning) |
+| `keep` | Polygon or MultiPolygon | `kind` (house, deck, tree, other): areas not to touch |
+
+Rules enforced by the loader (`slopepack.options`): EPSG:2955 only (never reprojected), 2D only (no Z), valid non-empty geometry, same-option terraces overlap by at most 0.01 m2, walls are at least 0.25 m long and lie within 0.25 m of a terrace boundary of their own option, `terraces` has at least one feature. An open QGIS project with unsaved edits (a non-empty `-wal` file) is refused. Layer and column names match case-insensitively. All problems are reported together with layer and fid.
 
 ### rules/calgary.yaml
 
