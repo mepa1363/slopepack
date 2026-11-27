@@ -21,7 +21,8 @@ def test_dxf_is_written_in_project_coordinates_with_the_spec_layers(lot) -> None
     terr = [e for e in msp if e.dxf.layer == "OPT_A_TERRACE" and e.dxftype() == "LWPOLYLINE"]
     assert sorted(t.dxf.elevation for t in terr) == [1000.7, 1002.0]
     low = next(t for t in terr if t.dxf.elevation == 1000.7)
-    assert {tuple(p) for p in low.get_points("xy")} == {
+    pts = [tuple(p) for p in low.get_points("xy")]
+    assert len(pts) == 4 and set(pts) == {
         (705_002.0, 5_659_022.0),
         (705_012.0, 5_659_022.0),
         (705_012.0, 5_659_030.0),
@@ -68,3 +69,43 @@ def test_contours_sit_at_their_elevation(lot) -> None:
     for c in cs:
         z = c.dxf.elevation
         assert z == pytest.approx(round(z / 0.1) * 0.1, abs=1e-6)
+
+
+def test_wall_label_is_the_checks_json_value_with_permit_flag(lot) -> None:
+    import json
+
+    _with_options(lot)
+    package(lot)
+    w = json.loads((lot.work / "checks.json").read_text())["options"][0]["walls"][0]
+    q = w["max_height_m"]
+    texts = [
+        e.dxf.text
+        for e in _doc(lot).modelspace()
+        if e.dxf.layer == "OPT_A_WALL" and e.dxftype() == "TEXT"
+    ]
+    (label,) = texts
+    assert label.startswith("A-1 block") and f"{q['value']:.2f}" in label and "permit" in label
+    assert "%%p" in label  # AutoCAD code for the plus-minus sign
+
+
+def test_provenance_and_contour_interval_are_in_the_header(lot) -> None:
+    _with_options(lot)
+    package(lot)
+    names = (
+        [n for n in _doc(lot).header.custom_vars.properties]
+        if hasattr(_doc(lot).header.custom_vars, "properties")
+        else []
+    )
+    keys = {k for k, _ in names}
+    assert any(k.startswith("PROV dem.") for k in keys) and "CONTOUR_INDEX" not in keys
+    assert "CONTOUR_INTERVAL_M" in keys
+
+
+def test_all_contours_share_one_layer_and_spot_labels_use_plus_minus_code(lot) -> None:
+    _with_options(lot)
+    package(lot)
+    msp = _doc(lot).modelspace()
+    assert not any(e.dxf.layer == "EXIST_CONTOUR_INDEX" for e in msp)
+    assert any(
+        "%%p" in e.dxf.text for e in msp if e.dxftype() == "TEXT" and e.dxf.layer == "SPOT_ELEV"
+    )
