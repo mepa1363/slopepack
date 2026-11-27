@@ -315,3 +315,21 @@ def test_options_add_little_to_the_pack_size(lot) -> None:
     _with_options(lot)
     package(lot)
     assert (lot.pack / "pack.json").stat().st_size - base < 50_000  # SPEC section 8 budget
+
+
+def test_stale_check_outputs_are_refused(lot) -> None:
+    import os
+
+    _with_options(lot)
+    gpkg = lot.root / "options.gpkg"
+    st = (lot.work / "checks.json").stat()
+    os.utime(gpkg, (st.st_atime + 10, st.st_mtime + 10))  # edited after `check`
+    with pytest.raises(ValueError, match="run `slopepack check`"):
+        package(lot)
+
+
+def test_check_outputs_without_the_options_file_are_refused(lot) -> None:
+    _with_options(lot)
+    (lot.root / "options.gpkg").unlink()
+    with pytest.raises(FileNotFoundError, match="options.gpkg does not"):
+        package(lot)

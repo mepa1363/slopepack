@@ -278,32 +278,54 @@ def test_option_switcher_has_existing_plus_each_option(options_page) -> None:
 
 
 def test_design_height_matches_the_python_rule_within_a_millimetre(options_page) -> None:
+    from types import SimpleNamespace
+
+    from slopepack.design import design_height_at
+    from slopepack.options import load_options
+
     page, lot, _ = options_page
     pack = json.loads((lot.pack / "pack.json").read_text())
     e, n = pack["origin"]["e"], pack["origin"]["n"]
+    opts = load_options(lot.root / "options.gpkg")
+    terraces = [t for t in opts.terraces if t.option == "A"]
+    keep = opts.keep[0].geometry if opts.keep else None
+    with rasterio.open(lot.work / "dem.tif") as d:
+        z = d.read(1).astype("float64")
+        z[z == d.nodata] = float("nan")
+        surface = SimpleNamespace(z=z, transform=d.transform)
     page.evaluate("window.__slopepack.setOption('A')")
-    rng = [(705_000 + 1.1 * i + 0.37, 5_659_018 + 0.65 * i + 0.11) for i in range(20)]
-    for ex, ny in rng:
-        if 705_004 <= ex <= 705_006 and 5_659_024 <= ny <= 5_659_026:
-            want = 1000.0 + 0.1 * (ex - 705_000)  # inside keep: existing ground
-        elif 705_002 <= ex < 705_012 and 5_659_022 <= ny <= 5_659_030:
-            want = 1000.7
-        elif 705_012 <= ex <= 705_022 and 5_659_022 <= ny <= 5_659_030:
-            want = 1002.0
-        else:
-            want = 1000.0 + 0.1 * (ex - 705_000)
+    pts = [(705_000 + 1.1 * i + 0.37, 5_659_018 + 0.65 * i + 0.11) for i in range(20)]
+    pts += [  # exactly on shared and outer edges, and on the keep edge
+        (705_012.0, 5_659_026.0),
+        (705_012.0, 5_659_022.0),
+        (705_002.0, 5_659_026.0),
+        (705_022.0, 5_659_030.0),
+        (705_004.0, 5_659_025.0),
+        (705_005.0, 5_659_025.0),
+    ]
+    for ex, ny in pts:
+        want = design_height_at(surface, terraces, keep, ex, ny)
         got = page.evaluate("([x, y]) => window.__slopepack.designHeightAt(x, y)", [ex - e, ny - n])
-        assert got == pytest.approx(want, abs=1e-3)
-    # a point inside the keep area uses the existing ground even though a terrace covers it
-    got = page.evaluate(
-        "([x, y]) => window.__slopepack.designHeightAt(x, y)", [705_005 - e, 5_659_025 - n]
-    )
-    assert got == pytest.approx(1000.5, abs=1e-3)
+        assert got == pytest.approx(want, abs=1e-3), (ex, ny)
     page.evaluate("window.__slopepack.setOption(null)")
     got = page.evaluate(
         "([x, y]) => window.__slopepack.designHeightAt(x, y)", [705_008 - e, 5_659_026 - n]
     )
     assert got == pytest.approx(1000.8, abs=1e-3)
+
+
+def test_probe_reports_cut_with_uncertainty_and_clears_on_existing(options_page) -> None:
+    page, lot, _ = options_page
+    pack = json.loads((lot.pack / "pack.json").read_text())
+    e, n = pack["origin"]["e"], pack["origin"]["n"]
+    # the plane is 1000.8 at x = 705008; the low terrace is 1000.7: a 0.10 m cut, below 2 sigma
+    page.evaluate("window.__slopepack.setOption('A')")
+    page.evaluate("([x, y]) => window.__slopepack.probe(x, y)", [705_008 - e, 5_659_027 - n])
+    text = page.locator("#probe").inner_text()
+    assert "option A" in text and "design 1000.70" in text
+    assert "cannot tell" in text or "cut" in text and "\u00b1" in text
+    page.evaluate("window.__slopepack.setOption(null)")
+    assert "option A" not in page.locator("#probe").inner_text()
 
 
 def test_options_table_shows_the_checks_json_values(options_page) -> None:

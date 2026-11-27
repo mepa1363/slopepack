@@ -62,6 +62,7 @@ export interface OptionCheck {
   takeoff: { block_courses: Quantity; base_gravel_m3: Quantity; backfill_m3: Quantity };
 }
 export interface ChecksDoc {
+  provenance: Record<string, Prov>;
   rules: Record<string, { value: number; status: string; source: string }>;
   not_checked: string[];
   existing_drainage: DrainageCheck | null;

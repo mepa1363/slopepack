@@ -90,7 +90,14 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
         raise FileNotFoundError(
             f"{options_gpkg.name} exists but {work / 'checks.json'} does not: run `slopepack check`"
         )
-    extra = [work / "checks.json", work / "options.json"] if has_checks else []
+    if has_checks and not options_gpkg.exists():
+        raise FileNotFoundError(
+            f"{work / 'checks.json'} exists but {options_gpkg.name} does not: "
+            "remove the stale check outputs or restore the options file"
+        )
+    if has_checks and options_gpkg.stat().st_mtime > (work / "checks.json").stat().st_mtime:
+        raise ValueError(f"{options_gpkg.name} is newer than checks.json: run `slopepack check`")
+    extra = [work / "checks.json", work / "options.json", options_gpkg] if has_checks else []
     inputs = [work / n for n in needed] + sidecars + extra + ([viewer_html] if viewer_html else [])
     out_json, out_bin, out_html = (
         lot.pack / "pack.json",

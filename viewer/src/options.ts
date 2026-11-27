@@ -2,7 +2,20 @@ import type { Pack, PackTerrace, Point } from "./pack";
 import { elevationAt } from "./probe";
 
 /** Even-odd ray test of one ring. */
+function onSegment(a: Point, b: Point, x: number, y: number): boolean {
+  const cross = (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+  const eps = 1e-9 * Math.max(1, Math.hypot(b[0] - a[0], b[1] - a[1]));
+  return (
+    Math.abs(cross) <= eps &&
+    x >= Math.min(a[0], b[0]) - 1e-9 && x <= Math.max(a[0], b[0]) + 1e-9 &&
+    y >= Math.min(a[1], b[1]) - 1e-9 && y <= Math.max(a[1], b[1]) + 1e-9
+  );
+}
+
+/** Inside or on the edge of a ring, as shapely's `covers` does. */
 function inRing(ring: Point[], x: number, y: number): boolean {
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++)
+    if (onSegment(ring[j] as Point, ring[i] as Point, x, y)) return true;
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i] as Point;
@@ -12,11 +25,17 @@ function inRing(ring: Point[], x: number, y: number): boolean {
   return inside;
 }
 
+function inRingStrict(ring: Point[], x: number, y: number): boolean {
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++)
+    if (onSegment(ring[j] as Point, ring[i] as Point, x, y)) return false;
+  return inRing(ring, x, y);
+}
+
 /** Inside any polygon, where the first ring is the outside and the others are holes. */
 export function inPolygons(polys: Point[][][], x: number, y: number): boolean {
   return polys.some((rings) => {
     const [outer, ...holes] = rings;
-    return outer !== undefined && inRing(outer, x, y) && !holes.some((h) => inRing(h, x, y));
+    return outer !== undefined && inRing(outer, x, y) && !holes.some((h) => inRingStrict(h, x, y));
   });
 }
 

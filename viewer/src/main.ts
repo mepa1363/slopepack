@@ -40,6 +40,7 @@ interface SlopepackApi {
   screenOf: (x: number, y: number) => { x: number; y: number };
   setTab: (t: Tab) => void;
   setOption: (o: string | null) => void;
+  probe: (x: number, y: number) => boolean;
   designHeightAt: (x: number, y: number) => number;
   optionsTableText: () => string;
   probeText: () => string;
@@ -105,6 +106,7 @@ async function main(): Promise<void> {
     },
     setTab: (t) => setTab(t),
     setOption: (o) => setOption(o),
+    probe: (x, y) => showReading(x, y),
     designHeightAt: (x, y) => designHeightAt(pack, terrain, option, x, y),
     optionsTableText: () => $("opts").innerText,
     probeText: () => probe.textContent ?? "",
@@ -209,6 +211,7 @@ async function main(): Promise<void> {
     for (const b of document.querySelectorAll<HTMLButtonElement>("#switch button"))
       b.setAttribute("aria-pressed", String((b.dataset.option ?? "") === (o ?? "")));
     if (tab === "section") secUi.redraw();
+    if (lastProbe) showReading(...lastProbe);
     render();
   };
   const present = (pack.options ?? []).map((q) => q.option);
@@ -242,17 +245,25 @@ async function main(): Promise<void> {
     if (hit) showReading(hit.point.x, -hit.point.z);
   });
 
+  let lastProbe: [number, number] | null = null;
   const showReading = (x: number, y: number): boolean => {
+    lastProbe = [x, y];
     const rd = readingAt(pack, terrain, x, y);
     if (!rd) return false;
     built.marker.position.set(x, rd.h - pack.origin.h + 0.2, -y);
     built.marker.visible = true;
     probe.style.display = "block";
     const cut = option === null ? null : cutAt(pack, terrain, option, x, y);
-    const design =
-      cut === null || option === null
-        ? ""
-        : ` \u00b7 option ${option}: design ${designHeightAt(pack, terrain, option, x, y).toFixed(2)} m, ${cut > 0 ? "cut" : "fill"} ${Math.abs(cut).toFixed(2)} m`;
+    let design = "";
+    if (cut !== null && option !== null) {
+      const dh = designHeightAt(pack, terrain, option, x, y);
+      const cs = rd.sigma; // the design level is exact, so the existing ground sets the uncertainty
+      const verdict =
+        Math.abs(cut) < 2 * cs
+          ? `cut or fill, cannot tell (${formatValue(cut, cs, "m")})`
+          : `${cut > 0 ? "cut" : "fill"} ${formatValue(Math.abs(cut), cs, "m")}`;
+      design = ` \u00b7 option ${option}: design ${dh.toFixed(2)} m, ${verdict} (${rd.status})`;
+    }
     const slope = rd.slope ? ` · slope ${esc(formatValue(rd.slope.pct, rd.slope.sigma, "%"))} (${esc(rd.slope.status)})` : "";
     probe.innerHTML =
       `<b>${esc(formatHeight(rd.h, rd.sigma))}</b> <span class="muted">${esc(pack.origin.vdatum)}</span>` +
@@ -346,6 +357,13 @@ function buildSection(host: HTMLElement, pack: Pack, t: Terrain, getOption: () =
     if (valid.length < 2) { text.textContent = "That line is not on the surveyed area."; return; }
     const hs = valid.map((q) => q.h!), sg = valid.map((q) => q.sigma);
     let lo = Math.min(...hs.map((h, i) => h - sg[i]!)), hi = Math.max(...hs.map((h, i) => h + sg[i]!));
+    const opt = getOption();
+    const A = pts[0]!, B = pts[1]!;
+    const dz = opt === null ? [] : p.map((q) => {
+      const f = len > 0 ? q.d / len : 0;
+      return designHeightAt(pack, t, opt, A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f);
+    });
+    for (const h of dz) if (Number.isFinite(h)) { lo = Math.min(lo, h); hi = Math.max(hi, h); }
     const pad = 0.1 * (hi - lo || 1); lo -= pad; hi += pad;
     const X = (d: number) => 40 + (d / len) * (prof.width - 50);
     const Y = (h: number) => prof.height - 24 - ((h - lo) / (hi - lo)) * (prof.height - 40);
@@ -370,20 +388,17 @@ function buildSection(host: HTMLElement, pack: Pack, t: Terrain, getOption: () =
     };
     for (const q of p) { if (q.h === null) flush(); else run.push(q); }
     flush();
-    const opt = getOption();
     if (opt !== null) {
       // design profile: terrace levels over the existing ground, dashed blue
-      const A = pts[0]!, B = pts[1]!;
       c.strokeStyle = "#1f5fbf"; c.lineWidth = 2; c.setLineDash([6, 3]);
       c.beginPath();
       let pen = false;
-      for (const q of p) {
-        const f = len > 0 ? q.d / len : 0;
-        const h = designHeightAt(pack, t, opt, A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f);
-        if (!Number.isFinite(h) || h < lo || h > hi) { pen = false; continue; }
+      p.forEach((q, i) => {
+        const h = dz[i]!;
+        if (!Number.isFinite(h)) { pen = false; return; }
         if (pen) c.lineTo(X(q.d), Y(h)); else c.moveTo(X(q.d), Y(h));
         pen = true;
-      }
+      });
       c.stroke(); c.setLineDash([]); c.lineWidth = 1;
     }
     c.fillStyle = "#888"; c.font = "11px system-ui";
@@ -426,8 +441,10 @@ function provRows(pack: Pack): string {
 
 function qty(q: Quantity | null | undefined): string {
   if (!q || q.value === null) return `<span class="muted">unknown${q?.reason ? ` (${esc(q.reason)})` : ""}</span>`;
-  const range = q.low !== null && q.high !== null ? ` <span class="muted">(${q.low.toFixed(q.unit === "%" ? 1 : 2)} to ${q.high.toFixed(q.unit === "%" ? 1 : 2)})</span>` : "";
-  return `${q.value.toFixed(q.unit === "%" ? 1 : 2)} ${esc(q.unit)}${range}`;
+  const dp = q.unit === "count" ? 0 : q.unit === "pct" ? 1 : 2;
+  const unit = q.unit === "pct" ? "%" : q.unit === "m2" ? "m\u00b2" : q.unit === "m3" ? "m\u00b3" : q.unit;
+  const range = q.low !== null && q.high !== null ? ` <span class="muted">(${q.low.toFixed(dp)} to ${q.high.toFixed(dp)})</span>` : "";
+  return `${q.value.toFixed(dp)} ${esc(unit)}${range} <span class="muted">${esc(q.status)}</span>`;
 }
 
 function badge(status: string): string {
@@ -454,7 +471,8 @@ function optionsHtml(pack: Pack): string {
   return (
     `<h2>Terrace options</h2><table><tr><th></th>${head}</tr>` +
     row("Cut", (o) => qty(o.cut_m3)) + row("Fill", (o) => qty(o.fill_m3)) +
-    row("Changed area", (o) => qty(o.changed_area_m2)) + row("Walls", walls) +
+    row("Changed area", (o) => qty(o.changed_area_m2)) +
+    row("of it inferred", (o) => qty(o.inferred_area_m2)) + row("Walls", walls) +
     row("Drainage", (o) => drain(o.drainage)) +
     row("Block courses", (o) => qty(o.takeoff.block_courses)) +
     row("Base gravel", (o) => qty(o.takeoff.base_gravel_m3)) + row("Backfill", (o) => qty(o.takeoff.backfill_m3)) +
@@ -462,6 +480,7 @@ function optionsHtml(pack: Pack): string {
     `</table>` +
     (c.existing_drainage ? `<p class="note">Existing ground drainage: ${drain(c.existing_drainage)}</p>` : "") +
     `<h2>Rules used</h2><table><tr><th>Rule</th><th>Value</th><th>Status</th><th>Source</th></tr>${rules}</table>` +
+    `<h2>Where the check numbers come from</h2><table><tr><th>Key</th><th>Source</th><th>Method</th><th>Status</th><th>Acquired</th></tr>${Object.entries(c.provenance).map(([k, p]) => `<tr><td>${esc(k)}</td><td>${esc(p.source)}</td><td>${esc(p.method)}</td><td>${esc(p.status)}</td><td>${esc(p.acquired)}</td></tr>`).join("")}</table>` +
     (c.not_checked.length ? `<h2>Not checked</h2><ul>${c.not_checked.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : "") +
     `<p class="muted">Volumes are value with low to high range. Unknown means the data cannot support the check.</p>`
   );
