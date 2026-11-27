@@ -5,7 +5,7 @@ from typer.testing import CliRunner
 
 from slopepack.cli import app
 
-STUBS = ["fuse", "check", "package", "qa"]
+STUBS = ["fuse", "check", "qa"]
 COMMANDS = ["init", "resolve", "dem", "clip", "fuse", "derive", "check", "package", "qa", "run"]
 
 runner = CliRunner()
@@ -79,6 +79,11 @@ def test_run_chains_steps_in_order_and_stops_at_until(
         cli,
         "derive_step",
         lambda *a, **k: calls.append("derive") or {"skipped": False, "notes": []},
+    )
+    monkeypatch.setattr(
+        cli,
+        "package_step",
+        lambda *a, **k: calls.append("package") or {"skipped": False, "notes": []},
     )
     result = runner.invoke(app, ["run", "--lot", str(tmp_path), "--until", "clip"])
     assert result.exit_code == 0, result.output

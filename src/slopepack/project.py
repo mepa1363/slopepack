@@ -73,7 +73,13 @@ def hash_files(paths: Sequence[Path], root: Path | None = None) -> str:
     Paths are made relative to ``root`` when given, so renaming or swapping
     files changes the hash.
     """
-    pairs = sorted((str(p.relative_to(root) if root else p), _file_digest(p)) for p in paths)
+
+    def label(p: Path) -> str:
+        if root is not None and p.is_relative_to(root):
+            return str(p.relative_to(root))
+        return str(p)  # outside the lot (e.g. the built viewer): the absolute path identifies it
+
+    pairs = sorted((label(p), _file_digest(p)) for p in paths)
     return hashlib.sha256(json.dumps(pairs).encode()).hexdigest()
 
 
