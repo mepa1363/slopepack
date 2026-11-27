@@ -349,3 +349,130 @@ def test_switching_option_toggles_the_scene_and_the_readout(options_page) -> Non
     assert page.locator('#switch button[data-option="A"]').get_attribute("aria-pressed") == "true"
     page.locator('#switch button[data-option=""]').click()
     assert page.locator('#switch button[data-option=""]').get_attribute("aria-pressed") == "true"
+
+
+def test_manual_alignment_exact_seed_and_high_residual_refusal(browser, lot, tmp_path) -> None:
+    import hashlib
+
+    import numpy as np
+    from typer.testing import CliRunner
+
+    from slopepack import gdalcli
+    from slopepack.cli import app
+    from slopepack.scan_fit import ManualSeed
+    from slopepack.steps.fuse import fuse
+
+    pytest.importorskip("open3d")
+    make_plane_lot(lot, a=0, b=0)
+    derive(lot)
+    high = next(
+        f
+        for f in gdalcli.read_layer(lot.work / "terrain.gpkg", "spots")
+        if f["properties"]["kind"] == "high"
+    )
+    high_e, high_n = high["geometry"]["coordinates"]
+    west, south = 705000, 5659000
+    scan = tmp_path / "scan.xyz"
+    scan.write_text(f"0 0 0\n0 0 30\n40 0 0\n40 0.4 30\n{high_n - south} 0.24 {high_e - west}\n")
+    metadata = tmp_path / "scan.json"
+    metadata.write_text(
+        json.dumps(
+            {
+                "units": "m",
+                "gravity_aligned": True,
+                "up_axis": "Y",
+                "ground_only": True,
+                "source": "synthetic scan",
+                "acquired": "2026-11-27",
+                "sigma_h_m": 0.03,
+                "sigma_v_m": 0.03,
+            }
+        )
+    )
+    result = CliRunner().invoke(
+        app,
+        [
+            "package",
+            "--lot",
+            str(lot.root),
+            "--viewer",
+            str(DIST),
+            "--no-pdf",
+            "--alignment-scan",
+            str(scan),
+            "--alignment-metadata",
+            str(metadata),
+        ],
+    )
+    assert result.exit_code == 0, result.output or repr(result.exception)
+    assert sum(f.stat().st_size for f in lot.pack.rglob("*") if f.is_file()) < 15_000_000
+
+    page = browser.new_page()
+    try:
+        page.goto((lot.pack / "index.html").as_uri())
+        page.wait_for_function("window.__slopepack && window.__slopepack.ready")
+        page.get_by_role("tab", name="Alignment").click()
+
+        def click(pane, point):
+            position = page.evaluate(
+                "([pane,p]) => window.__slopepack.alignmentScreenOf(pane, p)", [pane, point]
+            )
+            page.mouse.click(position["x"], position["y"])
+
+        apply = page.get_by_role("button", name="Apply alignment")
+        download = page.get_by_role("button", name="Download seed")
+        assert apply.is_disabled() and download.is_disabled()
+        for source, target in [
+            ([0, 0, 0], [-15, -20, 0]),
+            ([0, -30, 0], [15, -20, 0]),
+            ([40, 0, 0], [-15, 20, 0]),
+        ]:
+            click("scan", source)
+            click("map", target)
+        assert "RMSE 0.00 m" in page.locator("#alignment-status").inner_text()
+        assert page.locator("#alignment-pairs tbody tr").count() == 3
+        apply.click()
+        with page.expect_download() as event:
+            download.click()
+        seed_path = Path(event.value.path())
+        seed = ManualSeed.model_validate_json(seed_path.read_text())
+        assert seed.crs == "EPSG:2955" and seed.vertical_datum == "CGVD2013"
+        assert seed.version == 2 and seed.input_up_axis == "Y"
+        assert seed.scan_sha256 == hashlib.sha256(scan.read_bytes()).hexdigest()
+        assert (seed.parameters.x, seed.parameters.y, seed.parameters.z) == pytest.approx(
+            (705000, 5659000, 1000), abs=1e-9
+        )
+        assert seed.parameters.heading_deg == pytest.approx(90, abs=1e-9)
+        found = seed.parameters.forward(np.array([[0, 0, 0], [0, -30, 0], [40, 0, 0]]))
+        exact = np.array(
+            [[705000, 5659000, 1000], [705030, 5659000, 1000], [705000, 5659040, 1000]]
+        )
+        assert np.allclose(found, exact, rtol=0, atol=1e-9)
+
+        click("scan", [40, -30, 0.4])
+        click("map", [15, 20, 0])
+        status = page.locator("#alignment-status").inner_text()
+        assert "RMSE 0.17 m" in status and "0.10 m" in status
+        assert apply.is_disabled() and download.is_disabled()
+        assert [
+            r.inner_text() for r in page.locator("#alignment-pairs tbody tr td:last-child").all()
+        ] == [
+            "0.10 m",
+            "0.10 m",
+            "0.10 m",
+            "0.30 m",
+        ]
+        page.get_by_role("button", name="Undo last pair").click()
+        assert apply.is_enabled() and download.is_disabled()
+
+        click("scan", [high_n - south, west - high_e, 0.24])
+        click("map", [high_e - 705015, high_n - 5659020, 0])
+        assert "RMSE > 0.10 m" in page.locator("#alignment-status").inner_text()
+        assert apply.is_disabled() and download.is_disabled()
+
+        wrong = tmp_path / "wrong-axis.json"
+        wrong.write_text(json.dumps(json.loads(metadata.read_text()) | {"up_axis": "Z"}))
+        with pytest.raises(ValueError, match="input up-axis"):
+            fuse(lot, scan, wrong, initial=seed_path)
+    finally:
+        page.close()

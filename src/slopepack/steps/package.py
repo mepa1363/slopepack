@@ -9,6 +9,7 @@ on a 4-byte boundary. See docs/adr/0005.
 import base64
 import gzip
 import json
+import math
 import re
 from importlib.metadata import version
 from pathlib import Path
@@ -21,6 +22,8 @@ from shapely.geometry import shape
 from slopepack import gdalcli
 from slopepack.checkschema import ChecksDoc
 from slopepack.packschema import (
+    MAX_PREVIEW_POINTS,
+    AlignmentScan,
     BufferView,
     ClassBuffer,
     ContourLine,
@@ -43,15 +46,17 @@ from slopepack.provenance import (
     read_layer_provenance,
     read_raster_sidecar,
 )
+from slopepack.qa_calibration import content_sha256
 from slopepack.raster import NODATA
+from slopepack.scan_fit import MAX_RMS_M
 from slopepack.steps.dxf import write_dxf
 from slopepack.steps.exports import FILES as DATA_FILES
 from slopepack.steps.exports import write_exports
-from slopepack.steps.fuse import surface_inputs
+from slopepack.steps.fuse import ScanInfo, read_scan, surface_inputs
 from slopepack.steps.sheet import write_sheet
 
 STEP = "package"
-STEP_VERSION = 6
+STEP_VERSION = 7
 ROUND_M = 0.01  # vector coordinates are rounded to a centimetre
 FLOAT_RASTERS = {
     "slope_pct": "slope_pct.tif",
@@ -77,8 +82,18 @@ def _same_grid(ds: Any, ref: tuple[Any, Any, tuple[int, int]]) -> None:
 
 
 def package(
-    lot: LotPaths, viewer_html: Path | None = None, *, no_pdf: bool = False, fused: bool = False
+    lot: LotPaths,
+    viewer_html: Path | None = None,
+    *,
+    no_pdf: bool = False,
+    fused: bool = False,
+    alignment_scan: Path | None = None,
+    alignment_metadata: Path | None = None,
 ) -> dict[str, Any]:
+    if (alignment_scan is None) != (alignment_metadata is None):
+        raise ValueError("provide --alignment-scan and --alignment-metadata together")
+    if alignment_scan and viewer_html is None:
+        raise ValueError("scan alignment requires the built viewer")
     work = lot.work
     dem_path, mask_path, dem_sidecar = surface_inputs(lot, fused)
     needed = {
@@ -123,6 +138,8 @@ def package(
                 f"work outputs do not identify the fused DEM. Rerun slopepack {step} --fused."
             )
     inputs = [work / n for n in needed] + sidecars + extra + ([viewer_html] if viewer_html else [])
+    if alignment_scan and alignment_metadata:
+        inputs.extend((alignment_scan, alignment_metadata))
     html = viewer_html.read_text(encoding="utf-8") if viewer_html else None
     compact = html is not None and 'id="terrain" data-encoding="gzip"' in html
     out_json, raw_bin, out_html = (
@@ -145,6 +162,8 @@ def package(
         "version": STEP_VERSION,
         "viewer": viewer_html is not None,
         "playwright": None if no_pdf else version("playwright"),
+        "alignment_scan": alignment_scan,
+        "alignment_metadata": alignment_metadata,
     }
     fp = fingerprint(inputs, params, lot.root)
     notes: list[str] = []
@@ -276,6 +295,25 @@ def package(
             keep_out.append(
                 PackKeep(id=k["id"], kind=k["kind"], polygons=_polygons(shape(k["geometry"]), e, n))
             )
+    preview = None
+    if alignment_scan and alignment_metadata:
+        info = ScanInfo.model_validate_json(alignment_metadata.read_text())
+        scan_sha = content_sha256(alignment_scan)
+        points = read_scan(alignment_scan, info.up_axis)
+        if scan_sha != content_sha256(alignment_scan):
+            raise ValueError("alignment scan changed while it was being read")
+        stride = max(1, math.ceil(len(points) / MAX_PREVIEW_POINTS))
+        preview = AlignmentScan(
+            sha256=scan_sha,
+            points=points[::stride].tolist(),
+            input_up_axis=info.up_axis,
+            source=info.source,
+            acquired=info.acquired,
+            sigma_v_m=info.sigma_v_m,
+            sigma_h_m=info.sigma_h_m,
+            method="metric Z-up conversion, deterministic stride through raw vertices",
+            rms_limit_m=MAX_RMS_M,
+        )
     pack = Pack(
         origin=Origin(
             e=e, n=n, h=h0,
@@ -308,8 +346,9 @@ def package(
         checks=checks,
         provenance=provenance,
         class_buffers=class_buffers,
+        alignment_scan=preview,
     )  # fmt: skip
-    pack_text = pack.model_dump_json()
+    pack_text = pack.model_dump_json(exclude={"alignment_scan"} if preview is None else None)
     atomic_write(out_json, pack_text)
     write_dxf(pack, out_dxf)
     if not no_pdf:
@@ -341,7 +380,7 @@ def package(
     else:
         notes.append("viewer not built: index.html was omitted")
     total = sum(path.stat().st_size for path in produced)
-    limit_mb = 15 if fused else 2
+    limit_mb = 15 if fused or preview else 2
     if total > limit_mb * 1_000_000:
         notes.append(
             f"pack is {total / 1e6:.2f} MB, over the {limit_mb} MB budget "

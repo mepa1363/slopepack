@@ -69,6 +69,20 @@ export interface ChecksDoc {
   options: OptionCheck[];
 }
 
+export interface AlignmentScan {
+  sha256: string;
+  points: [number, number, number][];
+  frame: "metric-z-up";
+  input_up_axis: "Y" | "Z";
+  source: string;
+  acquired: string;
+  status: "measured";
+  sigma_v_m: number;
+  sigma_h_m: number;
+  method: string;
+  rms_limit_m: number;
+}
+
 export interface Pack {
   version: 1;
   origin: { e: number; n: number; h: number; crs: string; vdatum: string; method: string };
@@ -85,6 +99,7 @@ export interface Pack {
   site: { name: string; address: string | null; roll_number: string | null; dls: Record<string, string> };
   provenance: Record<string, Record<string, Prov>>;
   class_buffers: Record<string, ClassBuffer>;
+  alignment_scan?: AlignmentScan | null;
 }
 
 /** Decoded heightfield. Row 0 is north. x is east, y is north, in local metres. */

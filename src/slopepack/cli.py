@@ -251,11 +251,24 @@ def package(
         bool, typer.Option("--no-scan-mesh", help="Skip the scan mesh (not built yet).")
     ] = False,
     fused: Annotated[bool, typer.Option(help="Use the accepted fused DEM.")] = False,
+    alignment_scan: Annotated[
+        Path | None, typer.Option(help="Scan for manual point alignment.")
+    ] = None,
+    alignment_metadata: Annotated[
+        Path | None, typer.Option(help="Metadata for the alignment scan.")
+    ] = None,
 ) -> None:
     """Build the viewer, site DXF and PDF from the prepared lot."""
     viewer = viewer_html or (VIEWER_HTML if VIEWER_HTML.exists() else None)
     try:
-        result = package_step(LotPaths(lot), viewer_html=viewer, no_pdf=no_pdf, fused=fused)
+        result = package_step(
+            LotPaths(lot),
+            viewer_html=viewer,
+            no_pdf=no_pdf,
+            fused=fused,
+            alignment_scan=alignment_scan,
+            alignment_metadata=alignment_metadata,
+        )
     except (*_STEP_ERRORS, GdalError) as e:
         typer.echo(f"package failed: {e}", err=True)
         raise typer.Exit(code=1) from e
@@ -373,5 +386,11 @@ def run(
             check(lot=lot, options=None, rules=None, fused=scan is not None)
         else:
             package(
-                lot=lot, viewer_html=None, no_pdf=no_pdf, no_scan_mesh=False, fused=scan is not None
+                lot=lot,
+                viewer_html=None,
+                no_pdf=no_pdf,
+                no_scan_mesh=False,
+                fused=scan is not None,
+                alignment_scan=scan,
+                alignment_metadata=metadata,
             )

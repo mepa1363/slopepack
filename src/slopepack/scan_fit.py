@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 MAX_RMS_M = 0.10
 MIN_PAIRS = 20
@@ -35,11 +35,18 @@ class Pose(BaseModel):
 class ManualSeed(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    version: Literal[1]
+    version: Literal[1, 2]
     crs: Literal["EPSG:2955"]
     vertical_datum: Literal["CGVD2013"]
     scan_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     parameters: Pose
+    input_up_axis: Literal["Y", "Z"] | None = None
+
+    @model_validator(mode="after")
+    def _require_frame(self) -> "ManualSeed":
+        if self.version == 2 and self.input_up_axis is None:
+            raise ValueError("a version 2 seed requires the scan input up-axis")
+        return self
 
 
 @dataclass

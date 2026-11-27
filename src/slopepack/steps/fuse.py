@@ -140,7 +140,7 @@ class ScanInfo(BaseModel):
     wall_planes: list[WallPlane] = Field(default_factory=list)
 
 
-def _read_scan(path: Path, axis: Literal["Y", "Z"]) -> np.ndarray:
+def read_scan(path: Path, axis: Literal["Y", "Z"]) -> np.ndarray:
     o3d = open3d_backend()
     if path.suffix.lower() in {".ply", ".pcd", ".xyz", ".xyzn", ".xyzrgb"}:
         data = o3d.io.read_point_cloud(
@@ -379,9 +379,15 @@ def fuse(
     info = ScanInfo.model_validate_json(metadata_path.read_text())
     if not info.ground_only and ground_path is None:
         raise ValueError("a scan with non-ground features requires a confirmed --ground-scan file")
-    raw = _read_scan(scan_path, info.up_axis)
-    ground = _read_scan(ground_path, info.up_axis) if ground_path else raw
+    raw = read_scan(scan_path, info.up_axis)
+    ground = read_scan(ground_path, info.up_axis) if ground_path else raw
     scan_sha = content_sha256(scan_path)
+    seed = ManualSeed.model_validate_json(initial.read_text()) if initial else None
+    if seed:
+        if seed.scan_sha256 != scan_sha:
+            raise ValueError("the manual alignment belongs to a different scan")
+        if seed.input_up_axis is not None and seed.input_up_axis != info.up_axis:
+            raise ValueError("the manual alignment input up-axis differs from the scan metadata")
     with rasterio.open(dem) as raster, rasterio.open(mask_path) as mask:
         if (
             raster.crs is None
@@ -413,13 +419,7 @@ def fuse(
     if not len(target):
         fit = Fit("unknown", None, "no confirmed hard ground or physical wall planes", None, 0)
     else:
-        if initial:
-            seed = ManualSeed.model_validate_json(initial.read_text())
-            if seed.scan_sha256 != scan_sha:
-                raise ValueError("the manual alignment belongs to a different scan")
-            rough = seed.parameters
-        else:
-            rough = _placement(parcel, target, raw, gps)
+        rough = seed.parameters if seed else _placement(parcel, target, raw, gps)
         relative = Pose(
             x=rough.x - origin[0],
             y=rough.y - origin[1],

@@ -12,8 +12,9 @@ import {
 import { elevationAt, formatHeight, formatValue, profile, readingAt, relativeHeightAt } from "./probe";
 import { buildOptionGroups, buildScene } from "./scene";
 import { cutAt, designHeightAt } from "./options";
+import { mountAlignment, type AlignmentPane, type XYZ } from "./alignment";
 
-type Tab = "3d" | "plan" | "section" | "options" | "data";
+type Tab = "3d" | "plan" | "section" | "options" | "data" | "alignment";
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
   if (!el) throw new Error(`missing #${id}`);
@@ -46,6 +47,7 @@ interface SlopepackApi {
   probeText: () => string;
   layerVisible: (id: string) => boolean;
   origin: Pack["origin"];
+  alignmentScreenOf?: (pane: AlignmentPane, p: XYZ) => { x: number; y: number };
   /** Screen angle of north, degrees clockwise from straight up, in the current 3D or Plan view. */
   northAngleDeg: () => number;
   /** Average ms per render, forced to complete by reading a pixel back. */
@@ -187,6 +189,11 @@ async function main(): Promise<void> {
     ["outlines", "Parcel and house", true, built.groups.outlines],
     ["spots", "Spot heights", true, built.groups.spots],
   ];
+  const scanOverlay = new THREE.Group();
+  if (pack.alignment_scan) {
+    built.scene.add(scanOverlay);
+    defs.push(["aligned-scan", "Aligned scan", true, scanOverlay]);
+  }
   for (const [id, label, on, obj] of defs) {
     const l = document.createElement("label");
     const cb = document.createElement("input");
@@ -278,9 +285,37 @@ async function main(): Promise<void> {
   $("opts").innerHTML = optionsHtml(pack);
   const optionsTab = document.querySelector<HTMLButtonElement>('nav button[data-tab="options"]');
   if (optionsTab && present.length) optionsTab.hidden = false;
+  const alignmentPanel = $("alignment");
+  const alignmentTab = document.querySelector<HTMLButtonElement>('nav button[data-tab="alignment"]');
+  let alignment: ReturnType<typeof mountAlignment> | undefined;
+  if (alignmentTab && pack.alignment_scan) {
+    alignmentTab.hidden = false;
+    let points: THREE.Points | undefined;
+    alignment = mountAlignment(alignmentPanel, pack, terrain, pack.alignment_scan, aligned => {
+      if (points) {
+        scanOverlay.remove(points);
+        points.geometry.dispose();
+        (points.material as THREE.PointsMaterial).dispose();
+        points = undefined;
+      }
+      if (aligned) {
+        const positions = new Float32Array(aligned.length * 3);
+        aligned.forEach(([x, y, z], i) => positions.set([x, z, -y], i * 3));
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        points = new THREE.Points(geometry, new THREE.PointsMaterial({
+          color: 0xe88137, size: 0.15,
+        }));
+        scanOverlay.add(points);
+      }
+      render();
+    });
+    api.alignmentScreenOf = alignment.screen;
+  }
 
   const panels: Record<Tab, HTMLElement | null> = {
     "3d": null, plan: null, section: sec, options: $("opts"), data: $("data"),
+    alignment: alignmentPanel,
   };
   const setTab = (next: Tab): void => {
     tab = next;
@@ -295,6 +330,7 @@ async function main(): Promise<void> {
     orbit.enabled = next === "3d";
     pan.enabled = next === "plan";
     if (next === "section") secUi.redraw();
+    if (next === "alignment") alignment?.redraw();
     render();
   };
   for (const b of document.querySelectorAll<HTMLButtonElement>("nav button"))
