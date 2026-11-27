@@ -48,38 +48,25 @@ def test_flat_ground_has_no_direction_and_no_pit_filling() -> None:
     assert (d == -1).all() and (a == 1).all()
 
 
-def test_changed_grid_is_refused(monkeypatch) -> None:
-    import slopepack.wbt as w
+def test_contributing_area_is_in_square_metres_not_cells() -> None:
+    cols, _ = _grid()
+    t2 = from_origin(705_000, 5_659_100, 2, 2)  # 2 m cells: each cell is 4 m^2
+    _, a = d_inf_flow(100.0 - 0.5 * cols, np.ones((9, 9), bool), t2)
+    assert list(a[4]) == [4, 8, 12, 16, 20, 24, 28, 32, 36]
 
-    real = w.rasterio.open
 
-    def lying(path, *a, **k):
-        ds = real(path, *a, **k)
-        if str(path).endswith("ptr.tif"):
+def test_check_grid_refuses_changed_transform_or_shape() -> None:
+    from slopepack.wbt import check_grid
 
-            class Wrap:
-                transform = from_origin(0, 0, 2, 2)
-                nodata = ds.nodata
-
-                def __enter__(self):
-                    return self
-
-                def __exit__(self, *e):
-                    ds.close()
-
-                def read(self, i):
-                    return ds.read(i)
-
-            return Wrap()
-        return ds
-
-    monkeypatch.setattr(w.rasterio, "open", lying)
+    check_grid(T, (9, 9), T, (9, 9))
     with pytest.raises(WbtError, match="changed the grid"):
-        d_inf_flow(np.full((4, 4), 1.0), np.ones((4, 4), bool), T)
+        check_grid(from_origin(0, 0, 2, 2), (9, 9), T, (9, 9))
+    with pytest.raises(WbtError, match="changed the grid"):
+        check_grid(T, (9, 8), T, (9, 9))
 
 
 def test_derive_writes_flow_rasters_with_exact_values(lot) -> None:
-    make_plane_lot(lot, a=-0.1, b=0.0)  # descends east
+    make_plane_lot(lot, a=-0.3, b=0.0)  # descends east at 30 %, well above the aspect threshold
     derive(lot)
     with (
         rasterio.open(lot.work / "flow_dir_deg.tif") as fd,
@@ -96,19 +83,51 @@ def test_derive_writes_flow_rasters_with_exact_values(lot) -> None:
     side = read_raster_sidecar(lot.work / "flow_acc_m2.tif")
     assert side.cells["measured"].quantity == "area_m2"
     assert "D-infinity" in side.cells["measured"].method
+    assert set(side.cells) == {"measured"} and side.mask_file == "dem_mask.tif"
+
+
+def test_flow_direction_is_nodata_on_gentle_ground(lot) -> None:
+    make_plane_lot(lot, a=-0.1, b=0.0)  # 10 % is inside the slope noise: direction unknown
+    derive(lot)
+    with (
+        rasterio.open(lot.work / "flow_dir_deg.tif") as fd,
+        rasterio.open(lot.work / "flow_acc_m2.tif") as fa,
+    ):
+        r, c = fd.index(705_005.5, 5_659_005.5)
+        assert fd.read(1)[r, c] == fd.nodata
+        assert fa.read(1)[r, c] == pytest.approx(11.0)  # accumulation is still computed
+
+
+def test_missing_flow_sidecar_makes_derive_rerun(lot) -> None:
+    make_plane_lot(lot, a=-0.3, b=0.0)
+    derive(lot)
+    (lot.work / "flow_acc_m2.tif.provenance.json").unlink()
+    assert not derive(lot)["skipped"]
+    assert (lot.work / "flow_acc_m2.tif.provenance.json").exists()
 
 
 def test_binary_is_hashed_before_it_is_run(monkeypatch) -> None:
-    import whitebox
+    import subprocess
+
+    import whitebox.whitebox_tools as wt
 
     import slopepack.wbt as w
 
     ran: list[str] = []
     monkeypatch.setitem(w.PINNED_SHA256, w.platform_key(), "0" * 64)
-    monkeypatch.setattr(whitebox.WhiteboxTools, "version", lambda self: ran.append("v") or "x")
+    monkeypatch.setattr(wt, "Popen", lambda *a, **k: ran.append("popen"))
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: ran.append("run"))
     with pytest.raises(WbtError, match="does not match"):
         w.get_wbt()
     assert ran == [], "the binary must not run before its hash is verified"
+
+
+def test_missing_binary_is_not_downloaded_by_get_wbt(monkeypatch, tmp_path) -> None:
+    import slopepack.wbt as w
+
+    monkeypatch.setattr(w, "binary_path", lambda: tmp_path / "whitebox_tools")
+    with pytest.raises(WbtError, match="wbt fetch"):
+        w.get_wbt()
 
 
 def test_unpinned_platform_is_refused_without_running(monkeypatch) -> None:

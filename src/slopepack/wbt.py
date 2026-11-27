@@ -31,24 +31,53 @@ def platform_key() -> str:
     return f"{platform.system().lower()}-{platform.machine().lower()}"
 
 
-def get_wbt():  # noqa: ANN201
+def binary_path() -> Path:
     import whitebox
 
-    wbt = whitebox.WhiteboxTools()
-    wbt.set_verbose_mode(False)
-    exe = Path(wbt.exe_path) / "whitebox_tools"
-    if not exe.exists():
-        raise WbtError(f"whitebox_tools binary not found at {exe}")
-    # Verify before running anything: `version()` executes the binary.
+    return Path(whitebox.__file__).resolve().parent / "whitebox_tools"
+
+
+def _verify(exe: Path) -> None:
+    """Check the pin before the binary is ever run (even `--version` or verbose-mode calls)."""
     pinned = PINNED_SHA256.get(platform_key())
     if pinned is None:
         raise WbtError(f"no pinned sha256 for {platform_key()}; refusing to run {exe}")
     actual = hashlib.sha256(exe.read_bytes()).hexdigest()
     if actual != pinned:
         raise WbtError(f"whitebox_tools sha256 {actual} does not match the pinned {pinned}")
+
+
+def fetch() -> None:
+    """Download the binary (the only network use) and verify it. Run once: CI does."""
+    import whitebox
+
+    whitebox.WhiteboxTools()  # its constructor downloads the binary if missing
+    _verify(binary_path())
+    print(f"whitebox_tools verified at {binary_path()}")
+
+
+def get_wbt():  # noqa: ANN201
+    """A verified WhiteboxTools handle. Never downloads: run `python -m slopepack.wbt fetch`."""
+    exe = binary_path()
+    if not exe.exists():
+        raise WbtError(
+            f"whitebox_tools not found at {exe}; run `uv run python -m slopepack.wbt fetch`"
+        )
+    _verify(exe)
+    import whitebox
+
+    wbt = whitebox.WhiteboxTools()
+    wbt.verbose = False  # set the attribute: set_verbose_mode() would run the binary
     if not wbt.version().startswith(f"WhiteboxTools {WBT_VERSION}"):
         raise WbtError(f"expected WhiteboxTools {WBT_VERSION}, got: {wbt.version()[:60]!r}")
     return wbt
+
+
+def check_grid(
+    got_transform: Affine, got_shape: tuple[int, int], transform: Affine, shape: tuple[int, int]
+) -> None:
+    if got_transform != transform or got_shape != shape:
+        raise WbtError("WhiteboxTools changed the grid; refusing to use its output")
 
 
 def d_inf_flow(
@@ -61,18 +90,29 @@ def d_inf_flow(
     are nodata in both outputs. Pits are not filled: ponding is information.
     """
     wbt = get_wbt()
+    log: list[str] = []
     with tempfile.TemporaryDirectory() as d:
         dem, ptr, acc = (Path(d) / n for n in ("dem.tif", "ptr.tif", "acc.tif"))
         write_raster(dem, np.where(valid, z, NODATA), transform, "float32", NODATA)
-        if wbt.d_inf_pointer(str(dem), str(ptr)) != 0:
-            raise WbtError("d_inf_pointer failed")
-        if wbt.d_inf_flow_accumulation(str(dem), str(acc), out_type="ca") != 0:
-            raise WbtError("d_inf_flow_accumulation failed")
+        wbt.d_inf_pointer(str(dem), str(ptr), callback=log.append)
+        wbt.d_inf_flow_accumulation(str(dem), str(acc), out_type="ca", callback=log.append)
+        for out in (ptr, acc):
+            if not out.exists():
+                raise WbtError(f"WhiteboxTools produced no {out.name}: {' '.join(log)[-300:]}")
         with rasterio.open(ptr) as p, rasterio.open(acc) as a:
-            if p.transform != transform or a.transform != transform:
-                raise WbtError("WhiteboxTools changed the grid; refusing to use its output")
+            check_grid(p.transform, p.shape, transform, z.shape)
+            check_grid(a.transform, a.shape, transform, z.shape)
             direction, area = p.read(1).astype("float64"), a.read(1).astype("float64")
             nd_p, nd_a = p.nodata, a.nodata
     direction[~valid | (direction == nd_p)] = np.nan
     area[~valid | (area == nd_a)] = np.nan
     return direction, area
+
+
+if __name__ == "__main__":
+    import sys
+
+    if sys.argv[1:] == ["fetch"]:
+        fetch()
+    else:
+        raise SystemExit("usage: python -m slopepack.wbt fetch")

@@ -27,3 +27,10 @@ Probed with WhiteboxTools v2.4.0 on synthetic grids (`tests/test_flow.py`):
 - **Inferred cells are nodata in the input**, so the house is an obstacle. Flow that reaches it is lost (it does not re-emerge downstream), which is the safe reading for a contractor: roof runoff goes to downspouts, not across the footprint. Accumulation counts only terrain inside the clipped area, so cells near the clip edge under-count what really drains to them from outside.
 - Pits are not filled: ponding is information.
 - The binary is pinned by version (v2.4.0) and by sha256 per platform. The `whitebox` package downloads it on first use. The pinned hashes were taken from the first download on each platform (trust on first use); they protect against a later change of the binary, not against one that was already bad. The hash is checked before the binary is run for the first time (not even `--version` runs unverified). A file swapped between the check and the run is not guarded against; it would need a private copy. To add a platform, compute `sha256sum` of `whitebox_tools` in the package directory and add it to `PINNED_SHA256`.
+
+### Review notes on flow
+
+- `whitebox` downloads the **latest** WhiteboxTools release, not a fixed one, so a new upstream release will fail the hash check until we repin. That is deliberate: it fails loudly. `get_wbt()` never downloads; the one download is `python -m slopepack.wbt fetch` (CI runs it before the tests), so the unit tests do not use the network.
+- The binary's hash is checked before anything runs it, including `set_verbose_mode`, which runs the binary (we set the `verbose` attribute instead).
+- Flow direction is published only where aspect is known (slope above 2.45 x its noise), plus `-1` for no downslope neighbour. Contributing area is published everywhere but is indicative on gentle ground, because the per-cell directions behind it are noise there.
+- **Known limitation:** pits are not filled, but with sigma 0.158 m many 1 to 3 cell pits are noise and fragment the accumulation. Breaching depressions shallower than 2 sigma is probably right; it is tracked for M2 where the drainage checks need reliable accumulation.

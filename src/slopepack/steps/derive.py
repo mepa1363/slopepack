@@ -1,7 +1,7 @@
 """derive: contours, slope, aspect and spot elevations from work/dem.tif. See docs/adr/0004.
 
 Writes work/terrain.gpkg (vector layers contours, spots), work/slope_pct.tif, work/aspect_deg.tif,
-work/derive_mask.tif and provenance sidecars. Flow is added in a later step (issue 22).
+work/derive_mask.tif, flow_dir_deg.tif, flow_acc_m2.tif and provenance sidecars.
 """
 
 import json
@@ -193,7 +193,8 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
         "prov": lot.work / "terrain.provenance.json",
     }
     sidecars = [
-        o.with_name(o.name + ".provenance.json") for o in (outputs["slope"], outputs["aspect"])
+        outputs[k].with_name(outputs[k].name + ".provenance.json")
+        for k in ("slope", "aspect", "flow_dir", "flow_acc")
     ]
     produced = [*outputs.values(), *sidecars]
     sidecar = read_raster_sidecar(dem_path)
@@ -257,6 +258,8 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
     write_raster(outputs["mask"], status, transform, "uint8", None)
     # Flow: inferred cells (the house) are nodata, so the building is an obstacle (ADR 0004).
     direction, area = d_inf_flow(z, valid & (mask == 1), transform)
+    # Direction is as noisy as aspect: publish it only where aspect is known.
+    direction = np.where((direction == -1) | np.isfinite(aspect), direction, np.nan)
     for key, arr in (("flow_dir", direction), ("flow_acc", area)):
         write_raster(
             outputs[key], np.where(np.isfinite(arr), arr, NODATA), transform, "float32", NODATA
@@ -294,19 +297,24 @@ def derive(lot: LotPaths, interval: float | None = None) -> dict[str, Any]:
     }
     write_layer_provenance(outputs["prov"], layers)
     for key, name in (("flow_dir", "flow_dir_deg"), ("flow_acc", "area_m2")):
-        cells = {}
-        for c, label in CLASSES.items():
-            if key == "flow_dir":
-                method = "D-infinity flow direction (WhiteboxTools); -1 = no downslope neighbour"
-            else:
-                method = "D-infinity contributing area (WhiteboxTools), own cell included"
-            method += "; inferred cells are nodata, pits not filled"
-            cells[label] = derived(c, method, quantity=name, sigma_from="assumed")
+        if key == "flow_dir":
+            method = (
+                "D-infinity flow direction (WhiteboxTools); -1 = no downslope neighbour; "
+                f"nodata where slope is below {ASPECT_K} x its noise (direction not known)"
+            )
+        else:
+            method = (
+                "D-infinity contributing area (WhiteboxTools), own cell included, counted only "
+                "from terrain inside the clip; indicative: it is driven by per-cell directions "
+                "that are noise on gentle ground"
+            )
+        method += "; roofline cells are nodata (the house is an obstacle); pits not filled"
+        # Flow cells are all measured (inferred cells are nodata), so there is one record.
         write_raster_sidecar(
             outputs[key],
             RasterProvenance(
-                cells=cells,
-                mask_file=outputs["mask"].name,
+                cells={"measured": derived(1, method, quantity=name, sigma_from="assumed")},
+                mask_file="dem_mask.tif",
                 mask_values={"outside": 0, "measured": 1, "inferred": 2},
             ),
         )
