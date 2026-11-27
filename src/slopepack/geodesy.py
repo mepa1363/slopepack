@@ -121,3 +121,30 @@ def reproject_geometry[G: BaseGeometry](geom: G, src: str, dst: str) -> G:
 def get_transformer(src: str, dst: str) -> Transformer:
     """Cached always_xy transformer without ballpark fallback."""
     return _transformer(src, dst)
+
+
+def cgvd28_to_cgvd2013(
+    x: np.ndarray, y: np.ndarray, z: np.ndarray, src_crs: str = "EPSG:3776"
+) -> np.ndarray:
+    """CGVD28 heights to CGVD2013(CGG2013a) with NRCan's grids, for points in ``src_crs``.
+
+    Only the returned heights are used. The operation runs through NAD83(CSRS); its horizontal
+    half for original-NAD83 input is a null shift (a metre-level offset changes the height
+    correction by well under a millimetre), so that part may be a ballpark. The VERTICAL part must
+    use the grids: an operation described as a "ballpark vertical transformation" is refused.
+    Needs ``slopepack.grids``; raises if the grids are missing or the shift would be zero.
+    """
+    from pyproj.transformer import TransformerGroup
+
+    from slopepack import grids
+
+    grids.use()
+    group = TransformerGroup(f"{src_crs}+5713", "EPSG:2955+6647", always_xy=True)
+    usable = [t for t in group.transformers if "ballpark vertical" not in t.description.lower()]
+    if not usable:
+        raise DatumMismatchError("no grid-based CGVD28 to CGVD2013 operation is available")
+    _, _, out = usable[0].transform(x, y, z, errcheck=True)
+    out = np.asarray(out, dtype="float64")
+    if not np.any(np.isfinite(out - z) & (np.abs(out - z) > 1e-6)):
+        raise DatumMismatchError("CGVD28 to CGVD2013 gave no change: the grid was not applied")
+    return out
