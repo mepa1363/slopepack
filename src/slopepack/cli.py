@@ -125,6 +125,8 @@ def dem(
             cfg = ProjectConfig.load(paths.project_yaml)
             if source is not None:
                 cfg.dem.source = source.value
+            if (file is not None or vertical_datum is not None) and cfg.dem.source != "city20":
+                raise ValueError("--file and --vertical-datum only apply to --source city20")
             if project is not None:
                 cfg.dem.project = project
             if file is not None:

@@ -28,7 +28,7 @@ COLLECTION = "hrdem-lidar"
 LICENCE = "OGL-Canada-2.0"
 VERTICAL_DATUM_SOURCE = "STAC collection hrdem-lidar description (rasters carry no vertical CRS)"
 SEARCH_LIMIT = 50
-MAX_CELLS = 25_000_000  # refuse absurd windows (a wrongly resolved lot)
+MAX_WINDOW_AREA_M2 = 1_000_000  # refuse absurd windows (a wrongly resolved lot): 1 km^2
 _ID_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 _GDAL_ENV = {
     "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
@@ -133,8 +133,11 @@ def _snapped_window(src: DatasetReader, bounds: tuple[float, float, float, float
     c0, r0 = math.floor(w.col_off), math.floor(w.row_off)
     c1, r1 = math.ceil(w.col_off + w.width), math.ceil(w.row_off + w.height)
     win = Window(c0, r0, c1 - c0, r1 - r0)
-    if win.width * win.height > MAX_CELLS:
-        raise ValueError(f"window of {win.width:.0f} x {win.height:.0f} cells exceeds the limit")
+    area = win.width * win.height * abs(src.res[0] * src.res[1])
+    if area > MAX_WINDOW_AREA_M2:
+        raise ValueError(
+            f"window of {area / 1e6:.2f} km^2 exceeds the {MAX_WINDOW_AREA_M2 / 1e6} km^2 limit"
+        )
     return win
 
 

@@ -38,7 +38,7 @@ def _bounds_3776() -> tuple[float, float, float, float]:
 
 def _write_asc(folder: Path, hole: bool = False, epsg: int = 3776, margin: float = 20.0) -> Path:
     x0, y0, x1, y1 = _bounds_3776()
-    west, north = math.floor(x0 - margin), math.ceil(y1 + margin)
+    west, north = math.floor(x0 - margin) + 0.1, math.ceil(y1 + margin) + 0.1  # off-grid corner
     width, height = int(x1 - x0 + 2 * margin) + 1, int(y1 - y0 + 2 * margin) + 1
     n, m = int(width / 0.2), int(height / 0.2)
     cols, rows = np.meshgrid(np.arange(n) + 0.5, np.arange(m) + 0.5)
@@ -80,7 +80,7 @@ def test_import_writes_window_and_sources(lot, tmp_path: Path) -> None:
     _configure(lot, asc)
     rep = dem(lot, None)
     sel = rep["selected"]
-    assert sel["id"] == "CALGARY-DEM20-S0000000" or sel["id"].startswith("CALGARY-DEM20-")
+    assert sel["id"] == "CALGARY-DEM20-S0000000"
     assert (sel["resolution_m"], sel["epsg"], sel["acquired"]) == (0.2, 3776, "2022")
     assert rep["vertical_datum"] == "CGVD28"
     assert "user" in rep["vertical_datum_source"] and "ADR 0006" in rep["vertical_datum_source"]
@@ -145,6 +145,9 @@ def test_clip_converts_cgvd28_to_cgvd2013_exactly(lot, tmp_path: Path) -> None:
         z28 = 1000.0 + A * (np.asarray(X) - x0) + B * (np.asarray(Y) - y0)
         want = cgvd28_to_cgvd2013(np.asarray(X), np.asarray(Y), z28)
         assert np.abs(z[rows, cols] - want).max() < 2e-3  # float32 plus bilinear on a plane
+        # independent of the conversion function: at this synthetic lot (about 7 km east of
+        # lot-001) CGVD2013 is 0.152 m above CGVD28; the shift varies a little across Calgary
+        assert np.mean(z[rows, cols] - z28) == pytest.approx(0.1516, abs=0.002)
     sidecar = json.loads((lot.work / "dem.tif.provenance.json").read_text())["cells"]["measured"]
     assert sidecar["vdatum"] == "CGVD2013"
     assert "CGVD28" in sidecar["method"] and "CGG2013a" in sidecar["method"]
@@ -153,6 +156,8 @@ def test_clip_converts_cgvd28_to_cgvd2013_exactly(lot, tmp_path: Path) -> None:
     assert sidecar["sigma_from"] == "assumed"
     inferred = json.loads((lot.work / "dem.tif.provenance.json").read_text())["cells"]["inferred"]
     assert inferred["sigma_v_m"] == pytest.approx(math.hypot(0.20, 0.10))
+    assert inferred["sigma_random_m"] == pytest.approx(0.20)  # local interpolation under roofs
+    assert sidecar["sigma_h_m"] == 2.0
 
 
 def test_clip_refuses_cgvd28_without_the_grids(lot, tmp_path: Path, monkeypatch) -> None:
@@ -212,3 +217,82 @@ def test_the_citys_real_prj_is_recognised_as_epsg_3776() -> None:
             return CRS.from_wkt(CITY_PRJ).to_wkt()
 
     assert horizontal_epsg(W()) == 3776
+
+
+def test_a_file_that_is_not_a_city_tile_name_is_refused(lot, tmp_path: Path) -> None:
+    asc = _write_asc(tmp_path)
+    renamed = asc.rename(tmp_path / "12-smith-st.asc")
+    renamed.with_suffix(".prj").write_text(CITY_PRJ)
+    _configure(lot, renamed)
+    with pytest.raises(ValueError, match="not a City tile name"):
+        dem(lot, None)
+
+
+def test_a_declared_datum_that_disagrees_with_the_stated_one_is_refused(
+    lot, tmp_path: Path, monkeypatch
+) -> None:
+    import slopepack.steps.dem as dem_mod
+    from slopepack.geodesy import VerticalDatum
+
+    asc = _write_asc(tmp_path)
+    _configure(lot, asc, datum="CGVD28")
+    monkeypatch.setattr(dem_mod, "declared_vertical_datum", lambda crs: VerticalDatum.CGVD2013)
+    with pytest.raises(DatumMismatchError, match="declares CGVD2013"):
+        dem(lot, None)
+
+
+def test_stating_cgvd2013_means_no_shift_and_a_smaller_sigma(lot, tmp_path: Path) -> None:
+    asc = _write_asc(tmp_path)
+    _configure(lot, asc, datum="CGVD2013")
+    dem(lot, None)
+    clip(lot)
+    x0, y0, _, _ = _bounds_3776()
+    t = get_transformer("EPSG:2955", "EPSG:3776")
+    with rasterio.open(lot.work / "dem.tif") as d:
+        z, tr = d.read(1).astype("float64"), d.transform
+        rows, cols = np.nonzero(z != d.nodata)
+        X, Y = t.transform(*(tr @ (cols + 0.5, rows + 0.5)))
+        z_in = 1000.0 + A * (np.asarray(X) - x0) + B * (np.asarray(Y) - y0)
+        assert np.abs(z[rows, cols] - z_in).max() < 2e-3
+    m = json.loads((lot.work / "dem.tif.provenance.json").read_text())["cells"]["measured"]
+    assert m["sigma_v_m"] == pytest.approx(0.026) and "converted" not in m["method"]
+
+
+@needs_grids
+def test_switching_the_stated_datum_reruns_dem_and_clip(lot, tmp_path: Path) -> None:
+    asc = _write_asc(tmp_path)
+    _configure(lot, asc, datum="CGVD2013")
+    dem(lot, None)
+    clip(lot)
+    with rasterio.open(lot.work / "dem.tif") as d:
+        before = d.read(1).astype("float64")
+        nd = d.nodata
+    _configure(lot, asc, datum="CGVD28")
+    dem(lot, None)
+    clip(lot)
+    with rasterio.open(lot.work / "dem.tif") as d:
+        after = d.read(1).astype("float64")
+    ok = (before != nd) & (after != nd)
+    assert np.mean(after[ok] - before[ok]) == pytest.approx(0.1516, abs=0.002)
+
+
+def test_cli_saves_the_absolute_file_path_and_refuses_it_for_hrdem(lot, tmp_path: Path) -> None:
+    from typer.testing import CliRunner
+
+    from slopepack.cli import app
+
+    asc = _write_asc(tmp_path)
+    r = CliRunner().invoke(app, ["dem", "--lot", str(lot.root), "--file", str(asc)])
+    assert r.exit_code == 1 and "only apply to --source city20" in r.output
+    r = CliRunner().invoke(
+        app,
+        ["dem", "--lot", str(lot.root), "--source", "city20", "--file", str(asc),
+         "--vertical-datum", "CGVD28", "--check"],
+    )  # fmt: skip
+    assert r.exit_code == 0, r.output
+    cfg = ProjectConfig.load(lot.project_yaml)
+    assert cfg.dem.file == str(asc.resolve()) and cfg.dem.vertical_datum == "CGVD28"
+    # the path stays in project.yaml; only the file name goes into dem_sources.json
+    CliRunner().invoke(app, ["dem", "--lot", str(lot.root)])
+    sources = (lot.work / "dem_sources.json").read_text()
+    assert str(tmp_path) not in sources and asc.name in sources

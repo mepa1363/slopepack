@@ -227,5 +227,11 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
         atomic_write(out_html, html)
     else:
         notes.append("viewer not built: wrote pack.json and terrain.bin only")
+    total = sum(f.stat().st_size for f in produced)
+    if total > 2_000_000:  # SPEC section 8: <= 2 MB without a scan
+        notes.append(
+            f"pack is {total / 1e6:.2f} MB, over the 2 MB budget "
+            "(a finer DEM grows terrain.bin; see docs/adr/0005)"
+        )
     lock.record(STEP, fp, produced)
     return {"skipped": False, "notes": notes}

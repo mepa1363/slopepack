@@ -25,6 +25,7 @@ from slopepack.geodesy import (
     require_single_datum,
     transform_bounds,
 )
+from slopepack.grids import PINNED_SHA256
 from slopepack.project import Lock, LotPaths, ProjectConfig, fingerprint
 from slopepack.provenance import Provenance, RasterProvenance, Status, write_raster_sidecar
 from slopepack.raster import NODATA, write_raster
@@ -48,7 +49,7 @@ CITY20_SIGMA_RANDOM_M = 0.026
 # geoid, the official transformation assumes the HT2 definition; the difference is undocumented).
 CITY20_CONVERSION_SIGMA_M = 0.10
 CITY20_INFERRED_SIGMA_M = 0.20  # placeholder: interpolated under roofs, before the conversion term
-FOOTPRINT_MARGIN_M = 1.0  # roofline position is uncertain by ~2 m; flag cells within this of it
+FOOTPRINT_MARGIN_M = 1.0  # flag cells within this of a roofline (its position is uncertain by 2 m)
 SOURCE_NAMES = {
     "hrdem": "HRDEM DTM (NRCan CanElevation, hrdem-lidar)",
     "city20": "City of Calgary DEM 20 cm (LiDAR 2022-2024)",
@@ -66,6 +67,8 @@ def _provenance(
     return Provenance(
         source=SOURCE_NAMES[kind],
         sigma_random_m=random_sigma,
+        # City heights go through a NAD83 -> CSRS null shift (stated accuracy 2 m, ADR 0006)
+        sigma_h_m=2.0 if kind == "city20" else None,
         project=item["id"],
         acquired=item["acquired"],
         method=method,
@@ -99,6 +102,9 @@ def clip(lot: LotPaths) -> dict[str, Any]:
     params = {
         "kind": kind,
         "convert": convert,
+        "city20": [CITY20_SIGMA_RANDOM_M, CITY20_CONVERSION_SIGMA_M, CITY20_INFERRED_SIGMA_M],
+        "footprint_margin": FOOTPRINT_MARGIN_M,
+        "grids": sorted(PINNED_SHA256.items()),
         "step": STEP,
         "version": STEP_VERSION,
         "sigmas": [HRDEM_SIGMA_V_M, RESAMPLE_SIGMA_V_M, INFERRED_SIGMA_V_M],
@@ -167,7 +173,7 @@ def clip(lot: LotPaths) -> dict[str, Any]:
     shift_note = ""
     if convert:
         # CGVD28 -> CGVD2013 with NRCan's grids, at each output cell's position (EPSG:3776).
-        valid = dst != NODATA
+        valid = (dst != NODATA) & np.isfinite(dst)
         rr, cc = np.nonzero(valid)
         cx, cy = transform @ (cc + 0.5, rr + 0.5)
         sx, sy = get_transformer(WORKING_CRS, "EPSG:3776").transform(cx, cy, errcheck=True)
@@ -201,6 +207,7 @@ def clip(lot: LotPaths) -> dict[str, Any]:
             CITY20_INFERRED_SIGMA_M, CITY20_CONVERSION_SIGMA_M if convert else 0.0
         )
         random_sigma: float | None = CITY20_SIGMA_RANDOM_M
+        random_inferred: float | None = CITY20_INFERRED_SIGMA_M  # local interpolation under roofs
         method = (
             f"windowed read of the City ASCII grid, bilinear reproject EPSG:{item['epsg']} to "
             f"{WORKING_CRS}"
@@ -210,11 +217,13 @@ def clip(lot: LotPaths) -> dict[str, Any]:
                 else ""
             )
             + f", clip to parcel + {cfg.dem.buffer_m:g} m"
+            + "; LiDAR 2022-2024 (the date shown is the first year)"
         )
     else:
         sigma = math.hypot(HRDEM_SIGMA_V_M, RESAMPLE_SIGMA_V_M)
         sigma_inferred = INFERRED_SIGMA_V_M
         random_sigma = None
+        random_inferred = None
         method = (
             f"windowed COG read, bilinear reproject EPSG:{item['epsg']} to {WORKING_CRS}, "
             f"clip to parcel + {cfg.dem.buffer_m:g} m"
@@ -228,7 +237,7 @@ def clip(lot: LotPaths) -> dict[str, Any]:
                 sigma_inferred,
                 method + "; under a roofline, interpolated by the data producer",
                 kind,
-                random_sigma,
+                random_inferred,
             ),
         },
         mask_file=mask_out.name,

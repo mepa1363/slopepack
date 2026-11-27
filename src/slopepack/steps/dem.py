@@ -15,6 +15,7 @@ from slopepack.geodesy import (
     WORKING_VDATUM,
     DatumMismatchError,
     VerticalDatum,
+    declared_vertical_datum,
     reproject_geometry,
     transform_bounds,
 )
@@ -172,8 +173,19 @@ def _dem_city20(lot: LotPaths, *, check: bool, today: date | None) -> dict[str, 
         raise DatumMismatchError(f"unknown vertical datum {cfg.dem.vertical_datum!r}")
     year = re.search(r"(\d{4})-\d{4}", asc.stem)
     tile = re.search(r"_(S\w+)$", asc.stem)
-    if year is None:
-        raise ValueError(f"cannot read the LiDAR years from the file name {asc.name!r}")
+    if year is None or tile is None:
+        raise ValueError(
+            f"{asc.name!r} is not a City tile name (DEM_LIDAR_<years>_20cm_S<tile>); refusing, "
+            "because the name would be published as the data source"
+        )
+    import rasterio
+
+    with rasterio.Env(GTIFF_REPORT_COMPD_CS="YES"), rasterio.open(asc) as probe:
+        declared = declared_vertical_datum(probe.crs.to_wkt()) if probe.crs else None
+    if declared is not None and declared.value != cfg.dem.vertical_datum:
+        raise DatumMismatchError(
+            f"the file declares {declared.value} but --vertical-datum says {cfg.dem.vertical_datum}"
+        )
     out, site_path = lot.work / "dem_sources.json", lot.work / "site.json"
     lock = Lock(lot.lock)
     st = asc.stat()
@@ -195,11 +207,9 @@ def _dem_city20(lot: LotPaths, *, check: bool, today: date | None) -> dict[str, 
     cov = coverage_fraction(
         str(asc), bounds, area=reproject_geometry(area, WORKING_CRS, crs), epsg=3776
     )
-    import rasterio
-
     with rasterio.open(asc) as src:
         res = float(src.res[0])
-    item_id = f"CALGARY-DEM20-{tile.group(1) if tile else asc.stem}"
+    item_id = f"CALGARY-DEM20-{tile.group(1)}"
     row = {
         "id": item_id,
         "acquired": year.group(1),
