@@ -3,7 +3,7 @@ heights are absolute (CGVD2013) in vectors and relative to ``origin.h`` in the h
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from slopepack.checkschema import ChecksDoc
 from slopepack.provenance import Provenance
@@ -114,6 +114,23 @@ class ClassBuffer(_M):
     values: dict[str, int]  # class name -> value in that buffer
 
 
+MAX_PREVIEW_POINTS = 30_000
+
+
+class AlignmentScan(_M):
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    points: list[tuple[float, float, float]] = Field(min_length=3, max_length=MAX_PREVIEW_POINTS)
+    frame: Literal["metric-z-up"] = "metric-z-up"
+    input_up_axis: Literal["Y", "Z"]
+    source: str
+    acquired: str
+    status: Literal["measured"] = "measured"
+    sigma_v_m: float = Field(gt=0)
+    sigma_h_m: float = Field(gt=0)
+    method: str
+    rms_limit_m: float = Field(gt=0)
+
+
 class Pack(_M):
     version: Literal[1] = 1
     origin: Origin
@@ -125,6 +142,7 @@ class Pack(_M):
     checks: ChecksDoc | None = None  # the full checks.json, shown as the comparison table
     provenance: dict[str, dict[str, Provenance]]
     class_buffers: dict[str, ClassBuffer]  # raster layer -> its class buffer
+    alignment_scan: AlignmentScan | None = None
 
     @model_validator(mode="after")
     def _provenance_is_complete(self) -> "Pack":
