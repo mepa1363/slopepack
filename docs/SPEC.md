@@ -180,7 +180,7 @@ Local origin (E, N, H in EPSG:2955 / CGVD2013), terrain heightfield (binary), op
 
 - **index.html**: tabs 3D, Plan, Section, Data; option switcher with comparison table and permit flags; layer toggles; click a point to see elevation ± source. Geometry is relative to a local origin at the parcel centroid. Terrain is one heightfield; the scan is a meshopt-compressed GLB of ≤ 200k triangles.
 - **sheet.pdf**: the HTML print layout through headless Chromium (Playwright), letter landscape.
-- **site.dxf**: real project coordinates; layers `EXIST_CONTOUR`, `SPOT_ELEV`, `PARCEL`, `FOOTPRINT`, `OPT_<X>_TERRACE`, `OPT_<X>_WALL`.
+- **site.dxf**: real project coordinates; layers `EXIST_CONTOUR` (index contours heavier, inferred dashed), `SPOT_ELEV`, `PARCEL`, `FOOTPRINT`, `KEEP`, `OPT_<X>_TERRACE`, `OPT_<X>_WALL`. Wall labels come from checks.json; sources, sigma and contour interval are in the header custom variables.
 - **data/**: GeoJSON (EPSG:4326), GeoPackage (EPSG:2955), CSV of spot elevations and checks.
 
 | Target | Without scan | With scan |

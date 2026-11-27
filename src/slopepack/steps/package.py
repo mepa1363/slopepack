@@ -41,9 +41,10 @@ from slopepack.provenance import (
     read_raster_sidecar,
 )
 from slopepack.raster import NODATA
+from slopepack.steps.dxf import write_dxf
 
 STEP = "package"
-STEP_VERSION = 1
+STEP_VERSION = 3
 ROUND_M = 0.01  # vector coordinates are rounded to a centimetre
 FLOAT_RASTERS = {
     "slope_pct": "slope_pct.tif",
@@ -104,7 +105,8 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
         lot.pack / "terrain.bin",
         lot.pack / "index.html",
     )
-    produced = [out_json, out_bin] + ([out_html] if viewer_html else [])
+    out_dxf = lot.pack / "site.dxf"
+    produced = [out_json, out_bin, out_dxf] + ([out_html] if viewer_html else [])
     lock = Lock(lot.lock)
     params = {"step": STEP, "version": STEP_VERSION, "viewer": viewer_html is not None}
     fp = fingerprint(inputs, params, lot.root)
@@ -113,7 +115,7 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
         return {"skipped": True, "notes": notes}
     lock.invalidate(STEP)
     lot.pack.mkdir(parents=True, exist_ok=True)
-    for f in (out_json, out_bin, out_html):
+    for f in (out_json, out_bin, out_html, out_dxf):
         f.unlink(missing_ok=True)
 
     site = json.loads((work / "site.json").read_text(encoding="utf-8"))
@@ -268,6 +270,7 @@ def package(lot: LotPaths, viewer_html: Path | None = None) -> dict[str, Any]:
     )  # fmt: skip
     pack_text = pack.model_dump_json()
     atomic_write(out_json, pack_text)
+    write_dxf(pack, out_dxf)
     tmp = out_bin.with_name(out_bin.name + ".tmp")
     tmp.write_bytes(bytes(blob))
     tmp.replace(out_bin)
