@@ -3,7 +3,9 @@
 Status: accepted.
 
 `uv sync --extra scan` installs the Open3D backend for local scan input and correspondence
-search. `slopepack fuse --scan scan.ply --metadata scan.json` requires explicit metric units,
+search. Linux CI installs the wheel's
+[documented runtime libraries](https://www.open3d.org/docs/latest/docker.html).
+`slopepack fuse --scan scan.ply --metadata scan.json` requires explicit metric units,
 gravity alignment and the up axis. Unknown scale requires an upstream scale survey.
 For ARKit Y-up input the right-handed basis change is `(X, -Z, Y)`. Neither that change
 nor ICP can adjust scale or tilt.
