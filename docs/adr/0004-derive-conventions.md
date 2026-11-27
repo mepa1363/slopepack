@@ -26,4 +26,4 @@ Probed with WhiteboxTools v2.4.0 on synthetic grids (`tests/test_flow.py`):
 - The tool keeps the CRS, transform and nodata of its input. We still check that the grid is unchanged and refuse to use the output otherwise.
 - **Inferred cells are nodata in the input**, so the house is an obstacle. Flow that reaches it is lost (it does not re-emerge downstream), which is the safe reading for a contractor: roof runoff goes to downspouts, not across the footprint. Accumulation counts only terrain inside the clipped area, so cells near the clip edge under-count what really drains to them from outside.
 - Pits are not filled: ponding is information.
-- The binary is pinned by version (v2.4.0) and by sha256 per platform. The `whitebox` package downloads it on first use.
+- The binary is pinned by version (v2.4.0) and by sha256 per platform. The `whitebox` package downloads it on first use. The pinned hashes were taken from the first download on each platform (trust on first use); they protect against a later change of the binary, not against one that was already bad. Add a platform by running the tests: the error message prints the binary's sha256.

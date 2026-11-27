@@ -19,6 +19,7 @@ WBT_VERSION = "v2.4.0"
 # sha256 of the whitebox_tools executable the package downloads, per platform.
 PINNED_SHA256 = {
     "darwin-arm64": "63ce77174e2abc32590df2b4868b6fb4123d8598a540290ef9669b2cb919647b",
+    "linux-x86_64": "96bb47a9d1f0fe8a3cb46df524242c990eab9bc2ae1930e540e09328331172e4",
 }
 
 
