@@ -30,6 +30,34 @@ adapter cap. Actual charges, latency and quality remain unknown until measured. 
 [verified dry-run summary](../tests/fixtures/spatial/image-bakeoff/dry-run-summary.json)
 binds to the B3 scorecard without including its reviewer identity map.
 
+## fal.ai experiment
+
+Use `--fal` with the offline command above to validate the fal transport.
+The 72 planned requests use Nano Banana 2 and GPT Image 2.6 Flare. Flare's
+mask encodes protected pixels in black and editable pixels in white. The
+transport sends inline PNGs, requests inline results and disables fal request
+storage, fallback and retries. Flare is available for offline preflight only
+while an enforceable spending bound is pending. Its reservation is a planning
+value. [Nano Banana schema](https://fal.ai/models/fal-ai/nano-banana-2/edit/api)
+[Flare schema](https://fal.ai/models/openai/gpt-image-2.6/flare/edit/api)
+
+After approval for the exact synthetic experiment, build the renderer and run
+the 36 Nano Banana trials with a local `FAL_KEY`. The runner checks the
+advertised US$0.08 per image rate before inference and reserves US$2.88 total.
+
+```sh
+npm --prefix viewer run build:spatial
+uv run python -m tests.fal_bakeoff_live --selection tests/fixtures/spatial/render-bakeoff/scorecard.json --output lots/c3-fal-run --approve-synthetic-nano-live
+```
+
+Use a fresh ignored directory. If a result fails, retain the attempt ledger
+and request identifier locally for reconciliation. The batch stops on the
+first failure. Rerunning the whole command in a fresh directory would repeat
+paid trials. The ledger distinguishes estimates derived from response headers
+and reservations. Reconcile with the account statement to get actual charges.
+The review copies omit provider metadata. Pool both candidates before blind
+scoring.
+
 ## Live evidence required
 
 Before live calls, record the founder-approved synthetic inputs, providers,
