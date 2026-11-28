@@ -22,6 +22,9 @@ from shapely.geometry import LineString, Polygon, box, shape
 
 from slopepack import gdalcli
 from slopepack.checkschema import ChecksDoc
+from slopepack.design import Surface
+from slopepack.observation_schema import FILES as SURFACE_FILES
+from slopepack.options import Options, load_options, refuse_unsaved_edits
 from slopepack.packschema import (
     MAX_PREVIEW_POINTS,
     AlignmentScan,
@@ -41,7 +44,7 @@ from slopepack.packschema import (
     Site,
     Spot,
 )
-from slopepack.project import Lock, LotPaths, atomic_write, fingerprint, hash_files
+from slopepack.project import Lock, LotPaths, ProjectConfig, atomic_write, fingerprint, hash_files
 from slopepack.provenance import (
     Provenance,
     RasterProvenance,
@@ -50,15 +53,19 @@ from slopepack.provenance import (
 )
 from slopepack.qa_calibration import content_sha256
 from slopepack.raster import NODATA
+from slopepack.rules_model import resolve_rules_path
 from slopepack.scan_fit import MAX_RMS_M
+from slopepack.spatial_integrity import validate_exploration_ground, validate_grading
+from slopepack.steps.check import _surface, check_fingerprint
 from slopepack.steps.dxf import write_dxf
 from slopepack.steps.exports import FILES as DATA_FILES
 from slopepack.steps.exports import write_exports
 from slopepack.steps.fuse import ScanInfo, read_scan, surface_inputs
 from slopepack.steps.sheet import write_sheet
+from slopepack.steps.surfaces import read_surfaces
 
 STEP = "package"
-STEP_VERSION = 8
+STEP_VERSION = 9
 ROUND_M = 0.01  # vector coordinates are rounded to a centimetre
 ORIGIN_METHOD = "parcel centroid rounded to 1 m; height = mean measured cell rounded to 1 m"
 FLOAT_RASTERS = {
@@ -75,7 +82,13 @@ def _local(coords: Any, e: float, n: float) -> list[tuple[float, float]]:
 
 def _polygons(geom: Any, e: float, n: float) -> list[list[list[tuple[float, float]]]]:
     polys = list(geom.geoms) if hasattr(geom, "geoms") else [geom]
-    return [[_local(r.coords, e, n) for r in (p.exterior, *p.interiors)] for p in polys]
+    return [
+        [
+            [(float(x) - e, float(y) - n) for x, y, *_ in ring.coords]
+            for ring in (p.exterior, *p.interiors)
+        ]
+        for p in polys
+    ]
 
 
 def _same_grid(ds: Any, ref: tuple[Any, Any, tuple[int, int]]) -> None:
@@ -128,6 +141,34 @@ def _validate_exploration(
         raise ValueError("exploration hybrid deck intersects the garden, route or play area")
 
 
+def validate_layout_surface(
+    layout: ExplorationLayout,
+    surface: Surface,
+    origin: Origin,
+    options: Options | None,
+    idea: str,
+    depth: float | None,
+) -> None:
+    keep = (
+        [(k.id, translate(k.geometry, -origin.e, -origin.n)) for k in options.keep]
+        if options
+        else []
+    )
+    features = []
+    if idea in ("deck", "hybrid"):
+        assert depth is not None
+        features.append(("deck", exploration_platform(layout, depth)))
+    if idea in ("garden", "hybrid"):
+        features.extend(
+            [
+                ("planting", box(*layout.planting)),
+                ("play", box(*layout.play)),
+                ("route", LineString(layout.route)),
+            ]
+        )
+    validate_exploration_ground(surface, origin, features, keep, layout.deck_start)
+
+
 def package(
     lot: LotPaths,
     viewer_html: Path | None = None,
@@ -136,6 +177,8 @@ def package(
     fused: bool = False,
     alignment_scan: Path | None = None,
     alignment_metadata: Path | None = None,
+    observations: Path | None = None,
+    rules: Path | None = None,
 ) -> dict[str, Any]:
     if (alignment_scan is None) != (alignment_metadata is None):
         raise ValueError("provide --alignment-scan and --alignment-metadata together")
@@ -164,6 +207,7 @@ def package(
             raise FileNotFoundError(f"{work / name} missing; run `slopepack {hint}` first")
     sidecars = [dem_sidecar, *(work / f"{n}.provenance.json" for n in FLOAT_RASTERS.values())]
     options_gpkg = lot.root / "options.gpkg"
+    refuse_unsaved_edits(options_gpkg)
     has_checks = (work / "checks.json").exists() and (work / "options.json").exists()
     if options_gpkg.exists() and not has_checks:
         raise FileNotFoundError(
@@ -195,6 +239,28 @@ def package(
         inputs.append(exploration_path)
     if alignment_scan and alignment_metadata:
         inputs.extend((alignment_scan, alignment_metadata))
+    receipt = None
+    if observations is not None:
+        receipt = read_surfaces(observations, surface_sha)
+        inputs.extend(observations / name for name in (*SURFACE_FILES, "observations.json"))
+    if has_checks:
+        rule_pack = rules or resolve_rules_path(
+            ProjectConfig.load(lot.project_yaml).rules, lot.root
+        )
+        check_inputs = [
+            dem_path,
+            mask_path,
+            dem_sidecar,
+            work / "site.json",
+            options_gpkg,
+            rule_pack,
+        ]
+        check_outputs = [work / "checks.json", work / "options.json", stamps["check"]]
+        if Lock(lot.lock).is_stale("check", check_fingerprint(lot, check_inputs), check_outputs):
+            raise ValueError(
+                "design geometry or check results are stale. Run slopepack check first."
+            )
+        inputs.append(rule_pack)
     html = viewer_html.read_text(encoding="utf-8") if viewer_html else None
     compact = html is not None and 'id="terrain" data-encoding="gzip"' in html
     out_json, raw_bin, out_html = (
@@ -227,8 +293,20 @@ def package(
     site = json.loads((work / "site.json").read_text(encoding="utf-8"))
     parcel = shape(site["parcel"]["geometry"])
     e, n = float(round(parcel.centroid.x)), float(round(parcel.centroid.y))
+    options = load_options(options_gpkg) if has_checks else None
+    surface = _surface(lot, fused)[0] if options is not None or exploration is not None else None
+    if options is not None:
+        assert surface is not None
+        validate_grading(options, site, surface)
     if exploration is not None:
         _validate_exploration(exploration, site, e, n)
+        assert surface is not None
+        origin = Origin(e=e, n=n, h=origin_height(surface.z, surface.mask), method=ORIGIN_METHOD)
+        # Every slider position shares the start edge, top and width and lies inside
+        # the maximum rectangle. Check the union before shipping an interactive pack.
+        validate_layout_surface(
+            exploration, surface, origin, options, "hybrid", exploration.extended_depth_m
+        )
     lock.invalidate(STEP)
     lot.pack.mkdir(parents=True, exist_ok=True)
     for f in (out_json, raw_bin, gzip_bin, out_html, out_dxf, out_pdf, *data_files):
@@ -256,6 +334,14 @@ def package(
         ("derive_status", derive_status.astype("uint8")),
         ("flow_status", flow_status.astype("uint8")),
     ]
+    if observations is not None:
+        for name in ("dtm", "dsm", "height"):
+            with rasterio.open(observations / f"{name}.tif") as src:
+                _same_grid(src, d_ref)
+                values = src.read(1)
+                values[values == src.nodata] = np.nan
+                arrays.append((f"observed_{name}", values))
+        read_surfaces(observations, surface_sha)
     for name, tif in FLOAT_RASTERS.items():
         with rasterio.open(work / tif) as r:
             _same_grid(r, d_ref)
@@ -402,9 +488,16 @@ def package(
         class_buffers=class_buffers,
         alignment_scan=preview,
         exploration=exploration,
+        observations=receipt,
     )  # fmt: skip
     exclude = {
-        k for k, v in (("alignment_scan", preview), ("exploration", exploration)) if v is None
+        k
+        for k, v in (
+            ("alignment_scan", preview),
+            ("exploration", exploration),
+            ("observations", receipt),
+        )
+        if v is None
     }
     pack_text = pack.model_dump_json(exclude=exclude)
     atomic_write(out_json, pack_text)

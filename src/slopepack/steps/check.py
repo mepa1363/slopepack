@@ -46,7 +46,7 @@ from slopepack.rules_model import load_rules, resolve_rules_path
 from slopepack.steps.fuse import surface_inputs
 
 STEP = "check"
-STEP_VERSION = 1
+STEP_VERSION = 3
 LEVEL_MARGIN_M = 3.0  # a design level this far outside the DEM's heights is probably relative
 NOT_CHECKED = [
     "property-line setbacks",
@@ -198,6 +198,7 @@ def check(
     }
     if "footprints" in site["provenance"]:
         prov["footprints"] = Provenance.model_validate(site["provenance"]["footprints"])
+    parcel = shape(site["parcel"]["geometry"])
     flat = rules.flat()
     keep_all = unary_union([k.geometry for k in options.keep]) if options.keep else None
 
@@ -229,7 +230,9 @@ def check(
             )
             for t in terraces
         ]
-        conflicts = _conflicts(terraces, options.keep, footprints, "footprints" in prov)
+        conflicts = _conflicts(terraces, options.keep, footprints, "footprints" in prov, parcel)
+        if any(c.kind == "terrace_outside_parcel" for c in conflicts):
+            prov["parcel"] = Provenance.model_validate(site["provenance"]["parcel"])
         permit_rule = flat["retaining_wall.permit_height_m"]
         combine_rule = flat["retaining_wall.combine_within_m"]
         wres = [wall_heights(surface, w, terraces, keep_all, permit_rule.value) for w in walls]
@@ -321,7 +324,7 @@ def check(
                         "id": t.id,
                         "level_m": t.level_m,
                         "surface": t.surface,
-                        "geometry": mapping(t.geometry),
+                        "geometry": mapping(effective_geometry(t, keep_all)),
                     }
                     for t in terraces
                 ],
@@ -392,10 +395,26 @@ def _sanity_check_levels(options: Options, surface: Surface) -> None:
 
 
 def _conflicts(
-    terraces: list[Any], keep: list[Any], footprints: list[Any], has_fp_prov: bool
+    terraces: list[Any], keep: list[Any], footprints: list[Any], has_fp_prov: bool, parcel: Any
 ) -> list[Conflict]:
     out: list[Conflict] = []
     for t in terraces:
+        if not parcel.covers(t.geometry):
+            out.append(
+                Conflict(
+                    kind="terrace_outside_parcel",
+                    a=t.id,
+                    b="site:parcel",
+                    status="fail",
+                    overlap_m2=_q(
+                        t.geometry.difference(parcel).area,
+                        "m2",
+                        "designed",
+                        "terrace area outside the parcel",
+                        ["options", "parcel"],
+                    ),
+                )
+            )
         for k in keep:
             area = t.geometry.intersection(k.geometry).area
             if area > 0.01:

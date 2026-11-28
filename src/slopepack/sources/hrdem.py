@@ -47,6 +47,7 @@ class HrdemItem:
     resolution_m: float
     epsg: int
     dtm_href: str
+    dsm_href: str | None = None
 
 
 class HrdemClient:
@@ -56,6 +57,13 @@ class HrdemClient:
         self.http = http
         self.base = base
         self.allow_local_hrefs = allow_local_hrefs
+
+    def item(self, item_id: str) -> HrdemItem:
+        if not _ID_RE.fullmatch(item_id) or item_id in (".", ".."):
+            raise ValueError("invalid HRDEM item id")
+        response = self.http.get(f"{self.base}/collections/{COLLECTION}/items/{item_id}")
+        response.raise_for_status()
+        return _parse_item(response.json(), self.allow_local_hrefs)
 
     def search(self, bbox_ll: tuple[float, float, float, float]) -> list[HrdemItem]:
         params = {
@@ -88,7 +96,13 @@ def _parse_item(f: dict[str, Any], allow_local: bool = False) -> HrdemItem:
         href = f["assets"]["dtm"]["href"]
         if not allow_local and not href.startswith("https://"):
             raise ValueError(f"DTM href is not https: {href!r}")
-        return HrdemItem(item_id, str(when)[:10], float(m.group(1)), int(props["proj:epsg"]), href)
+        upper = f["assets"].get("dsm")
+        dsm = upper.get("href") if isinstance(upper, dict) else None
+        if not isinstance(dsm, str) or (not allow_local and not dsm.startswith("https://")):
+            dsm = None  # Ground-only projects remain eligible for the existing DTM workflow.
+        return HrdemItem(
+            item_id, str(when)[:10], float(m.group(1)), int(props["proj:epsg"]), href, dsm
+        )
     except KeyError as e:
         raise ValueError(f"STAC item {item_id!r} is missing {e}") from e
     except ValueError as e:
@@ -119,6 +133,11 @@ def _open(href: str, epsg: int | None) -> DatasetReader:
             raise ValueError(f"{href}: raster has no CRS")
         if epsg is not None and horizontal_epsg(src.crs) != epsg:
             raise ValueError(f"{href}: CRS {horizontal_epsg(src.crs)} but STAC says EPSG:{epsg}")
+        tag = src.tags().get("VERTICAL_DATUM")
+        if tag is not None and tag != WORKING_VDATUM.value:
+            raise DatumMismatchError(
+                f"{href} declares VERTICAL_DATUM={tag}; expected {WORKING_VDATUM}"
+            )
         datum = declared_vertical_datum(src.crs.to_wkt())
         if datum is not None and datum is not WORKING_VDATUM:
             raise DatumMismatchError(f"{href} declares {datum}; working datum is {WORKING_VDATUM}")

@@ -17,8 +17,10 @@ from shapely.ops import unary_union
 
 from slopepack import design
 from slopepack.checkschema import ChecksDoc
+from slopepack.field_evidence import field_snapshot
 from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
-from slopepack.options import Terrace, Wall, load_options
+from slopepack.observation_schema import FILES as SURFACE_FILES
+from slopepack.options import Options, Terrace, Wall, load_options
 from slopepack.packschema import ExplorationLayout, Origin
 from slopepack.project import Lock, LotPaths, ProjectConfig, hash_files
 from slopepack.provenance import Provenance, RasterProvenance
@@ -44,6 +46,7 @@ from slopepack.scene_geometry import (
     surface_mesh,
 )
 from slopepack.scene_glb import write_glb
+from slopepack.spatial_integrity import validate_grading
 from slopepack.steps.check import STEP as CHECK_STEP
 from slopepack.steps.check import _surface, check_fingerprint
 from slopepack.steps.clip import require_accepted_clip
@@ -53,7 +56,9 @@ from slopepack.steps.package import (
     _validate_exploration,
     exploration_platform,
     origin_height,
+    validate_layout_surface,
 )
+from slopepack.steps.surfaces import read_surfaces
 
 
 def _json_bytes(value: Any) -> bytes:
@@ -207,6 +212,34 @@ def _footprint_id(feature: dict[str, Any], footprint_count: int) -> str:
     return f"site:footprint:legacy:{key}"
 
 
+def _protected_inventory(
+    bundle: _Bundle, surface: design.Surface, origin: Origin, options: Options
+) -> None:
+    if options.keep:
+        bundle.provenance["protection"] = Provenance(
+            source="options.gpkg keep layer",
+            acquired=options.file_date,
+            method="operator-drawn protected footprint; elevations draped from terrain",
+            status="designed",
+            sigma_from="assumed",
+            dims=2,
+        )
+    for feature in options.keep:
+        _add_outline(
+            bundle,
+            surface,
+            origin,
+            {
+                "id": f"manual:keep:{feature.fid}",
+                "kind": "keep",
+                "role": "existing",
+                "protected": True,
+                "provenance": ["protection", "dem.measured", "dem.inferred"],
+            },
+            feature.geometry,
+        )
+
+
 def _manual(
     bundle: _Bundle,
     lot: LotPaths,
@@ -215,12 +248,11 @@ def _manual(
     accepted: tuple[Path, Path, Path],
     surface_hash: str,
     selection: str,
+    options: Options,
     rules_path: Path | None,
     watched: dict[Path, str],
 ) -> tuple[DesignRevision, BaseGeometry]:
     source = lot.root / "options.gpkg"
-    watched[source] = hash_files([source], lot.root)
-    options = load_options(source)
     rules = rules_path or resolve_rules_path(ProjectConfig.load(lot.project_yaml).rules, lot.root)
     inputs = [*accepted, lot.work / "site.json", source, rules]
     checks, normalized, stamp = (
@@ -253,20 +285,6 @@ def _manual(
         checks=bundle.asset("checks.json", checks_data),
     )
     keep = unary_union([obj.geometry for obj in options.keep]) if options.keep else None
-    for feature in options.keep:
-        _add_outline(
-            bundle,
-            surface,
-            origin,
-            {
-                "id": f"manual:keep:{feature.fid}",
-                "kind": "keep",
-                "role": "existing",
-                "protected": True,
-                "provenance": ["options", "dem.measured", "dem.inferred"],
-            },
-            feature.geometry,
-        )
     effective = []
     for terrace in terraces:
         geometry = translate(
@@ -300,6 +318,7 @@ def _exploration(
     data: bytes,
     idea: str,
     depth: float | None,
+    options: Options | None,
 ) -> DesignRevision:
     layout = ExplorationLayout.model_validate_json(data)
     _validate_exploration(layout, site, origin.e, origin.n)
@@ -311,6 +330,7 @@ def _exploration(
         depth = limit if depth is None else depth
         if not 1 <= depth <= limit or depth * 2 != round(depth * 2):
             raise ValueError("deck depth must respect layout limits and half-metre increments")
+    validate_layout_surface(layout, surface, origin, options, idea, depth)
     revision = DesignRevision(
         kind="exploration",
         selection=idea,
@@ -371,6 +391,8 @@ def compile_scene(
     idea: str | None = None,
     deck_depth: float | None = None,
     cameras: Path | None = None,
+    observations: Path | None = None,
+    include_field: bool = False,
     rules: Path | None = None,
     fused: bool = False,
 ) -> Path:
@@ -399,12 +421,17 @@ def compile_scene(
     fused_masks = tuple(lot.work / name for name in FUSED_FILES[1:3]) if fused else ()
     paths = [*accepted, site_path, *fused_masks]
     layout = lot.root / "exploration.json"
+    inventory = lot.root / "options.gpkg"
+    if inventory.exists() or option is not None:
+        paths.append(inventory)
     if idea is not None:
         paths.append(layout)
     if option is not None:
         paths.append(lot.project_yaml)
     if cameras is not None:
         paths.append(cameras)
+    if observations is not None:
+        paths.extend(observations / name for name in (*SURFACE_FILES, "observations.json"))
     watched = {path: hash_files([path], lot.root) for path in paths}
     surface_hash = hash_files(accepted, lot.root)
     site = json.loads(site_path.read_bytes())
@@ -438,10 +465,15 @@ def compile_scene(
             masks.append(_mask(bundle, fused_masks, grid, "surface_source", "dem_source"))
         surface, _ = _surface(lot, fused)
         surface.z[(raw_mask == 0) | (raw == NODATA)] = np.nan
+        options = load_options(inventory) if inventory in watched else None
+        if options is not None:
+            _protected_inventory(bundle, surface, origin, options)
         existing = surface_mesh(surface, origin)
         revision = None
         visible = None
         if option is not None:
+            assert options is not None
+            validate_grading(options, site, surface, option)
             revision, region = _manual(
                 bundle,
                 lot,
@@ -450,6 +482,7 @@ def compile_scene(
                 accepted,
                 surface_hash,
                 option,
+                options,
                 rules,
                 watched,
             )
@@ -469,9 +502,18 @@ def compile_scene(
         _site_geometry(bundle, surface, origin, site)
         if idea is not None:
             revision = _exploration(
-                bundle, surface, origin, site, layout.read_bytes(), idea, deck_depth
+                bundle, surface, origin, site, layout.read_bytes(), idea, deck_depth, options
+            )
+        observation_asset = None
+        if observations is not None:
+            read_surfaces(observations, surface_hash)
+            for name in SURFACE_FILES:
+                bundle.asset(f"observations/{name}", (observations / name).read_bytes())
+            observation_asset = bundle.asset(
+                "observations/observations.json", (observations / "observations.json").read_bytes()
             )
         scene = SceneManifest(
+            surface_observations=observation_asset,
             version=1,
             origin=origin,
             accepted_surface_sha256=surface_hash,
@@ -486,7 +528,14 @@ def compile_scene(
             ),
             glb=bundle.asset("scene.glb", write_glb(sorted(bundle.rendered))),
         )
+        if include_field:
+            snapshot = field_snapshot(lot.root / "field-evidence.sqlite3", scene)
+            scene.field_observations = bundle.asset(
+                "observations/field.json", _json_bytes(snapshot)
+            )
         bundle.asset("scene.json", _json_bytes(scene.model_dump(mode="json", exclude_none=True)))
+        if inventory.exists() != (inventory in watched):
+            raise ValueError("protected inventory changed during compilation")
         if any(hash_files([path], lot.root) != expected for path, expected in watched.items()):
             raise ValueError("scene inputs changed during compilation")
         if fused:

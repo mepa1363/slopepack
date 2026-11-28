@@ -19,8 +19,16 @@ def test_dxf_is_written_in_project_coordinates_with_the_spec_layers(lot) -> None
     assert {"SPOT_ELEV", "PARCEL", "OPT_A_TERRACE", "OPT_A_WALL", "KEEP"} <= layers
     # terraces are closed polylines at their exact level, at the exact project coordinates
     terr = [e for e in msp if e.dxf.layer == "OPT_A_TERRACE" and e.dxftype() == "LWPOLYLINE"]
-    assert sorted(t.dxf.elevation for t in terr) == [1000.7, 1002.0]
-    low = next(t for t in terr if t.dxf.elevation == 1000.7)
+    assert sorted(t.dxf.elevation for t in terr) == [1000.7, 1000.7, 1002.0]
+    low_rings = [t for t in terr if t.dxf.elevation == 1000.7]
+    low, protected_hole = sorted(low_rings, key=lambda t: min(x for x, _ in t.get_points("xy")))
+    assert protected_hole.closed
+    assert set(protected_hole.get_points("xy")) == {
+        (705004, 5659024),
+        (705006, 5659024),
+        (705006, 5659026),
+        (705004, 5659026),
+    }
     pts = [tuple(p) for p in low.get_points("xy")]
     assert len(pts) == 4 and set(pts) == {
         (705_002.0, 5_659_022.0),
@@ -145,22 +153,18 @@ def test_provenance_preserves_long_methods_and_design_records(lot) -> None:
 
 
 def test_wall_label_records_why_permit_is_unknown(lot) -> None:
-    import json
+    from slopepack.packschema import Pack
+    from slopepack.steps.dxf import write_dxf
 
     _with_options(lot)
-    path = lot.work / "checks.json"
-    checks = json.loads(path.read_text())
-    wall = checks["options"][0]["walls"][0]
-    wall["permit"] = None
-    wall["reason"] = "no data under 3 samples"
-    path.write_text(json.dumps(checks))
-    path = lot.work / "options.json"
-    options = json.loads(path.read_text())
-    samples = options["options"][0]["walls"][0]["samples"]
-    for sample in samples[:3]:
-        sample[1:] = [None, None]
-    path.write_text(json.dumps(options))
     package(lot)
+    pack = Pack.model_validate_json((lot.pack / "pack.json").read_bytes())
+    wall = pack.checks.options[0].walls[0]
+    wall.permit = None
+    wall.reason = "no data under 3 samples"
+    drawing = pack.options[0].walls[0]
+    drawing.samples[:3] = [(at, None, None) for at, _, _ in drawing.samples[:3]]
+    write_dxf(pack, lot.pack / "site.dxf")
 
     (label,) = [
         e.dxf.text

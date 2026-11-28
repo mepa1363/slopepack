@@ -48,7 +48,7 @@ class Provenance(BaseModel):
             if self.vdatum is None:
                 self.vdatum = WORKING_VDATUM.value  # type: ignore[assignment]
         else:
-            if self.sigma_h_m is None:
+            if self.sigma_h_m is None and self.status is not Status.designed:
                 raise ValueError("sigma_h_m is required for 2D (dims=2) records")
             if self.vdatum is not None:
                 raise ValueError("2D records carry no vertical datum")
