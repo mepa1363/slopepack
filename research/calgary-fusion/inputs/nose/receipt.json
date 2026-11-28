@@ -1,0 +1,83 @@
+{
+  "site": "nose",
+  "public_park": "NOSE HILL%",
+  "bbox_2955": [
+    701506.0,
+    5666814.0,
+    701546.0,
+    5666854.0
+  ],
+  "park_margin_m": 883.0783471619561,
+  "source_gdb": "https://data.calgary.ca/api/views/cchr-krqg/files/33eaa584-0e5f-4c70-a093-b222d3077a2f?download=true&filename=Buildings_3D.gdb.zip",
+  "source_city2m": "https://data.calgary.ca/api/views/eink-tu9p/files/6eacea69-c7bf-487e-8c2d-f16768ffcda4?download=true",
+  "stac": {
+    "id": "NRCAN-Calgary_West_utm11_2020-1m",
+    "properties": {
+      "created": "2024-01-16T14:29:06Z",
+      "updated": "2026-11-26T15:21:04Z",
+      "datetime": "2020-10-08T12:00:00Z",
+      "proj:code": "EPSG:3979",
+      "proj:epsg": 3979,
+      "collection": "hrdem-lidar",
+      "proj:shape": [
+        101067,
+        66553
+      ],
+      "proj:geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -1277745.0,
+              382511.0
+            ],
+            [
+              -1277745.0,
+              483578.0
+            ],
+            [
+              -1344298.0,
+              483578.0
+            ],
+            [
+              -1344298.0,
+              382511.0
+            ],
+            [
+              -1277745.0,
+              382511.0
+            ]
+          ]
+        ]
+      },
+      "proj:transform": [
+        1.0,
+        0.0,
+        -1344298.0,
+        0.0,
+        -1.0,
+        483578.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "assets": {
+      "dsm": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/NRCAN-Calgary_West_utm11_2020-1m-dsm.tif",
+      "dtm": "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-lidar/NRCAN-Calgary_West_utm11_2020-1m-dtm.tif"
+    }
+  },
+  "copc_crs": "COMPOUNDCRS[\"NAD83(CSRS) / UTM zone 11N + CGVD2013\",PROJCRS[\"NAD83(CSRS) / UTM zone 11N\",BASEGEOGCRS[\"NAD83(CSRS)\",DATUM[\"NAD83 Canadian Spatial Reference System\",ELLIPSOID[\"GRS 1980\",6378137,298.257222101,LENGTHUNIT[\"metre\",1]]],PRIMEM[\"Greenwich\",0,ANGLEUNIT[\"degree\",0.0174532925199433]],ID[\"EPSG\",4617]],CONVERSION[\"UTM zone 11N\",METHOD[\"Transverse Mercator\",ID[\"EPSG\",9807]],PARAMETER[\"Latitude of natural origin\",0,ANGLEUNIT[\"degree\",0.0174532925199433],ID[\"EPSG\",8801]],PARAMETER[\"Longitude of natural origin\",-117,ANGLEUNIT[\"degree\",0.0174532925199433],ID[\"EPSG\",8802]],PARAMETER[\"Scale factor at natural origin\",0.9996,SCALEUNIT[\"unity\",1],ID[\"EPSG\",8805]],PARAMETER[\"False easting\",500000,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8806]],PARAMETER[\"False northing\",0,LENGTHUNIT[\"metre\",1],ID[\"EPSG\",8807]]],CS[Cartesian,2],AXIS[\"easting\",east,ORDER[1],LENGTHUNIT[\"metre\",1]],AXIS[\"northing\",north,ORDER[2],LENGTHUNIT[\"metre\",1]],ID[\"EPSG\",2955]],VERTCRS[\"CGVD2013\",VDATUM[\"Canadian Geodetic Vertical Datum of 2013\"],CS[vertical,1],AXIS[\"gravity-related height\",up,LENGTHUNIT[\"metre\",1]],ID[\"EPSG\",6647]]]",
+  "copc_tiles": [
+    "https://canelevation-lidar-point-clouds.s3.ca-central-1.amazonaws.com/pointclouds_nuagespoints/NRCAN/Calgary_West_utm11_2020/AB_Calgary2020_20201008_NAD83CSRS_UTM11_1km_E7010_N56660_CLASS.copc.laz"
+  ],
+  "city_tile": "Calgary_LIDAR_DEM_2022-2024_2m_split_by_ATS_Sections_csv_asc/ArcGrid_ASC_format/DEM_LIDAR_2022-2024_2m_S0725015.asc",
+  "elapsed_s_including_cached_reads": 52.70023650000803,
+  "tile_headers": {
+    "https://canelevation-lidar-point-clouds.s3.ca-central-1.amazonaws.com/pointclouds_nuagespoints/NRCAN/Calgary_West_utm11_2020/AB_Calgary2020_20201008_NAD83CSRS_UTM11_1km_E7010_N56660_CLASS.copc.laz": {
+      "horizontal_epsg": 2955,
+      "vertical_epsg": 6647,
+      "point_format": 6
+    }
+  }
+}

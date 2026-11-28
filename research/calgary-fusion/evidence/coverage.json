@@ -1,0 +1,159 @@
+{
+  "queried": "2026-11-28",
+  "results": [
+    {
+      "area": "Riley Park",
+      "bbox": "-114.088918,51.058879999999995,-114.088718,51.05908",
+      "hrdem_lidar": [
+        {
+          "id": "NRCAN-Calgary_West_utm11_2020-1m",
+          "roles": [
+            "coverage",
+            "dsm",
+            "dsm-vrt",
+            "dtm",
+            "dtm-vrt",
+            "extent",
+            "thumbnail"
+          ]
+        }
+      ],
+      "federal_cloud": [
+        {
+          "project": "Calgary_West_utm11_2020",
+          "tile_name": "AB_Calgary2020_20201007_NAD83CSRS_UTM11_1km_E7030_N56600_CLASS"
+        },
+        {
+          "project": "Calgary_West_utm11_2020",
+          "tile_name": "AB_Calgary2020_20201007_NAD83CSRS_UTM11_1km_E7040_N56600_CLASS"
+        }
+      ]
+    },
+    {
+      "area": "Nose Hill Park",
+      "bbox": "-114.12060000000001,51.117399999999996,-114.1204,51.1176",
+      "hrdem_lidar": [
+        {
+          "id": "NRCAN-Calgary_West_utm11_2020-1m",
+          "roles": [
+            "coverage",
+            "dsm",
+            "dsm-vrt",
+            "dtm",
+            "dtm-vrt",
+            "extent",
+            "thumbnail"
+          ]
+        }
+      ],
+      "federal_cloud": [
+        {
+          "project": "Calgary_West_utm11_2020",
+          "tile_name": "AB_Calgary2020_20201008_NAD83CSRS_UTM11_1km_E7010_N56660_CLASS"
+        }
+      ]
+    },
+    {
+      "area": "Stanley Park Vancouver",
+      "bbox": "-123.1451,49.301899999999996,-123.14489999999999,49.3021",
+      "hrdem_lidar": [
+        {
+          "id": "BC-Vancouver_Island_Sunshine_Coast_2018-1m",
+          "roles": [
+            "coverage",
+            "dsm",
+            "dsm-vrt",
+            "dtm",
+            "dtm-vrt",
+            "extent",
+            "thumbnail"
+          ]
+        },
+        {
+          "id": "BC-Lower_Mainland_2016-1m",
+          "roles": [
+            "coverage",
+            "dsm",
+            "dsm-vrt",
+            "dtm",
+            "dtm-vrt",
+            "extent",
+            "thumbnail"
+          ]
+        },
+        {
+          "id": "VILLE_VANCOUVER-VILLE_VANCOUVER-1m",
+          "roles": [
+            "coverage",
+            "dsm",
+            "dsm-vrt",
+            "dtm",
+            "dtm-vrt",
+            "extent",
+            "thumbnail"
+          ]
+        }
+      ],
+      "federal_cloud": [
+        {
+          "project": "Lower_Mainland_2016",
+          "tile_name": "bc_092g035_1_2_1_xyes_8_utm10_2018"
+        }
+      ]
+    },
+    {
+      "area": "Mount Royal Montreal",
+      "bbox": "-73.5881,45.5049,-73.58789999999999,45.505100000000006",
+      "hrdem_lidar": [
+        {
+          "id": "QC-600023_52_CMM_2023-1m",
+          "roles": [
+            "coverage",
+            "dsm",
+            "dsm-vrt",
+            "dtm",
+            "dtm-vrt",
+            "extent",
+            "thumbnail"
+          ]
+        },
+        {
+          "id": "QC-DIF_Grand_Montreal_2018-1m",
+          "roles": [
+            "coverage",
+            "dsm",
+            "dsm-vrt",
+            "dtm",
+            "dtm-vrt",
+            "extent",
+            "thumbnail"
+          ]
+        },
+        {
+          "id": "VILLE_MONTREAL-VILLE_MONTREAL-1m",
+          "roles": [
+            "coverage",
+            "dsm",
+            "dsm-vrt",
+            "dtm",
+            "dtm-vrt",
+            "extent",
+            "thumbnail"
+          ]
+        }
+      ],
+      "federal_cloud": [
+        {
+          "project": "600023_52_CMM_2023",
+          "tile_name": "23_2975040f08_dc"
+        }
+      ]
+    },
+    {
+      "area": "Iqaluit public centre",
+      "bbox": "-68.5171,63.7469,-68.51689999999999,63.7471",
+      "hrdem_lidar": [],
+      "federal_cloud": []
+    }
+  ]
+}

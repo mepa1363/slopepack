@@ -1,0 +1,410 @@
+[
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704013.2253202742,
+        5660439.031678123
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32199605",
+      "tree_asset_cd": "HIL056",
+      "species": "PENNSYLVANICA",
+      "common_name": "ASH, GREEN",
+      "dbh_cm": "42",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704010.9625125383,
+        5660432.728908578
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32199741",
+      "tree_asset_cd": "HIL056",
+      "species": "PENNSYLVANICA",
+      "common_name": "ASH, GREEN",
+      "dbh_cm": "42",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704018.5304487091,
+        5660435.656102294
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32199604",
+      "tree_asset_cd": "HIL056",
+      "species": "PENTANDRA",
+      "common_name": "WILLOW, LAUREL-LEAF",
+      "dbh_cm": "90",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704028.0756509604,
+        5660439.8640936045
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32197242",
+      "tree_asset_cd": "HIL056",
+      "species": "PENTANDRA",
+      "common_name": "WILLOW, LAUREL-LEAF",
+      "dbh_cm": "88",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704024.9675379395,
+        5660409.164762736
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32199563",
+      "tree_asset_cd": "HIL056",
+      "species": "PENTANDRA",
+      "common_name": "WILLOW, LAUREL-LEAF",
+      "dbh_cm": "170",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704019.9014813461,
+        5660440.732167146
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32199565",
+      "tree_asset_cd": "HIL056",
+      "species": "PENTANDRA",
+      "common_name": "WILLOW, LAUREL-LEAF",
+      "dbh_cm": "61",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704013.7947397929,
+        5660435.457636985
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32197159",
+      "tree_asset_cd": "HIL056",
+      "species": "PENTANDRA",
+      "common_name": "WILLOW, LAUREL-LEAF",
+      "dbh_cm": "86",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704011.2213321049,
+        5660445.521985329
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32197219",
+      "tree_asset_cd": "HIL056",
+      "species": "PENNSYLVANICA",
+      "common_name": "ASH, GREEN",
+      "dbh_cm": "34",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704030.9530676024,
+        5660431.871730698
+      ]
+    },
+    "properties": {
+      "wam_id": "T-51551158",
+      "tree_asset_cd": "HIL056",
+      "species": "FLAVESCENS",
+      "common_name": "LINDEN, DROPMORE",
+      "dbh_cm": "5",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704021.3262382743,
+        5660402.941076898
+      ]
+    },
+    "properties": {
+      "wam_id": "T-51551157",
+      "tree_asset_cd": "HIL056",
+      "species": "PENTANDRA",
+      "common_name": "WILLOW, PRAIRIE REFLECTION",
+      "dbh_cm": "9",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704010.105691626,
+        5660398.154629738
+      ]
+    },
+    "properties": {
+      "wam_id": "T-51551064",
+      "tree_asset_cd": "HIL056",
+      "species": "PONDEROSA",
+      "common_name": "PINE, YELLOW/PONDEROSA",
+      "dbh_cm": "5",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704007.2054490044,
+        5660388.274624655
+      ]
+    },
+    "properties": {
+      "wam_id": "T-51551066",
+      "tree_asset_cd": "HIL056",
+      "species": "PONDEROSA",
+      "common_name": "PINE, YELLOW/PONDEROSA",
+      "dbh_cm": "5",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704024.2319111422,
+        5660437.1621518815
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32197347",
+      "tree_asset_cd": "HIL056",
+      "species": "PENTANDRA",
+      "common_name": "WILLOW, LAUREL-LEAF",
+      "dbh_cm": "72",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704030.224409083,
+        5660426.876748883
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32205589",
+      "tree_asset_cd": "HIL056",
+      "species": "TREMULOIDES",
+      "common_name": "ASPEN, QUAKING/TREMBLING",
+      "dbh_cm": "7",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704012.1895389772,
+        5660442.687485619
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32197146",
+      "tree_asset_cd": "HIL056",
+      "species": "PENNSYLVANICA",
+      "common_name": "ASH, GREEN",
+      "dbh_cm": "32",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704013.88066482,
+        5660421.932160064
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32197322",
+      "tree_asset_cd": "HIL056",
+      "species": "GLAUCA",
+      "common_name": "SPRUCE, WHITE",
+      "dbh_cm": "25",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704021.313066008,
+        5660439.106639851
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32197348",
+      "tree_asset_cd": "HIL056",
+      "species": "PENTANDRA",
+      "common_name": "WILLOW, LAUREL-LEAF",
+      "dbh_cm": "59",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704012.85314037,
+        5660433.716754444
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32197160",
+      "tree_asset_cd": "HIL056",
+      "species": "PENTANDRA",
+      "common_name": "WILLOW, LAUREL-LEAF",
+      "dbh_cm": "88",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704026.0062604938,
+        5660431.86533123
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32199564",
+      "tree_asset_cd": "HIL056",
+      "species": null,
+      "common_name": "POPLAR SPECIES",
+      "dbh_cm": "180",
+      "modified_dt": null
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704016.9050417829,
+        5660443.219196932
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32199675",
+      "tree_asset_cd": "HIL056",
+      "species": "PENTANDRA",
+      "common_name": "WILLOW, LAUREL-LEAF",
+      "dbh_cm": "116",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704018.2745273893,
+        5660441.948319686
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32197349",
+      "tree_asset_cd": "HIL056",
+      "species": "PENTANDRA",
+      "common_name": "WILLOW, LAUREL-LEAF",
+      "dbh_cm": "84",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704012.6718253265,
+        5660392.354650265
+      ]
+    },
+    "properties": {
+      "wam_id": "T-51551156",
+      "tree_asset_cd": "HIL056",
+      "species": "PENTANDRA",
+      "common_name": "WILLOW, PRAIRIE REFLECTION",
+      "dbh_cm": "8",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704009.2538822055,
+        5660393.611311482
+      ]
+    },
+    "properties": {
+      "wam_id": "T-51551065",
+      "tree_asset_cd": "HIL056",
+      "species": "MUGO",
+      "common_name": "PINE, MUGO UNCINATA",
+      "dbh_cm": "6",
+      "modified_dt": "2026-10-30T21:52:39.000Z"
+    }
+  },
+  {
+    "geometry": {
+      "type": "Point",
+      "coordinates": [
+        704025.748371235,
+        5660429.160488733
+      ]
+    },
+    "properties": {
+      "wam_id": "T-32197308",
+      "tree_asset_cd": "HIL056",
+      "species": null,
+      "common_name": "POPLAR SPECIES",
+      "dbh_cm": "130",
+      "modified_dt": null
+    }
+  }
+]

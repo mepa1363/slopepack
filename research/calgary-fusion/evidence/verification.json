@@ -1,0 +1,20 @@
+{
+  "riley": {
+    "reimported_glbs": 8,
+    "same_ground_buffers_checked_variants": 5,
+    "reimported_baseline_z_max_error_m": 0.0,
+    "baseline_triangles": 7938,
+    "bounds_checked_returns": 352448
+  },
+  "nose": {
+    "reimported_glbs": 8,
+    "same_ground_buffers_checked_variants": 5,
+    "reimported_baseline_z_max_error_m": 0.0,
+    "baseline_triangles": 3042,
+    "bounds_checked_returns": 135175
+  },
+  "synthetic_step": {
+    "exact_surface_withheld_probes": 111036,
+    "mesh_vs_analytic_max_m": 9.529113764727981e-08
+  }
+}

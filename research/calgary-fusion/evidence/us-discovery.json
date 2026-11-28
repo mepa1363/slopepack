@@ -1,0 +1,27 @@
+{
+  "request": "https://tnmaccess.nationalmap.gov/api/v1/products?datasets=Lidar+Point+Cloud+%28LPC%29&bbox=-104.951%2C39.750%2C-104.950%2C39.751&max=3&outputFormat=JSON",
+  "total": 3,
+  "examples": [
+    {
+      "title": "USGS Lidar Point Cloud CO_DENVERDNC_2008 000747",
+      "sourceId": "643959d6d34ee8d4ade18ea6",
+      "publicationDate": "2014-09-29",
+      "format": "LAZ",
+      "downloadURL": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/legacy/CO_DENVERDNC_2008/LAZ/USGS_LPC_CO_DENVERDNC_2008_000747.laz"
+    },
+    {
+      "title": "USGS Lidar Point Cloud CO_DRCOG_2020_B20 w0504n4399",
+      "sourceId": "61c57269d34e2ca389db90d6",
+      "publicationDate": "2021-12-23",
+      "format": "LAZ",
+      "downloadURL": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/CO_DRCOG_2020_B20/CO_DRCOG_2_2020/LAZ/USGS_LPC_CO_DRCOG_2020_B20_w0504n4399.laz"
+    },
+    {
+      "title": "USGS Lidar Point Cloud South_Platte_River_Flood_LiDAR 13SED504399",
+      "sourceId": "643b8d20d34ee8d4ade4bebc",
+      "publicationDate": "2015-07-21",
+      "format": "LAZ",
+      "downloadURL": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/South_Platte_River_Flood_LiDAR/CO_SoPlatteRiver_Lot5_2013/LAZ/USGS_LPC_South_Platte_River_Flood_LiDAR_13SED504399.laz"
+    }
+  ]
+}

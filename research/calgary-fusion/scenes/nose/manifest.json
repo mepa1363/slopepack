@@ -1,0 +1,155 @@
+{
+  "site": "nose",
+  "origin": {
+    "e": 701526.0,
+    "n": 5666834.0,
+    "h": 1223.0,
+    "crs": "EPSG:2955",
+    "vdatum": "CGVD2013",
+    "method": "Study centre and floored minimum terrain height"
+  },
+  "units": "metres",
+  "axis_mapping_glb": "X=east, Y=up, Z=-north",
+  "engine_ground_relief_m": 2.8231201171875,
+  "dtm_native_to_production_max_m": 0.0,
+  "grid_cells": 1600,
+  "paired_valid_cells": 1600,
+  "negative_ndsm_cells": 0,
+  "min_ndsm_m": 0.0640869140625,
+  "max_ndsm_m": 0.3485107421875,
+  "above_2m_centres": 0,
+  "elevated_components_4_connected": 0,
+  "city_minus_hrdem_m": {
+    "n": 1600,
+    "bias_m": 0.0013043212890625,
+    "rmse_m": 0.025580663355837467,
+    "median_m": -0.00067138671875,
+    "p95_absolute_m": 0.0504150390625
+  },
+  "dsm_minus_city_roof_m": {
+    "n": 0
+  },
+  "triangulation": {
+    "zero_area_spur_repairs": 0
+  },
+  "semantic_ground_geometry_sha256": "20e16fdc47644c20cf5815e6588bd3b048eef48b87d10c9f09cb9f5de8924752",
+  "roof_or_canopy_vs_elevated_iou": null,
+  "gdb_plan_vs_das_roof_iou": null,
+  "canopy_roof_conflict_cells": 0,
+  "provider_canopy_features": 0,
+  "canopy_envelopes_with_faces": 0,
+  "inventory_points": 0,
+  "observed_city_buildings": 0,
+  "class_counts": {
+    "2": 65899,
+    "1": 69274,
+    "7": 2
+  },
+  "returns": 135175,
+  "returns_per_m2": 84.484375,
+  "ground_25cm_populated_fraction": 0.9383203125,
+  "withheld_residential_accuracy": null,
+  "full_scene_exports": {
+    "01-terrain": {
+      "file": "01-terrain.glb",
+      "sha256": "f8f87522fffa2d1f14f84fe830c15bccb2434936d8354461fa0ae589bb7cd4ae",
+      "objects": {
+        "ground-hrdem": {
+          "triangles": 3042,
+          "vertices": 1600
+        }
+      }
+    },
+    "02-city-2m": {
+      "file": "02-city-2m.glb",
+      "sha256": "f0dae400e054368020fe222cf29ec74eec9d87ef295b3c8066a9df2521bc266d",
+      "objects": {
+        "ground-city2m": {
+          "triangles": 722,
+          "vertices": 400
+        }
+      }
+    },
+    "03-paired-surfaces": {
+      "file": "03-paired-surfaces.glb",
+      "sha256": "717f3a4130b89a6cb53e7c04b87b0d7392bfa53aa17fc037ce6e36fe05ccef7d",
+      "objects": {
+        "ground-hrdem": {
+          "triangles": 3042,
+          "vertices": 1600
+        },
+        "surface-dsm": {
+          "triangles": 3042,
+          "vertices": 1600
+        }
+      }
+    },
+    "04-above-ground": {
+      "file": "04-above-ground.glb",
+      "sha256": "f8f87522fffa2d1f14f84fe830c15bccb2434936d8354461fa0ae589bb7cd4ae",
+      "objects": {
+        "ground-hrdem": {
+          "triangles": 3042,
+          "vertices": 1600
+        }
+      }
+    },
+    "05-buildings": {
+      "file": "05-buildings.glb",
+      "sha256": "f8f87522fffa2d1f14f84fe830c15bccb2434936d8354461fa0ae589bb7cd4ae",
+      "objects": {
+        "ground-hrdem": {
+          "triangles": 3042,
+          "vertices": 1600
+        }
+      }
+    },
+    "06-canopy": {
+      "file": "06-canopy.glb",
+      "sha256": "f8f87522fffa2d1f14f84fe830c15bccb2434936d8354461fa0ae589bb7cd4ae",
+      "objects": {
+        "ground-hrdem": {
+          "triangles": 3042,
+          "vertices": 1600
+        }
+      }
+    },
+    "07-return-ground": {
+      "file": "07-return-ground.glb",
+      "sha256": "ab033b5b56a0f6c6359adc73dbbde2a18e8da578b7663c78e4426cc498c5b34b",
+      "objects": {
+        "ground-class2-25cm": {
+          "triangles": 40030,
+          "vertices": 23760
+        }
+      }
+    },
+    "09-semantic": {
+      "file": "09-semantic.glb",
+      "sha256": "f8f87522fffa2d1f14f84fe830c15bccb2434936d8354461fa0ae589bb7cd4ae",
+      "objects": {
+        "ground-hrdem": {
+          "triangles": 3042,
+          "vertices": 1600
+        }
+      }
+    }
+  },
+  "federal_roof_features": 0,
+  "federal_vs_city_das_iou": null,
+  "semantic_lineage": {
+    "ground-hrdem": {
+      "status": "source-classified per cell",
+      "asset": "aligned.npz:ground_status",
+      "classes": {
+        "1": "provider ground",
+        "2": "inferred under roof buffer"
+      },
+      "inferred_cells": 0,
+      "source": "../../inputs/nose/dem.tif.provenance.json",
+      "vertical_uncertainty": "See assumed per-class sigma in source sidecar",
+      "field_verified": false
+    }
+  },
+  "offline_geometry_and_export_s": 0.34418387501500547
+}

@@ -1,0 +1,870 @@
+{
+  "issues": [
+    {
+      "number": 83,
+      "title": "[Spatial AI] F2 \u2014 Validate integrated spatial AI studio with contractor trials",
+      "state": "OPEN",
+      "url": "https://github.com/mepa1363/slopepack/issues/83",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "7d522ab5eafe26fd56012963a10d10d13e54792d08773e9114cea71d413624ca"
+    },
+    {
+      "number": 82,
+      "title": "[Spatial AI] F1 \u2014 Add deterministic candidate search and multi-objective optimization",
+      "state": "OPEN",
+      "url": "https://github.com/mepa1363/slopepack/issues/82",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "56e5957257e66bf5127dee972928ba3a27788d8224f0b1ce9ea1268bfc5d50fd"
+    },
+    {
+      "number": 81,
+      "title": "[Spatial AI] E2 \u2014 Generate and compare editable AI design alternatives",
+      "state": "OPEN",
+      "url": "https://github.com/mepa1363/slopepack/issues/81",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "162d193ee1755b085c6ff73a19907d2bbf6c9d63d97051b7c24e94e7a4fbd4de"
+    },
+    {
+      "number": 80,
+      "title": "[Spatial AI] E1 \u2014 Define structured design brief and bounded spatial tools",
+      "state": "OPEN",
+      "url": "https://github.com/mepa1363/slopepack/issues/80",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "61a65e54295ea80eb26ddb4a1bf0bea86585912503b2179cc4b49ed311005b27"
+    },
+    {
+      "number": 79,
+      "title": "[Spatial AI] D2 \u2014 Add optional AI enhancement, review and client delivery",
+      "state": "OPEN",
+      "url": "https://github.com/mepa1363/slopepack/issues/79",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "e8700d7f819101191c5004a9a213ff1afd3e501406bc745149eee56b135530b5"
+    },
+    {
+      "number": 78,
+      "title": "[Spatial AI] D1 \u2014 Productize Visualize workspace: materials, cameras and deterministic preview",
+      "state": "OPEN",
+      "url": "https://github.com/mepa1363/slopepack/issues/78",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "922156796ff95e869d94011c37e843c4516df734cf2826bc3575b282e35fafd8"
+    },
+    {
+      "number": 77,
+      "title": "[Spatial AI] C4 \u2014 Make visualization go/no-go decision and regression suite",
+      "state": "OPEN",
+      "url": "https://github.com/mepa1363/slopepack/issues/77",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "e36ae576c257ec9c701e0aa97d4c85d0dfc178e8b7ac9e0da1413d85fc3655cb"
+    },
+    {
+      "number": 76,
+      "title": "[Spatial AI] C3 \u2014 Execute controlled spatial image-generation bake-off",
+      "state": "OPEN",
+      "url": "https://github.com/mepa1363/slopepack/issues/76",
+      "discussion_entries": 3,
+      "review_entries": 0,
+      "record_sha256": "dfdfa6a3f6d4d76c2f15c670532b6775775efb1c419c224e4cae1e88f45ef382"
+    },
+    {
+      "number": 75,
+      "title": "[Spatial AI] C2 \u2014 Implement OpenAI and Gemini image-provider adapters",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/75",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "b5fe3625a9545f947ecbf477a1e7e12de9f0e0fa9fa20d8216cd4bf2a4392341"
+    },
+    {
+      "number": 74,
+      "title": "[Spatial AI] C1 \u2014 Build provider-independent image experiment harness",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/74",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "34a8bd43aa53d928e0355e93c9c45113e5f2b7090fd4ac962df0e9325ad7147c"
+    },
+    {
+      "number": 73,
+      "title": "[Spatial AI] B3 \u2014 Run renderer bake-off and decide default/fallback",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/73",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "27d93d17c610c64eacce32047f6d73ec71c7a16de11194cc8653aaa941b32936"
+    },
+    {
+      "number": 72,
+      "title": "[Spatial AI] B2 \u2014 Prototype Blender Eevee and Cycles renderer adapters",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/72",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "b1cb9b4ec49d4d87b1a7b194a38a4d552ea1346cecc68f2d8140af3fb12d4a12"
+    },
+    {
+      "number": 71,
+      "title": "[Spatial AI] B1 \u2014 Produce deterministic Three.js PBR and control passes",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/71",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "040ef3037ba108c9a7318efed766b2cf2ba32ed92de6920dff33a5121f15f53d"
+    },
+    {
+      "number": 70,
+      "title": "[Spatial AI] A3 \u2014 Establish golden scenes and spatial fidelity benchmark corpus",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/70",
+      "discussion_entries": 2,
+      "review_entries": 0,
+      "record_sha256": "4e0b1d7100fd2c1417fcd11a2561529010cb6a2e52fe91ad9a144f321c3efc99"
+    },
+    {
+      "number": 69,
+      "title": "[Spatial AI] A2 \u2014 Implement scene compiler and portable GLB export",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/69",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "df3e94986009433edc601079d4a091522b5730300b8d64a6ad02bbe821c8d190"
+    },
+    {
+      "number": 68,
+      "title": "[Spatial AI] A1 \u2014 Specify the portable spatial scene and camera contract",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/68",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "ddd2aac417b7ef0e1db746c28e63a2c3b20bf0e38d0df734b5e685dce3e505fc"
+    },
+    {
+      "number": 67,
+      "title": "[Spatial AI] Phase F \u2014 Design optimization and integrated Studio (gated)",
+      "state": "OPEN",
+      "url": "https://github.com/mepa1363/slopepack/issues/67",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "6dded940e9bfd8313778997db8fe77b1569b49d44de0605e16ca2e20fb33d458"
+    },
+    {
+      "number": 66,
+      "title": "[Spatial AI] Phase E \u2014 AI-assisted editable design (gated)",
+      "state": "OPEN",
+      "url": "https://github.com/mepa1363/slopepack/issues/66",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "bc4f793952171e363e81f2377ca18072127f1908e09c3269c881dab9e5c227c4"
+    },
+    {
+      "number": 65,
+      "title": "[Spatial AI] Phase D \u2014 Visualization Studio (gated)",
+      "state": "OPEN",
+      "url": "https://github.com/mepa1363/slopepack/issues/65",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "cf313b026de013bdb29768fff37ec354613f696fd6dd5abadfc35320a1efb73c"
+    },
+    {
+      "number": 64,
+      "title": "[Spatial AI] Phase C \u2014 AI image-provider bake-off",
+      "state": "OPEN",
+      "url": "https://github.com/mepa1363/slopepack/issues/64",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "4e82a4c73faab977bc608e05cf8633b1cae18c93a4b9dc757be2b86e4e80c0d6"
+    },
+    {
+      "number": 63,
+      "title": "[Spatial AI] Phase B \u2014 Deterministic renderer bake-off",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/63",
+      "discussion_entries": 1,
+      "review_entries": 0,
+      "record_sha256": "baf7556cd9d19f07f35ca279b8b85a35301c91a935c2b8320e48804d276af424"
+    },
+    {
+      "number": 62,
+      "title": "[Spatial AI] Phase A \u2014 Portable spatial foundations",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/62",
+      "discussion_entries": 1,
+      "review_entries": 0,
+      "record_sha256": "afed6edb9b8a89be8eb89f1cac6ecf14cc7df271ddb8629263c380e8dcdd65e2"
+    },
+    {
+      "number": 61,
+      "title": "[Spatial AI] Roadmap: terrain-grounded design and photorealistic visualization",
+      "state": "OPEN",
+      "url": "https://github.com/mepa1363/slopepack/issues/61",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "16ab149df5360585120f4ef73c2162c61ca049eb9cb9d2148ea16eb6845932cf"
+    },
+    {
+      "number": 46,
+      "title": "Viewer: manual alignment by 3+ point pairs",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/46",
+      "discussion_entries": 1,
+      "review_entries": 0,
+      "record_sha256": "bf5a5298d4743f7b39e4111f09b06204358a40f748b9255a97c4fcbdda6876c7"
+    },
+    {
+      "number": 45,
+      "title": "fuse: 4-parameter scan fit, merge, source mask, recovery test",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/45",
+      "discussion_entries": 1,
+      "review_entries": 0,
+      "record_sha256": "c8a0dfae3bb79e26116c2aa3858714f104b8d53f76cfe077dae3d8449ee40fcc"
+    },
+    {
+      "number": 44,
+      "title": "qa: compare a surface with checkpoints or another DEM",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/44",
+      "discussion_entries": 1,
+      "review_entries": 0,
+      "record_sha256": "bdfeefa1a8617bc7bd5203fe4340cb4c424c9470bc0e6f8476e7a9aa49818fa6"
+    },
+    {
+      "number": 43,
+      "title": "package + run end to end; data exports; golden-pack test",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/43",
+      "discussion_entries": 1,
+      "review_entries": 0,
+      "record_sha256": "950ef38c03e18e271f5377977331541cb0d5f0271fd6841354a0f9119287e442"
+    },
+    {
+      "number": 42,
+      "title": "sheet.pdf via Playwright from the print layout",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/42",
+      "discussion_entries": 1,
+      "review_entries": 0,
+      "record_sha256": "e6629ab6ea9f4c13a41b67b0fac968f45ede254894962736491c1e2e9680ccf2"
+    },
+    {
+      "number": 41,
+      "title": "site.dxf with ezdxf",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/41",
+      "discussion_entries": 1,
+      "review_entries": 0,
+      "record_sha256": "b79d4256cc6a66e8119c1607a5ab3ffda4a85282d45bdb5ae21ff0eb9418ec01"
+    },
+    {
+      "number": 40,
+      "title": "Viewer: options",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/40",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "234c9bbd2920d9a5932024067765fc5ca5fa027dd47f09c392cbcf9503db9a72"
+    },
+    {
+      "number": 39,
+      "title": "Check engine: design surface, walls, combined rule, cut/fill with uncertainty, drainage, takeoff",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/39",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "2acfa85935c8192dc33d871e28f1f19e350c449efddcdea1b51486da3b1c6b9b"
+    },
+    {
+      "number": 38,
+      "title": "options.gpkg loader with schema validation",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/38",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "3291f1c3dafb774c0578e357098ab4f274bdd17efc49a7bba6610145abe57588"
+    },
+    {
+      "number": 37,
+      "title": "Synthetic test suite for the check engine",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/37",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "b091bb29e9a07855bda442fe2c562c22bf144f4243d962a5b9722043ecae55a7"
+    },
+    {
+      "number": 35,
+      "title": "viewer: north arrow",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/35",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "30ea033f0d8dfeca10a83132255f0c7f5614e24d076a2fd4689485683ecc220b"
+    },
+    {
+      "number": 32,
+      "title": "dem --source city20 --file: import the City 20 cm DEM (CGVD28) and clip it",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/32",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "4fe3ce2a2cd281b089112f77897be76ee70d68dc25c78d3b619028727d90c306"
+    },
+    {
+      "number": 30,
+      "title": "City 20 cm DEM: CGVD28 to CGVD2013 grids and conversion",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/30",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "5883e7ee600c180ed524970a2e5e8676d5dc554e946eb94f5f79e4e8d344237f"
+    },
+    {
+      "number": 28,
+      "title": "run: skip check when the lot has no options.gpkg",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/28",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "f1a5ad7d99da9b0ed2a0dccb6b823b92dc6fd5eaf3e6b4be945489fc0996c1e4"
+    },
+    {
+      "number": 25,
+      "title": "Flow: breach noise-level pits before accumulation",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/25",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "e78c8d04b401a91a5e13d245a868e917fb647c0a62f471b53175af0f79ba2733"
+    },
+    {
+      "number": 22,
+      "title": "derive flow: D-infinity direction and accumulation (WhiteboxTools)",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/22",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "bac0c694a8d72cc6420965b6b5d1fda5478e090fed132fd7db74aff077db90bb"
+    },
+    {
+      "number": 20,
+      "title": "Township Canada client: DLS section for the parcel",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/20",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "310aed3d8d2c03faba101c27c3bc56362c16bfa348a0502837d3bb7346059bca"
+    },
+    {
+      "number": 18,
+      "title": "resolve: accept full mailing addresses",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/18",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "7300073b302922fc08ba89a7c5c43d26d121cc612270c9551b75725ef7edd2c1"
+    },
+    {
+      "number": 10,
+      "title": "viewer v0",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/10",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "e69e54793cd3030645b147fde91433ed589a9eee58ec9d0fbd91dd52f45b3d2f"
+    },
+    {
+      "number": 9,
+      "title": "pack.json writer",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/9",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "91962fd368e6d43abdddadf59de2e46816918c2643f4dc1b9e7d2c4035f9bd01"
+    },
+    {
+      "number": 8,
+      "title": "derive core: contours, slope, aspect, spot elevations",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/8",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "6daa4af26156c99e34fa135605abb2b60144369592dd679f0eae8f600e2c2ba9"
+    },
+    {
+      "number": 7,
+      "title": "clip",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/7",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "7fcb50779207df0ffdaff480d236379f3ae4710967cde53e05a836e80b49f202"
+    },
+    {
+      "number": 6,
+      "title": "dem --source hrdem",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/6",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "1201987dcbb2b16408dd620b538e2442c2f8c2a78588676db78266c206078092"
+    },
+    {
+      "number": 5,
+      "title": "resolve",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/5",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "bab597abda601ca61ad987ec705dbf2787a75718ec0451e9a9ca231847169dfe"
+    },
+    {
+      "number": 4,
+      "title": "Data-source discovery (ADR)",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/4",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "45af142e75a32936bfc886e8adbdbcb29228f07c6d9cd618da30d6963ba3cf4c"
+    },
+    {
+      "number": 3,
+      "title": "Provenance + geodesy",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/3",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "b3bfee38902315956d8ec10627bc6881cf26af7a2c34d6e47765a80871ac8728"
+    },
+    {
+      "number": 2,
+      "title": "Project model",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/2",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "d3bde24505d62dbcc9d3460509ee9235d790485958b18086fa0495adf3513808"
+    },
+    {
+      "number": 1,
+      "title": "Scaffold",
+      "state": "CLOSED",
+      "url": "https://github.com/mepa1363/slopepack/issues/1",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "de6be5adb7901230cc324a99835eb26b919cdd89b8676fa36b0e1c18b9494ba1"
+    }
+  ],
+  "prs": [
+    {
+      "number": 96,
+      "title": "Complete the paired Gemini trial runner and blind C3 scoring",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/96",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "5823e48eba2af392a5ae5677b13e0630308b2dd8a50791a242c75992449bf576"
+    },
+    {
+      "number": 95,
+      "title": "Add the fixed-price fal leg of the C3 image bake-off",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/95",
+      "discussion_entries": 2,
+      "review_entries": 0,
+      "record_sha256": "efb0f003e7b9b3c4b8df50540dfcf5328aafae46b06aa92e1aa021196c4930a3"
+    },
+    {
+      "number": 94,
+      "title": "Prepare the offline synthetic image bake-off matrix",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/94",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "ee57d573f00495f7c1571f33d2d6e9415a5bf0f3398d2c07f65d804da18b0fc7"
+    },
+    {
+      "number": 93,
+      "title": "Compare deterministic renderers and select the offline fallback",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/93",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "6095a9e1078f89568205f9b6a37291a43ee9871c5d9ebc428b6cec494cd6bdda"
+    },
+    {
+      "number": 92,
+      "title": "Add offline-verified OpenAI and Gemini image adapters",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/92",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "8642d1aa20b11e3a5cbff26a97fdc2e7ce7aed30bb7799581a625227f69fca9a"
+    },
+    {
+      "number": 91,
+      "title": "Add optional Blender Eevee and Cycles render controls",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/91",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "02d5ec3ff465b897ff0343089b0d46223b1be666bc65f2742da1886f34011189"
+    },
+    {
+      "number": 90,
+      "title": "Build the offline image experiment harness and deterministic fallback",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/90",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "1fc43d795cbb25c4652a9bec71d13f676b86d0490b8faaab15ac7e7b1e9b19d8"
+    },
+    {
+      "number": 89,
+      "title": "Render matched offline Three.js spatial controls",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/89",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "ac330fad5a02dea94e9daf36fc64f5bd611b56cade6a8b50374593d03109316c"
+    },
+    {
+      "number": 88,
+      "title": "Record the locally verified real terrain holdout",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/88",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "8ec8631532b4c12ed2c75ad310fa3848b3891df3bf129f46b4a5401ebf1b0bb8"
+    },
+    {
+      "number": 87,
+      "title": "Freeze a synthetic spatial fidelity benchmark corpus",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/87",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "cc8e8a5aef061915e7bed9b1306472a6f781613c91d70e6693d8f891bb63d224"
+    },
+    {
+      "number": 86,
+      "title": "Compile portable scenes from accepted terrain and design revisions",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/86",
+      "discussion_entries": 1,
+      "review_entries": 0,
+      "record_sha256": "c1d2bfeda88b3801369ad69e2ca0bfc0f70faf23df21b87600ec37f6c2f41e45"
+    },
+    {
+      "number": 85,
+      "title": "Add Spatial AI roadmap companion",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/85",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "e7a2e402fb66e6a5e19289695625356f9c1e465fa6d4b6a12e279553e2faabff"
+    },
+    {
+      "number": 84,
+      "title": "Define the portable spatial scene and camera contract",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/84",
+      "discussion_entries": 1,
+      "review_entries": 0,
+      "record_sha256": "c7e82bc3b17484b10792fa5425ad21a0e17755ee53596e0d917dfb4103b1d516"
+    },
+    {
+      "number": 60,
+      "title": "Build the offline backyard explorer with SolidJS 2 and UI SDK",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/60",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "8bcf9c94dd6f99c8a6e95f26f5656ee55e51e219367c7edb7b04d872274c8213"
+    },
+    {
+      "number": 59,
+      "title": "Align scan point pairs in the offline viewer (#46)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/59",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "4b0d15cd20c46ad96994d32bc58a83bd36d957c72c9515952789190b70399bc1"
+    },
+    {
+      "number": 58,
+      "title": "Fit metric scans with four parameters and fuse ground (#45)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/58",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "6cd0d5cd68b6ffbedabad6d71bd757fdde57eb2fd8e5193c35bd8c9c4ce15a42"
+    },
+    {
+      "number": 57,
+      "title": "Add checkpoint and DEM quality assessment (#44)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/57",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "bd36d751c162e19e078c8f34e6765978d28f3d800edf3efd0eac3498788a4014"
+    },
+    {
+      "number": 56,
+      "title": "Deliver complete slope packs with GIS exports (#43)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/56",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "1491926a08111de1edcf033e3145521f3692848c67b1be02559c729d0e8d9ab1"
+    },
+    {
+      "number": 55,
+      "title": "Print the site sheet with Playwright (#42)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/55",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "428a1a03ce54ceb135996cfcbcf89dbf68dca9e5409053b6e987eb2deb2a26cb"
+    },
+    {
+      "number": 54,
+      "title": "site.dxf with ezdxf (#41)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/54",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "2a7f3c2596324d91e8c2138112a6037aada17ced2a1c9aa992f70d13696f28cd"
+    },
+    {
+      "number": 53,
+      "title": "Viewer: terrace options (#40)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/53",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "2da8ff403d905180c7d2a815ddca55acb53f188bfec533a71cefd5b5780fd66c"
+    },
+    {
+      "number": 52,
+      "title": "Drainage and the check step: checks.json, CLI, run integration (#39)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/52",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "425b99d95d8adc145e0e82fff3b096e664612c699a6b1343a43476a4f7f2e8d5"
+    },
+    {
+      "number": 51,
+      "title": "Wall heights, combined-wall permit rule and takeoff (#39, part 2)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/51",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "70c42a934692f1c5ddcc1ea11e0072367f3146d0e0d5c07947ba423a445fcb5f"
+    },
+    {
+      "number": 50,
+      "title": "Design surface and cut/fill with 2-sigma ranges (#39, part 1)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/50",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "893e26d1fb6da5d19f11fc141edb8770f09e1e43d127390ba43e1d9ca4aa52da"
+    },
+    {
+      "number": 49,
+      "title": "Rule pack, rules model and checks.json schema with provenance coverage (#37, part 1)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/49",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "4343a7db18bd299e3eb277270a16e8dac3dc1a400d8ef27a76905c984c4b6b6a"
+    },
+    {
+      "number": 48,
+      "title": "options.gpkg loader with schema validation (#38)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/48",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "0c0c3f2962b833b6fbf3f9601559cb8f749906966614f69efea2fa31e0ef3f65"
+    },
+    {
+      "number": 47,
+      "title": "Flow: condition noise-level pits before routing (#25)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/47",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "2753e6ea3ee9b30c0eb43da9c34d116795105c5035ef19da474ae92627fe25c2"
+    },
+    {
+      "number": 36,
+      "title": "viewer: north arrow",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/36",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "dcd920bc0c7a0ca4c94ce6973c30f651a1ac102ad926e7e603e138f42f58c7ea"
+    },
+    {
+      "number": 34,
+      "title": "package: size note counts index.html once",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/34",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "eef98a60bd633202800ad8c31154e9f800b5669b8b6040f52dc31173704b4ecf"
+    },
+    {
+      "number": 33,
+      "title": "City 20 cm DEM: import (city20), CGVD28 conversion in clip, per-source sigmas",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/33",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "737da2d755a189c40539edd510f3ebcc3209d209df9c59dcd0cb1d3c8689872b"
+    },
+    {
+      "number": 31,
+      "title": "Vertical grids and CGVD28 to CGVD2013 conversion (ADR 0006)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/31",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "83c60dbbdb36618861d3314be7e18246b7a3a7011f1c5cb83788c54c4b8849b9"
+    },
+    {
+      "number": 29,
+      "title": "run: skip check without options.gpkg",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/29",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "301e7c3c8ff067957146ac5e0cdc65650e8565912fa156e309913e9e7f6ed28d"
+    },
+    {
+      "number": 27,
+      "title": "viewer v0: 3D, Plan, Section, Data; click-for-elevation with provenance",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/27",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "dc783b3e8a9c042bb7d03ee83545f0932d9bf1d94c1a828be4ebaab27daa200b"
+    },
+    {
+      "number": 26,
+      "title": "package: pack.json + terrain.bin (+ inlined index.html)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/26",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "a8d051374317906fd54c62ef07b43b9b1912e00b75a567304763b0b8e0425919"
+    },
+    {
+      "number": 24,
+      "title": "derive: D-infinity flow direction and accumulation (WhiteboxTools)",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/24",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "d26452ee2d3395cb482aa1b6de3fba34718dca9a5095b68fce3d544e05689a0f"
+    },
+    {
+      "number": 23,
+      "title": "derive: contours, slope, aspect, spot elevations",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/23",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "a2867ca35892dbf1eca98efa67510a92b82462dbfe08dcc389456ee153538bc4"
+    },
+    {
+      "number": 21,
+      "title": "Township Canada client: DLS section in resolve",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/21",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "0e7d556664048ef711db1f4a1f81f7c7205c20a5ac331aa592505a38e0d740ff"
+    },
+    {
+      "number": 19,
+      "title": "resolve: accept full mailing addresses",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/19",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "06b2ea0d36aa896b0bcca6df49ca6510970ea9fb483cd97cf46a5729e2261bc5"
+    },
+    {
+      "number": 17,
+      "title": "clip: reproject, clip to parcel + buffer, flag footprint cells; run --until",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/17",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "400b49b47ca025f894a0620717728ab866232b84a8ee41be44f863b17d530313"
+    },
+    {
+      "number": 16,
+      "title": "dem: HRDEM STAC search, coverage check, windowed download",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/16",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "a28b6ca2d4d3f67532e9a53a34a122fb4a5b75beda7eed8f5312ea49079db008"
+    },
+    {
+      "number": 15,
+      "title": "resolve: address to parcel, footprints, site.json",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/15",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "be3155d5c7238c017231b38f64d8260600eeea96804222f86d376b23c1dda844"
+    },
+    {
+      "number": 14,
+      "title": "ADR 0001: data-source discovery + fixtures",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/14",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "e2fbce3478ce794367a9243e3f83546b5e8bd518dba4b8cdafa7a63517b6ffc6"
+    },
+    {
+      "number": 13,
+      "title": "Provenance model, geodesy helpers, datum guard",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/13",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "c8d8a84b7b3978a8b4e49c3e2b230620786c60b06999049f9ec500453c355e9e"
+    },
+    {
+      "number": 12,
+      "title": "Project model, lot paths, project.lock skip logic",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/12",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "b1afbc2c30d0f5bbbb0aeaa040e2751b15d49762cf51e3527741c723c5b8660b"
+    },
+    {
+      "number": 11,
+      "title": "Scaffold uv project, CLI stubs, CI",
+      "state": "MERGED",
+      "url": "https://github.com/mepa1363/slopepack/pull/11",
+      "discussion_entries": 0,
+      "review_entries": 0,
+      "record_sha256": "5101bba438690ebf9b914ba52c4ec8649aca0daf30531a6dc80389cd43f7e963"
+    }
+  ]
+}

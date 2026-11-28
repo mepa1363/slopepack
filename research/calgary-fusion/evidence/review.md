@@ -1,0 +1,3 @@
+# Technical review
+
+A separate AI technical reviewer checked source access, replay scripts, geometry, public-site metrics and the final report. The reviewer found a mesh-sorting defect in the comparison board, ignored raster/PLY files in a standard Git delivery, insufficient point-cloud CRS checks and missing publication of the inferred-under-roof mask. The research implementation now sorts faces together, includes explicit public fixture exceptions, verifies the compound CRS of each point tile and binds the production ground-status crop to object provenance. The reviewer reopened the corrected Riley board, confirmed both buildings and cross-checked the reported numbers. This review does not substitute for a field survey or human assessment of homeowner recognition.

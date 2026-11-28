@@ -1,0 +1,10 @@
+# Preserve the exact experiment sources recorded in evidence/SHA256SUMS.
+extend = "../../../pyproject.toml"
+
+[lint.per-file-ignores]
+"acquire.py" = ["I001", "E501"]
+"controlled.py" = ["I001"]
+"reconstruct.py" = ["I001", "E501", "B905"]
+"returns.py" = ["I001"]
+"supplement.py" = ["I001"]
+"verify.py" = ["I001", "B007", "B905"]

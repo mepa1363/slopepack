@@ -1,0 +1,36 @@
+[
+  {
+    "site": "flat-development",
+    "old_source_meshes_unchanged": true,
+    "original_object_count": 7,
+    "added": [
+      "manual:terraces:6",
+      "manual:terraces:7"
+    ],
+    "accepted_ground_unchanged": true,
+    "unknowns": [
+      "door/access location",
+      "permeability",
+      "drainage approval",
+      "human design preference"
+    ],
+    "conflicts": []
+  },
+  {
+    "site": "wide-step-held-out",
+    "old_source_meshes_unchanged": true,
+    "original_object_count": 7,
+    "added": [
+      "manual:terraces:6",
+      "manual:terraces:7"
+    ],
+    "accepted_ground_unchanged": true,
+    "unknowns": [
+      "door/access location",
+      "permeability",
+      "drainage approval",
+      "human design preference"
+    ],
+    "conflicts": []
+  }
+]

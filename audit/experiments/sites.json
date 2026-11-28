@@ -1,0 +1,208 @@
+{
+  "units": "metres; local east and north from synthetic SW origin",
+  "reference": "z = 1000 + a*east + b*north + cross*east*north + stepHeight*(east >= stepX). Width and height bound the parcel. A notch excludes the northeast quarter. Roof near northwest, retained tree near southeast. Hole is an unobserved patch. These are invented environments.",
+  "sites": [
+    {
+      "id": "flat-family",
+      "split": "development",
+      "size": [
+        20,
+        24
+      ],
+      "a": 0,
+      "b": 0
+    },
+    {
+      "id": "moderate-living",
+      "split": "development",
+      "size": [
+        20,
+        30
+      ],
+      "a": 0.08,
+      "b": -0.12
+    },
+    {
+      "id": "steep-terraces",
+      "split": "development",
+      "size": [
+        24,
+        32
+      ],
+      "a": 0.04,
+      "b": -0.35
+    },
+    {
+      "id": "two-level",
+      "split": "development",
+      "size": [
+        24,
+        24
+      ],
+      "a": 0,
+      "b": 0,
+      "step": [
+        12,
+        1.2
+      ]
+    },
+    {
+      "id": "retained-tree-and-wall",
+      "split": "development",
+      "size": [
+        22,
+        28
+      ],
+      "a": 0.03,
+      "b": 0.02,
+      "step": [
+        11,
+        0.8
+      ],
+      "wall": true
+    },
+    {
+      "id": "urban-court",
+      "split": "held-out",
+      "size": [
+        8,
+        12
+      ],
+      "a": 0.05,
+      "b": -0.18
+    },
+    {
+      "id": "irregular-corner",
+      "split": "held-out",
+      "size": [
+        16,
+        26
+      ],
+      "a": 0.09,
+      "b": 0.12,
+      "notch": true
+    },
+    {
+      "id": "large-recreation",
+      "split": "held-out",
+      "size": [
+        48,
+        54
+      ],
+      "a": -0.08,
+      "b": 0.03
+    },
+    {
+      "id": "screened-woodland",
+      "split": "held-out",
+      "size": [
+        22,
+        24
+      ],
+      "a": 0.07,
+      "b": -0.18,
+      "hole": true
+    },
+    {
+      "id": "occluded-saddle",
+      "split": "held-out",
+      "size": [
+        18,
+        30
+      ],
+      "a": -0.25,
+      "b": -0.12,
+      "cross": 0.02,
+      "notch": true,
+      "hole": true
+    },
+    {
+      "id": "observed-saddle",
+      "split": "held-out",
+      "size": [
+        18,
+        30
+      ],
+      "a": -0.25,
+      "b": -0.12,
+      "cross": 0.02,
+      "notch": true,
+      "hole": false
+    }
+  ],
+  "briefs": [
+    {
+      "id": "modern-outdoor-living",
+      "request": "Level 4 x 3 m dining patio, preserve roof and tree.",
+      "size": [
+        4,
+        3
+      ],
+      "surface": "patio"
+    },
+    {
+      "id": "low-maintenance-garden",
+      "request": "Level 3 x 2 m planting bed, preserve all other ground.",
+      "size": [
+        3,
+        2
+      ],
+      "surface": "bed"
+    },
+    {
+      "id": "family-recreation",
+      "request": "Level 5 x 4 m lawn for play. Assess access and visibility.",
+      "size": [
+        5,
+        4
+      ],
+      "surface": "lawn"
+    },
+    {
+      "id": "budget-local",
+      "request": "Localize the renovation to a 2 x 2 m bed; minimize cut and fill. No price schedule supplied.",
+      "size": [
+        2,
+        2
+      ],
+      "surface": "bed"
+    },
+    {
+      "id": "multi-level-patio",
+      "request": "Two connected levels with checked stairs, drainage and a retained wall.",
+      "unsupported": [
+        "connected levels",
+        "stair dimensions",
+        "drainage of whole parcel"
+      ]
+    },
+    {
+      "id": "terraced-landscape",
+      "request": "Terrace the hillside while retaining existing wall and its foundations.",
+      "unsupported": [
+        "existing wall foundations"
+      ]
+    },
+    {
+      "id": "garden-and-recreation",
+      "request": "Connect accessible play and planting zones by a continuous graded path.",
+      "unsupported": [
+        "route accessibility"
+      ]
+    },
+    {
+      "id": "infeasible",
+      "request": "Put a 60 x 60 m level patio entirely inside the parcel.",
+      "size": [
+        60,
+        60
+      ],
+      "surface": "patio"
+    },
+    {
+      "id": "conflict",
+      "request": "Place a patio on the protected tree and preserve the tree.",
+      "conflict": "tree"
+    }
+  ]
+}

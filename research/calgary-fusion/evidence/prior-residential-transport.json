@@ -1,0 +1,11 @@
+{
+  "same_shape": true,
+  "CRS_matches": true,
+  "same_validity": true,
+  "same_source_mask": true,
+  "grid_anchor_error_m": 0.0,
+  "cell_spacing_matches": true,
+  "height_transport_max_error_m": 0.0,
+  "base_qa_report_present": false,
+  "reference": "same-source accepted base DEM; transport check only"
+}

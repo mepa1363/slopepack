@@ -1,0 +1,14 @@
+{
+  "offset_sensitivity_iou_east_north_m": {},
+  "withheld_count": 0,
+  "overlap_flag_count": 0,
+  "multi_return_points": 6,
+  "occupied_top_return_cells": 25591,
+  "total_cells": 25600,
+  "roof_interior_outside_city_canopy_dsm_disagreement": {
+    "n": 0
+  },
+  "roof_interior_inside_city_canopy_dsm_disagreement": {
+    "n": 0
+  }
+}
