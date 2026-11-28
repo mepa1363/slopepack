@@ -14,7 +14,7 @@ from tempfile import TemporaryDirectory
 import httpx
 import numpy as np
 
-from slopepack.fal_images import FLARE, NANO, FalImageProvider
+from slopepack.fal_images import FLARE, NANO, NANO_ORIGINAL, FalImageProvider
 from slopepack.image_experiments import Budget, Control, ImageExperiment, make_request
 from slopepack.image_providers import SIZE, GeminiImageProvider, OpenAIImageProvider
 from slopepack.qa_calibration import content_sha256
@@ -114,7 +114,9 @@ def _edit_mask(
     return protected
 
 
-def build_matrix(cases: list[CaseInput], output: Path, *, fal: bool = False) -> dict:
+def build_matrix(
+    cases: list[CaseInput], output: Path, *, fal: bool = False, fal_comparison: str = FLARE
+) -> dict:
     """Ask both real adapters to validate the requests without sending any."""
     if len(cases) != 6 or len({case.name for case in cases}) != len(cases):
         raise ValueError("C3 needs six distinct cases")
@@ -131,7 +133,10 @@ def build_matrix(cases: list[CaseInput], output: Path, *, fal: bool = False) -> 
     rows = []
     with httpx.Client(transport=httpx.MockTransport(reject)) as http:
         adapters = (
-            (FalImageProvider(http, "offline", FLARE), FalImageProvider(http, "offline", NANO))
+            (
+                FalImageProvider(http, "offline", fal_comparison),
+                FalImageProvider(http, "offline", NANO),
+            )
             if fal
             else (OpenAIImageProvider(http, "offline"), GeminiImageProvider(http, "offline"))
         )
@@ -197,20 +202,22 @@ def build_matrix(cases: list[CaseInput], output: Path, *, fal: bool = False) -> 
     }
 
 
-def prepare(output: Path, selection: Path, *, fal: bool = False) -> Path:
+def prepare(
+    output: Path, selection: Path, *, fal: bool = False, fal_comparison: str = FLARE
+) -> Path:
     output = output.resolve()
     if output.exists():
         raise FileExistsError(output)
     with TemporaryDirectory(prefix=".image-bakeoff-", dir=output.parent) as temp:
         staged = Path(temp) / "plan"
-        _prepare(staged, selection, fal=fal)
+        _prepare(staged, selection, fal=fal, fal_comparison=fal_comparison)
         if output.exists():
             raise FileExistsError(output)
         staged.rename(output)
     return output / "matrix.json"
 
 
-def _prepare(output: Path, selection: Path, *, fal: bool) -> None:
+def _prepare(output: Path, selection: Path, *, fal: bool, fal_comparison: str) -> None:
     output.mkdir()
     cases = json.loads(selection.read_bytes())["cases"]
     if len(cases) != 6 or len({(c["site"], c["option"], c["camera"]) for c in cases}) != 6:
@@ -268,7 +275,7 @@ def _prepare(output: Path, selection: Path, *, fal: bool) -> None:
             "visibility": annotation["landmark"]["visibility"],
         }
         artifacts.append(CaseInput(name, case["split"], source, camera_id, render))
-    manifest = build_matrix(artifacts, output, fal=fal)
+    manifest = build_matrix(artifacts, output, fal=fal, fal_comparison=fal_comparison)
     manifest["landmarks"] = landmarks
     manifest["b3_scorecard_sha256"] = content_sha256(selection)
     path = output / "matrix.json"
@@ -286,9 +293,18 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--selection", required=True, type=Path, help="B3 scorecard.json")
-    parser.add_argument("--fal", action="store_true")
+    profile = parser.add_mutually_exclusive_group()
+    profile.add_argument("--fal", action="store_true")
+    profile.add_argument("--fal-gemini", action="store_true")
     args = parser.parse_args()
-    print(prepare(args.output, args.selection, fal=args.fal))
+    print(
+        prepare(
+            args.output,
+            args.selection,
+            fal=args.fal or args.fal_gemini,
+            fal_comparison=NANO_ORIGINAL if args.fal_gemini else FLARE,
+        )
+    )
 
 
 if __name__ == "__main__":

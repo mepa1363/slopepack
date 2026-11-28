@@ -59,6 +59,42 @@ estimates derived from response headers and reservations. Reconcile with the
 account statement to get actual charges. The review copies omit provider
 metadata. Pool both candidates before blind scoring.
 
+## Compare the founder-selected Gemini models
+
+The live C3 matrix compares the original Nano Banana (Gemini 2.5 Flash
+Image) with Nano Banana 2, both through fal. The original endpoint's live
+pricing API quotes US$0.0398 per image. The second leg caps 36 slots at
+US$1.4328. Matching the frozen first leg verifies the input fingerprint of
+every synthetic case, condition and trial before live dispatch. The earlier
+Flare plan remains reproducible with `--fal`. Use `--fal-gemini` for the new
+pair offline. [Gemini 2.5 Flash Image schema](https://fal.ai/models/fal-ai/nano-banana/edit/api)
+
+```sh
+uv run python -m tests.fal_bakeoff_live --selection tests/fixtures/spatial/render-bakeoff/scorecard.json --output lots/c3-gemini --compare-with lots/c3-fal-run --approve-synthetic-nano-live
+uv run python -m tests.c3_review pack --first lots/c3-fal-run --second lots/c3-gemini --output lots/c3-review
+uv run python -m tests.c3_review score --index lots/c3-review/private-index.json --ratings path/to/slopepack-c3-scores.json --output lots/c3-results.json
+```
+
+To resume the original Gemini leg, replace `--selection` and its file path
+with `--resume` and keep the same output and comparison directories.
+
+Open `review/Review.html` locally. Share only the `review` directory with
+the reviewer. It contains the candidates, deterministic references and
+protected masks but omits the model mapping. Reviewed scores bind to the
+candidate image hashes. Candidate landmark error is measured in fractions
+of the image diagonal. Expected occlusion is scored for visibility. It has
+no point error when correctly preserved. Raw protected-pixel equality and
+exact compositing are reported separately from the visual judgment of
+protected outlines. Pixel equality is sensitive to lighting and is not a
+semantic mask IoU measurement.
+
+The scorecard keeps failed calls in each denominator. A changed or
+uncertain protected outline, wrong landmark visibility or critical geometry
+change makes an image ineligible. For actual cost, supply `--billing` with
+a JSON object mapping each `model/request_sha256` to its reconciled USD
+charge, including failed requests. Account billing and inter-reviewer
+disagreement stay null when unavailable.
+
 ## Live evidence required
 
 Before live calls, record the founder-approved synthetic inputs, providers,
