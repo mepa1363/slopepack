@@ -3,7 +3,9 @@
 import json
 
 import pytest
-from shapely.geometry import box
+from shapely.affinity import translate
+from shapely.geometry import Polygon, box, mapping, shape
+from shapely.ops import unary_union
 
 from slopepack.steps.check import check
 from slopepack.steps.derive import derive
@@ -21,14 +23,103 @@ def test_parcel_failure_reaches_checks_and_both_delivery_paths(lot, tmp_path):
     write_options(lot.root / "options.gpkg", terraces=[patio])
     check(lot)
     conflicts = json.loads((lot.work / "checks.json").read_text())["options"][0]["conflicts"]
-    assert any(
-        c["kind"] == "terrace_outside_parcel" and c["overlap_m2"]["value"] == 6 for c in conflicts
-    )
+    (conflict,) = [c for c in conflicts if c["kind"] == "terrace_outside_parcel"]
+    assert conflict["overlap_m2"]["value"] == 6
+    assert shape(conflict["geometry_projected"]).equals(box(704999, 5659022, 705000, 5659028))
     with pytest.raises(ValueError, match="parcel"):
         compile_scene(lot, tmp_path / "unsafe", option="A")
     derive(lot)
     with pytest.raises(ValueError, match="parcel"):
         package(lot, no_pdf=True)
+
+
+def test_parcel_hole_is_the_conflict_and_nearby_alternative_publishes(lot, tmp_path):
+    from ezdxf import readfile
+
+    from slopepack import gdalcli
+    from slopepack.scene_contract import SceneManifest, to_project
+    from slopepack.steps.clip import clip
+    from tests.test_scene_compile import _rendered_vertices
+
+    make_plane_lot(lot, a=0.0, b=0.0)
+    site_path = lot.work / "site.json"
+    site = json.loads(site_path.read_text())
+    hole = box(705001, 5659023, 705002, 5659025)
+    site["parcel"]["geometry"] = mapping(shape(site["parcel"]["geometry"]).difference(hole))
+    site_path.write_text(json.dumps(site))
+    clip(lot)
+
+    def write_patio(geometry):
+        write_options(
+            lot.root / "options.gpkg",
+            terraces=[feature(geometry, option="A", level_m=1000, surface="patio")],
+        )
+        check(lot)
+
+    write_patio(box(705000, 5659022, 705003, 5659026))
+    doc = json.loads((lot.work / "checks.json").read_text())
+    (conflict,) = doc["options"][0]["conflicts"]
+    assert conflict["overlap_m2"]["value"] == 2
+    assert shape(conflict["geometry_projected"]).equals(hole)
+    with pytest.raises(ValueError, match="parcel"):
+        compile_scene(lot, tmp_path / "rejected", option="A")
+    derive(lot)
+    with pytest.raises(ValueError, match="parcel"):
+        package(lot, no_pdf=True)
+
+    alternative = box(705003, 5659022, 705006, 5659026)
+    write_patio(alternative)
+    package(lot, no_pdf=True)
+    accepted = compile_scene(lot, tmp_path / "accepted", option="A")
+    manifest = SceneManifest.model_validate_json(accepted.read_bytes())
+    assert manifest.design.selection == "A"
+    doc = json.loads((lot.pack / "pack.json").read_text())
+    assert doc["checks"]["options"][0]["conflicts"] == []
+    (rings,) = doc["options"][0]["terraces"][0]["polygons"]
+    origin = doc["origin"]
+    assert translate(Polygon(rings[0], rings[1:]), origin["e"], origin["n"]).equals(alternative)
+    terrace_id = next(item.id for item in manifest.objects if item.kind == "terrace")
+    points, indices, _ = dict(_rendered_vertices(accepted.parent / manifest.glb.path))[terrace_id]
+    projected = [to_project(point, manifest.origin)[:2] for point in points]
+    rendered = unary_union(
+        [Polygon([projected[i] for i in indices[j : j + 3]]) for j in range(0, len(indices), 3)]
+    )
+    assert rendered.equals(alternative)
+    (terrace,) = gdalcli.read_layer(lot.pack / "data" / "site.gpkg", "terraces")
+    assert shape(terrace["geometry"]).equals(alternative)
+    dxf = readfile(lot.pack / "site.dxf")
+    (ring,) = dxf.modelspace().query('LWPOLYLINE[layer=="OPT_A_TERRACE"]')
+    assert shape({"type": "Polygon", "coordinates": [ring.get_points("xy")]}).equals(alternative)
+
+
+@pytest.mark.parametrize("keep_x", [704999.0, 704999.5])
+def test_parcel_validation_uses_the_terrace_after_protection_cutout(lot, tmp_path, keep_x):
+    make_plane_lot(lot, a=0.0, b=0.0)
+    patio = box(704999, 5659022, 705001, 5659028)
+    keep = box(keep_x, 5659022, 705000, 5659028)
+    write_options(
+        lot.root / "options.gpkg",
+        terraces=[feature(patio, option="A", level_m=1000, surface="patio")],
+        keep=[feature(keep, kind="tree")],
+    )
+    check(lot)
+    doc = json.loads((lot.work / "checks.json").read_text())
+    parcel_conflicts = [
+        c for c in doc["options"][0]["conflicts"] if c["kind"] == "terrace_outside_parcel"
+    ]
+    derive(lot)
+    if keep_x == 704999.0:
+        assert parcel_conflicts == []
+        compile_scene(lot, tmp_path / "accepted", option="A")
+        package(lot, no_pdf=True)
+    else:
+        (conflict,) = parcel_conflicts
+        assert conflict["overlap_m2"]["value"] == 3
+        assert shape(conflict["geometry_projected"]).equals(box(704999, 5659022, keep_x, 5659028))
+        with pytest.raises(ValueError, match="parcel"):
+            compile_scene(lot, tmp_path / "rejected", option="A")
+        with pytest.raises(ValueError, match="parcel"):
+            package(lot, no_pdf=True)
 
 
 def test_protection_and_cross_slope_reach_baseline_and_delivery(lot, tmp_path):
@@ -68,8 +159,6 @@ def test_protection_and_cross_slope_reach_baseline_and_delivery(lot, tmp_path):
 
 
 def test_protected_cutout_reaches_export_and_tampered_normalization_is_refused(lot):
-    from shapely.geometry import Polygon, shape
-
     from slopepack import gdalcli
     from tests.test_package import _with_options
 
