@@ -20,8 +20,12 @@ from slopepack.image_providers import SIZE, _references
 
 FLARE = "openai/gpt-image-2.6/flare/edit"
 NANO = "fal-ai/nano-banana-2/edit"
+NANO_ORIGINAL = "fal-ai/nano-banana/edit"
 PNG_URI = "data:image/png;base64,"
-LIMITS = {FLARE: (300_000, 1_000_000), NANO: (80_000, 80_000)}
+FIXED_PRICE_MICROUSD = {NANO: 80_000, NANO_ORIGINAL: 39_800}
+LIMITS = {FLARE: (300_000, 1_000_000)} | {
+    model: (price, price) for model, price in FIXED_PRICE_MICROUSD.items()
+}
 
 
 def _inline(data: bytes) -> str:
@@ -35,7 +39,7 @@ class FalImageProvider:
         if endpoint not in LIMITS or not key:
             raise ValueError("expected a supported fal endpoint and a local credential")
         self._http, self._key = http, key
-        self._allow_live_nano = allow_live_nano and endpoint == NANO
+        self._allow_live_nano = allow_live_nano and endpoint in FIXED_PRICE_MICROUSD
         self.last_request_id: str | None = None
         self.last_http_status: int | None = None
         controls = {Control.rgb, Control.clay}
@@ -75,7 +79,7 @@ class FalImageProvider:
                     if png_dimensions(item.content) != request.input_size or item.content[25] != 0:
                         raise ValueError("fal edit mask requires grayscale, white-edit black-keep")
                     data["mask_url"] = _inline(item.content)
-        else:
+        elif self.capabilities.model == NANO:
             data.update(
                 aspect_ratio="1:1",
                 resolution="1K",
@@ -83,6 +87,8 @@ class FalImageProvider:
                 enable_web_search=False,
                 enable_image_search=False,
             )
+        else:
+            data["aspect_ratio"] = "1:1"
         return data
 
     def validate_request(self, request: ImageRequest) -> None:
