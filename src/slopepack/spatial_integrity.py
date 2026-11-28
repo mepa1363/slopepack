@@ -20,9 +20,9 @@ from slopepack.scene_geometry import ground_height, surface_mesh
 ROUND_OFF_M = 1e-6
 
 
-def supported_region(surface: Surface, *, measured_only: bool = False) -> BaseGeometry:
-    """Plan coverage of rendered quads, including holes and the half-cell outer inset."""
-    valid = np.isfinite(surface.z) & ((surface.mask == 1) if measured_only else (surface.mask > 0))
+def supported_region(surface: Surface) -> BaseGeometry:
+    """Plan coverage of fully measured quads, including holes and the half-cell outer inset."""
+    valid = np.isfinite(surface.z) & (surface.mask == 1)
     cells = valid[1:, 1:] & valid[1:, :-1] & valid[:-1, 1:] & valid[:-1, :-1]
     if not cells.any():
         return GeometryCollection()
@@ -55,12 +55,13 @@ def validate_grading(
         if selection is None or terrace.option == selection:
             footprint = effective_geometry(terrace, keep_union)
             if not support.covers(footprint):
-                raise ValueError(f"{terrace.id}: missing ground under terrace")
+                raise ValueError(f"{terrace.id}: missing or inferred ground under terrace")
     # Terrace construction subtracts keep polygons. Wall centre lines have no such cutout.
     for wall in options.walls:
         if selection is None or wall.option == selection:
-            if not support.covers(wall.geometry):
-                raise ValueError(f"{wall.id}: missing ground along wall")
+            # A sample on the edge of measured coverage may select an unmeasured quad.
+            if not support.contains_properly(wall.geometry):
+                raise ValueError(f"{wall.id}: missing or inferred ground along wall")
             for keep in options.keep:
                 if wall.geometry.intersects(keep.geometry):
                     raise ValueError(f"{wall.id} intersects protected {keep.id}")
@@ -74,7 +75,7 @@ def validate_exploration_ground(
     deck_start: tuple[float, float],
 ) -> None:
     failures = []
-    support = translate(supported_region(surface, measured_only=True), -origin.e, -origin.n)
+    support = translate(supported_region(surface), -origin.e, -origin.n)
     for name, geometry in features:
         for ident, protected in keep:
             overlap = geometry.intersection(protected)
