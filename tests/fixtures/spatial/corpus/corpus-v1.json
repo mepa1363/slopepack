@@ -1,0 +1,993 @@
+{
+  "version": 1,
+  "coordinate_system": {
+    "horizontal": "EPSG:2955",
+    "vertical": "CGVD2013",
+    "unit": "m"
+  },
+  "source_date": "2026-01-01",
+  "cell_m": 1.0,
+  "sites": [
+    {
+      "id": "flat-development",
+      "split": "development",
+      "origin": [705015, 5659020, 1000],
+      "parcel": [-15, -20, 15, 20],
+      "roof": [-10, 8, -5, 14],
+      "terrain": {
+        "step_edge_e": 8,
+        "step_height_m": 0
+      },
+      "terraces": [
+        {
+          "option": "A",
+          "bounds": [-8, -4, -3, 3],
+          "height_m": 0
+        },
+        {
+          "option": "A",
+          "bounds": [-3, -4, -2.25, 3],
+          "height_m": 0.75
+        },
+        {
+          "option": "A",
+          "bounds": [-2.25, -4, 5, 3],
+          "height_m": 1.5
+        },
+        {
+          "option": "B",
+          "bounds": [-8, -4, 5, 0],
+          "height_m": 0
+        },
+        {
+          "option": "B",
+          "bounds": [-8, 0, 5, 3],
+          "height_m": 1.5
+        }
+      ],
+      "walls": [
+        {
+          "option": "A",
+          "points": [
+            [-3, -4],
+            [-3, 3]
+          ]
+        },
+        {
+          "option": "A",
+          "points": [
+            [-2.25, -4],
+            [-2.25, 3]
+          ]
+        },
+        {
+          "option": "B",
+          "points": [
+            [-8, 0],
+            [5, 0]
+          ]
+        }
+      ],
+      "cameras": [
+        {
+          "id": "camera:overview",
+          "eye": [0, 0, 30],
+          "target": [0, 0, 0],
+          "up": [0, 1, 0],
+          "near_m": 0.1,
+          "far_m": 120,
+          "width_px": 500,
+          "height_px": 400,
+          "projection": {
+            "type": "orthographic",
+            "vertical_span_m": 50
+          }
+        },
+        {
+          "id": "camera:eye-level",
+          "eye": [0, -16, 1.2],
+          "target": [0, 0, 1.2],
+          "up": [0, 0, 1],
+          "near_m": 0.1,
+          "far_m": 120,
+          "width_px": 500,
+          "height_px": 400,
+          "projection": {
+            "type": "perspective",
+            "vertical_fov_deg": 90
+          }
+        },
+        {
+          "id": "camera:oblique",
+          "eye": [12, -16, 20],
+          "target": [0, 0, 0],
+          "up": [0, 0, 1],
+          "near_m": 0.1,
+          "far_m": 120,
+          "width_px": 500,
+          "height_px": 400,
+          "projection": {
+            "type": "orthographic",
+            "vertical_span_m": 46
+          }
+        }
+      ],
+      "masks": {
+        "protected": [
+          {
+            "object_id": "manual:keep:1",
+            "plan_bounds": [6, 6, 8, 9]
+          }
+        ],
+        "ground_status_probes": [
+          {
+            "local": [-7.5, 11.0],
+            "class": "inferred"
+          },
+          {
+            "local": [-6, -2],
+            "class": "measured"
+          }
+        ]
+      },
+      "checks": {
+        "A": {
+          "wall_heights_m": [0.75, 0.75],
+          "permits": [
+            true,
+            true
+          ],
+          "combined_heights_m": [1.5, 1.5],
+          "wall_lengths_m": [7, 7]
+        },
+        "B": {
+          "wall_heights_m": [1.5],
+          "permits": [
+            true
+          ],
+          "combined_heights_m": [1.5],
+          "wall_lengths_m": [13]
+        }
+      },
+      "annotations": [
+        {
+          "option": "A",
+          "camera_id": "camera:overview",
+          "landmark": {
+            "id": "low-terrace",
+            "world": [705009, 5659018, 1000],
+            "pixel_depth": [202.0, 216.0, 30.0],
+            "target_id": "manual:terraces:1",
+            "first_visible_id": "manual:terraces:1",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [202, 216],
+            "object_id": "manual:terraces:1"
+          }
+        },
+        {
+          "option": "A",
+          "camera_id": "camera:eye-level",
+          "landmark": {
+            "id": "low-terrace",
+            "world": [705009, 5659018, 1000],
+            "pixel_depth": [164.28571429, 217.14285714, 14.0],
+            "target_id": "manual:terraces:1",
+            "first_visible_id": "manual:terraces:1",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [164, 217],
+            "object_id": "manual:terraces:1"
+          }
+        },
+        {
+          "option": "A",
+          "camera_id": "camera:oblique",
+          "landmark": {
+            "id": "low-terrace",
+            "world": [705009, 5659018, 1000],
+            "pixel_depth": [197.82608696, 187.70249076, 29.69848481],
+            "target_id": "manual:terraces:1",
+            "first_visible_id": "manual:terraces:1",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [197, 187],
+            "object_id": "manual:terraces:1"
+          }
+        },
+        {
+          "option": "B",
+          "camera_id": "camera:overview",
+          "landmark": {
+            "id": "ground-behind-wall",
+            "world": [705015, 5659026, 1000],
+            "pixel_depth": [250.0, 152.0, 30.0],
+            "target_id": "terrain:accepted",
+            "first_visible_id": "terrain:accepted",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [250, 152],
+            "object_id": "terrain:accepted"
+          }
+        },
+        {
+          "option": "B",
+          "camera_id": "camera:eye-level",
+          "landmark": {
+            "id": "ground-behind-wall",
+            "world": [705015, 5659026, 1000],
+            "pixel_depth": [250.0, 210.90909091, 22.0],
+            "target_id": "terrain:accepted",
+            "first_visible_id": "manual:walls:3",
+            "visibility": "occluded"
+          },
+          "semantic_mask_probe": {
+            "pixel": [250, 210],
+            "object_id": "manual:walls:3"
+          }
+        },
+        {
+          "option": "B",
+          "camera_id": "camera:oblique",
+          "landmark": {
+            "id": "ground-behind-wall",
+            "world": [705015, 5659026, 1000],
+            "pixel_depth": [281.30434783, 170.48597783, 31.6783838],
+            "target_id": "terrain:accepted",
+            "first_visible_id": "terrain:accepted",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [281, 170],
+            "object_id": "terrain:accepted"
+          }
+        }
+      ],
+      "accepted_height_probes": [
+        [705022.5, 5659021.5, 1000],
+        [705024.5, 5659021.5, 1000]
+      ]
+    },
+    {
+      "id": "step-development",
+      "split": "development",
+      "origin": [706021, 5658110, 1000],
+      "parcel": [-16, -20, 16, 20],
+      "roof": [0, 9, 5, 15],
+      "terrain": {
+        "step_edge_e": 9,
+        "step_height_m": 1.0
+      },
+      "terraces": [
+        {
+          "option": "A",
+          "bounds": [-7, -4, -2, 3],
+          "height_m": 0
+        },
+        {
+          "option": "A",
+          "bounds": [-2, -4, -1.25, 3],
+          "height_m": 0.7
+        },
+        {
+          "option": "A",
+          "bounds": [-1.25, -4, 6, 3],
+          "height_m": 1.4
+        },
+        {
+          "option": "B",
+          "bounds": [-7, -4, 6, 0],
+          "height_m": 0
+        },
+        {
+          "option": "B",
+          "bounds": [-7, 0, 6, 3],
+          "height_m": 1.75
+        }
+      ],
+      "walls": [
+        {
+          "option": "A",
+          "points": [
+            [-2, -4],
+            [-2, 3]
+          ]
+        },
+        {
+          "option": "A",
+          "points": [
+            [-1.25, -4],
+            [-1.25, 3]
+          ]
+        },
+        {
+          "option": "B",
+          "points": [
+            [-7, 0],
+            [6, 0]
+          ]
+        }
+      ],
+      "cameras": [
+        {
+          "id": "camera:overview",
+          "eye": [1, 0, 30],
+          "target": [1, 0, 0],
+          "up": [0, 1, 0],
+          "near_m": 0.1,
+          "far_m": 120,
+          "width_px": 500,
+          "height_px": 400,
+          "projection": {
+            "type": "orthographic",
+            "vertical_span_m": 52
+          }
+        },
+        {
+          "id": "camera:eye-level",
+          "eye": [1.5, -16.5, 1.2],
+          "target": [1.25, 0.5, 1.2],
+          "up": [0, 0, 1],
+          "near_m": 0.1,
+          "far_m": 120,
+          "width_px": 500,
+          "height_px": 400,
+          "projection": {
+            "type": "perspective",
+            "vertical_fov_deg": 90
+          }
+        },
+        {
+          "id": "camera:oblique",
+          "eye": [12.2, -17, 21],
+          "target": [1, 0, 0],
+          "up": [0, 0, 1],
+          "near_m": 0.1,
+          "far_m": 120,
+          "width_px": 500,
+          "height_px": 400,
+          "projection": {
+            "type": "orthographic",
+            "vertical_span_m": 46
+          }
+        }
+      ],
+      "masks": {
+        "protected": [
+          {
+            "object_id": "manual:keep:1",
+            "plan_bounds": [7, 6, 9, 9]
+          }
+        ],
+        "ground_status_probes": [
+          {
+            "local": [2.5, 12.0],
+            "class": "inferred"
+          },
+          {
+            "local": [-5, -2],
+            "class": "measured"
+          }
+        ]
+      },
+      "checks": {
+        "A": {
+          "wall_heights_m": [0.7, 0.7],
+          "permits": [
+            true,
+            true
+          ],
+          "combined_heights_m": [1.4, 1.4],
+          "wall_lengths_m": [7, 7]
+        },
+        "B": {
+          "wall_heights_m": [1.75],
+          "permits": [
+            true
+          ],
+          "combined_heights_m": [1.75],
+          "wall_lengths_m": [13]
+        }
+      },
+      "annotations": [
+        {
+          "option": "A",
+          "camera_id": "camera:overview",
+          "landmark": {
+            "id": "low-terrace",
+            "world": [706015.75, 5658108.15, 1000],
+            "pixel_depth": [201.92307692, 214.23076923, 30.0],
+            "target_id": "manual:terraces:1",
+            "first_visible_id": "manual:terraces:1",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [201, 214],
+            "object_id": "manual:terraces:1"
+          }
+        },
+        {
+          "option": "A",
+          "camera_id": "camera:eye-level",
+          "landmark": {
+            "id": "low-terrace",
+            "world": [706015.75, 5658108.15, 1000],
+            "pixel_depth": [161.39139538, 216.27375703, 14.7476701],
+            "target_id": "manual:terraces:1",
+            "first_visible_id": "manual:terraces:1",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [161, 216],
+            "object_id": "manual:terraces:1"
+          }
+        },
+        {
+          "option": "A",
+          "camera_id": "camera:oblique",
+          "landmark": {
+            "id": "low-terrace",
+            "world": [706015.75, 5658108.15, 1000],
+            "pixel_depth": [195.76589886, 188.17720315, 30.56594899],
+            "target_id": "manual:terraces:1",
+            "first_visible_id": "manual:terraces:1",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [195, 188],
+            "object_id": "manual:terraces:1"
+          }
+        },
+        {
+          "option": "B",
+          "camera_id": "camera:overview",
+          "landmark": {
+            "id": "ground-behind-wall",
+            "world": [706022.4, 5658116.3, 1000],
+            "pixel_depth": [253.07692308, 151.53846154, 30.0],
+            "target_id": "terrain:accepted",
+            "first_visible_id": "terrain:accepted",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [253, 151],
+            "object_id": "terrain:accepted"
+          }
+        },
+        {
+          "option": "B",
+          "camera_id": "camera:eye-level",
+          "landmark": {
+            "id": "ground-behind-wall",
+            "world": [706022.4, 5658116.3, 1000],
+            "pixel_depth": [252.06385037, 210.52677498, 22.79900543],
+            "target_id": "terrain:accepted",
+            "first_visible_id": "manual:walls:3",
+            "visibility": "occluded"
+          },
+          "semantic_mask_probe": {
+            "pixel": [252, 210],
+            "object_id": "manual:walls:3"
+          }
+        },
+        {
+          "option": "B",
+          "camera_id": "camera:oblique",
+          "landmark": {
+            "id": "ground-behind-wall",
+            "world": [706022.4, 5658116.3, 1000],
+            "pixel_depth": [283.04363286, 168.52774544, 32.75653317],
+            "target_id": "terrain:accepted",
+            "first_visible_id": "terrain:accepted",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [283, 168],
+            "object_id": "terrain:accepted"
+          }
+        }
+      ],
+      "accepted_height_probes": [
+        [706029.5, 5658111.5, 1000],
+        [706031.5, 5658111.5, 1001.0]
+      ]
+    },
+    {
+      "id": "east-step-held-out",
+      "split": "held-out",
+      "origin": [704041, 5660050, 1100],
+      "parcel": [-18, -19, 18, 19],
+      "roof": [1, 9, 5, 13],
+      "terrain": {
+        "step_edge_e": 10,
+        "step_height_m": 1.25
+      },
+      "terraces": [
+        {
+          "option": "A",
+          "bounds": [-10, -5, -5, 2],
+          "height_m": 0
+        },
+        {
+          "option": "A",
+          "bounds": [-5, -5, -4.25, 2],
+          "height_m": 0.8
+        },
+        {
+          "option": "A",
+          "bounds": [-4.25, -5, 3, 2],
+          "height_m": 1.6
+        },
+        {
+          "option": "B",
+          "bounds": [-10, -5, 3, -1],
+          "height_m": 0
+        },
+        {
+          "option": "B",
+          "bounds": [-10, -1, 3, 2],
+          "height_m": 1.6
+        }
+      ],
+      "walls": [
+        {
+          "option": "A",
+          "points": [
+            [-5, -5],
+            [-5, 2]
+          ]
+        },
+        {
+          "option": "A",
+          "points": [
+            [-4.25, -5],
+            [-4.25, 2]
+          ]
+        },
+        {
+          "option": "B",
+          "points": [
+            [-10, -1],
+            [3, -1]
+          ]
+        }
+      ],
+      "cameras": [
+        {
+          "id": "camera:overview",
+          "eye": [-2, -1, 30],
+          "target": [-2, -1, 0],
+          "up": [0, 1, 0],
+          "near_m": 0.1,
+          "far_m": 120,
+          "width_px": 500,
+          "height_px": 400,
+          "projection": {
+            "type": "orthographic",
+            "vertical_span_m": 54
+          }
+        },
+        {
+          "id": "camera:eye-level",
+          "eye": [-1.0, -18.0, 1.2],
+          "target": [-1.5, -0.5, 1.2],
+          "up": [0, 0, 1],
+          "near_m": 0.1,
+          "far_m": 120,
+          "width_px": 500,
+          "height_px": 400,
+          "projection": {
+            "type": "perspective",
+            "vertical_fov_deg": 90
+          }
+        },
+        {
+          "id": "camera:oblique",
+          "eye": [8.4, -19, 22],
+          "target": [-2, -1, 0],
+          "up": [0, 0, 1],
+          "near_m": 0.1,
+          "far_m": 120,
+          "width_px": 500,
+          "height_px": 400,
+          "projection": {
+            "type": "orthographic",
+            "vertical_span_m": 46
+          }
+        }
+      ],
+      "masks": {
+        "protected": [
+          {
+            "object_id": "manual:keep:1",
+            "plan_bounds": [4, 5, 6, 8]
+          }
+        ],
+        "ground_status_probes": [
+          {
+            "local": [3.0, 11.0],
+            "class": "inferred"
+          },
+          {
+            "local": [-8, -3],
+            "class": "measured"
+          }
+        ]
+      },
+      "checks": {
+        "A": {
+          "wall_heights_m": [0.8, 0.8],
+          "permits": [
+            true,
+            true
+          ],
+          "combined_heights_m": [1.6, 1.6],
+          "wall_lengths_m": [7, 7]
+        },
+        "B": {
+          "wall_heights_m": [1.6],
+          "permits": [
+            true
+          ],
+          "combined_heights_m": [1.6],
+          "wall_lengths_m": [13]
+        }
+      },
+      "annotations": [
+        {
+          "option": "A",
+          "camera_id": "camera:overview",
+          "landmark": {
+            "id": "low-terrace",
+            "world": [704032.5, 5660047.3, 1100],
+            "pixel_depth": [201.85185185, 212.59259259, 30.0],
+            "target_id": "manual:terraces:1",
+            "first_visible_id": "manual:terraces:1",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [201, 212],
+            "object_id": "manual:terraces:1"
+          }
+        },
+        {
+          "option": "A",
+          "camera_id": "camera:eye-level",
+          "landmark": {
+            "id": "low-terrace",
+            "world": [704032.5, 5660047.3, 1100],
+            "pixel_depth": [158.95027624, 215.4759261, 15.50795723],
+            "target_id": "manual:terraces:1",
+            "first_visible_id": "manual:terraces:1",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [158, 215],
+            "object_id": "manual:terraces:1"
+          }
+        },
+        {
+          "option": "A",
+          "camera_id": "camera:oblique",
+          "landmark": {
+            "id": "raised-terrace",
+            "world": [704041.0, 5660047.5, 1101.6],
+            "pixel_depth": [258.53316304, 204.97703159, 27.52597735],
+            "target_id": "manual:terraces:3",
+            "first_visible_id": "manual:terraces:3",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [258, 204],
+            "object_id": "manual:terraces:3"
+          }
+        },
+        {
+          "option": "B",
+          "camera_id": "camera:overview",
+          "landmark": {
+            "id": "ground-behind-wall",
+            "world": [704039.8, 5660055.6, 1100],
+            "pixel_depth": [255.92592593, 151.11111111, 30.0],
+            "target_id": "terrain:accepted",
+            "first_visible_id": "terrain:accepted",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [255, 151],
+            "object_id": "terrain:accepted"
+          }
+        },
+        {
+          "option": "B",
+          "camera_id": "camera:eye-level",
+          "landmark": {
+            "id": "ground-behind-wall",
+            "world": [704039.8, 5660055.6, 1100],
+            "pixel_depth": [254.01839748, 210.17117874, 23.5960852],
+            "target_id": "terrain:accepted",
+            "first_visible_id": "manual:walls:3",
+            "visibility": "occluded"
+          },
+          "semantic_mask_probe": {
+            "pixel": [254, 210],
+            "object_id": "manual:walls:3"
+          }
+        },
+        {
+          "option": "B",
+          "camera_id": "camera:oblique",
+          "landmark": {
+            "id": "ground-behind-wall",
+            "world": [704039.8, 5660055.6, 1100],
+            "pixel_depth": [284.73499308, 166.41073046, 33.91817824],
+            "target_id": "terrain:accepted",
+            "first_visible_id": "terrain:accepted",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [284, 166],
+            "object_id": "terrain:accepted"
+          }
+        }
+      ],
+      "accepted_height_probes": [
+        [704050.5, 5660051.5, 1100],
+        [704052.5, 5660051.5, 1101.25]
+      ]
+    },
+    {
+      "id": "wide-step-held-out",
+      "split": "held-out",
+      "origin": [707090, 5657050, 1050],
+      "parcel": [-19, -21, 19, 21],
+      "roof": [-12, 10, -8, 16],
+      "terrain": {
+        "step_edge_e": 12,
+        "step_height_m": 0.75
+      },
+      "terraces": [
+        {
+          "option": "A",
+          "bounds": [-6, -3, -1, 4],
+          "height_m": 0
+        },
+        {
+          "option": "A",
+          "bounds": [-1, -3, -0.25, 4],
+          "height_m": 0.65
+        },
+        {
+          "option": "A",
+          "bounds": [-0.25, -3, 7, 4],
+          "height_m": 1.3
+        },
+        {
+          "option": "B",
+          "bounds": [-6, -3, 7, 1],
+          "height_m": 0
+        },
+        {
+          "option": "B",
+          "bounds": [-6, 1, 7, 4],
+          "height_m": 1.4
+        }
+      ],
+      "walls": [
+        {
+          "option": "A",
+          "points": [
+            [-1, -3],
+            [-1, 4]
+          ]
+        },
+        {
+          "option": "A",
+          "points": [
+            [-0.25, -3],
+            [-0.25, 4]
+          ]
+        },
+        {
+          "option": "B",
+          "points": [
+            [-6, 1],
+            [7, 1]
+          ]
+        }
+      ],
+      "cameras": [
+        {
+          "id": "camera:overview",
+          "eye": [2, 1, 30],
+          "target": [2, 1, 0],
+          "up": [0, 1, 0],
+          "near_m": 0.1,
+          "far_m": 120,
+          "width_px": 500,
+          "height_px": 400,
+          "projection": {
+            "type": "orthographic",
+            "vertical_span_m": 56
+          }
+        },
+        {
+          "id": "camera:eye-level",
+          "eye": [3.5, -16.5, 1.2],
+          "target": [2.75, 1.5, 1.2],
+          "up": [0, 0, 1],
+          "near_m": 0.1,
+          "far_m": 120,
+          "width_px": 500,
+          "height_px": 400,
+          "projection": {
+            "type": "perspective",
+            "vertical_fov_deg": 90
+          }
+        },
+        {
+          "id": "camera:oblique",
+          "eye": [11.6, -18, 23],
+          "target": [2, 1, 0],
+          "up": [0, 0, 1],
+          "near_m": 0.1,
+          "far_m": 120,
+          "width_px": 500,
+          "height_px": 400,
+          "projection": {
+            "type": "orthographic",
+            "vertical_span_m": 46
+          }
+        }
+      ],
+      "masks": {
+        "protected": [
+          {
+            "object_id": "manual:keep:1",
+            "plan_bounds": [8, 7, 10, 10]
+          }
+        ],
+        "ground_status_probes": [
+          {
+            "local": [-10.0, 13.0],
+            "class": "inferred"
+          },
+          {
+            "local": [-4, -1],
+            "class": "measured"
+          }
+        ]
+      },
+      "checks": {
+        "A": {
+          "wall_heights_m": [0.65, 0.65],
+          "permits": [
+            true,
+            true
+          ],
+          "combined_heights_m": [1.3, 1.3],
+          "wall_lengths_m": [7, 7]
+        },
+        "B": {
+          "wall_heights_m": [1.4],
+          "permits": [
+            true
+          ],
+          "combined_heights_m": [1.4],
+          "wall_lengths_m": [13]
+        }
+      },
+      "annotations": [
+        {
+          "option": "A",
+          "camera_id": "camera:overview",
+          "landmark": {
+            "id": "low-terrace",
+            "world": [707085.25, 5657049.45, 1050],
+            "pixel_depth": [201.78571429, 211.07142857, 30.0],
+            "target_id": "manual:terraces:1",
+            "first_visible_id": "manual:terraces:1",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [201, 211],
+            "object_id": "manual:terraces:1"
+          }
+        },
+        {
+          "option": "A",
+          "camera_id": "camera:eye-level",
+          "landmark": {
+            "id": "low-terrace",
+            "world": [707085.25, 5657049.45, 1050],
+            "pixel_depth": [156.89170183, 214.74235477, 16.27962451],
+            "target_id": "manual:terraces:1",
+            "first_visible_id": "manual:terraces:1",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [156, 214],
+            "object_id": "manual:terraces:1"
+          }
+        },
+        {
+          "option": "A",
+          "camera_id": "camera:oblique",
+          "landmark": {
+            "id": "raised-terrace",
+            "world": [707094.5, 5657049.5, 1051.3],
+            "pixel_depth": [263.52086166, 208.06026122, 28.71015656],
+            "target_id": "manual:terraces:3",
+            "first_visible_id": "manual:terraces:3",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [263, 208],
+            "object_id": "manual:terraces:3"
+          }
+        },
+        {
+          "option": "B",
+          "camera_id": "camera:overview",
+          "landmark": {
+            "id": "ground-behind-wall",
+            "world": [707090.8, 5657057.9, 1050],
+            "pixel_depth": [241.42857143, 150.71428571, 30.0],
+            "target_id": "terrain:accepted",
+            "first_visible_id": "terrain:accepted",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [241, 150],
+            "object_id": "terrain:accepted"
+          }
+        },
+        {
+          "option": "B",
+          "camera_id": "camera:eye-level",
+          "landmark": {
+            "id": "ground-behind-wall",
+            "world": [707090.8, 5657057.9, 1050],
+            "pixel_depth": [236.26551079, 209.79941838, 24.49124945],
+            "target_id": "terrain:accepted",
+            "first_visible_id": "manual:walls:3",
+            "visibility": "occluded"
+          },
+          "semantic_mask_probe": {
+            "pixel": [236, 209],
+            "object_id": "manual:walls:3"
+          }
+        },
+        {
+          "option": "B",
+          "camera_id": "camera:oblique",
+          "landmark": {
+            "id": "ground-behind-wall",
+            "world": [707090.8, 5657057.9, 1050],
+            "pixel_depth": [267.74459911, 157.24434911, 35.89024839],
+            "target_id": "terrain:accepted",
+            "first_visible_id": "terrain:accepted",
+            "visibility": "visible"
+          },
+          "semantic_mask_probe": {
+            "pixel": [267, 157],
+            "object_id": "terrain:accepted"
+          }
+        }
+      ],
+      "accepted_height_probes": [
+        [707101.5, 5657051.5, 1050],
+        [707103.5, 5657051.5, 1050.75]
+      ]
+    }
+  ],
+  "invalid_edit": {
+    "type": "overlapping_same_option_terraces",
+    "site": "flat-development",
+    "option": "A"
+  }
+}
