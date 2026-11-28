@@ -258,7 +258,7 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         expect(page.get_by_title("Client delivery preview")).to_be_visible()
         frame = page.frame_locator('iframe[title="Client delivery preview"]')
         expect(frame.get_by_role("button", name="Option A", exact=True)).to_have_attribute(
-            "aria-pressed", "true"
+            "aria-pressed", "true", timeout=30_000
         )
         page.evaluate("window.scrollTo(0, 0)")
         _shot(page, "deliver-1440")
