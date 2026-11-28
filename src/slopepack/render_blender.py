@@ -153,6 +153,7 @@ def main() -> None:
     parser.add_argument("--blender", type=Path, required=True)
     parser.add_argument("--engine", choices=ENGINES, required=True)
     parser.add_argument("--device", choices=DEVICES, default="default")
+    parser.add_argument("--fiducials", type=Path)
     args = parser.parse_args()
     print(
         render_blender(
@@ -162,6 +163,7 @@ def main() -> None:
             engine=args.engine,
             executable=args.blender,
             device=args.device,
+            fiducials=json.loads(args.fiducials.read_bytes()) if args.fiducials else None,
         )
     )
 
