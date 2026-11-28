@@ -52,10 +52,14 @@ nearest micrometre and compare primitives independently of enumeration or
 winding. Binary artifact hashes are intended for repeated runs on the same
 toolchain. Exact landmark and mask expectations apply across host environments.
 
-## Evidence gap
+## Local real-terrain holdout
 
-The committed files and generated output above use synthetic inputs. A3 still
-requires a consented real hillside case evaluated locally. Its source,
-identifiers and derived files belong in private storage. This benchmark
-provides model fidelity evidence for a future renderer comparison. It gives
-no survey or field accuracy rating. See [A3 #70](https://github.com/mepa1363/slopepack/issues/70).
+The public bundle contains synthetic cases. The separate real-terrain case was
+evaluated locally on openly licensed government elevation data for public parkland
+and used hypothetical designs. Its coordinates, rasters and scene assets stay
+in the local lot. The case checks model transport. Residential structures,
+field accuracy and contractor validation are outside its scope.
+See the [A3 evidence record](https://github.com/mepa1363/slopepack/issues/70).
+
+Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada/)
+and the [Open Government Licence – City of Calgary](https://data.calgary.ca/stories/s/u45n-7awa/).

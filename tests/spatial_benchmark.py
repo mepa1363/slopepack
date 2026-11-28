@@ -238,7 +238,7 @@ def _build_benchmark(
         },
         "sites": {},
         "invalid_edit": None,
-        "real_hillside": {"status": "pending_consent_and_local_fixture"},
+        "real_hillside": {"included": False, "evidence_issue": 70},
     }
     for site in selected:
         lot = LotPaths(root / site["id"])
