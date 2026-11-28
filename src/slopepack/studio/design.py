@@ -8,16 +8,16 @@ from typing import Annotated, Literal
 from uuid import NAMESPACE_URL, uuid5
 
 from pydantic import Field, model_validator
-from shapely.geometry import mapping, shape
-from shapely.ops import unary_union
+from shapely.geometry import mapping
 
 from slopepack import gdalcli
 from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
 from slopepack.options import OptionsError, load_options, refuse_unsaved_edits
 from slopepack.project import LotPaths, ProjectConfig, fingerprint, hash_files
 from slopepack.rules_model import resolve_rules_path
+from slopepack.spatial_integrity import grading_issues
 from slopepack.steps.check import STEP_VERSION as CHECK_VERSION
-from slopepack.steps.check import check
+from slopepack.steps.check import _surface, check
 from slopepack.steps.fuse import surface_inputs
 from slopepack.studio.core import (
     Identifier,
@@ -357,45 +357,36 @@ def checks(lot: LotPaths) -> dict:
     }
 
 
-def boundary_review(lot: LotPaths, draft: Draft) -> None:
-    parcel = shape(json.loads((lot.work / "site.json").read_text())["parcel"]["geometry"])
-    keeps = unary_union(
-        [shape(f.geometry_projected.model_dump()) for f in draft.features if f.kind == "keep"]
-    )
+def validate_spatial_design(
+    lot: LotPaths, options: Path, feature_map: dict[str, str], fused: bool
+) -> None:
+    site = json.loads((lot.work / "site.json").read_text())
+    surface, _ = _surface(lot, fused)
+    problems = list(grading_issues(load_options(options), site, surface))
+    if not problems:
+        return
     issues = []
-    empty_terraces = []
-    for f in draft.features:
-        if f.kind == "keep":
-            continue
-        geometry = shape(f.geometry_projected.model_dump())
-        if f.kind == "terrace":
-            geometry = geometry.difference(keeps)
-            if geometry.is_empty:
-                empty_terraces.append(
-                    {"feature_id": f.id, "message": "Protected cutouts leave an empty terrace."}
-                )
-                continue
-        outside = geometry.difference(parcel)
-        if outside.is_empty:
-            continue
-        issue = {"feature_id": f.id, "message": "Wall extends outside the parcel."}
-        if f.kind == "terrace":
-            issue = {
-                "feature_id": f.id,
-                "message": f"{outside.area:.2f} m² of the terrace lies outside the parcel.",
-                "geometry_projected": mapping(outside),
-            }
-        issues.append(issue)
-    if empty_terraces:
-        raise StudioError(
-            "empty_design",
-            "Revise the flagged terraces around protected areas.",
-            issues=empty_terraces + issues,
-        )
-    if issues:
-        raise StudioError(
-            "outside_parcel", "Move the flagged geometry inside the parcel.", issues=issues
-        )
+    for problem in problems:
+        message = problem.message.capitalize() + "."
+        if problem.code == "outside_parcel" and problem.geometry.area > 0:
+            message = f"{problem.geometry.area:.2f} m² of the terrace lies outside the parcel."
+        item = {"feature_id": feature_map[problem.feature_id], "message": message}
+        if problem.geometry.geom_type in {
+            "Polygon",
+            "MultiPolygon",
+            "LineString",
+            "MultiLineString",
+        }:
+            item["geometry_projected"] = mapping(problem.geometry)
+        issues.append(item)
+    code = problems[0].code
+    titles = {
+        "empty_design": "Revise the flagged terraces around protected areas.",
+        "outside_parcel": "Move the flagged geometry inside the parcel.",
+        "protected": "Review the conflict with a protected feature.",
+        "unsupported": "Review missing or inferred ground under the design.",
+    }
+    raise StudioError(code, titles[code], issues=issues)
 
 
 def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
@@ -417,18 +408,18 @@ def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
             lot.project_yaml,
         ]
         inputs = hash_files(paths, lot.root)
-        checked_draft, features = imported_options(lot) if draft is None else (draft, {})
-        if draft is not None:
-            features = job.step(
-                "Validate design geometry", lambda: write_options(lot.root / "options.gpkg", draft)
-            )
-        boundary_review(lot, checked_draft)
         options = lot.root / "options.gpkg"
+        _, features = imported_options(lot) if draft is None else (None, {})
+        if draft is not None:
+            features = job.step("Validate design geometry", lambda: write_options(options, draft))
+        validate_spatial_design(lot, options, features, fused)
         opt_digest = hash_files([options], lot.root)
         job.step(
             "Calculate feasibility", lambda: check(lot, rules_path=rules_file(lot), fused=fused)
         )
-        job.step("Prepare design preview", lambda: preview_pack(lot, fused=fused))
+        job.step(
+            "Prepare design preview", lambda: preview_pack(lot, fused=fused, rules=rules_file(lot))
+        )
         if inputs != hash_files(paths, lot.root) or opt_digest != hash_files([options], lot.root):
             raise StudioError(
                 "changed_inputs", "Engine inputs changed during the job. Retry.", status=409
@@ -458,9 +449,7 @@ def validate(lot: LotPaths, job: Job, expected: int) -> dict:
         Draft.model_validate(current["draft"]) if "draft" in current else imported_options(lot)[0]
     )
     with TemporaryDirectory(dir=lot.root) as directory:
-        mapping = job.step(
-            "Validate projected design",
-            lambda: write_options(Path(directory) / "options.gpkg", draft),
-        )
-    boundary_review(lot, draft)
-    return {"feature_map": mapping}
+        options = Path(directory) / "options.gpkg"
+        feature_map = job.step("Validate projected design", lambda: write_options(options, draft))
+        validate_spatial_design(lot, options, feature_map, current.get("surface") == "fused")
+    return {"feature_map": feature_map}

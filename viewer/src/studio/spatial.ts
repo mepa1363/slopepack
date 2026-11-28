@@ -5,7 +5,7 @@ import { designHeightAt } from "../options";
 import { formatHeight, profile, readingAt, relativeHeightAt } from "../probe";
 import { buildOptionGroups, buildScene, toThree } from "../scene";
 import type { Feature, Geometry, Site, Slot } from "./types";
-import type { DesignIssue } from "./types";
+import type { DesignIssue, IssueGeometry } from "./types";
 import { el, svg } from "./ui";
 
 export type Layer = "terrain" | "contours" | "parcel" | "buildings" | "flow" | "spots";
@@ -18,9 +18,9 @@ export const defaultLayers: Visibility = {
   terrain: true, contours: true, parcel: true, buildings: true, flow: false, spots: false,
 };
 
-export function rings(geometry: Geometry): Point[][] {
+export function rings(geometry: IssueGeometry): Point[][] {
   if (geometry.type === "LineString") return [geometry.coordinates];
-  return geometry.type === "Polygon" ? geometry.coordinates : geometry.coordinates.flat();
+  return geometry.type === "MultiPolygon" ? geometry.coordinates.flat() : geometry.coordinates;
 }
 
 export const localPoint = (p: Point, origin: Pack["origin"]): Point => [p[0] - origin.e, p[1] - origin.n];
@@ -79,7 +79,7 @@ interface PlanOptions {
   visibility: Visibility;
   features: Feature[];
   selected?: string;
-  invalid?: Record<string, DesignIssue>;
+  invalid?: Record<string, DesignIssue[]>;
   checkedTerraces?: Record<string, Point[][][]>;
   points: Point[];
   marker?: Point;
@@ -136,12 +136,12 @@ export function renderPlan(config: PlanOptions): { map: SVGSVGElement; overlay: 
   const handles = svg("g");
   for (const f of config.features) {
     const featureRings = rings(f.geometry_projected).map(line => line.map(local));
-    const invalid = config.invalid?.[f.id];
+    const issues = config.invalid?.[f.id] ?? [];
     const checked = config.checkedTerraces?.[f.id];
-    const shape = path(checked?.flat() ?? featureRings, `feature ${f.kind} ${f.id === config.selected ? "selected" : ""}${invalid && !invalid.geometry_projected ? " invalid" : ""}`, f.kind !== "wall");
-    if (invalid) {
+    const shape = path(checked?.flat() ?? featureRings, `feature ${f.kind} ${f.id === config.selected ? "selected" : ""}${issues.some(issue => !issue.geometry_projected) ? " invalid" : ""}`, f.kind !== "wall");
+    if (issues.length) {
       const title = svg("title");
-      title.textContent = invalid.message;
+      title.textContent = issues.map(issue => issue.message).join("\n");
       shape.append(title);
     }
     shape.dataset.feature = f.id;
@@ -156,10 +156,13 @@ export function renderPlan(config: PlanOptions): { map: SVGSVGElement; overlay: 
       editOutline.setAttribute("aria-label", "Draft edit outline");
       map.append(editOutline);
     }
-    if (invalid?.geometry_projected) {
-      const conflict = path(rings(invalid.geometry_projected).map(line => line.map(local)), "feature parcel-conflict");
+    for (const issue of issues) {
+      const geometry = issue.geometry_projected;
+      if (!geometry) continue;
+      const isArea = geometry.type === "Polygon" || geometry.type === "MultiPolygon";
+      const conflict = path(rings(geometry).map(line => line.map(local)), "feature design-conflict", isArea);
       conflict.setAttribute("pointer-events", "none");
-      conflict.setAttribute("aria-label", invalid.message);
+      conflict.setAttribute("aria-label", issue.message);
       map.append(conflict);
     }
     if (config.onMove && f.id === config.selected && featureRings.length === 1) {

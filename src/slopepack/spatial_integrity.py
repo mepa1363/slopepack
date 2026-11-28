@@ -2,6 +2,7 @@
 
 import math
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 import numpy as np
 from affine import Affine
@@ -32,39 +33,66 @@ def supported_region(surface: Surface) -> BaseGeometry:
     )
 
 
+@dataclass(frozen=True)
+class GradingIssue:
+    feature_id: str
+    code: str
+    message: str
+    geometry: BaseGeometry
+
+
+def grading_issues(
+    options: Options, site: dict, surface: Surface, selection: str | None = None
+) -> Iterable[GradingIssue]:
+    parcel = shape(site["parcel"]["geometry"])
+    roofs = unary_union([shape(f["geometry"]) for f in site["footprints"]])
+    keep_union = unary_union([k.geometry for k in options.keep])
+    footprints = [
+        (obj, effective_geometry(obj, keep_union) if isinstance(obj, Terrace) else obj.geometry)
+        for obj in [*options.terraces, *options.walls]
+        if selection is None or obj.option == selection
+    ]
+    for obj, footprint in footprints:
+        if footprint.is_empty:
+            yield GradingIssue(
+                obj.id, "empty_design", "protected cutouts leave an empty design", obj.geometry
+            )
+            continue
+        outside = footprint.difference(parcel)
+        if not outside.is_empty:
+            yield GradingIssue(obj.id, "outside_parcel", "extends outside the parcel", outside)
+        overlap = obj.geometry.intersection(roofs)
+        if not overlap.is_empty:
+            yield GradingIssue(obj.id, "protected", "intersects a protected roofline", overlap)
+    support = supported_region(surface)
+    for obj, footprint in footprints:
+        if footprint.is_empty:
+            continue
+        if isinstance(obj, Terrace):
+            missing = footprint.difference(support)
+            if not missing.is_empty:
+                yield GradingIssue(
+                    obj.id, "unsupported", "missing or inferred ground under terrace", missing
+                )
+            continue
+        # A sample on the edge of measured coverage may select an unmeasured quad.
+        if not support.contains_properly(footprint):
+            missing = footprint.difference(support).union(footprint.intersection(support.boundary))
+            yield GradingIssue(
+                obj.id, "unsupported", "missing or inferred ground along wall", missing
+            )
+        for keep in options.keep:
+            overlap = footprint.intersection(keep.geometry)
+            if not overlap.is_empty:
+                yield GradingIssue(obj.id, "protected", f"intersects protected {keep.id}", overlap)
+
+
 def validate_grading(
     options: Options, site: dict, surface: Surface, selection: str | None = None
 ) -> None:
-    parcel = shape(site["parcel"]["geometry"])
-    roofs = [shape(f["geometry"]) for f in site["footprints"]]
-    keep_union = unary_union([k.geometry for k in options.keep])
-    for obj in [*options.terraces, *options.walls]:
-        if selection is not None and obj.option != selection:
-            continue
-        footprint = (
-            effective_geometry(obj, keep_union) if isinstance(obj, Terrace) else obj.geometry
-        )
-        if footprint.is_empty:
-            raise ValueError(f"{obj.id}: protected cutouts leave an empty design")
-        if not parcel.covers(footprint):
-            raise ValueError(f"{obj.id} extends outside the parcel")
-        if any(obj.geometry.intersects(roof) for roof in roofs):
-            raise ValueError(f"{obj.id} intersects a protected roofline")
-    support = supported_region(surface)
-    for terrace in options.terraces:
-        if selection is None or terrace.option == selection:
-            footprint = effective_geometry(terrace, keep_union)
-            if not support.covers(footprint):
-                raise ValueError(f"{terrace.id}: missing or inferred ground under terrace")
-    # Terrace construction subtracts keep polygons. Wall centre lines have no such cutout.
-    for wall in options.walls:
-        if selection is None or wall.option == selection:
-            # A sample on the edge of measured coverage may select an unmeasured quad.
-            if not support.contains_properly(wall.geometry):
-                raise ValueError(f"{wall.id}: missing or inferred ground along wall")
-            for keep in options.keep:
-                if wall.geometry.intersects(keep.geometry):
-                    raise ValueError(f"{wall.id} intersects protected {keep.id}")
+    if issue := next(iter(grading_issues(options, site, surface, selection)), None):
+        separator = " " if issue.code in {"outside_parcel", "protected"} else ": "
+        raise ValueError(f"{issue.feature_id}{separator}{issue.message}")
 
 
 def validate_exploration_ground(

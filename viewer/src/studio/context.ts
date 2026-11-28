@@ -12,7 +12,7 @@ export interface WorkspaceContext {
   slot: Slot | null;
   option: (slot: Slot | null) => void;
   feature?: string;
-  invalid: Record<string, DesignIssue>;
+  invalid: Record<string, DesignIssue[]>;
 }
 
 export type Workspace = { node: HTMLElement; dispose?: () => void };

@@ -488,7 +488,7 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
             "patio",
         )
         page.get_by_role("button", name="Validate geometry").click()
-        overlay = page.locator(".plan-map .parcel-conflict")
+        overlay = page.locator(".plan-map .design-conflict")
         expect(overlay).to_have_attribute(
             "aria-label", "6.00 m² of the terrace lies outside the parcel."
         )
@@ -552,4 +552,18 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         expect(page.get_by_role("alert")).to_contain_text(
             "Revise the flagged terraces around protected areas."
         )
+        page.get_by_role("button", name="Terrace 1 · Patio · Review", exact=True).click()
+        page.get_by_label("Projected vertices (EPSG:2955)").fill(
+            "705011 5659021.2\n705013 5659021.2\n705013 5659024\n705011 5659024"
+        )
+        page.get_by_role("button", name="Apply edit").click()
+        page.get_by_role("button", name="Recalculate checks").click()
+        expect(page.get_by_role("alert")).to_contain_text(
+            "Review missing or inferred ground under the design."
+        )
+        expect(overlay).to_have_attribute("aria-label", "Missing or inferred ground under terrace.")
+        assert overlay.evaluate("(path) => path.getBBox().width") == pytest.approx(2)
+        assert 0 < overlay.evaluate("(path) => path.getBBox().height") < 2.8
+        _shot(page, "issue-97-unsupported-patio-plan")
+        assert set((lot / ".studio" / "deliveries").iterdir()) == {delivery}
         browser.close()

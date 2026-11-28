@@ -87,6 +87,7 @@ def preview_pack(
     fused: bool = False,
     alignment_scan: Path | None = None,
     alignment_metadata: Path | None = None,
+    rules: Path | None = None,
 ) -> dict:
     if not VIEWER.is_file():
         raise StudioError("setup", "The viewer build is missing. Run the Studio setup.")
@@ -101,6 +102,7 @@ def preview_pack(
         alignment_scan=alignment_scan,
         alignment_metadata=alignment_metadata,
         lock_path=preview.pack / "package.lock",
+        rules=rules,
     )
 
 

@@ -35,7 +35,7 @@ class Studio {
   busy = false;
   message = "";
   selectedFeature?: string;
-  invalid: Record<string, DesignIssue> = {};
+  invalid: Record<string, DesignIssue[]> = {};
 
   constructor() {
     this.status.setAttribute("role", "status");
@@ -206,7 +206,8 @@ class Studio {
       this.renderJob();
       if (job.state !== "succeeded") {
         if (job.error?.issues?.length) {
-          this.invalid = Object.fromEntries(job.error.issues.map(i => [i.feature_id, i]));
+          this.invalid = {};
+          for (const issue of job.error.issues) (this.invalid[issue.feature_id] ??= []).push(issue);
           if (this.tab === "Design") this.render();
         }
         this.report(job.error?.message ?? `Job ${job.state}. The last accepted result remains available.`);

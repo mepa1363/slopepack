@@ -257,7 +257,7 @@ button.compact-tools { display: none; }
 
 .job-error { flex: 1 1 100%; order: 2; color: var(--warning); max-height: 85px; overflow: auto; white-space: pre-line; }
 
-.parcel-conflict { fill: #a5352c73; stroke: #a5352c; stroke-width: 3; stroke-dasharray: 6 3; }
+.design-conflict { fill: #a5352c73; stroke: #a5352c; stroke-width: 3; stroke-dasharray: 6 3; }
 .draft-edit-outline { fill: none; stroke: #3b5748; stroke-width: 1; stroke-dasharray: 3 4; pointer-events: none; }
 .source-observations summary { cursor: pointer; font-weight: 650; }
 .source-observations select { max-width: 100%; }

@@ -421,7 +421,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
         levelSeed.textContent = `${formatHeight(reading.h, reading.sigma)} · ${reading.status} · ${reading.prov.source}`;
       });
       replace(inspector, el("h2", "", editing ? `Edit ${kind}` : `Draw ${kind}`),
-        editing && ctx.invalid[editing.id] ? el("p", "warning", ctx.invalid[editing.id].message) : null,
+        ...(editing ? (ctx.invalid[editing.id] ?? []).map(issue => el("p", "warning", issue.message)) : []),
         field(kind === "terrace" ? "Surface" : "Type", material),
         kind === "terrace" ? field("Finished level (CGVD2013 m)", grade) : null,
         kind === "terrace" ? seed : null, kind === "terrace" ? levelSeed : null,

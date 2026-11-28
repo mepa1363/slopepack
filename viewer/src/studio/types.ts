@@ -52,7 +52,8 @@ export interface Candidate {
   coverage_error: string | null;
   licence: string;
 }
-export type DesignIssue = { feature_id: string; message: string; geometry_projected?: Geometry };
+export type IssueGeometry = Geometry | { type: "MultiLineString"; coordinates: Point[][] };
+export type DesignIssue = { feature_id: string; message: string; geometry_projected?: IssueGeometry };
 
 export interface Job {
   id: string;
