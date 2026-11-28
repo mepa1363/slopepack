@@ -86,15 +86,15 @@
   #explore-profile figcaption { color:var(--muted); font-size:12px; }
   main.placing canvas#gl { width:calc(100% - min(320px,38vw)); }
   main.placing #north, main.placing #probe { right:calc(min(320px,38vw) + 8px); }
-  #scan-placement { inset:0 0 0 auto; width:min(320px,38vw); box-sizing:border-box; background:var(--bg); border-left:1px solid var(--line); }
-  #scan-placement h2 { margin:0 0 6px; font-size:18px; }
-  #scan-placement p, #scan-placement small { color:var(--muted); }
-  #scan-placement fieldset { margin:12px 0; padding:10px; border:1px solid var(--line); border-radius:8px; min-width:0; }
-  #scan-placement label { display:flex; flex-direction:column; gap:3px; font-size:12px; }
-  #scan-placement input, #scan-placement button, #scan-placement select { box-sizing:border-box; max-width:100%; padding:5px; font:inherit; }
-  #scan-placement input[type=checkbox] { align-self:start; }
-  #scan-placement .placement-check { flex-direction:row; align-items:center; gap:6px; margin:5px 0; }
-  #scan-placement .terrain-comparison { margin-bottom:6px; }
+  :is(#scan-placement,#design-studies) { inset:0 0 0 auto; width:min(320px,38vw); box-sizing:border-box; background:var(--bg); border-left:1px solid var(--line); }
+  :is(#scan-placement,#design-studies) h2 { margin:0 0 6px; font-size:18px; }
+  :is(#scan-placement,#design-studies) p, #scan-placement small { color:var(--muted); }
+  :is(#scan-placement,#design-studies) fieldset { margin:12px 0; padding:10px; border:1px solid var(--line); border-radius:8px; min-width:0; }
+  :is(#scan-placement,#design-studies) label { display:flex; flex-direction:column; gap:3px; font-size:12px; }
+  :is(#scan-placement,#design-studies) input, #scan-placement button, #scan-placement select { box-sizing:border-box; max-width:100%; padding:5px; font:inherit; }
+  :is(#scan-placement,#design-studies) input[type=checkbox] { align-self:start; }
+  :is(#scan-placement,#design-studies) .placement-check { flex-direction:row; align-items:center; gap:6px; margin:5px 0; }
+  :is(#scan-placement,#design-studies) .terrain-comparison { margin-bottom:6px; }
   .comparison-legend { list-style:none; padding:0; margin:8px 0; display:grid; grid-template-columns:1fr 1fr; gap:4px; font-size:12px; }
   .comparison-legend li::before { content:""; display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--swatch); margin-right:5px; }
   .comparison-legend [data-class="near"] { --swatch:#14e290; }
@@ -108,7 +108,7 @@
     main.placing canvas#gl { width:100%; height:55%; }
     main.placing #north, main.placing #probe { right:8px; }
     main.placing #probe { bottom:46%; }
-    #scan-placement { inset:55% 0 0; width:auto; border-top:1px solid var(--line); }
+    :is(#scan-placement,#design-studies) { inset:55% 0 0; width:auto; border-top:1px solid var(--line); }
   }
   @media (max-width:650px) {
     main.exploring { --explore-stage:38%; }
@@ -137,6 +137,7 @@
     <button role="tab" data-tab="explore" aria-selected="false" hidden>Explore</button>
     <button role="tab" data-tab="section" aria-selected="false">Section</button>
     <button role="tab" data-tab="options" aria-selected="false" hidden>Options</button>
+    <button role="tab" data-tab="studies" aria-selected="false" hidden>Design studies</button>
     <button role="tab" data-tab="placement" aria-selected="false" hidden>Place scan</button>
     <button role="tab" data-tab="alignment" aria-selected="false" hidden>Alignment</button>
     <button role="tab" data-tab="data" aria-selected="false">Data</button>
@@ -154,6 +155,7 @@
     <div class="panel" id="opts"></div>
     <div class="panel" id="alignment"></div>
     <div class="panel" id="scan-placement"></div>
+    <div class="panel" id="design-studies"></div>
     <div class="panel" id="data"></div>
     <div class="panel" id="exploration"></div>
     <div id="err" role="alert"></div>
@@ -161,6 +163,7 @@
 </div>
 <script type="application/octet-stream" id="pack" data-encoding="gzip"></script>
 <script type="application/octet-stream" id="terrain" data-encoding="gzip"></script>
+<script type="application/json" id="design-studies-data"></script>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
