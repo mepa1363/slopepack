@@ -178,7 +178,7 @@ class ProviderImage:
     content: bytes
     cost_microusd: int
     effective_model: str | None = None
-    cost_basis: Literal["confirmed", "estimate"] = "confirmed"
+    cost_basis: Literal["confirmed", "estimate", "reserved"] = "confirmed"
 
 
 class ProviderError(Exception):
@@ -385,6 +385,9 @@ class ImageExperiment:
             raise ValueError("max_attempts must be between 1 and 5")
         caps = provider.capabilities
         _check_request(request, caps)
+        validate = getattr(provider, "validate_request", None)
+        if validate is not None:
+            validate(request)
         cap = caps.attempt_cap_microusd
         if dry_run:
             return Result("dry_run", maximum_charge_microusd=cap * max_attempts)
@@ -427,6 +430,7 @@ class ImageExperiment:
                     "request_sha256": fingerprint,
                     "provider": caps.provider,
                     "model": caps.model,
+                    "effective_model": image.effective_model if image is not None else None,
                     "revision_sha256": request.revision_sha256,
                     "camera_sha256": request.camera_sha256,
                     "controls": [item.control.value for item in request.controls],
