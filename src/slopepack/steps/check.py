@@ -188,7 +188,7 @@ def check(
         **dem_prov,
         "options": Provenance(
             source=f"options file {options_file.name} (contractor design)",
-            method="drawn in QGIS; levels are absolute CGVD2013 heights",
+            method="validated projected options; levels are absolute CGVD2013 heights",
             acquired=options.file_date,
             status="designed",  # type: ignore[arg-type]
             sigma_v_m=0.0,

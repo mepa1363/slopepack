@@ -1,0 +1,35 @@
+# SlopePack Studio setup and operation
+
+## Operator setup
+
+Studio currently runs from a repository checkout on macOS or Linux. Install Python 3.12 through `uv`, Node 24 and GDAL command-line tools. Install the locked environment, engine binaries and browser once from the checkout.
+
+```sh
+uv sync --locked
+uv run python -m slopepack.wbt fetch
+uv run python -m slopepack.grids fetch
+uv run playwright install chromium
+npm ci --prefix viewer
+npm run build --prefix viewer
+```
+
+On Linux, install the Chromium OS libraries with `uv run playwright install --with-deps chromium` if needed. For the optional scan workflow run `uv sync --locked --extra scan`. See [ADR 0012](adr/0012-metric-scan-fusion.md) for the Open3D runtime libraries. Township Canada is optional. Set `TOWNSHIP_CANADA_API_KEY` locally if you need DLS lookup.
+
+## Launch and work in the browser
+
+On macOS, open **SlopePack Studio.command** in Finder after setup. The operator launch command on either supported platform is `uv run slopepack studio`. The launcher opens the browser on `127.0.0.1:8765`. Keep the launcher running while Studio is open. Use `--root` for a different local library or `--port` if 8765 is occupied. The project's view preferences are tied to the browser origin, so use the same port to restore them after a restart.
+
+1. Select **New project** and search by a Calgary street address or parcel identifier. Review the boundary, roof footprint and coverage, then confirm the candidate and terrain project.
+2. Use **Site** for the terrain probe, evidence, measurements and sections. Saved annotations stay in this browser profile. Use **Capture** when you have optional scan or independent QA evidence. Use the original City `.asc` and matching `.prj` together for a purchased DEM. Confirm the vertical datum from the delivery notes.
+3. In **Design**, create an alternative, draw terraces and enter absolute CGVD2013 grades. Draw walls along terrace edges and use Keep for protected areas. The inspector accepts projected coordinates as an alternative to pointer input. Use **Recalculate checks** after committing draft edits.
+4. Review quantities, ranges and rule evidence in **Compare**. Select the alternatives and formats under **Deliver**, acknowledge the preliminary limitations, and generate and download the ZIP. Deselect all alternatives for an existing-conditions delivery. Open the generated client viewer and the PDF before sharing.
+
+## Jobs, local storage and recovery
+
+Projects live under `lots/` unless the launcher specifies another root. Studio discovers existing CLI projects by `project.yaml` and reads valid saved options. Use **Archive** to take a project out of the active list and **Show archived** to restore it. Each lot's `.studio/` holds the job history, draft, private uploads, previews and delivery snapshots. Studio leaves the canonical CLI `pack/` to the CLI. Make backups of private lots and keep uploads and alignment previews local.
+
+Cancellation is checked at engine step boundaries. If a job is interrupted, restart Studio before retrying or using the CLI on that lot. A previous delivery remains available in history. For changes made directly to an options GeoPackage, close any external editor, then use **Import existing options file** from Design before continuing. For externally regenerated terrain, rebuild or refresh the Studio site before export.
+
+The default service listens only on loopback. `--no-open` prints a private, per-launch browser URL. Keep it local. Studio generates files locally. If a static host is used later, access and expiry must cover the HTML and all sidecars. Scan-derived sharing is disabled pending a sanitization review.
+
+See the [approved Studio scope](STUDIO_V0.md) and [release evidence](verification/STUDIO_V0_REPORT.md).

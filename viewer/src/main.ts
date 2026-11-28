@@ -9,7 +9,7 @@ import {
   type Terrain,
   type WallCheck,
 } from "./pack";
-import { elevationAt, formatHeight, formatValue, profile, readingAt, relativeHeightAt } from "./probe";
+import { elevationAt, formatHeight, formatValue, profile, quantityText, readingAt, relativeHeightAt } from "./probe";
 import { buildOptionGroups, buildScene, toThree } from "./scene";
 import { cutAt, designHeightAt } from "./options";
 import { mountAlignment, type AlignmentPane, type XYZ } from "./alignment";
@@ -267,6 +267,27 @@ async function main(): Promise<void> {
     }
     layerBox.prepend(sw);
   }
+
+  if (document.body.dataset.client) {
+    orbit.saveState();
+    pan.saveState();
+    const layers = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "Terrain layers";
+    layers.append(summary, ...layerBox.querySelectorAll("label"), legend);
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "client-reset";
+    reset.textContent = "Reset view";
+    reset.addEventListener("click", () => {
+      orbit.reset();
+      pan.reset();
+      render();
+    });
+    layerBox.append(reset, layers);
+  }
+  const clientOption = document.body.dataset.clientOption;
+  if (clientOption && present.some((key) => key === clientOption)) queueMicrotask(() => setOption(clientOption));
 
   // click for elevation (primary pointer only, so lifting a finger after a pinch is not a pick)
   const probe = $("probe");
@@ -535,6 +556,7 @@ function provRows(pack: Pack): string {
 
 function qty(q: Quantity | null | undefined): string {
   if (!q || q.value === null) return `<span class="muted">unknown${q?.reason ? ` (${esc(q.reason)})` : ""}</span>`;
+  if (document.body.dataset.client) return `${esc(quantityText(q))} <span class="muted">${esc(q.status)}</span>`;
   const dp = q.unit === "count" ? 0 : q.unit === "pct" ? 1 : 2;
   const unit = q.unit === "pct" ? "%" : q.unit === "m2" ? "m\u00b2" : q.unit === "m3" ? "m\u00b3" : q.unit;
   const range = q.low !== null && q.high !== null ? ` <span class="muted">(${q.low.toFixed(dp)} to ${q.high.toFixed(dp)})</span>` : "";
@@ -552,7 +574,7 @@ function optionsHtml(pack: Pack): string {
   const row = (label: string, f: (o: OptionCheck) => string): string =>
     `<tr><td>${esc(label)}</td>${c.options.map((o) => `<td class="num">${f(o)}</td>`).join("")}</tr>`;
   const permit = (w: WallCheck): string =>
-    w.permit === true ? '<span class="badge yes">permit needed</span>' : w.permit === false ? '<span class="badge no">no permit</span>' : '<span class="badge maybe">permit unknown</span>';
+    w.permit === true ? '<span class="badge yes">permit review required</span>' : w.permit === false ? '<span class="badge no">below permit screen</span>' : '<span class="badge maybe">permit unknown</span>';
   const walls = (o: OptionCheck): string =>
     o.walls.length
       ? o.walls.map((w) => `${esc(w.id)}: ${qty(w.combined_height_m)} ${permit(w)}`).join("<br>")

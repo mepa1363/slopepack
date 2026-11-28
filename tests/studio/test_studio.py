@@ -1,0 +1,201 @@
+"""Exact-answer safety and persistence tests for the local Studio service."""
+
+import threading
+
+import httpx
+import pytest
+
+from slopepack.project import LotPaths, ProjectConfig
+from slopepack.studio.core import Cancelled, Projects, Transaction
+from slopepack.studio.server import make_server
+
+
+def test_registry_reopens_cli_lot_and_hides_symlinks(tmp_path):
+    root = tmp_path / "lots"
+    cli = LotPaths(root / "legacy")
+    cli.ensure()
+    ProjectConfig(name="Existing project", address="Synthetic fixture").save(cli.project_yaml)
+    (root / "alias").symlink_to(cli.root, target_is_directory=True)
+    registry = Projects(root)
+    (project,) = registry.list()
+    assert project["name"] == "Existing project"
+    assert Projects(root).get(project["id"]).root == cli.root
+    with pytest.raises(KeyError):
+        registry.get("../legacy")
+
+
+def test_transaction_recovers_exact_accepted_artifacts(tmp_path):
+    lot = LotPaths(tmp_path / "lot")
+    lot.ensure()
+    (lot.work / "site.json").write_text("accepted")
+    with pytest.raises(Cancelled), Transaction(lot):
+        (lot.work / "site.json").write_text("candidate")
+        (lot.pack / "new").write_text("new")
+        raise Cancelled
+    assert (lot.work / "site.json").read_text() == "accepted"
+    assert not (lot.pack / "new").exists()
+
+
+def test_loopback_session_origin_and_safe_paths(tmp_path):
+    with make_server(tmp_path / "lots", port=0) as server:
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            origin = f"http://127.0.0.1:{server.server_port}"
+            headers = {"X-Studio-Session": server.session}
+            with httpx.Client(base_url=origin, trust_env=False) as client:
+                assert client.get("/api/v1/projects").status_code == 403
+                assert client.get("/api/v1/projects", headers=headers).json() == []
+                assert (
+                    client.get(
+                        "/api/v1/projects", headers={**headers, "Host": "evil.test"}
+                    ).status_code
+                    == 403
+                )
+                data = {"address": "123 Synthetic Avenue SW"}
+                assert (
+                    client.post("/api/v1/projects", headers=headers, json=data).status_code == 403
+                )
+                headers["Origin"] = origin
+                response = client.post("/api/v1/projects", headers=headers, json=data)
+                assert response.status_code == 201
+                project_id = response.json()["id"]
+                assert (
+                    client.get(
+                        f"/api/v1/projects/{project_id}/artifacts/%2e%2e", headers=headers
+                    ).status_code
+                    == 404
+                )
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def test_draft_round_trips_projected_geometry_and_rejects_overlap(tmp_path):
+    from slopepack.options import load_options
+    from slopepack.studio.design import Draft, write_options
+
+    ring = [
+        (705002.125, 5659022.25),
+        (705012, 5659022),
+        (705012, 5659030),
+        (705002, 5659030),
+        (705002.125, 5659022.25),
+    ]
+    terrace = {
+        "id": "a" * 32,
+        "kind": "terrace",
+        "option": "A",
+        "material": "lawn",
+        "level_m": 999.5,
+        "geometry_projected": {"type": "Polygon", "coordinates": [ring]},
+    }
+    draft = {"options": {"A": "Patio"}, "features": [terrace]}
+    gpkg = tmp_path / "options.gpkg"
+    assert write_options(gpkg, Draft.model_validate(draft)) == {"A-T1": "a" * 32}
+    assert list(load_options(gpkg).terraces[0].geometry.exterior.coords) == ring
+    previous = gpkg.read_bytes()
+    draft["features"].append({**terrace, "id": "b" * 32})
+    from slopepack.studio.core import StudioError
+
+    with pytest.raises(StudioError, match="overlap"):
+        write_options(gpkg, Draft.model_validate(draft))
+    assert gpkg.read_bytes() == previous
+
+
+def test_job_cancel_restart_and_retry_keeps_accepted_outputs(tmp_path):
+    from slopepack.studio.core import CreateProject, Jobs, studio_dir, write_json
+
+    projects = Projects(tmp_path)
+    lot = projects.create(CreateProject(address="123 Synthetic Avenue SW"))
+    artifact = lot.work / "site.json"
+    artifact.write_text("accepted")
+    jobs = Jobs(projects)
+    entered, continue_job = threading.Event(), threading.Event()
+
+    def interrupted(job):
+        with Transaction(lot):
+            artifact.write_text("candidate")
+            entered.set()
+            assert continue_job.wait(timeout=5)
+            job.checkpoint()
+        return {}
+
+    cancelled = jobs.start(lot, "build", interrupted)
+    assert entered.wait(timeout=5)
+    cancelled.cancel()
+    continue_job.set()
+    jobs.pool.shutdown()
+    assert cancelled.read()["state"] == "cancelled"
+    assert artifact.read_text() == "accepted"
+
+    crashed = Transaction(lot)
+    crashed.__enter__()
+    artifact.write_text("interrupted")
+    (lot.root / "project.json").write_text("partial calibration")
+    write_json(
+        studio_dir(lot) / "jobs" / "fake-job.json",
+        {
+            "id": "fake-job",
+            "state": "running",
+            "step": "clip",
+            "steps": [],
+        },
+    )
+    restarted = Jobs(Projects(tmp_path))
+    assert artifact.read_text() == "accepted"
+    assert not (lot.root / "project.json").exists()
+    assert restarted.all["fake-job"].read()["state"] == "interrupted"
+    retry = restarted.start(lot, "build", lambda _job: {"accepted": artifact.read_text()})
+    restarted.pool.shutdown()
+    assert retry.read()["state"] == "succeeded"
+    assert retry.read()["result"] == {"accepted": "accepted"}
+
+
+def test_legacy_design_round_trip_and_external_write_conflict(tmp_path):
+    from shapely.geometry import box
+    from tests.synthetic import feature, write_options
+
+    from slopepack.studio.core import StudioError
+    from slopepack.studio.design import Draft, draft_state, save_draft
+
+    projects = Projects(tmp_path)
+    lot = LotPaths(tmp_path / "cli-lot")
+    lot.ensure()
+    ProjectConfig(name="CLI lot", address="Synthetic").save(lot.project_yaml)
+    projects.record(lot)
+    gpkg = lot.root / "options.gpkg"
+    geometry = box(705001, 5659022, 705012, 5659030)
+    write_options(gpkg, terraces=[feature(geometry, option="A", level_m=999.5, surface="lawn")])
+    snapshot = draft_state(lot)
+    assert snapshot["draft"]["features"][0]["level_m"] == 999.5
+    assert snapshot["draft"]["features"][0]["id"] == draft_state(lot)["draft"]["features"][0]["id"]
+    draft = Draft.model_validate(snapshot["draft"])
+    draft.options["A"] = "Original except name"
+    saved = save_draft(lot, 0, draft, "edit", snapshot["source_options_sha"])
+    write_options(gpkg, terraces=[feature(geometry, option="A", level_m=1000, surface="lawn")])
+    accepted = gpkg.read_bytes()
+    with pytest.raises(StudioError, match="outside Studio"):
+        save_draft(lot, 1, draft, "edit", saved["source_options_sha"])
+    imported = save_draft(lot, 1, None, "import", None)
+    assert imported["draft"]["features"][0]["level_m"] == 1000
+    assert gpkg.read_bytes() == accepted
+
+
+def test_paired_city_projection_accepts_real_format_and_rejects_wrong_crs(tmp_path):
+    from io import BytesIO
+
+    from pyproj import CRS
+    from tests.test_city20 import CITY_PRJ
+
+    from slopepack.studio.capture import store_upload, upload
+    from slopepack.studio.core import CreateProject, StudioError
+
+    lot = Projects(tmp_path).create(CreateProject(parcel_id="123"))
+    name = "DEM_LIDAR_2022-2024_20cm_S0000000.prj"
+    payload = CITY_PRJ.encode()
+    record = store_upload(lot, "projection", name, len(payload), BytesIO(payload))
+    assert upload(lot, "projection", record["id"]).read_bytes() == payload
+    wrong = CRS.from_epsg(4326).to_wkt().encode()
+    with pytest.raises(StudioError, match="EPSG:3776"):
+        store_upload(lot, "projection", name, len(wrong), BytesIO(wrong))

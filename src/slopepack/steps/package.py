@@ -179,6 +179,7 @@ def package(
     alignment_metadata: Path | None = None,
     observations: Path | None = None,
     rules: Path | None = None,
+    lock_path: Path | None = None,
 ) -> dict[str, Any]:
     if (alignment_scan is None) != (alignment_metadata is None):
         raise ValueError("provide --alignment-scan and --alignment-metadata together")
@@ -277,7 +278,7 @@ def package(
     produced = [out_json, out_bin, out_dxf, *data_files] + ([out_html] if viewer_html else [])
     if not no_pdf:
         produced.append(out_pdf)
-    lock = Lock(lot.lock)
+    lock = Lock(lock_path or lot.lock)
     params = {
         "step": STEP,
         "version": STEP_VERSION,

@@ -40,3 +40,11 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
+        env:
+          STUDIO_EVIDENCE_DIR: ${{ runner.temp }}/studio-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-verification
+          path: ${{ runner.temp }}/studio-evidence
+          if-no-files-found: ignore

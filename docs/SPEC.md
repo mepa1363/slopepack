@@ -1,18 +1,20 @@
 # slopepack v0: spec
 
-Status: v0, 2026-11-26. Owner: Ebi. This is the repo copy of the planning doc and the Slope Pack MVP board.
+Status: v0. Owner: Ebi. This document records the engine contracts. [SlopePack Studio v0](STUDIO_V0.md) governs the approved local authoring scope and its release gates.
 
 ## 1. Purpose and scope
 
-v0 turns one address into a slope-true site pack on a laptop, with at most 3 hours of human time per lot. Accuracy comes first, performance second.
+v0 turns one Calgary property into a slope-true site pack. Studio provides local visual authoring through a desktop browser. The target is three hours of human effort per lot, to be measured in contractor pilots. Accuracy comes first, performance second.
 
-- **In:** an address or parcel ID, an optional terrace sketch (traced into `options.gpkg`), and an optional spring field scan with checkpoints.
+- **In:** an address or parcel ID, optional terrain-aware alternatives (committed to `options.gpkg`), and an optional spring field scan with checkpoints.
 - **Out:** `pack/` with `index.html` (3D viewer), `sheet.pdf`, `site.dxf` and `data/`.
 - **Rule:** every number carries its source, method, date, status (`measured`, `user-confirmed`, `inferred`, `designed`) and a vertical ±.
 
-**Not in v0:** an app, self-serve ordering, payments, AI-proposed layouts, homeowner capture, or anything presented as a legal survey.
+**Deferred:** hosted authoring, self-serve ordering, payments, AI-proposed layouts, homeowner capture, and legal survey deliverables.
 
 ## 2. Architecture
+
+Studio calls the existing Python steps from a loopback-only service and writes accepted previews, revisioned drafts and immutable local deliveries. The CLI and portable viewer remain supported. See the [Studio setup and runbook](STUDIO_SETUP.md).
 
 ```
  inputs/                     sources/ (network, cached in raw/)
@@ -50,7 +52,7 @@ slopepack/
     steps/
       resolve.py  dem.py  clip.py  fuse.py  derive.py  check.py  package.py  qa.py
     rules/calgary.yaml
-  viewer/               Vite + TS + Three.js → single index.html
+  viewer/               Vite + TS + Three.js → portable viewer and Studio entry
   tests/
     synthetic/          exact-answer surfaces and options
     fixtures/           recorded API responses, tiny rasters
@@ -66,6 +68,7 @@ slopepack/
 
 | Command | What it does | Key flags | Writes |
 | --- | --- | --- | --- |
+| `studio` | Opens the Studio browser app and project library | `--root`, `--port`, `--no-open` | Project-scoped `.studio/` metadata and existing lot inputs/outputs |
 | `init <address>` | Creates the lot folder | `--name lot-001` | `project.yaml` |
 | `resolve` | Address → parcel polygon, building footprint, DLS section, working CRS | `--parcel-id` override | `work/site.json` |
 | `dem` | Finds and downloads DEM tiles covering parcel + buffer | `--source hrdem` or `--source city20 --file <tile>`; `--check` only reports coverage and year | `raw/dem/`, `work/dem_sources.json` |
@@ -113,7 +116,7 @@ rules: rules/calgary.yaml
 
 `sigma_from` is `assumed` until `qa` measures it, then `measured`.
 
-### options.gpkg (drawn in QGIS)
+### options.gpkg (validated engine input)
 
 | Layer | Geometry | Fields |
 | --- | --- | --- |
@@ -121,7 +124,7 @@ rules: rules/calgary.yaml
 | `walls` | LineString (single-part MultiLineString accepted) | `option`, `type` (block, boulder, timber); height is derived, not entered (an entered `height_m` is ignored with a warning) |
 | `keep` | Polygon or MultiPolygon | `kind` (house, deck, tree, other): areas not to touch |
 
-Rules enforced by the loader (`slopepack.options`): EPSG:2955 only (never reprojected), 2D only (no Z), valid non-empty geometry, same-option terraces overlap by at most 0.01 m2, walls are at least 0.25 m long and lie within 0.25 m of a terrace boundary of their own option, `terraces` has at least one feature. An open QGIS project with unsaved edits (a non-empty `-wal` file) is refused. Layer and column names match case-insensitively. All problems are reported together with layer and fid.
+Studio writes this GeoPackage from a validated projected draft. The CLI supports GeoPackages authored externally. Rules enforced by the loader (`slopepack.options`): EPSG:2955 only (never reprojected), 2D only (no Z), valid non-empty geometry, same-option terraces overlap by at most 0.01 m2, walls are at least 0.25 m long and lie within 0.25 m of a terrace boundary of their own option, `terraces` has at least one feature. An open QGIS project with unsaved edits (a non-empty `-wal` file) is refused. Layer and column names match case-insensitively. All problems are reported together with layer and fid.
 
 ### rules/calgary.yaml
 
@@ -247,6 +250,10 @@ Each bullet is one GitHub issue. Acceptance criteria in brackets.
 18. **qa** against checkpoints CSV and against a second DEM.
 19. **fuse**: 4-parameter fit, merge, source mask, recovery test.
 20. **Viewer: manual alignment** by 3+ point pairs with residuals shown.
+
+### M5–M9: local Studio
+
+M5 adds project creation, jobs and site inspection. M6 adds projected design drafts and recalculation. M7 adds comparison, M8 adds delivery and capture, and M9 applies the software, field and commercial gates. See the [approved milestone sequence](STUDIO_V0.md#11-implementation-sequence-and-pr-gates) and the [verification report](verification/STUDIO_V0_REPORT.md).
 
 ## 11. Open items
 

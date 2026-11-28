@@ -41,9 +41,11 @@ def _wall_label(pack: Pack, option: str, wall: PackWall) -> str:
         for w in oc.walls:
             if oc.option == option and w.id == wall.id:
                 q = w.max_height_m
-                permit = {True: "permit needed", False: "no permit", None: "permit unknown"}[
-                    w.permit
-                ]
+                permit = {
+                    True: "permit review required",
+                    False: "below permit screen",
+                    None: "permit unknown",
+                }[w.permit]
                 if w.reason:
                     permit += f" ({w.reason})"
                 if q.value is None:

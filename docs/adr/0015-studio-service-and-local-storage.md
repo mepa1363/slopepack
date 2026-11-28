@@ -1,0 +1,7 @@
+# 0015 Studio service and local storage
+
+Studio launches a same-origin HTTP service on IPv4 loopback. The browser receives a fresh random session credential through the URL fragment. The app removes the fragment after reading it and sends the credential in a custom request header. The server checks Host for all requests, checks the credential for project and job operations, and requires the exact Origin for writes. Studio uses Python's standard library to avoid a new runtime dependency. It has no remote listener or upload destination.
+
+The lot directory and `project.yaml` remain the engine's project configuration. A project-local registry record assigns an opaque ID to a discovered lot. The API accepts allowlisted artifact IDs and upload roles. It rejects symbolic links inside lot trees. Uploads use generated IDs, content hashes, a 256 MiB maximum per file and a 2 MB maximum for small metadata roles. The server checks local disk availability before writing uploads. City ASCII-grid imports pair the original name with its matching, validated EPSG:3776 projection file. The datum declaration remains explicit.
+
+The CLI and Studio use a nonblocking POSIX writer lock for macOS and Linux. This is separate from the engine's step input/output record in `project.lock`. Direct modification by other local applications is detected where Studio verifies source hashes or detects an open GeoPackage WAL.

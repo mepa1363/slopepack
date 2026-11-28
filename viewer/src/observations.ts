@@ -1,7 +1,9 @@
 import type { Pack, Terrain } from "./pack";
 
 /** Inspect signed source values on their common grid without changing grade or design probes. */
-export function mountObservations(container: HTMLElement, pack: Pack, terrain: Terrain): void {
+export function mountObservations(
+  container: HTMLElement, pack: Pack, terrain: Terrain, { showHeading = true } = {},
+): void {
   const receipt = pack.observations;
   const grids = terrain.observations;
   if (!receipt || !grids) return;
@@ -41,7 +43,8 @@ export function mountObservations(container: HTMLElement, pack: Pack, terrain: T
     canvas.setAttribute("aria-label", select.selectedOptions[0]!.text + ". " + caption.textContent);
   };
   select.addEventListener("change", draw);
-  section.append(heading, details, select, canvas, caption);
+  if (showHeading) section.append(heading);
+  section.append(details, select, canvas, caption);
   container.prepend(section);
   draw();
 }

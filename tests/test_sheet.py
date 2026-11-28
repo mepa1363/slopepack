@@ -42,7 +42,7 @@ def test_sheet_prints_checked_values_and_provenance(sheet_lot) -> None:
         "12 ± 9 m³ (1 to 37)",
         "30 ± 20 m³ (10 to 80)",
         "A-1",
-        "permit needed",
+        "permit review required",
         "the drainage zone, minimum slope or foundation offset is a placeholder",
         "property-line setbacks",
         "2020-10-08",
@@ -106,5 +106,5 @@ def test_definite_permit_shows_partially_sampled_wall_coverage(sheet_lot) -> Non
     option = option.model_copy(update={"walls": [wall]})
     html = sheet_html(pack.model_copy(update={"options": [option]}))
     assert "highest known 1.30 m" in html
-    assert "permit needed" in html
+    assert "permit review required" in html
     assert "3 wall samples have no data" in html

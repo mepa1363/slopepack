@@ -32,6 +32,7 @@ from slopepack.steps.qa import qa as qa_step
 from slopepack.steps.resolve import resolve as resolve_step
 from slopepack.steps.scene import compile_scene
 from slopepack.steps.surfaces import acquire_surfaces
+from slopepack.writer import coordinated
 
 app = typer.Typer(help="Calgary address to slope-true site pack.", no_args_is_help=True)
 
@@ -86,6 +87,7 @@ def init(
 
 
 @app.command()
+@coordinated
 def resolve(
     lot: LotOpt = Path("."),
     parcel_id: Annotated[str | None, typer.Option(help="City cpid or roll number.")] = None,
@@ -113,6 +115,7 @@ def resolve(
 
 
 @app.command()
+@coordinated
 def dem(
     lot: LotOpt = Path("."),
     source: Annotated[DemSource | None, typer.Option(help="hrdem or city20.")] = None,
@@ -198,6 +201,7 @@ def surfaces(
 
 
 @app.command()
+@coordinated
 def clip(
     lot: LotOpt = Path("."),
     buffer: Annotated[float | None, typer.Option(help="Buffer around the parcel, m.")] = None,
@@ -217,6 +221,7 @@ def clip(
 
 
 @app.command()
+@coordinated
 def fuse(
     scan: Annotated[Path, typer.Option(help="Metric local scan file.")],
     metadata: Annotated[Path, typer.Option(help="Scan frame, provenance and confirmed controls.")],
@@ -249,6 +254,7 @@ def fuse(
 
 
 @app.command()
+@coordinated
 def derive(
     lot: LotOpt = Path("."),
     interval: Annotated[
@@ -269,6 +275,7 @@ def derive(
 
 
 @app.command()
+@coordinated
 def check(
     lot: LotOpt = Path("."),
     options: Annotated[
@@ -289,6 +296,7 @@ def check(
 
 
 @app.command()
+@coordinated
 def package(
     lot: LotOpt = Path("."),
     viewer_html: Annotated[
@@ -374,6 +382,7 @@ def scene(
 
 
 @app.command()
+@coordinated
 def qa(
     lot: LotOpt = Path("."),
     checkpoints: Annotated[Path | None, typer.Option(help="Measured checkpoints CSV.")] = None,
@@ -421,6 +430,7 @@ IMPLEMENTED = list(Step)
 
 
 @app.command()
+@coordinated
 def run(
     lot: LotOpt = Path("."),
     until: Step = Step.package,
@@ -490,3 +500,20 @@ def run(
                 alignment_scan=scan,
                 alignment_metadata=metadata,
             )
+
+
+@app.command()
+def studio(
+    root: Annotated[Path, typer.Option(help="Local project library location.")] = Path("lots"),
+    port: Annotated[int, typer.Option(min=0, max=65535)] = 8765,
+    open_browser: Annotated[bool, typer.Option("--open/--no-open")] = True,
+) -> None:
+    """Open the local browser Studio."""
+    from slopepack.studio.core import StudioError
+    from slopepack.studio.server import launch
+
+    try:
+        launch(root, port, open_browser)
+    except (StudioError, OSError) as err:
+        typer.echo(f"Studio could not start: {err}", err=True)
+        raise typer.Exit(code=1) from err

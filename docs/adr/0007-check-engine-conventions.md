@@ -4,7 +4,7 @@ Status: draft (2026-11-27). Fills in as the engine lands (issues 37, 39). Decisi
 
 ## Data
 
-- `rules/calgary.yaml` holds every rule value with `status` (confirmed, default, placeholder) and `source`. A placeholder threshold never produces a pass or fail: the check returns `unknown` with the would-be result in `indicative`. Today: the drainage zone and minimum slope are placeholders; the permit height (1.2 m) and combine distance (1.0 m) are SPEC defaults whose City document is still to be cited. **owner:** cite the sources; give the foundation offset (roofline to foundation).
+- `rules/calgary.yaml` holds every rule value with `status` (confirmed, default, placeholder) and `source`. A placeholder threshold never produces a pass or fail: the check returns `unknown` with the would-be result in `indicative`. Today: the drainage zone and minimum slope are placeholders; the permit height (1.2 m) and combine distance (1.0 m) are defaults for preliminary screening. The Studio verification report cites the City material and records the unresolved applicability mapping. **owner:** cite the sources; give the foundation offset (roofline to foundation).
 - `checks.json` is a document, not the bare per-option list of SPEC section 6: `{version, provenance, rules, not_checked, existing_drainage, options[]}`. Every number is a `Quantity` (value, optional low/high, sigma, unit, status, prov keys, method, reason). A number cannot be written without provenance, a volume always has low/high, and an unknown is `None` with a reason.
 - `options.gpkg` levels (`level_m`) are absolute CGVD2013 heights. Relative levels are refused by a sanity check against the DEM (**owner:** relative-to-benchmark levels are a possible later feature).
 

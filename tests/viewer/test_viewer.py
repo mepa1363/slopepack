@@ -431,7 +431,9 @@ def test_options_table_shows_the_checks_json_values(options_page) -> None:
     wall = opt["walls"][0]
     assert wall["id"] in text
     assert page.locator("#opts .badge").count() >= 2  # a permit badge and a drainage badge
-    want = {True: "permit needed", False: "no permit", None: "permit unknown"}[wall["permit"]]
+    want = {True: "permit review required", False: "below permit screen", None: "permit unknown"}[
+        wall["permit"]
+    ]
     assert want in text
 
 
