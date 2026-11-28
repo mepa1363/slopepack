@@ -33,3 +33,4 @@ viewer/dist-spatial/
 
 # Local field observations and SQLite transaction files
 field-evidence.sqlite3*
+object-identities.sqlite3*

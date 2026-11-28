@@ -7,7 +7,7 @@ from slopepack.cli import app
 
 COMMANDS = [
     "init", "resolve", "dem", "clip", "fuse", "derive", "check", "package", "qa", "run", "scene",
-    "surfaces", "field",
+    "surfaces", "field", "identity",
 ]  # fmt: skip
 
 runner = CliRunner()
