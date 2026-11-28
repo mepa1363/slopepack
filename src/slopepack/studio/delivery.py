@@ -97,6 +97,11 @@ def generate(
     from slopepack.steps.check import check
 
     current = require_revision(lot, expected)
+    if (lot.root / "exploration.json").is_file():
+        raise StudioError(
+            "exploration_delivery",
+            "Export this Explore design with the slopepack package command.",
+        )
     if current.get("surface") == "fused":
         raise StudioError(
             "private_scan",

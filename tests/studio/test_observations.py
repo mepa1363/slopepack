@@ -3,6 +3,7 @@
 import threading
 from io import BytesIO
 from pathlib import Path
+from shutil import copytree
 from zipfile import ZipFile
 
 import pytest
@@ -12,7 +13,7 @@ from slopepack.project import LotPaths, hash_files
 from slopepack.steps.clip import clip
 from slopepack.steps.derive import derive
 from slopepack.steps.package import package
-from slopepack.studio.engine import VIEWER
+from slopepack.studio.engine import VIEWER, preview_pack
 from slopepack.studio.server import DIST, make_server
 
 pytestmark = pytest.mark.viewer
@@ -34,7 +35,12 @@ def test_site_observation_layers_preserve_plan_and_grade(tmp_path, park, paired,
     lot = LotPaths(fixture / "lot-inputs")
     clip(lot)
     derive(lot)
-    package(lot, viewer_html=VIEWER, no_pdf=True, observations=fixture / "scene" / "observations")
+    copytree(fixture / "scene" / "observations", lot.root / "observations")
+    preview_pack(lot)
+    staged = lot.root / ".studio" / "preview-work"
+    lot.pack.mkdir(exist_ok=True)
+    for name in ("pack.json", "index.html", "terrain.bin.gz"):
+        (lot.pack / name).write_bytes((staged / name).read_bytes())
     terrain = lot.work / "dem.tif"
     before = hash_files([terrain], lot.root)
     with make_server(fixture) as server, sync_playwright() as runtime:

@@ -24,6 +24,8 @@ On macOS, open **SlopePack Studio.command** in Finder after setup. The operator 
 3. In **Design**, create an alternative, draw terraces and enter absolute CGVD2013 grades. Draw walls along terrace edges and use Keep for protected areas. The inspector accepts projected coordinates as an alternative to pointer input. Use **Recalculate checks** after committing draft edits.
 4. Review quantities, ranges and rule evidence in **Compare**. Select the alternatives and formats under **Deliver**, acknowledge the preliminary limitations, and generate and download the ZIP. Deselect all alternatives for an existing-conditions delivery. Open the generated client viewer and the PDF before sharing.
 
+Store a verified federal observation bundle under the lot’s `observations/` folder to retain the paired DTM, DSM and height difference when Studio regenerates its preview. The CLI can build this local bundle with `slopepack surfaces --lot LOT --output LOT/observations` on a compatible HRDEM lot.
+
 ## Jobs, local storage and recovery
 
 Projects live under `lots/` unless the launcher specifies another root. Studio discovers existing CLI projects by `project.yaml` and reads valid saved options. Use **Archive** to take a project out of the active list and **Show archived** to restore it. Each lot's `.studio/` holds the job history, draft, private uploads, previews and delivery snapshots. Studio leaves the canonical CLI `pack/` to the CLI. Make backups of private lots and keep uploads and alignment previews local.

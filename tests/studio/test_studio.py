@@ -92,7 +92,7 @@ def test_draft_round_trips_projected_geometry_and_rejects_overlap(tmp_path):
     }
     draft = {"options": {"A": "Patio"}, "features": [terrace]}
     gpkg = tmp_path / "options.gpkg"
-    assert write_options(gpkg, Draft.model_validate(draft)) == {"A-T1": "a" * 32}
+    assert write_options(gpkg, Draft.model_validate(draft))[1] == {"A-T1": "a" * 32}
     assert list(load_options(gpkg).terraces[0].geometry.exterior.coords) == ring
     previous = gpkg.read_bytes()
     draft["features"].append({**terrace, "id": "b" * 32})
@@ -180,6 +180,49 @@ def test_legacy_design_round_trip_and_external_write_conflict(tmp_path):
     imported = save_draft(lot, 1, None, "import", None)
     assert imported["draft"]["features"][0]["level_m"] == 1000
     assert gpkg.read_bytes() == accepted
+
+
+def test_import_preserves_studio_ids_and_refuses_removed_protection(tmp_path):
+    from shapely.geometry import box, mapping
+
+    from slopepack.studio.core import StudioError
+    from slopepack.studio.design import Draft, draft_state, save_draft, write_options
+
+    lot = LotPaths(tmp_path / "lot")
+    lot.ensure()
+    ProjectConfig(name="CLI lot", address="Synthetic").save(lot.project_yaml)
+    design = Draft.model_validate(
+        {
+            "options": {"A": "Patio"},
+            "features": [
+                {
+                    "id": "1" * 32,
+                    "kind": "terrace",
+                    "option": "A",
+                    "material": "patio",
+                    "level_m": 1000,
+                    "geometry_projected": mapping(box(705001, 5659022, 705012, 5659030)),
+                },
+                {
+                    "id": "2" * 32,
+                    "kind": "keep",
+                    "material": "tree",
+                    "geometry_projected": mapping(box(705004, 5659024, 705005, 5659025)),
+                },
+            ],
+        }
+    )
+    options = lot.root / "options.gpkg"
+    write_options(options, design)
+    imported = save_draft(lot, 0, None, "import", None)
+    assert [part["id"] for part in imported["draft"]["features"]] == ["1" * 32, "2" * 32]
+    edited = design.model_copy(update={"features": design.features[:1]})
+    with pytest.raises(StudioError, match="Keep accepted protected areas"):
+        save_draft(lot, 1, edited, "edit", imported["source_options_sha"])
+    write_options(options, edited)
+    with pytest.raises(StudioError, match="Keep accepted protected areas"):
+        save_draft(lot, 1, None, "import", None)
+    assert draft_state(lot)["draft"] == imported["draft"]
 
 
 def test_paired_city_projection_accepts_real_format_and_rejects_wrong_crs(tmp_path):

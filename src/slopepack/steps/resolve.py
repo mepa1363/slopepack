@@ -49,7 +49,10 @@ def resolve(
     today = today or date.today()
     out = lot.work / "site.json"
     lock = Lock(lot.lock)
-    fp = fingerprint([lot.project_yaml], {"step": STEP, "dls": township is not None}, root=lot.root)
+    params = {"step": STEP, "dls": township is not None}
+    if candidate is not None:
+        params["candidate"] = candidate
+    fp = fingerprint([lot.project_yaml], params, root=lot.root)
     if not lock.is_stale(STEP, fp, [out]):
         return json.loads(out.read_text())
     lock.invalidate(STEP)

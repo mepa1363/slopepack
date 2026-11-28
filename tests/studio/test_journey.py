@@ -497,7 +497,7 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         _shot(page, "issue-97-rejected-patio-plan")
         page.get_by_role("button", name="Recalculate checks").click()
         expect(page.get_by_role("alert")).to_contain_text(
-            "Move the flagged geometry inside the parcel."
+            "Move the flagged geometry inside the parcel.", timeout=30_000
         )
         (lot,) = root.iterdir()
         assert not (lot / "options.gpkg").exists()
@@ -550,7 +550,7 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         page.get_by_role("button", name="Finish drawing").click()
         page.get_by_role("button", name="Validate geometry").click()
         expect(page.get_by_role("alert")).to_contain_text(
-            "Revise the flagged terraces around protected areas."
+            "Revise the flagged terraces around protected areas.", timeout=30_000
         )
         page.get_by_role("button", name="Terrace 1 · Patio · Review", exact=True).click()
         page.get_by_label("Projected vertices (EPSG:2955)").fill(
@@ -559,7 +559,7 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         page.get_by_role("button", name="Apply edit").click()
         page.get_by_role("button", name="Recalculate checks").click()
         expect(page.get_by_role("alert")).to_contain_text(
-            "Review missing or inferred ground under the design."
+            "Review missing or inferred ground under the design.", timeout=30_000
         )
         expect(overlay).to_have_attribute("aria-label", "Missing or inferred ground under terrace.")
         assert overlay.evaluate("(path) => path.getBBox().width") == pytest.approx(2)

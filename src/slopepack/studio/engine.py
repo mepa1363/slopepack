@@ -18,7 +18,7 @@ from slopepack.project import LotPaths, ProjectConfig, hash_files
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
 from slopepack.sources.hrdem import LICENCE, HrdemClient
 from slopepack.sources.township import DlsError, TownshipClient
-from slopepack.steps.clip import clip
+from slopepack.steps.clip import clip, require_accepted_clip
 from slopepack.steps.dem import DemSelectionError, dem
 from slopepack.steps.derive import derive
 from slopepack.steps.fuse import surface_inputs
@@ -93,7 +93,7 @@ def preview_pack(
         raise StudioError("setup", "The viewer build is missing. Run the Studio setup.")
     preview = LotPaths(lot.root)
     preview.pack = _preview_work(lot, alignment_scan is not None)
-    preview.pack.mkdir(exist_ok=True)
+    preview.pack.mkdir(parents=True, exist_ok=True)
     return package(
         preview,
         viewer_html=VIEWER,
@@ -103,6 +103,7 @@ def preview_pack(
         alignment_metadata=alignment_metadata,
         lock_path=preview.pack / "package.lock",
         rules=rules,
+        observations=lot.root / "observations" if (lot.root / "observations").is_dir() else None,
     )
 
 
@@ -128,6 +129,18 @@ def accepted_surface(lot: LotPaths, fused: bool) -> str:
     if (lot.root / "project.json").is_file():
         paths.append(lot.root / "project.json")
     return hash_files(paths, lot.root)
+
+
+def require_spatial_surface(lot: LotPaths, current: dict) -> tuple[bool, str]:
+    fused = current.get("surface") == "fused"
+    with engine_errors():
+        require_accepted_clip(lot, surface_inputs(lot, False))
+        signature = accepted_surface(lot, fused)
+    if current.get("surface_fingerprint") not in (None, signature):
+        raise StudioError(
+            "stale_surface", "Refresh the site before validating this design.", status=409
+        )
+    return fused, signature
 
 
 def candidates(lot: LotPaths) -> dict:

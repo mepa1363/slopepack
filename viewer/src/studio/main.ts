@@ -130,7 +130,7 @@ class Studio {
     this.workspace?.dispose?.();
     this.workspace = undefined;
     const project = this.project;
-    replace(this.header, 
+    replace(this.header,
       action("slopepack.", () => this.navigate("Projects"), "brand"),
       el("span", "app-name", "Studio"),
       project ? el("span", "header-project", project.name) : null,
@@ -232,7 +232,7 @@ class Studio {
     this.jobPanel.hidden = false;
     const running = ["running", "queued", "cancel_requested"].includes(job.state);
     const elapsed = job.started ? Math.max(0, Math.round((Date.parse(job.finished ?? new Date().toISOString()) - Date.parse(job.started)) / 1000)) : 0;
-    replace(this.jobPanel, 
+    replace(this.jobPanel,
       el("div", "job-title", el("strong", "", job.step ?? "Queued"), el("span", "muted", `${job.state.replaceAll("_", " ")} · ${elapsed} s`)),
       el("div", "job-steps", ...job.steps.map(step => el("span", "step", `${step.name} · ${step.state}`))),
       job.error ? el("div", "job-error", job.error.message) : null,

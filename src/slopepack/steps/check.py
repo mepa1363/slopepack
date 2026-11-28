@@ -20,6 +20,7 @@ from slopepack.checkschema import (
     Conflict,
     Drainage,
     OptionChecks,
+    PublicationFinding,
     Quantity,
     Takeoff,
     TerraceCheck,
@@ -43,10 +44,11 @@ from slopepack.project import Lock, LotPaths, ProjectConfig, atomic_write, finge
 from slopepack.provenance import Provenance, RasterProvenance
 from slopepack.raster import NODATA
 from slopepack.rules_model import load_rules, resolve_rules_path
+from slopepack.spatial_integrity import grading_issues
 from slopepack.steps.fuse import surface_inputs
 
 STEP = "check"
-STEP_VERSION = 4
+STEP_VERSION = 5
 LEVEL_MARGIN_M = 3.0  # a design level this far outside the DEM's heights is probably relative
 NOT_CHECKED = [
     "property-line setbacks",
@@ -198,7 +200,7 @@ def check(
     }
     if "footprints" in site["provenance"]:
         prov["footprints"] = Provenance.model_validate(site["provenance"]["footprints"])
-    parcel = shape(site["parcel"]["geometry"])
+    findings = list(grading_issues(options, site, surface))
     flat = rules.flat()
     keep_all = unary_union([k.geometry for k in options.keep]) if options.keep else None
 
@@ -230,11 +232,50 @@ def check(
             )
             for t in terraces
         ]
-        conflicts = _conflicts(
-            terraces, options.keep, footprints, "footprints" in prov, parcel, keep_all
-        )
-        if any(c.kind == "terrace_outside_parcel" for c in conflicts):
-            prov["parcel"] = Provenance.model_validate(site["provenance"]["parcel"])
+        conflicts = _conflicts(terraces, options.keep, footprints, "footprints" in prov)
+        publication_findings = []
+        terrace_ids = {t.id for t in terraces}
+        feature_ids = terrace_ids | {w.id for w in walls}
+        for issue in findings:
+            if issue.feature_id not in feature_ids:
+                continue
+            sources = ["options"]
+            if issue.code == "outside_parcel":
+                if "parcel" in site["provenance"]:
+                    prov["parcel"] = Provenance.model_validate(site["provenance"]["parcel"])
+                    sources.append("parcel")
+                if issue.feature_id in terrace_ids:
+                    conflicts.insert(
+                        0,
+                        Conflict(
+                            kind="terrace_outside_parcel",
+                            a=issue.feature_id,
+                            b="site:parcel",
+                            status="fail",
+                            geometry_projected=mapping(issue.geometry),
+                            overlap_m2=_q(
+                                issue.geometry.area,
+                                "m2",
+                                "designed",
+                                "effective terrace area outside the parcel",
+                                sources,
+                            ),
+                        ),
+                    )
+            elif issue.code == "unsupported":
+                sources.extend(["dem.measured", "dem.inferred"])
+            elif issue.message == "intersects a protected roofline" and "footprints" in prov:
+                sources.append("footprints")
+            publication_findings.append(
+                PublicationFinding(
+                    feature_id=issue.feature_id,
+                    code=issue.code,
+                    status="unknown" if issue.code == "unsupported" else "fail",
+                    reason=issue.message,
+                    geometry_projected=None if issue.geometry.is_empty else mapping(issue.geometry),
+                    prov=sources,
+                )
+            )
         permit_rule = flat["retaining_wall.permit_height_m"]
         combine_rule = flat["retaining_wall.combine_within_m"]
         wres = [wall_heights(surface, w, terraces, keep_all, permit_rule.value) for w in walls]
@@ -311,6 +352,7 @@ def check(
                 ),
                 walls=wall_checks,
                 conflicts=conflicts,
+                publication_findings=publication_findings,
                 drainage=_drainage_model(
                     dr, set(prov), "foundation_drainage.foundation_offset_m" in flat
                 ),
@@ -401,29 +443,9 @@ def _conflicts(
     keep: list[Any],
     footprints: list[Any],
     has_fp_prov: bool,
-    parcel: Any,
-    keep_union: Any,
 ) -> list[Conflict]:
     out: list[Conflict] = []
     for t in terraces:
-        outside = effective_geometry(t, keep_union).difference(parcel)
-        if not outside.is_empty:
-            out.append(
-                Conflict(
-                    kind="terrace_outside_parcel",
-                    a=t.id,
-                    b="site:parcel",
-                    status="fail",
-                    geometry_projected=mapping(outside),
-                    overlap_m2=_q(
-                        outside.area,
-                        "m2",
-                        "designed",
-                        "effective terrace area outside the parcel",
-                        ["options", "parcel"],
-                    ),
-                )
-            )
         for k in keep:
             area = t.geometry.intersection(k.geometry).area
             if area > 0.01:

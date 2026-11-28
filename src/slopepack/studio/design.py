@@ -8,11 +8,11 @@ from typing import Annotated, Literal
 from uuid import NAMESPACE_URL, uuid5
 
 from pydantic import Field, model_validator
-from shapely.geometry import mapping
+from shapely.geometry import mapping, shape
 
 from slopepack import gdalcli
 from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
-from slopepack.options import OptionsError, load_options, refuse_unsaved_edits
+from slopepack.options import Options, OptionsError, load_options, refuse_unsaved_edits
 from slopepack.project import LotPaths, ProjectConfig, fingerprint, hash_files
 from slopepack.rules_model import resolve_rules_path
 from slopepack.spatial_integrity import grading_issues
@@ -23,16 +23,17 @@ from slopepack.studio.core import (
     Identifier,
     Job,
     Label,
+    Projects,
     Request,
     StudioError,
     Transaction,
     preview_path,
 )
 from slopepack.studio.engine import (
-    accepted_surface,
     engine_errors,
     preview_pack,
     require_revision,
+    require_spatial_surface,
     save_preview,
     save_state,
     state,
@@ -138,6 +139,7 @@ def imported_options(lot: LotPaths) -> tuple[Draft, dict[str, str]]:
     if not path.is_file():
         return Draft(), {}
     loaded = load_options(path)
+    project_id = Projects(lot.root.parent).record(lot).id
     ids = {}
     features = []
     for kind, parts in (
@@ -146,7 +148,10 @@ def imported_options(lot: LotPaths) -> tuple[Draft, dict[str, str]]:
         ("keep", loaded.keep),
     ):
         for part in parts:
-            ident = uuid5(NAMESPACE_URL, f"slopepack:{lot.root}:{kind}:{part.fid}").hex
+            ident = (
+                part.studio_id
+                or uuid5(NAMESPACE_URL, f"slopepack:{project_id}:{kind}:{part.fid}").hex
+            )
             ids[part.id] = ident
             features.append(
                 {
@@ -186,6 +191,28 @@ def draft_state(lot: LotPaths) -> dict:
     }
 
 
+def protected_keeps(draft: dict) -> dict[str, dict]:
+    return {obj["id"]: obj for obj in draft["features"] if obj["kind"] == "keep"}
+
+
+def preserve_keeps(accepted: dict[str, dict], draft: dict) -> None:
+    incoming = protected_keeps(draft)
+    for identifier, original in accepted.items():
+        revised = incoming.get(identifier)
+        if (
+            revised is None
+            or revised["material"] != original["material"]
+            or not shape(revised["geometry_projected"]).equals(
+                shape(original["geometry_projected"])
+            )
+        ):
+            raise StudioError(
+                "protected_keep",
+                "Keep accepted protected areas in the design. A change requires a separate review.",
+                issues=[{"feature_id": identifier, "message": "Accepted protected area changed."}],
+            )
+
+
 def save_draft(
     lot: LotPaths,
     expected: int,
@@ -206,6 +233,9 @@ def save_draft(
     original = (
         current["draft"] if "draft" in current else imported_options(lot)[0].model_dump(mode="json")
     )
+    accepted = current.get("protected_keeps")
+    if accepted is None:
+        accepted = protected_keeps(imported_options(lot)[0].model_dump(mode="json"))
     undo = current.get("undo", [])
     redo = current.get("redo", [])
     if action == "undo" and undo:
@@ -223,12 +253,16 @@ def save_draft(
         undo, redo = [*undo, original], []
     else:
         raise StudioError("history", "There is no matching draft change.")
+    preserve_keeps(accepted, updated)
+    if action == "import":
+        accepted = protected_keeps(updated)
     save_state(
         lot,
         {
             **current,
             "revision": expected + 1,
             "draft": updated,
+            "protected_keeps": accepted,
             "source_options_sha": actual_source,
             "undo": undo[-MAX_HISTORY:],
             "redo": redo[-MAX_HISTORY:],
@@ -237,7 +271,7 @@ def save_draft(
     return draft_state(lot)
 
 
-def write_options(path: Path, draft: Draft) -> dict[str, str]:
+def write_options(path: Path, draft: Draft) -> tuple[Options, dict[str, str]]:
     layers: dict[str, list[dict]] = {"terraces": [], "walls": [], "keep": []}
     mapping: dict[str, dict[int, str]] = {layer: {} for layer in layers}
     for feature in draft.features:
@@ -294,7 +328,7 @@ def write_options(path: Path, draft: Draft) -> dict[str, str]:
                         issues.append({"feature_id": feature_id, "message": message})
             raise StudioError("geometry", str(err), issues=issues) from err
         temporary.replace(path)
-    return {
+    return loaded, {
         part.id: mapping[layer][part.fid]
         for layer, parts in (
             ("terraces", loaded.terraces),
@@ -358,11 +392,11 @@ def checks(lot: LotPaths) -> dict:
 
 
 def validate_spatial_design(
-    lot: LotPaths, options: Path, feature_map: dict[str, str], fused: bool
+    lot: LotPaths, options: Options, feature_map: dict[str, str], fused: bool
 ) -> None:
     site = json.loads((lot.work / "site.json").read_text())
     surface, _ = _surface(lot, fused)
-    problems = list(grading_issues(load_options(options), site, surface))
+    problems = list(grading_issues(options, site, surface))
     if not problems:
         return
     issues = []
@@ -391,13 +425,13 @@ def validate_spatial_design(
 
 def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
     current = require_revision(lot, expected)
+    fused, surface_fingerprint = require_spatial_surface(lot, current)
     if checks(lot)["status"] == "current":
         result = {
             "check_revision": current["check_revision"],
             "feature_map": current["feature_map"],
         }
         return job.step("Reuse current feasibility", lambda: {**result, "skipped": True})
-    fused = current.get("surface") == "fused"
     draft = Draft.model_validate(current["draft"]) if "draft" in current else None
     with engine_errors(), Transaction(lot) as txn:
         assert_options_source(lot, current)
@@ -409,10 +443,16 @@ def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
         ]
         inputs = hash_files(paths, lot.root)
         options = lot.root / "options.gpkg"
-        _, features = imported_options(lot) if draft is None else (None, {})
-        if draft is not None:
-            features = job.step("Validate design geometry", lambda: write_options(options, draft))
-        validate_spatial_design(lot, options, features, fused)
+        if draft is None:
+            draft, features = imported_options(lot)
+            loaded = load_options(options)
+        else:
+            loaded, features = job.step(
+                "Validate design geometry", lambda: write_options(options, draft)
+            )
+        checked_draft = draft.model_dump(mode="json")
+        preserve_keeps(current.get("protected_keeps", {}), checked_draft)
+        validate_spatial_design(lot, loaded, features, fused)
         opt_digest = hash_files([options], lot.root)
         job.step(
             "Calculate feasibility", lambda: check(lot, rules_path=rules_file(lot), fused=fused)
@@ -432,12 +472,13 @@ def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
                 **current,
                 "check_fingerprint": signature,
                 "check_revision": expected,
-                "surface_fingerprint": accepted_surface(lot, fused),
+                "surface_fingerprint": surface_fingerprint,
                 "preview_id": preview,
                 "check_preview_id": preview,
                 "feature_map": features,
                 "source_options_sha": options_signature(lot),
-                "checked_names": draft.options if draft else {},
+                "checked_names": draft.options,
+                "protected_keeps": protected_keeps(checked_draft),
             },
         )
     return {"check_revision": expected, "feature_map": features}
@@ -445,11 +486,15 @@ def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
 
 def validate(lot: LotPaths, job: Job, expected: int) -> dict:
     current = require_revision(lot, expected)
+    fused, _ = require_spatial_surface(lot, current)
     draft = (
         Draft.model_validate(current["draft"]) if "draft" in current else imported_options(lot)[0]
     )
+    preserve_keeps(current.get("protected_keeps", {}), draft.model_dump(mode="json"))
     with TemporaryDirectory(dir=lot.root) as directory:
         options = Path(directory) / "options.gpkg"
-        feature_map = job.step("Validate projected design", lambda: write_options(options, draft))
-        validate_spatial_design(lot, options, feature_map, current.get("surface") == "fused")
+        loaded, feature_map = job.step(
+            "Validate projected design", lambda: write_options(options, draft)
+        )
+        validate_spatial_design(lot, loaded, feature_map, fused)
     return {"feature_map": feature_map}

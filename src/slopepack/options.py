@@ -49,6 +49,7 @@ class Terrace:
     level_m: float
     surface: str
     geometry: BaseGeometry
+    studio_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -58,6 +59,7 @@ class Wall:
     option: str
     type: str
     geometry: BaseGeometry
+    studio_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -66,6 +68,7 @@ class Keep:
     fid: int
     kind: str
     geometry: BaseGeometry
+    studio_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -129,6 +132,11 @@ def _column(props: dict[str, Any], name: str) -> tuple[bool, Any]:
         if k.lower() == name:
             return True, v
     return False, None
+
+
+def _studio_id(props: dict[str, Any]) -> str | None:
+    _, value = _column(props, "studio_id")
+    return value if isinstance(value, str) else None
 
 
 def _choice(
@@ -222,7 +230,15 @@ def load_options(path: Path) -> Options:
         if geom is not None and option and surface and level is not None:
             count[option] = count.get(option, 0) + 1
             terraces.append(
-                Terrace(f"{option}-T{count[option]}", fid, option, level, surface, geom)
+                Terrace(
+                    f"{option}-T{count[option]}",
+                    fid,
+                    option,
+                    level,
+                    surface,
+                    geom,
+                    _studio_id(props),
+                )
             )
         elif option:
             bad_options.add(option)
@@ -242,7 +258,9 @@ def load_options(path: Path) -> Options:
             warnings.append(f"{where}: a height was entered but is ignored; wall height is derived")
         if geom is not None and option and wtype:
             wcount[option] = wcount.get(option, 0) + 1
-            walls.append(Wall(f"{option}-{wcount[option]}", fid, option, wtype, geom))
+            walls.append(
+                Wall(f"{option}-{wcount[option]}", fid, option, wtype, geom, _studio_id(props))
+            )
 
     keep: list[Keep] = []
     for f in feats.get("keep", []):
@@ -250,7 +268,7 @@ def load_options(path: Path) -> Options:
         geom = _geometry("keep", fid, f, ("Polygon", "MultiPolygon"), problems)
         kind = _choice(props, "kind", KEEP_KINDS, f"keep fid {fid}", problems)
         if geom is not None and kind:
-            keep.append(Keep(f"K{len(keep) + 1}", fid, kind, geom))
+            keep.append(Keep(f"K{len(keep) + 1}", fid, kind, geom, _studio_id(props)))
 
     def label(t: Terrace) -> str:
         return f"{t.id} (fid {t.fid})"
