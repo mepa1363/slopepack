@@ -37,6 +37,7 @@ class FalImageProvider:
         self._http, self._key = http, key
         self._allow_live_nano = allow_live_nano and endpoint == NANO
         self.last_request_id: str | None = None
+        self.last_http_status: int | None = None
         controls = {Control.rgb, Control.clay}
         if endpoint == FLARE:
             controls.add(Control.native_mask)
@@ -89,6 +90,7 @@ class FalImageProvider:
 
     def generate(self, request: ImageRequest, cancelled: Event) -> ProviderImage:
         self.last_request_id = None
+        self.last_http_status = None
         if cancelled.is_set():
             raise ProviderError("cancelled")
         if not self._allow_live_nano:
@@ -112,24 +114,32 @@ class FalImageProvider:
             )
         except httpx.RequestError as exc:
             raise ProviderError("transient") from exc
+        self.last_http_status = response.status_code
         request_id = response.headers.get("x-fal-request-id", "")
         if re.fullmatch(r"[a-fA-F0-9-]{36}", request_id):
             self.last_request_id = request_id
+        cap, unit = LIMITS[self.capabilities.model]
+        cost, basis = cap, "reserved"
+        recorded_units = response.headers.get("x-fal-billable-units")
+        if recorded_units is not None:
+            try:
+                units = Decimal(recorded_units)
+            except InvalidOperation as exc:
+                raise ProviderError("provider_error") from exc
+            if not units.is_finite() or units < 0:
+                raise ProviderError("provider_error")
+            if units > 1000:
+                raise ProviderError("over_cap")
+            cost = int((units * unit).to_integral_value(rounding=ROUND_CEILING))
+            basis = "estimate"
+        if cost > cap:
+            return ProviderImage(b"", cost, cost_basis=basis)
         if not response.is_success:
             raise ProviderError(
                 "transient"
                 if response.status_code >= 500 or response.status_code == 429
                 else "rejected"
             )
-        cap, unit = LIMITS[self.capabilities.model]
-        cost, basis = cap, "reserved"
-        try:
-            units = Decimal(response.headers.get("x-fal-billable-units", "NaN"))
-            if units.is_finite() and 0 <= units <= 1000:
-                cost = int((units * unit).to_integral_value(rounding=ROUND_CEILING))
-                basis = "estimate"
-        except InvalidOperation:
-            pass
         images = response.json().get("images", [])
         data = images[0].get("url", "") if len(images) == 1 else ""
         content = b""

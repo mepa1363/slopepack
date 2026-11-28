@@ -78,3 +78,18 @@ def test_review_copy_removes_provider_metadata():
     chunk = b"tEXt" + data
     metadata = struct.pack(">I", len(data)) + chunk + struct.pack(">I", zlib.crc32(chunk))
     assert review_png(original[:-12] + metadata + original[-12:]) == original
+
+
+@pytest.mark.parametrize(
+    ("header", "code"), [("1001", "over_cap"), ("NaN", "provider_error"), ("bad", "provider_error")]
+)
+def test_invalid_or_excessive_billing_header_fails_closed(bundle, header, code):
+    case = replace(fixtures.request(bundle), output_size=(1024, 1024))
+
+    def transport(_):
+        return httpx.Response(200, headers={"x-fal-billable-units": header})
+
+    with httpx.Client(transport=httpx.MockTransport(transport)) as http:
+        provider = FalImageProvider(http, "fake-secret", NANO, allow_live_nano=True)
+        with pytest.raises(ProviderError, match=code):
+            provider.generate(case, Event())

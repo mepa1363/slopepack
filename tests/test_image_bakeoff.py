@@ -136,19 +136,53 @@ def _assert_nano_stops_on_overcharge(
             )
         calls.append(request.method)
         return httpx.Response(
-            200,
+            200 if len(calls) == 1 else 422,
             headers={"x-fal-billable-units": str(len(calls))},
             json={"images": [{"url": encoded}]},
         )
 
-    http = httpx.Client(transport=httpx.MockTransport(transport))
+    mock_client = httpx.Client
+    http = mock_client(transport=httpx.MockTransport(transport))
     monkeypatch.setattr(httpx, "Client", lambda **_: http)
     output = tmp_path / "live"
-    run_nano(tmp_path, output, "fake-secret")
+    assert run_nano(tmp_path, output, "fake-secret") == 1
     assert calls == ["POST", "POST"]
     attempts = [json.loads(row) for row in (output / "attempts.jsonl").read_text().splitlines()]
     assert [row["error_code"] for row in attempts] == [None, "over_cap"]
     assert [row["cost_microusd"] for row in attempts] == [80_000, 160_000]
+    with pytest.raises(ValueError, match="requires billing review"):
+        run_nano(tmp_path, output, "fake-secret", resume=True)
+    assert calls == ["POST", "POST"]
+
+    calls.clear()
+
+    def rejected_then_success(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return transport(request)
+        calls.append(request.method)
+        if len(calls) == 2:
+            return httpx.Response(422)
+        return httpx.Response(
+            200, headers={"x-fal-billable-units": "1"}, json={"images": [{"url": encoded}]}
+        )
+
+    monkeypatch.setattr(
+        httpx,
+        "Client",
+        lambda **_: mock_client(transport=httpx.MockTransport(rejected_then_success)),
+    )
+    output = tmp_path / "resumable"
+    assert run_nano(tmp_path, output, "fake-secret") == 1
+    assert len(calls) == 2
+    score = output / "review" / "score.csv"
+    score.write_text(score.read_text().replace(",,,,", ",4,no,yes,before resume"))
+    assert run_nano(tmp_path, output, "fake-secret", resume=True) == 35
+    assert len(calls) == 36
+    assert "before resume" in score.read_text()
+    assert run_nano(tmp_path, output, "fake-secret", resume=True) == 35
+    assert len(calls) == 36
+    attempts = [json.loads(row) for row in (output / "attempts.jsonl").read_text().splitlines()]
+    assert len({row["request_sha256"] for row in attempts}) == 36
 
 
 def test_protected_compositing_applies_only_the_explicit_mask() -> None:

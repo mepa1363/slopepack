@@ -1,8 +1,11 @@
-"""Run fixed-price fal Nano Banana trials on a freshly generated synthetic matrix."""
+"""Run fixed-price fal Nano Banana trials on a registered synthetic matrix."""
 
 import argparse
 import csv
+import fcntl
+import hashlib
 import json
+from io import StringIO
 from pathlib import Path
 
 import httpx
@@ -10,9 +13,20 @@ import httpx
 from slopepack.env import get_secret
 from slopepack.fal_images import NANO, FalImageProvider
 from slopepack.image_experiments import Budget, Consent, Control, ImageExperiment, make_request
+from slopepack.project import atomic_write
 from slopepack.qa_calibration import content_sha256
 from slopepack.render_controls import json_bytes
 from tests.image_bakeoff import PROMPT, SIZE, prepare
+
+SCORE_FIELDS = (
+    "review_id",
+    "case",
+    "image_sha256",
+    "visual_1_to_5",
+    "critical_geometry_change",
+    "usable",
+    "notes",
+)
 
 
 def review_png(content: bytes) -> bytes:
@@ -34,15 +48,89 @@ def review_png(content: bytes) -> bytes:
     raise ValueError("missing PNG end marker")
 
 
-def run_nano(plan: Path, output: Path, key: str) -> None:
-    output.mkdir(mode=0o700, exist_ok=False)
-    matrix = json.loads((plan / "matrix.json").read_bytes())
+def run_nano(plan: Path, output: Path, key: str, *, resume: bool = False) -> int:
+    if not resume:
+        output.mkdir(mode=0o700, exist_ok=False)
+    with (output / ".run.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return _run_nano(plan, output, key, resume=resume)
+
+
+def _run_nano(plan: Path, output: Path, key: str, *, resume: bool) -> int:
+    manifest = (plan / "matrix.json").read_bytes()
+    binding = output / "matrix.sha256"
+    digest = hashlib.sha256(manifest).hexdigest()
+    if resume:
+        if digest != binding.read_text().strip():
+            raise ValueError("resume requires the original registered matrix")
+    else:
+        atomic_write(binding, digest + "\n")
+    matrix = json.loads(manifest)
     rows = [row for row in matrix["attempts"] if row["provider"] == "fal" and row["model"] == NANO]
-    if len(rows) != 36 or matrix["prompt"] != PROMPT:
+    expected_slots = {
+        (f"case-{i}", condition, trial)
+        for i in range(1, 7)
+        for condition in ("rgb-only", "supported")
+        for trial in (1, 2, 3)
+    }
+    if (
+        len(rows) != 36
+        or {(row["case"], row["condition"], row["trial"]) for row in rows} != expected_slots
+        or matrix["prompt"] != PROMPT
+    ):
         raise ValueError("expected the registered synthetic fal matrix")
+    by_tag = {row["blind_id"]: row for row in rows}
+    if len(by_tag) != len(rows) or not all(
+        len(tag) == 4 and tag[0] == "R" and tag[1:].isdigit() for tag in by_tag
+    ):
+        raise ValueError("invalid blind review identifiers")
+    started = {path.stem for path in output.glob("*.started")}
+    receipts = {path.stem: json.loads(path.read_bytes()) for path in output.glob("R*.json")}
+    ledger = output / "attempts.jsonl"
+    if resume and not (output / "budget.sqlite").is_file():
+        raise ValueError("cannot resume without the original budget ledger")
+    attempts = (
+        [json.loads(row) for row in ledger.read_text().splitlines()] if ledger.is_file() else []
+    )
+    by_fingerprint = {row["request_sha256"]: row for row in attempts}
+    if (
+        not started <= by_tag.keys()
+        or not receipts.keys() <= started
+        or len(by_fingerprint) != len(attempts)
+        or not by_fingerprint.keys() <= {by_tag[tag]["request_sha256"] for tag in started}
+        or any(row["error_code"] in {"over_cap", "provider_error"} for row in attempts)
+    ):
+        raise ValueError("existing attempt evidence is inconsistent or requires billing review")
+    unmatched = started - receipts.keys()
+    if unmatched:
+        print(f"{len(unmatched)} claimed trials lack receipts and will remain unreconciled")
     experiment = ImageExperiment(output, Budget(80_000 * len(rows)))
     review = output / "review"
-    review.mkdir()
+    review.mkdir(exist_ok=resume)
+    records = {}
+    for tag, receipt in receipts.items():
+        row = by_tag[tag]
+        attempt = by_fingerprint.get(row["request_sha256"])
+        if (
+            attempt is None
+            or any(receipt.get(k) != v for k, v in row.items() if k != "status")
+            or receipt["image_sha256"] != attempt["image_sha256"]
+            or (receipt["status"] == "success") != (attempt["error_code"] is None)
+        ):
+            raise ValueError("receipt does not match the original attempt")
+        if receipt["status"] == "success":
+            digest = receipt["review_sha256"]
+            if content_sha256(review / f"{tag}.png") != digest:
+                raise ValueError("review artifact digest mismatch")
+            records[tag] = dict(zip(SCORE_FIELDS, (tag, row["case"], digest), strict=False))
+    score = review / "score.csv"
+    if score.is_file():
+        with score.open(newline="") as stream:
+            for old in csv.DictReader(stream):
+                record = records.get(old["review_id"])
+                if not record or any(old[k] != v for k, v in record.items()):
+                    raise ValueError("review score does not match the original artifact")
+                record.update(old)
     with httpx.Client(trust_env=False, follow_redirects=False) as http:
         price = http.get(
             "https://api.fal.ai/v1/models/pricing",
@@ -67,8 +155,6 @@ def run_nano(plan: Path, output: Path, key: str) -> None:
         requests = []
         for row in rows:
             case = row["case"]
-            if case not in {f"case-{i}" for i in range(1, 7)}:
-                raise ValueError("unknown synthetic case")
             source = plan / case / "scene.json"
             render = plan / f"{case}-baseline" / "render.json"
             actual = json.loads(render.read_bytes())
@@ -88,13 +174,11 @@ def run_nano(plan: Path, output: Path, key: str) -> None:
                 raise ValueError("unexpected request binding or duplicate attempt")
             ids.add(identity)
             requests.append((row, image))
-        records = []
         for row, request in requests:
             tag = row["blind_id"]
-            if not (len(tag) == 4 and tag[0] == "R" and tag[1:].isdigit()):
-                raise ValueError("invalid blind review identifier")
-            # An interrupted run leaves this directory and its ledger intact. Use
-            # a fresh, separately authorized run for any repeated trial.
+            if tag in started:
+                continue
+            # Preserve the claim even if the process stops before writing a receipt.
             (output / f"{tag}.started").touch(exist_ok=False)
             result = experiment.run(
                 request,
@@ -108,39 +192,33 @@ def run_nano(plan: Path, output: Path, key: str) -> None:
                 "status": result.status,
                 "image_sha256": result.image_sha256,
                 "fal_request_id": provider.last_request_id,
+                "fal_http_status": provider.last_http_status,
             }
             if result.content is not None:
                 path = review / f"{tag}.png"
                 path.write_bytes(review_png(result.content))
                 digest = content_sha256(path)
                 private["review_sha256"] = digest
-                records.append((tag, row["case"], digest))
+                records[tag] = dict(zip(SCORE_FIELDS, (tag, row["case"], digest), strict=False))
                 reference = review / f"{row['case']}-baseline.png"
                 if not reference.exists():
                     reference.write_bytes((plan / f"{row['case']}-baseline/rgb.png").read_bytes())
             (output / f"{tag}.json").write_bytes(json_bytes(private))
             if result.status != "success":
                 break
-    with (review / "score.csv").open("w", newline="") as stream:
-        writer = csv.writer(stream)
-        writer.writerow(
-            [
-                "review_id",
-                "case",
-                "image_sha256",
-                "visual_1_to_5",
-                "critical_geometry_change",
-                "usable",
-                "notes",
-            ]
-        )
-        for row in sorted(records):
-            writer.writerow([*row, "", "", "", ""])
+    stream = StringIO(newline="")
+    writer = csv.DictWriter(stream, SCORE_FIELDS)
+    writer.writeheader()
+    writer.writerows(records[tag] for tag in sorted(records))
+    atomic_write(score, stream.getvalue())
+    return len(records)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--selection", type=Path, required=True)
+    start = parser.add_mutually_exclusive_group(required=True)
+    start.add_argument("--selection", type=Path)
+    start.add_argument("--resume", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--credential-file", type=Path)
     parser.add_argument("--approve-synthetic-nano-live", action="store_true", required=True)
@@ -148,12 +226,16 @@ def main() -> None:
     key = get_secret("FAL_KEY", dotenv=args.credential_file)
     if not key:
         parser.error("FAL_KEY is unavailable")
-    if args.output.exists():
-        parser.error("use a fresh output folder to avoid replaying billed attempts")
-    args.output.mkdir(mode=0o700)
     plan = args.output / "plan"
-    prepare(plan, args.selection, fal=True)
-    run_nano(plan, args.output / "live", key)
+    if not args.resume:
+        if args.output.exists():
+            parser.error("use a fresh output folder or resume the original run")
+        args.output.mkdir(mode=0o700)
+        prepare(plan, args.selection, fal=True)
+    images = run_nano(plan, args.output / "live", key, resume=args.resume)
+    print(f"{images}/36 Nano Banana images generated")
+    if images != 36:
+        parser.exit(1, "Partial experiment. Retain the attempt ledger for reconciliation.\n")
 
 
 if __name__ == "__main__":

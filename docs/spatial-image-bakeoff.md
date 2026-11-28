@@ -50,13 +50,14 @@ npm --prefix viewer run build:spatial
 uv run python -m tests.fal_bakeoff_live --selection tests/fixtures/spatial/render-bakeoff/scorecard.json --output lots/c3-fal-run --approve-synthetic-nano-live
 ```
 
-Use a fresh ignored directory. If a result fails, retain the attempt ledger
-and request identifier locally for reconciliation. The batch stops on the
-first failure. Rerunning the whole command in a fresh directory would repeat
-paid trials. The ledger distinguishes estimates derived from response headers
-and reservations. Reconcile with the account statement to get actual charges.
-The review copies omit provider metadata. Pool both candidates before blind
-scoring.
+Use a fresh ignored directory for the first run. A partial run exits with
+the count of generated images and preserves its ledger. Use the same
+directory with `--resume` in place of `--selection` and its path to send only
+untouched trials. An interrupted trial with a dispatch marker is never sent
+again. Review billing anomalies before continuing. The ledger distinguishes
+estimates derived from response headers and reservations. Reconcile with the
+account statement to get actual charges. The review copies omit provider
+metadata. Pool both candidates before blind scoring.
 
 ## Live evidence required
 
