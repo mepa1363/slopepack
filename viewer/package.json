@@ -9,11 +9,16 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@solidjs/web": "2.0.4",
+    "@ui-sdk/core": "0.1.0-beta.17",
+    "@ui-sdk/solid": "0.1.0-beta.17",
+    "solid-js": "2.0.4",
     "three": "0.170.0"
   },
   "devDependencies": {
+    "@solidjs/vite-plugin": "3.0.1",
     "@types/three": "0.170.0",
     "typescript": "5.6.3",
-    "vite": "5.4.11"
+    "vite": "8.4.0"
   }
 }

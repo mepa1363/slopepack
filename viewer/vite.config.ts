@@ -1,4 +1,5 @@
 import { defineConfig, type Plugin } from "vite";
+import solid from "@solidjs/vite-plugin";
 
 // Inline the built JS into index.html so the pack is one file that opens from file://.
 function inlineBundle(): Plugin {
@@ -38,13 +39,14 @@ try {
 }
 
 export default defineConfig({
-  plugins: [inlineBundle()],
+  plugins: [solid(), inlineBundle()],
+  optimizeDeps: { exclude: ["@ui-sdk/core"] },
   base: "./",
   build: {
     target: "es2022",
     cssCodeSplit: false,
     assetsInlineLimit: 100_000_000,
     modulePreload: false,
-    rollupOptions: { output: { inlineDynamicImports: true } },
+    rolldownOptions: { output: { codeSplitting: false } },
   },
 });

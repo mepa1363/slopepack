@@ -1,6 +1,8 @@
 """pack.json schema (viewer input). Coordinates are local metres relative to ``origin``;
 heights are absolute (CGVD2013) in vectors and relative to ``origin.h`` in the heightfield."""
 
+from datetime import date
+from math import hypot
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -131,6 +133,34 @@ class AlignmentScan(_M):
     rms_limit_m: float = Field(gt=0)
 
 
+class ExplorationLayout(_M):
+    """Curated draft objects in the existing pack's local metric frame."""
+
+    source: str = Field(min_length=1)
+    date: date
+    deck_start: Point
+    direction: Point
+    width_m: float = Field(gt=0)
+    extended_depth_m: float = Field(ge=1)
+    hybrid_depth_m: float = Field(ge=1)
+    planting: tuple[float, float, float, float]
+    play: tuple[float, float, float, float]
+    route: list[Point] = Field(min_length=2)
+
+    @model_validator(mode="after")
+    def _dimensions(self) -> "ExplorationLayout":
+        if abs(hypot(*self.direction) - 1) > 1e-6:
+            raise ValueError("exploration direction must be a unit vector")
+        if self.hybrid_depth_m > self.extended_depth_m:
+            raise ValueError("hybrid depth exceeds extended deck depth")
+        if any(v * 2 != round(v * 2) for v in (self.hybrid_depth_m, self.extended_depth_m)):
+            raise ValueError("exploration depths must use half-metre increments")
+        for x0, y0, x1, y1 in (self.planting, self.play):
+            if x0 >= x1 or y0 >= y1:
+                raise ValueError("exploration areas must have ordered, positive bounds")
+        return self
+
+
 class Pack(_M):
     version: Literal[1] = 1
     origin: Origin
@@ -143,6 +173,7 @@ class Pack(_M):
     provenance: dict[str, dict[str, Provenance]]
     class_buffers: dict[str, ClassBuffer]  # raster layer -> its class buffer
     alignment_scan: AlignmentScan | None = None
+    exploration: ExplorationLayout | None = None
 
     @model_validator(mode="after")
     def _provenance_is_complete(self) -> "Pack":
