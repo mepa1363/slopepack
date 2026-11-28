@@ -51,7 +51,9 @@ The scoped run passed 45 Studio unit, resolve and check provenance tests.
 Four spatial integrity cases passed for the parcel, deck and measured
 support guards. The Studio browser run confirmed the exact parcel overlay,
 reopened the corrected delivery GeoPackage, and localized inferred ground
-in a subsequent rejected draft. TypeScript, the viewer and Studio builds,
+in a subsequent rejected draft. A separate browser run verified the full
+manual design journey through comparison, desktop and mobile delivery, and
+field checkpoint calibration. TypeScript, the viewer and Studio builds,
 the deterministic renderer build, Ruff and the formatting check passed.
 
 The overall product remains **not certified**. The historical verdict
