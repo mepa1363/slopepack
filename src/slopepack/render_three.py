@@ -12,13 +12,21 @@ import numpy as np
 from playwright.sync_api import sync_playwright
 
 from slopepack.render_controls import prepare_render, save_controls
+from slopepack.scene_contract import SceneManifest, project_to_local
 
 THREE_SCRIPT = Path(__file__).resolve().parents[2] / "viewer" / "dist-spatial" / "spatial.js"
 BROWSER_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
 
 
-def render_three(scene: Path, camera: str, output: Path) -> Path:
+def render_three(
+    scene: Path, camera: str, output: Path, *, fiducials: dict[str, list[float]] | None = None
+) -> Path:
     payload, metadata = prepare_render(scene, camera)
+    if fiducials:
+        origin = SceneManifest.model_validate_json(scene.read_bytes()).origin
+        payload["fiducials"] = {
+            name: project_to_local(tuple(point), origin) for name, point in fiducials.items()
+        }
     if output.exists():
         raise FileExistsError(output)
     if not THREE_SCRIPT.is_file():
@@ -52,6 +60,7 @@ def render_three(scene: Path, camera: str, output: Path) -> Path:
             "antialias": False,
             "tone_mapping": "ACESFilmic",
             "shadow_map": "Basic",
+            "shadow_bias": -0.001,
         },
     }
     with TemporaryDirectory(prefix=".slopepack-three-", dir=output.parent) as temporary:
@@ -73,6 +82,8 @@ def render_three(scene: Path, camera: str, output: Path) -> Path:
                     "architecture": platform.machine(),
                     "system": platform.system(),
                     "gpu_mode": "swiftshader",
+                    "geometry_error_m": result["geometry_error_m"],
+                    "fiducials": result["fiducials"],
                 },
                 sort_keys=True,
             )
@@ -89,8 +100,16 @@ def main() -> None:
     parser.add_argument("scene", type=Path)
     parser.add_argument("--camera", required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--fiducials", type=Path)
     args = parser.parse_args()
-    print(render_three(args.scene, args.camera, args.output))
+    print(
+        render_three(
+            args.scene,
+            args.camera,
+            args.output,
+            fiducials=json.loads(args.fiducials.read_bytes()) if args.fiducials else None,
+        )
+    )
 
 
 if __name__ == "__main__":

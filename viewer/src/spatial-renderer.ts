@@ -24,6 +24,7 @@ interface ObjectInput {
 interface RenderInput {
   camera: Pose;
   objects: ObjectInput[];
+  fiducials?: Record<string, XYZ>;
 }
 
 const colours: Record<string, number> = {
@@ -105,6 +106,7 @@ function render(input: RenderInput) {
   renderer.shadowMap.type = THREE.BasicShadowMap;
   const scene = new THREE.Scene();
   const camera = cameraFor(input.camera);
+  let geometryError = 0;
   const objects = input.objects.map((data) => {
     const line = data.primitive === "lines";
     const overlay = data.kind === "planting" || data.kind === "play";
@@ -113,6 +115,12 @@ function render(input: RenderInput) {
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(
       data.vertices.flatMap(([e, n, u]) => toThree(e, n, u).toArray()), 3,
     ));
+    const attribute = geometry.getAttribute("position");
+    data.vertices.forEach(([e, n, u], i) => {
+      geometryError = Math.max(geometryError, Math.hypot(
+        attribute.getX(i) - e, -attribute.getZ(i) - n, attribute.getY(i) - u,
+      ));
+    });
     geometry.setIndex(data.indices);
     if (!line) geometry.computeVertexNormals();
     const mesh = line ? new THREE.LineSegments(geometry) : new THREE.Mesh(geometry);
@@ -130,6 +138,7 @@ function render(input: RenderInput) {
   sunlight.shadow.camera.far = 170;
   sunlight.shadow.mapSize.set(1024, 1024);
   sunlight.shadow.normalBias = 0.025;
+  sunlight.shadow.bias = -0.001;
   scene.add(sunlight, new THREE.HemisphereLight(0xe4eeff, 0xa8987b, 1.0));
   const materials: THREE.Material[] = [];
   const target = new THREE.WebGLRenderTarget(width, height, {
@@ -178,8 +187,15 @@ function render(input: RenderInput) {
       }
       return base64(flipped);
     };
+    const fiducials: Record<string, number[]> = {};
+    for (const [label, coordinates] of Object.entries(input.fiducials ?? {})) {
+      const point = toThree(...coordinates);
+      const axial = -point.clone().applyMatrix4(camera.matrixWorldInverse).z;
+      point.project(camera);
+      fiducials[label] = [(1 + point.x) * width / 2, (1 - point.y) * height / 2, axial];
+    }
     return { rgb, clay, ids: control(false), depth: control(true), renderer: browserRenderer,
-      three: THREE.REVISION, render_ms: performance.now() - started };
+      three: THREE.REVISION, render_ms: performance.now() - started, fiducials, geometry_error_m: geometryError };
   } finally {
     renderer.setRenderTarget(null);
     target.dispose();
