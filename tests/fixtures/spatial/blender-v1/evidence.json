@@ -1,0 +1,975 @@
+{
+  "cases": [
+    {
+      "name": "eevee-default-overview",
+      "projection_error_px": 1.9073486328125e-06,
+      "render": {
+        "accepted_surface_sha256": "e10c8b7ad29564266b69ce2c21b683fa2ab0112de97dfa91734fcf9f9e55b417",
+        "backend": {
+          "adapter_sha256": "e58d6c0cbb6bc3a22eccd26485cb0ea628eba0c22e3194a98253390c3841a3ff",
+          "device": "default",
+          "engine": "eevee",
+          "name": "blender",
+          "settings": {
+            "clay_roughness": 0.86,
+            "colour_transform": "AgX",
+            "control_sampling": "Blender mesh BVH at pixel centers",
+            "render_threads": null,
+            "samples": 8,
+            "seed": null
+          },
+          "version": "4.5.17 LTS"
+        },
+        "camera_id": "camera:overview",
+        "camera_sha256": "5fc615b12ee5d34f1b89839cb482f351a088b3e3df919541f22e0f181ffe8856",
+        "height_px": 400,
+        "objects": [
+          {
+            "code": 1,
+            "id": "manual:keep:1",
+            "kind": "keep",
+            "protected": true,
+            "role": "existing",
+            "semantic_code": 2
+          },
+          {
+            "code": 2,
+            "id": "manual:terraces:4",
+            "kind": "terrace",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 4
+          },
+          {
+            "code": 3,
+            "id": "manual:terraces:5",
+            "kind": "terrace",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 4
+          },
+          {
+            "code": 4,
+            "id": "manual:walls:3",
+            "kind": "wall",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 6
+          },
+          {
+            "code": 5,
+            "id": "site:footprint:source:49047867a527e5ffeee56702c0f2dbcad577ac9e77cb8b2a3c4cba19d2580bdf",
+            "kind": "building",
+            "protected": true,
+            "role": "existing",
+            "semantic_code": 1
+          },
+          {
+            "code": 6,
+            "id": "site:parcel",
+            "kind": "parcel",
+            "protected": false,
+            "role": "existing",
+            "semantic_code": 3
+          },
+          {
+            "code": 7,
+            "id": "terrain:accepted",
+            "kind": "terrain",
+            "protected": false,
+            "role": "existing",
+            "semantic_code": 5
+          }
+        ],
+        "passes": {
+          "clay": {
+            "encoding": "sRGB PNG",
+            "file": "clay.png",
+            "sha256": "2f3bfa5c69a74d421755bc5f01bddfe632d919844ce5bd3e8bd38abddb7b0f81"
+          },
+          "depth": {
+            "encoding": "little-endian float32 axial metres",
+            "file": "depth.f32",
+            "sha256": "eef0fbb8a8e9dae6d40718d8adc218c9cec7e896369e5e53deef090b412a3c6b"
+          },
+          "edges": {
+            "encoding": "uint8 0 clear 1 edge",
+            "file": "edges.u8",
+            "sha256": "c17d9a9e70ed67183ce72a15cbc0906ad5ad0c623194241f74a9b7e1c616668c"
+          },
+          "object_id": {
+            "encoding": "little-endian uint32",
+            "file": "object-id.u32",
+            "sha256": "ff2bb85167dc4bf5a20589f3d168eb3678488d37cf61e7a115a16fa980544fbf"
+          },
+          "rgb": {
+            "encoding": "sRGB PNG",
+            "file": "rgb.png",
+            "sha256": "9da1d5a7c21c41556de42762d3758356ea37f35b469268d494f4f4a47ae04758"
+          },
+          "semantic_id": {
+            "encoding": "little-endian uint16",
+            "file": "semantic-id.u16",
+            "sha256": "d0cbc2df7bb80425da9d41c94502ceb48aff20dbb5511fd20ab1ebbb26019650"
+          },
+          "valid": {
+            "encoding": "uint8 0 invalid 1 valid",
+            "file": "valid.u8",
+            "sha256": "c68f3c2fd6b389fb64904bfaf8719751acd8fe12579a96aae27b170f3b47946d"
+          }
+        },
+        "pixel_origin": "top-left",
+        "revision_sha256": "fefbdf6d7a89baebe953c1518fe71ca64de2d219afc3ce67609b1e39a3d7eb0b",
+        "source_manifest_sha256": "b6c5bb045533280bae9a2ac9318cade8511815a4598737a71bda7e1d09dc1e90",
+        "version": 1,
+        "width_px": 500
+      },
+      "repeat_changed_passes": [],
+      "run": {
+        "architecture": "arm64",
+        "control_seconds": 0.12370879203081131,
+        "cpu": "Apple M1",
+        "devices": [],
+        "engine": "eevee",
+        "fiducials": {
+          "primary": [
+            250.0,
+            151.99999809265137,
+            30.0
+          ]
+        },
+        "geometry_error_m": 0.0,
+        "host_graphics": [
+          "Apple M1"
+        ],
+        "render_seconds": {
+          "clay": 0.15382337500341237,
+          "rgb": 0.680333458003588
+        },
+        "requested_device": "default",
+        "settings": {
+          "clay_roughness": 0.86,
+          "colour_transform": "AgX",
+          "control_sampling": "Blender mesh BVH at pixel centers",
+          "render_threads": null,
+          "samples": 8,
+          "seed": null
+        },
+        "system": "Darwin",
+        "total_seconds": 3.4296065410599113,
+        "version": "4.5.17 LTS"
+      }
+    },
+    {
+      "name": "eevee-default-eye-level",
+      "projection_error_px": 1.0404628909554958e-05,
+      "render": {
+        "accepted_surface_sha256": "e10c8b7ad29564266b69ce2c21b683fa2ab0112de97dfa91734fcf9f9e55b417",
+        "backend": {
+          "adapter_sha256": "e58d6c0cbb6bc3a22eccd26485cb0ea628eba0c22e3194a98253390c3841a3ff",
+          "device": "default",
+          "engine": "eevee",
+          "name": "blender",
+          "settings": {
+            "clay_roughness": 0.86,
+            "colour_transform": "AgX",
+            "control_sampling": "Blender mesh BVH at pixel centers",
+            "render_threads": null,
+            "samples": 8,
+            "seed": null
+          },
+          "version": "4.5.17 LTS"
+        },
+        "camera_id": "camera:eye-level",
+        "camera_sha256": "327895e98c614874caabdc0f257cf45a087f698233292db70f383d51fdfb65cd",
+        "height_px": 400,
+        "objects": [
+          {
+            "code": 1,
+            "id": "manual:keep:1",
+            "kind": "keep",
+            "protected": true,
+            "role": "existing",
+            "semantic_code": 2
+          },
+          {
+            "code": 2,
+            "id": "manual:terraces:4",
+            "kind": "terrace",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 4
+          },
+          {
+            "code": 3,
+            "id": "manual:terraces:5",
+            "kind": "terrace",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 4
+          },
+          {
+            "code": 4,
+            "id": "manual:walls:3",
+            "kind": "wall",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 6
+          },
+          {
+            "code": 5,
+            "id": "site:footprint:source:49047867a527e5ffeee56702c0f2dbcad577ac9e77cb8b2a3c4cba19d2580bdf",
+            "kind": "building",
+            "protected": true,
+            "role": "existing",
+            "semantic_code": 1
+          },
+          {
+            "code": 6,
+            "id": "site:parcel",
+            "kind": "parcel",
+            "protected": false,
+            "role": "existing",
+            "semantic_code": 3
+          },
+          {
+            "code": 7,
+            "id": "terrain:accepted",
+            "kind": "terrain",
+            "protected": false,
+            "role": "existing",
+            "semantic_code": 5
+          }
+        ],
+        "passes": {
+          "clay": {
+            "encoding": "sRGB PNG",
+            "file": "clay.png",
+            "sha256": "6719f20aa3e2b76179207693a83ffe0c09a95195bc5518f3c4981750c2c19719"
+          },
+          "depth": {
+            "encoding": "little-endian float32 axial metres",
+            "file": "depth.f32",
+            "sha256": "9a31bb9c335071a2c325406d4ad71641ac8583f6916412b1d69423731fcfc3ec"
+          },
+          "edges": {
+            "encoding": "uint8 0 clear 1 edge",
+            "file": "edges.u8",
+            "sha256": "a329e1f8b9ea06f3ddbe19685dbdffb9a9582362c1cadab8fd6ddfd6c1b74602"
+          },
+          "object_id": {
+            "encoding": "little-endian uint32",
+            "file": "object-id.u32",
+            "sha256": "f25b9c3a4564ce3185baf890a4ae8558c0726247188c9fc7581d0c5e8e5569ab"
+          },
+          "rgb": {
+            "encoding": "sRGB PNG",
+            "file": "rgb.png",
+            "sha256": "c58e418a54ac39806fd23505b8051ee6b36c02a7d34223387129ee51d382336c"
+          },
+          "semantic_id": {
+            "encoding": "little-endian uint16",
+            "file": "semantic-id.u16",
+            "sha256": "535ff286004ed332e18e227dd8a821ffe5efd166b587a3592039a1f1b4adfd21"
+          },
+          "valid": {
+            "encoding": "uint8 0 invalid 1 valid",
+            "file": "valid.u8",
+            "sha256": "86a1bebad31a6c27f66af54b15d139d0e4855610a1ac3fb272fc0f0636f6b0bb"
+          }
+        },
+        "pixel_origin": "top-left",
+        "revision_sha256": "fefbdf6d7a89baebe953c1518fe71ca64de2d219afc3ce67609b1e39a3d7eb0b",
+        "source_manifest_sha256": "b6c5bb045533280bae9a2ac9318cade8511815a4598737a71bda7e1d09dc1e90",
+        "version": 1,
+        "width_px": 500
+      },
+      "repeat_changed_passes": null,
+      "run": {
+        "architecture": "arm64",
+        "control_seconds": 0.1323570830281824,
+        "cpu": "Apple M1",
+        "devices": [],
+        "engine": "eevee",
+        "fiducials": {
+          "primary": [
+            250.0,
+            210.9090805053711,
+            22.0
+          ]
+        },
+        "geometry_error_m": 0.0,
+        "host_graphics": [
+          "Apple M1"
+        ],
+        "render_seconds": {
+          "clay": 0.13982974993996322,
+          "rgb": 0.2911599170183763
+        },
+        "requested_device": "default",
+        "settings": {
+          "clay_roughness": 0.86,
+          "colour_transform": "AgX",
+          "control_sampling": "Blender mesh BVH at pixel centers",
+          "render_threads": null,
+          "samples": 8,
+          "seed": null
+        },
+        "system": "Darwin",
+        "total_seconds": 1.5187072079861537,
+        "version": "4.5.17 LTS"
+      }
+    },
+    {
+      "name": "cycles-cpu-overview",
+      "projection_error_px": 1.9073486328125e-06,
+      "render": {
+        "accepted_surface_sha256": "e10c8b7ad29564266b69ce2c21b683fa2ab0112de97dfa91734fcf9f9e55b417",
+        "backend": {
+          "adapter_sha256": "e58d6c0cbb6bc3a22eccd26485cb0ea628eba0c22e3194a98253390c3841a3ff",
+          "device": "cpu",
+          "engine": "cycles",
+          "name": "blender",
+          "settings": {
+            "clay_roughness": 0.86,
+            "colour_transform": "AgX",
+            "control_sampling": "Blender mesh BVH at pixel centers",
+            "render_threads": 4,
+            "samples": 8,
+            "seed": 0
+          },
+          "version": "4.5.17 LTS"
+        },
+        "camera_id": "camera:overview",
+        "camera_sha256": "5fc615b12ee5d34f1b89839cb482f351a088b3e3df919541f22e0f181ffe8856",
+        "height_px": 400,
+        "objects": [
+          {
+            "code": 1,
+            "id": "manual:keep:1",
+            "kind": "keep",
+            "protected": true,
+            "role": "existing",
+            "semantic_code": 2
+          },
+          {
+            "code": 2,
+            "id": "manual:terraces:4",
+            "kind": "terrace",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 4
+          },
+          {
+            "code": 3,
+            "id": "manual:terraces:5",
+            "kind": "terrace",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 4
+          },
+          {
+            "code": 4,
+            "id": "manual:walls:3",
+            "kind": "wall",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 6
+          },
+          {
+            "code": 5,
+            "id": "site:footprint:source:49047867a527e5ffeee56702c0f2dbcad577ac9e77cb8b2a3c4cba19d2580bdf",
+            "kind": "building",
+            "protected": true,
+            "role": "existing",
+            "semantic_code": 1
+          },
+          {
+            "code": 6,
+            "id": "site:parcel",
+            "kind": "parcel",
+            "protected": false,
+            "role": "existing",
+            "semantic_code": 3
+          },
+          {
+            "code": 7,
+            "id": "terrain:accepted",
+            "kind": "terrain",
+            "protected": false,
+            "role": "existing",
+            "semantic_code": 5
+          }
+        ],
+        "passes": {
+          "clay": {
+            "encoding": "sRGB PNG",
+            "file": "clay.png",
+            "sha256": "556ae1f6ec54d483f589c6ae2151777f39ce43936ca6c34ea71527a13b938279"
+          },
+          "depth": {
+            "encoding": "little-endian float32 axial metres",
+            "file": "depth.f32",
+            "sha256": "eef0fbb8a8e9dae6d40718d8adc218c9cec7e896369e5e53deef090b412a3c6b"
+          },
+          "edges": {
+            "encoding": "uint8 0 clear 1 edge",
+            "file": "edges.u8",
+            "sha256": "c17d9a9e70ed67183ce72a15cbc0906ad5ad0c623194241f74a9b7e1c616668c"
+          },
+          "object_id": {
+            "encoding": "little-endian uint32",
+            "file": "object-id.u32",
+            "sha256": "ff2bb85167dc4bf5a20589f3d168eb3678488d37cf61e7a115a16fa980544fbf"
+          },
+          "rgb": {
+            "encoding": "sRGB PNG",
+            "file": "rgb.png",
+            "sha256": "8ae06ba5608be714c85ad84eb4e43af5f8c210a0895173a46b49386f57ed997a"
+          },
+          "semantic_id": {
+            "encoding": "little-endian uint16",
+            "file": "semantic-id.u16",
+            "sha256": "d0cbc2df7bb80425da9d41c94502ceb48aff20dbb5511fd20ab1ebbb26019650"
+          },
+          "valid": {
+            "encoding": "uint8 0 invalid 1 valid",
+            "file": "valid.u8",
+            "sha256": "c68f3c2fd6b389fb64904bfaf8719751acd8fe12579a96aae27b170f3b47946d"
+          }
+        },
+        "pixel_origin": "top-left",
+        "revision_sha256": "fefbdf6d7a89baebe953c1518fe71ca64de2d219afc3ce67609b1e39a3d7eb0b",
+        "source_manifest_sha256": "b6c5bb045533280bae9a2ac9318cade8511815a4598737a71bda7e1d09dc1e90",
+        "version": 1,
+        "width_px": 500
+      },
+      "repeat_changed_passes": [],
+      "run": {
+        "architecture": "arm64",
+        "control_seconds": 0.12842191604431719,
+        "cpu": "Apple M1",
+        "devices": [
+          "CPU"
+        ],
+        "engine": "cycles",
+        "fiducials": {
+          "primary": [
+            250.0,
+            151.99999809265137,
+            30.0
+          ]
+        },
+        "geometry_error_m": 0.0,
+        "host_graphics": [
+          "Apple M1"
+        ],
+        "render_seconds": {
+          "clay": 0.337222333997488,
+          "rgb": 0.49010929104406387
+        },
+        "requested_device": "cpu",
+        "settings": {
+          "clay_roughness": 0.86,
+          "colour_transform": "AgX",
+          "control_sampling": "Blender mesh BVH at pixel centers",
+          "render_threads": 4,
+          "samples": 8,
+          "seed": 0
+        },
+        "system": "Darwin",
+        "total_seconds": 1.8844805000117049,
+        "version": "4.5.17 LTS"
+      }
+    },
+    {
+      "name": "cycles-cpu-eye-level",
+      "projection_error_px": 1.0404628909554958e-05,
+      "render": {
+        "accepted_surface_sha256": "e10c8b7ad29564266b69ce2c21b683fa2ab0112de97dfa91734fcf9f9e55b417",
+        "backend": {
+          "adapter_sha256": "e58d6c0cbb6bc3a22eccd26485cb0ea628eba0c22e3194a98253390c3841a3ff",
+          "device": "cpu",
+          "engine": "cycles",
+          "name": "blender",
+          "settings": {
+            "clay_roughness": 0.86,
+            "colour_transform": "AgX",
+            "control_sampling": "Blender mesh BVH at pixel centers",
+            "render_threads": 4,
+            "samples": 8,
+            "seed": 0
+          },
+          "version": "4.5.17 LTS"
+        },
+        "camera_id": "camera:eye-level",
+        "camera_sha256": "327895e98c614874caabdc0f257cf45a087f698233292db70f383d51fdfb65cd",
+        "height_px": 400,
+        "objects": [
+          {
+            "code": 1,
+            "id": "manual:keep:1",
+            "kind": "keep",
+            "protected": true,
+            "role": "existing",
+            "semantic_code": 2
+          },
+          {
+            "code": 2,
+            "id": "manual:terraces:4",
+            "kind": "terrace",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 4
+          },
+          {
+            "code": 3,
+            "id": "manual:terraces:5",
+            "kind": "terrace",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 4
+          },
+          {
+            "code": 4,
+            "id": "manual:walls:3",
+            "kind": "wall",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 6
+          },
+          {
+            "code": 5,
+            "id": "site:footprint:source:49047867a527e5ffeee56702c0f2dbcad577ac9e77cb8b2a3c4cba19d2580bdf",
+            "kind": "building",
+            "protected": true,
+            "role": "existing",
+            "semantic_code": 1
+          },
+          {
+            "code": 6,
+            "id": "site:parcel",
+            "kind": "parcel",
+            "protected": false,
+            "role": "existing",
+            "semantic_code": 3
+          },
+          {
+            "code": 7,
+            "id": "terrain:accepted",
+            "kind": "terrain",
+            "protected": false,
+            "role": "existing",
+            "semantic_code": 5
+          }
+        ],
+        "passes": {
+          "clay": {
+            "encoding": "sRGB PNG",
+            "file": "clay.png",
+            "sha256": "cd9c04c763b875371496f9480ed40691acefb968d6e57408f18f014d8afd6ef0"
+          },
+          "depth": {
+            "encoding": "little-endian float32 axial metres",
+            "file": "depth.f32",
+            "sha256": "9a31bb9c335071a2c325406d4ad71641ac8583f6916412b1d69423731fcfc3ec"
+          },
+          "edges": {
+            "encoding": "uint8 0 clear 1 edge",
+            "file": "edges.u8",
+            "sha256": "a329e1f8b9ea06f3ddbe19685dbdffb9a9582362c1cadab8fd6ddfd6c1b74602"
+          },
+          "object_id": {
+            "encoding": "little-endian uint32",
+            "file": "object-id.u32",
+            "sha256": "f25b9c3a4564ce3185baf890a4ae8558c0726247188c9fc7581d0c5e8e5569ab"
+          },
+          "rgb": {
+            "encoding": "sRGB PNG",
+            "file": "rgb.png",
+            "sha256": "8d7c23917c804bd3e7082b8dfed60d6252bd99d8c453191d215390d703ce9c49"
+          },
+          "semantic_id": {
+            "encoding": "little-endian uint16",
+            "file": "semantic-id.u16",
+            "sha256": "535ff286004ed332e18e227dd8a821ffe5efd166b587a3592039a1f1b4adfd21"
+          },
+          "valid": {
+            "encoding": "uint8 0 invalid 1 valid",
+            "file": "valid.u8",
+            "sha256": "86a1bebad31a6c27f66af54b15d139d0e4855610a1ac3fb272fc0f0636f6b0bb"
+          }
+        },
+        "pixel_origin": "top-left",
+        "revision_sha256": "fefbdf6d7a89baebe953c1518fe71ca64de2d219afc3ce67609b1e39a3d7eb0b",
+        "source_manifest_sha256": "b6c5bb045533280bae9a2ac9318cade8511815a4598737a71bda7e1d09dc1e90",
+        "version": 1,
+        "width_px": 500
+      },
+      "repeat_changed_passes": null,
+      "run": {
+        "architecture": "arm64",
+        "control_seconds": 0.13298091699834913,
+        "cpu": "Apple M1",
+        "devices": [
+          "CPU"
+        ],
+        "engine": "cycles",
+        "fiducials": {
+          "primary": [
+            250.0,
+            210.9090805053711,
+            22.0
+          ]
+        },
+        "geometry_error_m": 0.0,
+        "host_graphics": [
+          "Apple M1"
+        ],
+        "render_seconds": {
+          "clay": 0.291092166909948,
+          "rgb": 0.3433350829873234
+        },
+        "requested_device": "cpu",
+        "settings": {
+          "clay_roughness": 0.86,
+          "colour_transform": "AgX",
+          "control_sampling": "Blender mesh BVH at pixel centers",
+          "render_threads": 4,
+          "samples": 8,
+          "seed": 0
+        },
+        "system": "Darwin",
+        "total_seconds": 1.621468666009605,
+        "version": "4.5.17 LTS"
+      }
+    },
+    {
+      "name": "cycles-metal-overview",
+      "projection_error_px": 1.9073486328125e-06,
+      "render": {
+        "accepted_surface_sha256": "e10c8b7ad29564266b69ce2c21b683fa2ab0112de97dfa91734fcf9f9e55b417",
+        "backend": {
+          "adapter_sha256": "e58d6c0cbb6bc3a22eccd26485cb0ea628eba0c22e3194a98253390c3841a3ff",
+          "device": "METAL",
+          "engine": "cycles",
+          "name": "blender",
+          "settings": {
+            "clay_roughness": 0.86,
+            "colour_transform": "AgX",
+            "control_sampling": "Blender mesh BVH at pixel centers",
+            "render_threads": 4,
+            "samples": 8,
+            "seed": 0
+          },
+          "version": "4.5.17 LTS"
+        },
+        "camera_id": "camera:overview",
+        "camera_sha256": "5fc615b12ee5d34f1b89839cb482f351a088b3e3df919541f22e0f181ffe8856",
+        "height_px": 400,
+        "objects": [
+          {
+            "code": 1,
+            "id": "manual:keep:1",
+            "kind": "keep",
+            "protected": true,
+            "role": "existing",
+            "semantic_code": 2
+          },
+          {
+            "code": 2,
+            "id": "manual:terraces:4",
+            "kind": "terrace",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 4
+          },
+          {
+            "code": 3,
+            "id": "manual:terraces:5",
+            "kind": "terrace",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 4
+          },
+          {
+            "code": 4,
+            "id": "manual:walls:3",
+            "kind": "wall",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 6
+          },
+          {
+            "code": 5,
+            "id": "site:footprint:source:49047867a527e5ffeee56702c0f2dbcad577ac9e77cb8b2a3c4cba19d2580bdf",
+            "kind": "building",
+            "protected": true,
+            "role": "existing",
+            "semantic_code": 1
+          },
+          {
+            "code": 6,
+            "id": "site:parcel",
+            "kind": "parcel",
+            "protected": false,
+            "role": "existing",
+            "semantic_code": 3
+          },
+          {
+            "code": 7,
+            "id": "terrain:accepted",
+            "kind": "terrain",
+            "protected": false,
+            "role": "existing",
+            "semantic_code": 5
+          }
+        ],
+        "passes": {
+          "clay": {
+            "encoding": "sRGB PNG",
+            "file": "clay.png",
+            "sha256": "c19e1b039b67581c730f618c9abf279fc2e50a19355c184930f67165849f98b9"
+          },
+          "depth": {
+            "encoding": "little-endian float32 axial metres",
+            "file": "depth.f32",
+            "sha256": "eef0fbb8a8e9dae6d40718d8adc218c9cec7e896369e5e53deef090b412a3c6b"
+          },
+          "edges": {
+            "encoding": "uint8 0 clear 1 edge",
+            "file": "edges.u8",
+            "sha256": "c17d9a9e70ed67183ce72a15cbc0906ad5ad0c623194241f74a9b7e1c616668c"
+          },
+          "object_id": {
+            "encoding": "little-endian uint32",
+            "file": "object-id.u32",
+            "sha256": "ff2bb85167dc4bf5a20589f3d168eb3678488d37cf61e7a115a16fa980544fbf"
+          },
+          "rgb": {
+            "encoding": "sRGB PNG",
+            "file": "rgb.png",
+            "sha256": "0769b03df3e32079a22aef09a63502411fc3a568721d527ae84a761973dda507"
+          },
+          "semantic_id": {
+            "encoding": "little-endian uint16",
+            "file": "semantic-id.u16",
+            "sha256": "d0cbc2df7bb80425da9d41c94502ceb48aff20dbb5511fd20ab1ebbb26019650"
+          },
+          "valid": {
+            "encoding": "uint8 0 invalid 1 valid",
+            "file": "valid.u8",
+            "sha256": "c68f3c2fd6b389fb64904bfaf8719751acd8fe12579a96aae27b170f3b47946d"
+          }
+        },
+        "pixel_origin": "top-left",
+        "revision_sha256": "fefbdf6d7a89baebe953c1518fe71ca64de2d219afc3ce67609b1e39a3d7eb0b",
+        "source_manifest_sha256": "b6c5bb045533280bae9a2ac9318cade8511815a4598737a71bda7e1d09dc1e90",
+        "version": 1,
+        "width_px": 500
+      },
+      "repeat_changed_passes": [
+        "clay"
+      ],
+      "run": {
+        "architecture": "arm64",
+        "control_seconds": 0.12667074997443706,
+        "cpu": "Apple M1",
+        "devices": [
+          "Apple M1 (GPU - 8 cores)"
+        ],
+        "engine": "cycles",
+        "fiducials": {
+          "primary": [
+            250.0,
+            151.99999809265137,
+            30.0
+          ]
+        },
+        "geometry_error_m": 0.0,
+        "host_graphics": [
+          "Apple M1"
+        ],
+        "render_seconds": {
+          "clay": 0.344708958058618,
+          "rgb": 0.9748637500451878
+        },
+        "requested_device": "METAL",
+        "settings": {
+          "clay_roughness": 0.86,
+          "colour_transform": "AgX",
+          "control_sampling": "Blender mesh BVH at pixel centers",
+          "render_threads": 4,
+          "samples": 8,
+          "seed": 0
+        },
+        "system": "Darwin",
+        "total_seconds": 2.375010166084394,
+        "version": "4.5.17 LTS"
+      }
+    },
+    {
+      "name": "cycles-metal-eye-level",
+      "projection_error_px": 1.0404628909554958e-05,
+      "render": {
+        "accepted_surface_sha256": "e10c8b7ad29564266b69ce2c21b683fa2ab0112de97dfa91734fcf9f9e55b417",
+        "backend": {
+          "adapter_sha256": "e58d6c0cbb6bc3a22eccd26485cb0ea628eba0c22e3194a98253390c3841a3ff",
+          "device": "METAL",
+          "engine": "cycles",
+          "name": "blender",
+          "settings": {
+            "clay_roughness": 0.86,
+            "colour_transform": "AgX",
+            "control_sampling": "Blender mesh BVH at pixel centers",
+            "render_threads": 4,
+            "samples": 8,
+            "seed": 0
+          },
+          "version": "4.5.17 LTS"
+        },
+        "camera_id": "camera:eye-level",
+        "camera_sha256": "327895e98c614874caabdc0f257cf45a087f698233292db70f383d51fdfb65cd",
+        "height_px": 400,
+        "objects": [
+          {
+            "code": 1,
+            "id": "manual:keep:1",
+            "kind": "keep",
+            "protected": true,
+            "role": "existing",
+            "semantic_code": 2
+          },
+          {
+            "code": 2,
+            "id": "manual:terraces:4",
+            "kind": "terrace",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 4
+          },
+          {
+            "code": 3,
+            "id": "manual:terraces:5",
+            "kind": "terrace",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 4
+          },
+          {
+            "code": 4,
+            "id": "manual:walls:3",
+            "kind": "wall",
+            "protected": false,
+            "role": "proposed",
+            "semantic_code": 6
+          },
+          {
+            "code": 5,
+            "id": "site:footprint:source:49047867a527e5ffeee56702c0f2dbcad577ac9e77cb8b2a3c4cba19d2580bdf",
+            "kind": "building",
+            "protected": true,
+            "role": "existing",
+            "semantic_code": 1
+          },
+          {
+            "code": 6,
+            "id": "site:parcel",
+            "kind": "parcel",
+            "protected": false,
+            "role": "existing",
+            "semantic_code": 3
+          },
+          {
+            "code": 7,
+            "id": "terrain:accepted",
+            "kind": "terrain",
+            "protected": false,
+            "role": "existing",
+            "semantic_code": 5
+          }
+        ],
+        "passes": {
+          "clay": {
+            "encoding": "sRGB PNG",
+            "file": "clay.png",
+            "sha256": "23f4365f09b65714e015ed86a8652c5e1809572e2250ae129a49721afb0612ca"
+          },
+          "depth": {
+            "encoding": "little-endian float32 axial metres",
+            "file": "depth.f32",
+            "sha256": "9a31bb9c335071a2c325406d4ad71641ac8583f6916412b1d69423731fcfc3ec"
+          },
+          "edges": {
+            "encoding": "uint8 0 clear 1 edge",
+            "file": "edges.u8",
+            "sha256": "a329e1f8b9ea06f3ddbe19685dbdffb9a9582362c1cadab8fd6ddfd6c1b74602"
+          },
+          "object_id": {
+            "encoding": "little-endian uint32",
+            "file": "object-id.u32",
+            "sha256": "f25b9c3a4564ce3185baf890a4ae8558c0726247188c9fc7581d0c5e8e5569ab"
+          },
+          "rgb": {
+            "encoding": "sRGB PNG",
+            "file": "rgb.png",
+            "sha256": "2f49df6e2bb2d59d5d8e43927fe0ef80a298a5c3930af37d94c7a446e3b2af24"
+          },
+          "semantic_id": {
+            "encoding": "little-endian uint16",
+            "file": "semantic-id.u16",
+            "sha256": "535ff286004ed332e18e227dd8a821ffe5efd166b587a3592039a1f1b4adfd21"
+          },
+          "valid": {
+            "encoding": "uint8 0 invalid 1 valid",
+            "file": "valid.u8",
+            "sha256": "86a1bebad31a6c27f66af54b15d139d0e4855610a1ac3fb272fc0f0636f6b0bb"
+          }
+        },
+        "pixel_origin": "top-left",
+        "revision_sha256": "fefbdf6d7a89baebe953c1518fe71ca64de2d219afc3ce67609b1e39a3d7eb0b",
+        "source_manifest_sha256": "b6c5bb045533280bae9a2ac9318cade8511815a4598737a71bda7e1d09dc1e90",
+        "version": 1,
+        "width_px": 500
+      },
+      "repeat_changed_passes": null,
+      "run": {
+        "architecture": "arm64",
+        "control_seconds": 0.14062054199166596,
+        "cpu": "Apple M1",
+        "devices": [
+          "Apple M1 (GPU - 8 cores)"
+        ],
+        "engine": "cycles",
+        "fiducials": {
+          "primary": [
+            250.0,
+            210.9090805053711,
+            22.0
+          ]
+        },
+        "geometry_error_m": 0.0,
+        "host_graphics": [
+          "Apple M1"
+        ],
+        "render_seconds": {
+          "clay": 0.3400063749868423,
+          "rgb": 1.194148459006101
+        },
+        "requested_device": "METAL",
+        "settings": {
+          "clay_roughness": 0.86,
+          "colour_transform": "AgX",
+          "control_sampling": "Blender mesh BVH at pixel centers",
+          "render_threads": 4,
+          "samples": 8,
+          "seed": 0
+        },
+        "system": "Darwin",
+        "total_seconds": 4.295344208017923,
+        "version": "4.5.17 LTS"
+      }
+    }
+  ],
+  "contact_sha256": "a03348d9ba0668cd00bf4173d68a65314b7bec6662b4492b302852923e3e074d"
+}
