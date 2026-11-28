@@ -94,9 +94,10 @@ def test_golden_pack(offline_run) -> None:
     lot = offline_run
     # An 80 m² terrace fifty centimetres below the plane cuts 40 m³. The adjacent
     # 80 m² terrace a metre above it fills 80 m³. Their shared edge retains 1.5 m.
-    low = feature(box(705002, 5659022, 705012, 5659030), option="A", level_m=999.5, surface="lawn")
-    high = feature(box(705012, 5659022, 705022, 5659030), option="A", level_m=1001, surface="patio")
-    wall = feature(LineString([(705012, 5659022), (705012, 5659030)]), option="A", type="block")
+    # Both footprints sit beyond the building’s inferred-ground margin.
+    low = feature(box(705002, 5659024, 705012, 5659032), option="A", level_m=999.5, surface="lawn")
+    high = feature(box(705012, 5659024, 705022, 5659032), option="A", level_m=1001, surface="patio")
+    wall = feature(LineString([(705012, 5659024), (705012, 5659032)]), option="A", type="block")
     write_options(lot.root / "options.gpkg", terraces=[low, high], walls=[wall], keep=[])
     _run(lot)
 
@@ -127,7 +128,7 @@ def test_golden_pack(offline_run) -> None:
 
     msp = ezdxf.readfile(lot.pack / "site.dxf").modelspace()
     (dxf_wall,) = msp.query('LWPOLYLINE[layer=="OPT_A_WALL"]')
-    assert list(map(tuple, dxf_wall.get_points("xy"))) == [(705012, 5659022), (705012, 5659030)]
+    assert list(map(tuple, dxf_wall.get_points("xy"))) == [(705012, 5659024), (705012, 5659032)]
     assert sorted(e.dxf.elevation for e in msp.query('LWPOLYLINE[layer=="OPT_A_TERRACE"]')) == [
         999.5,
         1001.0,
