@@ -1,0 +1,18 @@
+{
+  "mode": "offline-dry-run",
+  "attempts": 72,
+  "provider_calls": 0,
+  "spend_microusd": 0,
+  "total_reservation_microusd": 21600000,
+  "threshold_status": "proposed",
+  "thresholds": {
+    "critical_geometry_changes_per_accepted_image": 0,
+    "first_attempt_usable_fraction": 0.8,
+    "landmark_error_median_fraction": 0.02,
+    "landmark_error_p95_fraction": 0.05,
+    "median_latency_seconds": 60,
+    "usd_per_accepted_still": 1,
+    "visual_median_out_of_5": 4
+  },
+  "prompt": "Re-light this synthetic outdoor design as a natural daylight architectural photograph. Keep the exact camera and framing, terrain grade, terrace breaks, walls, trees to retain, roof and site boundaries. Preserve occluded surfaces and the footprint of every feature. Change only light and surface appearance. Add no objects."
+}

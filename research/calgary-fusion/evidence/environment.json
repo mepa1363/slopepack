@@ -1,0 +1,21 @@
+{
+  "main_sha": "6a5d7c406593f9524a8841197a843784495a06d9",
+  "supplied_checkout": "7244bed45bb881879bcbe07e3c97f9ee0e84ab3d",
+  "research_date": "2026-11-28",
+  "python": "3.12.16",
+  "architecture": "arm64",
+  "os": "Darwin 27.2.1",
+  "packages": {
+    "numpy": "2.5.5",
+    "rasterio": "1.5.2",
+    "pyproj": "3.8.0",
+    "shapely": "2.2.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.10.8",
+    "laspy": "2.6.1",
+    "lazrs": "0.7.0",
+    "httpx": "0.29.0",
+    "open3d": "0.20.0"
+  },
+  "gdal_cli": "GDAL 3.13.0 \"Iowa City\", released 2026/05/04"
+}

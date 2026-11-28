@@ -1,0 +1,56 @@
+[
+  {
+    "properties": {
+      "feature_id": "b6e4d87f-17f0-4953-8c66-71442fd03524",
+      "md_id": "AUTO_BUILDING_20230517_Calgary_West_utm11_2020",
+      "acqtech": 1360,
+      "acqtech_en": "Lidar",
+      "acqtech_fr": "Lidar",
+      "provider": 460,
+      "provideren": "Federal",
+      "providerfr": "F\u00e9d\u00e9ral",
+      "datemin": "20200504",
+      "datemax": "20201008",
+      "haccmin": 2.0,
+      "haccmax": 2.0,
+      "vaccmin": 1.0,
+      "vaccmax": 1.0,
+      "heightmin": 2.68,
+      "heightmax": 5.71,
+      "elevmin": 1047.82,
+      "elevmax": 1048.16,
+      "bldgarea": 227.81,
+      "comment": null,
+      "qltylvl": 25,
+      "qltylvl_en": "Fair",
+      "qltylvl_fr": "Moyen"
+    },
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            704006.7431707769,
+            5660425.035221347
+          ],
+          [
+            704011.3384618293,
+            5660414.0598438885
+          ],
+          [
+            703993.6739525121,
+            5660406.669077666
+          ],
+          [
+            703989.0791347402,
+            5660417.633352474
+          ],
+          [
+            704006.7431707769,
+            5660425.035221347
+          ]
+        ]
+      ]
+    }
+  }
+]

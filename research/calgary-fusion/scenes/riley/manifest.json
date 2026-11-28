@@ -1,0 +1,247 @@
+{
+  "site": "riley",
+  "origin": {
+    "e": 704000.0,
+    "n": 5660416.0,
+    "h": 1047.0,
+    "crs": "EPSG:2955",
+    "vdatum": "CGVD2013",
+    "method": "Study centre and floored minimum terrain height"
+  },
+  "units": "metres",
+  "axis_mapping_glb": "X=east, Y=up, Z=-north",
+  "engine_ground_relief_m": 2.5098876953125,
+  "dtm_native_to_production_max_m": 0.0,
+  "grid_cells": 4096,
+  "paired_valid_cells": 4096,
+  "negative_ndsm_cells": 0,
+  "min_ndsm_m": 0.024169921875,
+  "max_ndsm_m": 25.230224609375,
+  "above_2m_centres": 1748,
+  "elevated_components_4_connected": 5,
+  "city_minus_hrdem_m": {
+    "n": 4096,
+    "bias_m": 0.08368620276451111,
+    "rmse_m": 0.13430812096901126,
+    "median_m": 0.060302734375,
+    "p95_absolute_m": 0.25079345703125
+  },
+  "dsm_minus_city_roof_m": {
+    "n": 217,
+    "bias_m": 3.214247837775821,
+    "rmse_m": 7.324309954217188,
+    "median_m": 0.2108959771787795,
+    "p95_absolute_m": 18.94750542823508
+  },
+  "triangulation": {
+    "zero_area_spur_repairs": 1
+  },
+  "semantic_ground_geometry_sha256": "04b9fab3764770704ca688eed698370f4b47be4b8b4699e6ed3ea3a29eabb8dc",
+  "roof_or_canopy_vs_elevated_iou": 0.8344519015659956,
+  "gdb_plan_vs_das_roof_iou": 0.7774390243902439,
+  "canopy_roof_conflict_cells": 69,
+  "provider_canopy_features": 4,
+  "canopy_envelopes_with_faces": 3,
+  "inventory_points": 24,
+  "observed_city_buildings": 2,
+  "class_counts": {
+    "2": 134214,
+    "1": 218218,
+    "18": 16
+  },
+  "returns": 352448,
+  "returns_per_m2": 86.046875,
+  "ground_25cm_populated_fraction": 0.788909912109375,
+  "withheld_residential_accuracy": null,
+  "full_scene_exports": {
+    "01-terrain": {
+      "file": "01-terrain.glb",
+      "sha256": "bfc44247dd4c8233f08924a8c91ff1857535a9b57c6857d63a92453b0f7bf754",
+      "objects": {
+        "ground-hrdem": {
+          "triangles": 7938,
+          "vertices": 4096
+        }
+      }
+    },
+    "02-city-2m": {
+      "file": "02-city-2m.glb",
+      "sha256": "780bdc639d789478b1f278f43ae53abefa656c6aab2c83d481ed1ebee8d9443a",
+      "objects": {
+        "ground-city2m": {
+          "triangles": 1922,
+          "vertices": 1024
+        }
+      }
+    },
+    "03-paired-surfaces": {
+      "file": "03-paired-surfaces.glb",
+      "sha256": "27e4ec0e1681a2aaea31d6bc093cbdfc716b7e3276e4b099226634714a177c09",
+      "objects": {
+        "ground-hrdem": {
+          "triangles": 7938,
+          "vertices": 4096
+        },
+        "surface-dsm": {
+          "triangles": 7938,
+          "vertices": 4096
+        }
+      }
+    },
+    "04-above-ground": {
+      "file": "04-above-ground.glb",
+      "sha256": "b8d2b4b360c29b808ec63c2ba282be62737d1d814879ed9cd3ea09ca1f36806e",
+      "objects": {
+        "ground-hrdem": {
+          "triangles": 7938,
+          "vertices": 4096
+        },
+        "above-ground-unclassified": {
+          "triangles": 3102,
+          "vertices": 1738
+        }
+      }
+    },
+    "05-buildings": {
+      "file": "05-buildings.glb",
+      "sha256": "2cc0d7f154f6f6eda87b0f0590d85406f322e2bd285a896a32b41f784cf22317",
+      "objects": {
+        "ground-hrdem": {
+          "triangles": 7938,
+          "vertices": 4096
+        },
+        "building-city-1384128": {
+          "triangles": 42,
+          "vertices": 30
+        },
+        "building-city-1384127": {
+          "triangles": 39,
+          "vertices": 29
+        }
+      }
+    },
+    "06-canopy": {
+      "file": "06-canopy.glb",
+      "sha256": "ff7a5afbbb6189902b4420837b3aeddb9eeadf28f62d47c94295b6a17883ba2f",
+      "objects": {
+        "ground-hrdem": {
+          "triangles": 7938,
+          "vertices": 4096
+        },
+        "canopy-city-274311": {
+          "triangles": 1852,
+          "vertices": 1039
+        },
+        "canopy-city-274327": {
+          "triangles": 106,
+          "vertices": 72
+        },
+        "canopy-city-274334": {
+          "triangles": 102,
+          "vertices": 70
+        }
+      }
+    },
+    "07-return-ground": {
+      "file": "07-return-ground.glb",
+      "sha256": "1ef9f8f35bc4663b4aec77267ade13b52c11435e5398192fccaaeb0794dcdbfb",
+      "objects": {
+        "ground-class2-25cm": {
+          "triangles": 81020,
+          "vertices": 48681
+        }
+      }
+    },
+    "09-semantic": {
+      "file": "09-semantic.glb",
+      "sha256": "dfdc31905b6763d0c786eb321d3e4996ff4c1e46a1d1b51d2200e4d04db8a6d1",
+      "objects": {
+        "ground-hrdem": {
+          "triangles": 7938,
+          "vertices": 4096
+        },
+        "building-city-1384128": {
+          "triangles": 42,
+          "vertices": 30
+        },
+        "building-city-1384127": {
+          "triangles": 39,
+          "vertices": 29
+        },
+        "canopy-city-274311": {
+          "triangles": 1852,
+          "vertices": 1039
+        },
+        "canopy-city-274327": {
+          "triangles": 106,
+          "vertices": 72
+        },
+        "canopy-city-274334": {
+          "triangles": 102,
+          "vertices": 70
+        }
+      }
+    }
+  },
+  "federal_roof_features": 1,
+  "federal_vs_city_das_iou": 0.7457627118644068,
+  "semantic_lineage": {
+    "ground-hrdem": {
+      "status": "source-classified per cell",
+      "asset": "aligned.npz:ground_status",
+      "classes": {
+        "1": "provider ground",
+        "2": "inferred under roof buffer"
+      },
+      "inferred_cells": 455,
+      "source": "../../inputs/riley/dem.tif.provenance.json",
+      "vertical_uncertainty": "See assumed per-class sigma in source sidecar",
+      "field_verified": false
+    },
+    "building-city-1384128": {
+      "source": "Open Calgary cchr-krqg multipatch GDB",
+      "source_id": 1384128,
+      "source_date_field": "2012-10-19T00:00:00Z",
+      "status": "inferred roof planes and projected walls",
+      "original_z": "CGVD28",
+      "published_z": "CGVD2013",
+      "absolute_accuracy_m": null,
+      "openings": "unknown"
+    },
+    "building-city-1384127": {
+      "source": "Open Calgary cchr-krqg multipatch GDB",
+      "source_id": 1384127,
+      "source_date_field": "2012-10-19T00:00:00Z",
+      "status": "inferred roof planes and projected walls",
+      "original_z": "CGVD28",
+      "published_z": "CGVD2013",
+      "absolute_accuracy_m": null,
+      "openings": "unknown"
+    },
+    "canopy-city-274311": {
+      "source": "Open Calgary mn2n-4z98 (2022) and NRCan NRCAN-Calgary_West_utm11_2020-1m",
+      "status": "inferred envelope",
+      "method": "all four cell centres in one canopy polygon, height >2 m, outside building masks",
+      "retention": "visible top only",
+      "tree_identity": "unknown",
+      "absolute_accuracy_m": null
+    },
+    "canopy-city-274327": {
+      "source": "Open Calgary mn2n-4z98 (2022) and NRCan NRCAN-Calgary_West_utm11_2020-1m",
+      "status": "inferred envelope",
+      "method": "all four cell centres in one canopy polygon, height >2 m, outside building masks",
+      "retention": "visible top only",
+      "tree_identity": "unknown",
+      "absolute_accuracy_m": null
+    },
+    "canopy-city-274334": {
+      "source": "Open Calgary mn2n-4z98 (2022) and NRCan NRCAN-Calgary_West_utm11_2020-1m",
+      "status": "inferred envelope",
+      "method": "all four cell centres in one canopy polygon, height >2 m, outside building masks",
+      "retention": "visible top only",
+      "tree_identity": "unknown",
+      "absolute_accuracy_m": null
+    }
+  },
+  "offline_geometry_and_export_s": 0.9345615840284154
+}

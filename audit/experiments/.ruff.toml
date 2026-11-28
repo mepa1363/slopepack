@@ -1,0 +1,9 @@
+# These imports are part of the SHA-256-verified historical replay.
+extend = "../../pyproject.toml"
+
+[lint.per-file-ignores]
+"cross_slope.py" = ["I001"]
+"geometry.py" = ["I001"]
+"provider_replay.py" = ["I001"]
+"request_replay.py" = ["I001"]
+"structured.py" = ["I001"]

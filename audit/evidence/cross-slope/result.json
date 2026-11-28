@@ -1,0 +1,17 @@
+{
+  "readout": "4 m wide \u00d7 4.0 m deep\nAt the end of the centreline, modeled ground is about 1.0 m below the deck top.",
+  "corner_clearances_m": [
+    0.7999999999999545,
+    0.20000000000004547,
+    1.7999999999999545,
+    -0.7999999999999545
+  ],
+  "deck_area_m2": 16.0,
+  "overlap_known_tree_keep_m2": 1.0,
+  "manual_protected_keep": [
+    "manual:keep:1"
+  ],
+  "exploration_protected_keep": [],
+  "accepted_surface_identical": true,
+  "scope": "deck top only, no modeled superstructure or excavation; analytic ground"
+}

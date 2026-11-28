@@ -1,0 +1,70 @@
+# Data fusion architecture and rollout
+
+## Extend the existing execution path
+
+The working pipeline is site resolution → DTM selection → normalized clip and masks → optional controlled scan fusion → derivation and validation → pack or portable scene. The federal client selects only the DTM asset. The current portable schema has a Calgary working frame and a finite set of roles. Scan alignment refines ground and does not create a building from photographs. This research calls those existing modules and adds DSM, COPC, actual building faces, crown evidence and an object-level sidecar. A production integration must expose these observations in both editors. [HRDEM adapter](https://github.com/mepa1363/slopepack/blob/6a5d7c406593f9524a8841197a843784495a06d9/src/slopepack/sources/hrdem.py) · [Scene contract](https://github.com/mepa1363/slopepack/blob/6a5d7c406593f9524a8841197a843784495a06d9/src/slopepack/scene_contract.py)
+
+| Stage | Owned contract and acceptance decision |
+|---|---|
+| Discover | A provider adapter receives an AOI, time window, role and allowed use. Return source ID, footprint, epoch, role, price, native accuracy, datum, format, rights and valid coverage. Extend existing STAC/Socrata clients; adapt ArcGIS, local file drops and commercial catalogues to the same interface. An empty result is valid. |
+| Select and acquire | Eliminate candidates with incompatible rights, budget, coverage or datum. Rank remaining evidence by observed feature, accuracy, date, independence and support. Save immutable source/version hashes, clickwrap evidence and native bytes where licensed. A newer coarse grid and an older fine grid may coexist. Never buy a tile through an automatic fallback. |
+| Normalize | Store native WKT, realization/epoch, geoid, axes, units, operation identifiers and grid digests. Convert in float64 to a site-specific metric CRS. Unknown vertical reference suppresses metric fusion. Extend existing PROJ guards; generalize the Calgary EPSG literal before international rollout. Retain local ENU origin for renderers. |
+| Align and date | Compare stable anchors over spatial blocks. Reserve separate field checks and store before/after transforms. Flag temporal changes. Use the existing constrained scan fit for gravity-aligned metric devices; add calibrated-image and rigid-building observation types. Reject unobservable alignment on a flat lawn. |
+| Compile ground | Keep bare-earth surface, cell support, measured/inferred mask, breakline crest/toe and alternative ground candidates distinct. Extend clip, terrain stamps and scan feathering. Add constrained triangles that respect vertical breaks, holes and occlusion. Make any lower-resolution mesh a derivative. |
+| Extract outer surfaces | Pair DTM/DSM roles from compatible campaigns, sample on the same metric grid and retain signed differences and validity. Preserve point classes, flags, density, source flight and clipped raw returns. Class 2 supports candidate ground. Above-ground clusters have an unknown role until classified against other observations. |
+| Ingest semantic objects | Preserve XYZ faces and vertical walls. Relate roofs, building footprint candidates, canopy groups and individual inventory points through explicit many-to-many links. Stable project UUIDs map to successive provider ID aliases. Record split, merge, removal, site correction and parent revisions. |
+| Reconcile | Model each property with evidence, observation date, method, status, uncertainty or unknown, visibility and authorization. Keep both roof and overhanging canopy observations. Return a conflict region and request targeted confirmation. Absence in a feed cannot authorize demolition, grading or clearance. |
+| Accept and render | Validate topology, datum, containment, evidence, changes to protected geometry and field checks for the intended use. Keep accepted geometry separate from unreviewed hypotheses. Extend existing scene compiler, stable cameras, revision hashes and GLB/ID/depth exports. Bind rights, source masks and correction history to downstream products. Renderers and appearance providers stay interchangeable. |
+
+**Example.** At Riley a location can have an upper-surface return from 2020, a modeled roof dated 2012 and a canopy footprint from 2022. A roof query should return the City candidate with its age and uncertainty. A visible-surface query can return the DSM. A user proposing a change at the same location should see the conflict, pick a source, or supply a measured correction. All three observations survive subsequent revisions.
+
+**Uncertainty.** Preserve random and common-mode errors, definition of confidence, support count, horizontal ellipse, vertical error, datum operation and source covariance group where supplied. Unknown remains nullable. DSM minus DTM variance includes minus twice their covariance. A shared shift can cancel while registration and occlusion dominate. Never convert class confidence or epoch mismatch into invented centimetres. Propagate both edge uncertainties and their dependence when deriving dimensions.
+
+## Technology assessment
+
+| Technology | Decision |
+|---|---|
+| GDAL and rasterio | Exercised on native COG windows, masks, City ASCII and GDB faces. A test export flattened Z while retaining polygon rings. Require XYZ dimensionality, finite Z span and area-preserving face tessellation. One Riley zero-area spur was repaired without synthesizing a new vertex. [OpenFileGDB](https://gdal.org/en/stable/drivers/vector/openfilegdb.html) |
+| PROJ and pyproj | Exercised original NAD83, CSRS, CGVD28 and CGVD2013 paths. Pin grids, record operations, refuse ballpark vertical transforms and preserve horizontal uncertainty. [Vertical operations](https://proj.org/en/stable/operations/transformations/vgridshift.html) |
+| PDAL and laspy | laspy/lazrs decoded the cropped COPCs. Compare PDAL for streaming, classification and batch QA against the same point counts, class flags, memory and wall time. PDAL performance was not measured. [COPC reader](https://pdal.io/en/stable/stages/readers.copc.html) |
+| GeoPandas and Shapely | Use GeoPandas for attributed joins and regional ETL, Shapely for planar containment, validity, overlay and face-local triangulation. Shapely actually ran here. Its XY predicates cannot validate 3D clearance. [GeoPandas CRS guide](https://geopandas.org/en/stable/docs/user_guide/projections.html) · [Shapely manual](https://shapely.readthedocs.io/en/stable/manual.html) |
+| Open3D | Suitable for optional normals, filtering, point diagnostics and ICP comparison. Keep the existing constrained fitter and held-out field checks. Low ICP residual on a plane cannot establish horizontal position. Avoid filling unobserved surfaces by default. [Registration](https://www.open3d.org/docs/release/tutorial/pipelines/icp_registration.html) |
+
+## Coverage and scalability
+
+These live queries are catalogue hits over small windows. Only the two Calgary sites were reconstructed. None of these counts is a population coverage percentage or proof of usable XYZ at a particular home. [Canadian discovery](evidence/coverage.json) · [US discovery](evidence/us-discovery.json)
+
+| Window | Federal LiDAR raster projects / raw tiles | Consequence |
+|---|---|---|
+| Riley Park, Calgary | 1 / 2 | A backyard-sized window crosses a tile boundary. Validate overlaps and cache by source project. |
+| Nose Hill Park, Calgary | 1 / 1 | Same project with markedly different vegetation and object content. |
+| Stanley Park, Vancouver | 3 / 1 | Compare candidates by epoch and true coverage. LidarBC supplies a possible provincial adapter. [BC public index](https://www.arcgis.com/home/item.html?id=b08ecfee3a35403e893a1b43af3b469a) |
+| Mount Royal, Montréal | 3 / 1 | Account for different zones, province/city rights, bilingual attributes and missing Calgary-specific building products. |
+| Iqaluit public centre | 0 / 0 | Check other Arctic/satellite products or request local data. A northern surface model cannot silently satisfy a bare-earth requirement. |
+| Denver, US | 3 records from the separate USGS point-cloud catalogue | US adapter discovery worked. Check project datum, units including US survey feet, acquisition date and rights; requester-pays endpoints entail a budget decision. No US geometry trial. [USGS delivery](https://www.usgs.gov/the-national-map-data-delivery/gis-data-download) |
+
+Cache coverage and project metadata separately from raw assets. Window COG/COPC when available. Use region-specific adapters and rules for addressing, parcel semantics, datums, licensing and landscape regulation. Keep observations, uncertainty, spatial constraints, IDs and cameras shared. Measure eligible parcel coverage separately for ground, upper surface, buildings, vegetation, boundary evidence and field control. Select additional test sites by climate, vegetation, parcel form, slope and capture vintage before estimating national reach.
+
+## Residential validation protocol
+
+1. Select one authorized residential hillside with a tree, opening, deck or stairs, retaining transition and occlusion. Record scope for local use, customer delivery, provider transfer and publication separately. Register a private workspace and the capture date.
+2. Capture fixed oblique camera views and site changes since the flights. Mark independent tape or survey endpoints, crest/toe pairs, sill-to-grade, stair rise/run, foundation offsets, corner deck clearances, trunk centre and outlets. Record instrument, benchmark, units, repeats and uncertainty. Include hard surface, grass, sheltered ground and edges.
+3. Allocate registration anchors and withheld verification points before fitting. Preserve inaccessible features as unknown. Rebuild all nine variants at identical extents and cameras. Report signed bias, RMSE, p95/max, XY displacement, grade/edge errors, critical-feature omissions and capture minutes by source/visibility. Score missing features in the denominator.
+4. Agree use-specific limits with the field reviewer before seeing results. A datum mismatch, an unknown dimension presented as verified, or an unreported conflict vetoes metric delivery. The existing scan gate calls for at least five independent absolute checkpoints and p95 ≤0.10 m on eligible scan-measured cells. It does not certify facade or survey accuracy. If reference uncertainty rivals the proposed tolerance, return inconclusive. [Scan gate](https://github.com/mepa1363/slopepack/blob/6a5d7c406593f9524a8841197a843784495a06d9/docs/adr/0012-metric-scan-fusion.md)
+5. Ask the owner to recognize and locate unchanged physical features from held-out photographs without seeing source names. Ask an independent landscape reviewer to inspect circulation, drainage and grade transitions. Record incorrect or invented objects, review minutes, actual capture costs, rejected proposals and inter-reviewer differences.
+
+## Priorities and GitHub reconciliation
+
+Read-only reconciliation covered 51 issues and 45 pull requests at default branch 6a5d7c4. These are backlog recommendations. No GitHub changes were made. [Issue snapshot](evidence/github-issues.json) · [PR snapshot](evidence/github-prs.json)
+
+| Priority and dependency | Existing work and gap | Deliverable, test and acceptance evidence |
+|---|---|---|
+| P0 · Phase A · medium · independent | #4/#6/#32 closed. DTM discovery and purchased-tile import exist. Rights and role selection are missing. | Extend adapters with asset-role/epoch/rights manifests. Refuse wrong units/unknown vertical datum and unauthorized export. Exercise two-tile Riley, open grant vs paid SKU and empty Iqaluit; show the coverage record. |
+| P0 · A · medium · normalized observations | #68/#69 and PRs #84/#86 delivered portable geometry, not multisource existing assets. | Add semantic building, crown, tree record, breakline and field correction to the contract. Preserve original roof vertices, IDs, ground and conflict masks through refresh and both renderers. Reimport all benchmark outputs. |
+| P0 · A/D · large · consent and field access | #44/#45 cover QA and scan fusion; #70 covers corpus. The audit already asks for an independent hillside. | Extend that field item with nine registered variants, withheld controls and consent-scoped evidence. Show known, inferred, stale and disputed states at selection and export. |
+| P0 · A · medium · measured breaklines | Uniform grids bridge retaining edges even at fine resolution. Existing #32 import does not address topology. | Add crest/toe-constrained ground. Pass the exact 0.8 m step, a real measured grade transition, hole/edge tests and a rejected self-crossing line. Show sections and localized maximum errors. |
+| P1 · B/D · medium · scene and rights | #71–73 cover engines, #78/#79 cover presentation. They need dated source comparison. | Extend existing acceptance criteria with same-camera DTM, DSM, point returns, roof and canopy; show Riley conflict and reversible correction. Allow textures only within licence scope. |
+| P1 · A/E · medium · object contract | #80/#81 request structured spatial design. Source classes cannot identify all existing constraints. | Compare PDAL and laspy on clipped counts, flags, latency and memory. Feed protected object IDs to the proposal validator. Demonstrate a rejected draft at an unresolved retaining edge. |
+| P2 · F · large · field success and second jurisdiction | #82/#83 already cover optimization and contractor trials. | Add Canadian and international datum/rights fixtures, stale source/expiry tests and cost-per-accepted-site tracking. Validate fallback and blinded recognition on held-out properties. |
+
+**Purchase decision.** Test the free stack and field control first. If errors cluster at discontinuities, prioritize breaklines and local measurements. If material errors persist on smooth ground and the municipal survey has a suitable date and licence, compare one licensed 20 cm section against the same withheld points. If errors concern doors, stairs, foundations or obscured features, spend on local capture. Rendering can improve independently once the geometry has been accepted.

@@ -1,0 +1,9 @@
+{
+  "base_build_seconds": 3.89,
+  "base_cached_refresh_seconds": 0.82,
+  "plan_probe_to_second_animation_frame_ms": 15.9,
+  "client_emulated_first_render_ms": 102.7,
+  "client_emulated_synchronized_render_ms": 6.89,
+  "chromium": "159.0.8154.6",
+  "pack_bytes": 689147
+}

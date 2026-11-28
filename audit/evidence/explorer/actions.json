@@ -1,0 +1,106 @@
+{
+  "requests": [
+    "file",
+    "blob",
+    "file",
+    "blob"
+  ],
+  "errors": [],
+  "observations": [
+    {
+      "brief": "Keep a level outdoor table.",
+      "radios": [
+        "Today",
+        "Extended deck",
+        "Garden slope",
+        "Short deck + garden",
+        "3D",
+        "Plan",
+        "Section"
+      ]
+    },
+    {
+      "brief": "Remove every deck and use native planting only.",
+      "radios": [
+        "Today",
+        "Extended deck",
+        "Garden slope",
+        "Short deck + garden",
+        "3D",
+        "Plan",
+        "Section"
+      ]
+    },
+    {
+      "edit": "ArrowLeft",
+      "cycle": 1,
+      "readout": "4 m wide \u00d7 4.0 m deep\nAt the end of the centreline, modeled ground is about 1.0 m below the deck top.",
+      "terrain_probe": 992.5
+    },
+    {
+      "edit": "ArrowRight",
+      "cycle": 1,
+      "readout": "4 m wide \u00d7 8.0 m deep\nAt the end of the centreline, modeled ground is about 2.0 m below the deck top.",
+      "terrain_probe": 992.5
+    },
+    {
+      "edit": "ArrowLeft",
+      "cycle": 2,
+      "readout": "4 m wide \u00d7 4.0 m deep\nAt the end of the centreline, modeled ground is about 1.0 m below the deck top.",
+      "terrain_probe": 992.5
+    },
+    {
+      "edit": "ArrowRight",
+      "cycle": 2,
+      "readout": "4 m wide \u00d7 8.0 m deep\nAt the end of the centreline, modeled ground is about 2.0 m below the deck top.",
+      "terrain_probe": 992.5
+    },
+    {
+      "edit": "ArrowLeft",
+      "cycle": 3,
+      "readout": "4 m wide \u00d7 4.0 m deep\nAt the end of the centreline, modeled ground is about 1.0 m below the deck top.",
+      "terrain_probe": 992.5
+    },
+    {
+      "edit": "ArrowRight",
+      "cycle": 3,
+      "readout": "4 m wide \u00d7 8.0 m deep\nAt the end of the centreline, modeled ground is about 2.0 m below the deck top.",
+      "terrain_probe": 992.5
+    },
+    {
+      "edit": "ArrowLeft",
+      "cycle": 4,
+      "readout": "4 m wide \u00d7 4.0 m deep\nAt the end of the centreline, modeled ground is about 1.0 m below the deck top.",
+      "terrain_probe": 992.5
+    },
+    {
+      "edit": "ArrowRight",
+      "cycle": 4,
+      "readout": "4 m wide \u00d7 8.0 m deep\nAt the end of the centreline, modeled ground is about 2.0 m below the deck top.",
+      "terrain_probe": 992.5
+    },
+    {
+      "edit": "ArrowLeft",
+      "cycle": 5,
+      "readout": "4 m wide \u00d7 4.0 m deep\nAt the end of the centreline, modeled ground is about 1.0 m below the deck top.",
+      "terrain_probe": 992.5
+    },
+    {
+      "edit": "ArrowRight",
+      "cycle": 5,
+      "readout": "4 m wide \u00d7 8.0 m deep\nAt the end of the centreline, modeled ground is about 2.0 m below the deck top.",
+      "terrain_probe": 992.5
+    }
+  ],
+  "load_through_explore_ready_s": 0.7959471669746563,
+  "restored_selection": [
+    "Short deck + garden",
+    "Plan"
+  ],
+  "mobile_width": [
+    375,
+    375
+  ],
+  "original_probe": 992.5,
+  "browser": "159.0.8154.6"
+}

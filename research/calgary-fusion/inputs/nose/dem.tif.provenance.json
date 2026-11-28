@@ -1,0 +1,42 @@
+{
+  "cells": {
+    "measured": {
+      "source": "HRDEM DTM (NRCan CanElevation, hrdem-lidar)",
+      "project": "NRCAN-Calgary_West_utm11_2020-1m",
+      "acquired": "2020-10-08",
+      "method": "windowed COG read, bilinear reproject EPSG:3979 to EPSG:2955, clip to parcel + 5 m",
+      "status": "measured",
+      "sigma_v_m": 0.15811388300841897,
+      "sigma_h_m": null,
+      "sigma_random_m": null,
+      "sigma_from": "assumed",
+      "crs": "EPSG:2955",
+      "vdatum": "CGVD2013",
+      "dims": 3,
+      "quantity": null,
+      "sigma": null
+    },
+    "inferred": {
+      "source": "HRDEM DTM (NRCan CanElevation, hrdem-lidar)",
+      "project": "NRCAN-Calgary_West_utm11_2020-1m",
+      "acquired": "2020-10-08",
+      "method": "windowed COG read, bilinear reproject EPSG:3979 to EPSG:2955, clip to parcel + 5 m; under a roofline, interpolated by the data producer",
+      "status": "inferred",
+      "sigma_v_m": 0.5,
+      "sigma_h_m": null,
+      "sigma_random_m": null,
+      "sigma_from": "assumed",
+      "crs": "EPSG:2955",
+      "vdatum": "CGVD2013",
+      "dims": 3,
+      "quantity": null,
+      "sigma": null
+    }
+  },
+  "mask_file": "dem_mask.tif",
+  "mask_values": {
+    "outside": 0,
+    "measured": 1,
+    "inferred": 2
+  }
+}

@@ -30,3 +30,6 @@ node_modules/
 viewer/dist/
 
 viewer/dist-spatial/
+
+# Local field observations and SQLite transaction files
+field-evidence.sqlite3*

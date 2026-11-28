@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from slopepack.checkschema import ChecksDoc
+from slopepack.observation_schema import SurfaceObservations
 from slopepack.provenance import Provenance
 
 Point = tuple[float, float]
@@ -174,6 +175,7 @@ class Pack(_M):
     class_buffers: dict[str, ClassBuffer]  # raster layer -> its class buffer
     alignment_scan: AlignmentScan | None = None
     exploration: ExplorationLayout | None = None
+    observations: SurfaceObservations | None = None
 
     @model_validator(mode="after")
     def _provenance_is_complete(self) -> "Pack":

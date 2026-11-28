@@ -199,6 +199,8 @@ class Camera(_Contract):
 class SceneManifest(_Contract):
     version: Literal[1]
     origin: Origin
+    field_observations: AssetRef | None = None
+    surface_observations: AssetRef | None = None
     accepted_surface_sha256: Digest
     design: DesignRevision | None = None
     provenance: dict[Description, Provenance]

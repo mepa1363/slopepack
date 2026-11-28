@@ -13,6 +13,7 @@ import { elevationAt, formatHeight, formatValue, profile, readingAt, relativeHei
 import { buildOptionGroups, buildScene, toThree } from "./scene";
 import { cutAt, designHeightAt } from "./options";
 import { mountAlignment, type AlignmentPane, type XYZ } from "./alignment";
+import { mountObservations } from "./observations";
 import { mountExploration } from "./exploration";
 import { buildConceptOverlay, drawingBounds, sampleGround, type View } from "./exploration-geometry";
 
@@ -314,6 +315,7 @@ async function main(): Promise<void> {
   const sec = $("sec");
   const secUi = buildSection(sec, pack, terrain, () => option);
   $("data").innerHTML = dataHtml(pack);
+  mountObservations($("data"), pack, terrain);
   $("opts").innerHTML = optionsHtml(pack);
   const optionsTab = document.querySelector<HTMLButtonElement>('nav button[data-tab="options"]');
   if (optionsTab && present.length) optionsTab.hidden = false;

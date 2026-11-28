@@ -1,5 +1,6 @@
 """Typer app: one sub-command per pipeline step."""
 
+import json
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -10,12 +11,14 @@ from pyproj.exceptions import ProjError
 from rasterio.errors import RasterioError
 
 from slopepack.env import get_secret
+from slopepack.field_evidence import FieldObservation, append_observation, field_snapshot
 from slopepack.gdalcli import GdalError
 from slopepack.geodesy import DatumMismatchError
 from slopepack.grids import GridError
 from slopepack.options import OptionsError
 from slopepack.project import LotPaths, ProjectConfig
 from slopepack.rules_model import RulesError
+from slopepack.scene_contract import SceneManifest
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
 from slopepack.sources.hrdem import HrdemClient
 from slopepack.sources.township import DlsError, TownshipClient
@@ -28,6 +31,7 @@ from slopepack.steps.package import package as package_step
 from slopepack.steps.qa import qa as qa_step
 from slopepack.steps.resolve import resolve as resolve_step
 from slopepack.steps.scene import compile_scene
+from slopepack.steps.surfaces import acquire_surfaces
 
 app = typer.Typer(help="Calgary address to slope-true site pack.", no_args_is_help=True)
 
@@ -150,6 +154,50 @@ def dem(
 
 
 @app.command()
+def field(
+    scene: Annotated[
+        Path, typer.Option(help="Compiled scene.json whose existing objects were inspected.")
+    ],
+    lot: LotOpt = Path("."),
+    observation: Annotated[Path | None, typer.Option(help="Local field observation JSON.")] = None,
+    parent: Annotated[
+        str | None, typer.Option(help="Expected head from the last inspection.")
+    ] = None,
+) -> None:
+    """Inspect the local attribute history or append a field correction with its expected parent."""
+    try:
+        manifest = SceneManifest.model_validate_json(scene.read_bytes())
+        store = LotPaths(lot).root / "field-evidence.sqlite3"
+        if observation is None and parent is None:
+            typer.echo(json.dumps(field_snapshot(store, manifest), indent=2))
+        elif observation is not None and parent is not None:
+            record = FieldObservation.model_validate_json(observation.read_bytes())
+            typer.echo(append_observation(store, manifest, record, parent))
+        else:
+            raise ValueError("supply both --observation and --parent to append")
+    except _STEP_ERRORS as error:
+        typer.echo(f"field failed: {error}", err=True)
+        raise typer.Exit(code=1) from error
+
+
+@app.command()
+def surfaces(
+    output: Annotated[
+        Path, typer.Option(help="Directory for an immutable federal observation bundle.")
+    ],
+    lot: LotOpt = Path("."),
+) -> None:
+    """Fetch the selected HRDEM project's DSM and calculate signed height above source ground."""
+    try:
+        with httpx.Client(timeout=60) as http:
+            receipt = acquire_surfaces(LotPaths(lot), HrdemClient(http), output)
+    except _STEP_ERRORS as error:
+        typer.echo(f"surfaces failed: {error}", err=True)
+        raise typer.Exit(code=1) from error
+    typer.echo(f"{receipt.project} • {receipt.paired_cells} paired cells • {output}")
+
+
+@app.command()
 def clip(
     lot: LotOpt = Path("."),
     buffer: Annotated[float | None, typer.Option(help="Buffer around the parcel, m.")] = None,
@@ -258,6 +306,12 @@ def package(
     alignment_metadata: Annotated[
         Path | None, typer.Option(help="Metadata for the alignment scan.")
     ] = None,
+    observations: Annotated[
+        Path | None, typer.Option(help="Verified paired surface bundle.")
+    ] = None,
+    rules: Annotated[
+        Path | None, typer.Option(help="Rule file used for the manual checks.")
+    ] = None,
 ) -> None:
     """Build the viewer, site DXF and PDF from the prepared lot."""
     viewer = viewer_html or (VIEWER_HTML if VIEWER_HTML.exists() else None)
@@ -267,6 +321,8 @@ def package(
             viewer_html=viewer,
             no_pdf=no_pdf,
             fused=fused,
+            observations=observations,
+            rules=rules,
             alignment_scan=alignment_scan,
             alignment_metadata=alignment_metadata,
         )
@@ -290,6 +346,12 @@ def scene(
     cameras: Annotated[Path | None, typer.Option(help="Optional JSON array of cameras.")] = None,
     rules: Annotated[Path | None, typer.Option(help="Rules used by the manual check.")] = None,
     fused: Annotated[bool, typer.Option(help="Use the accepted fused DEM.")] = False,
+    observations: Annotated[
+        Path | None, typer.Option(help="Verified paired surface bundle.")
+    ] = None,
+    include_field: Annotated[
+        bool, typer.Option(help="Include local field observations in this export.")
+    ] = False,
 ) -> None:
     """Export an offline scene manifest and GLB from an accepted lot."""
     try:
@@ -302,6 +364,8 @@ def scene(
             cameras=cameras,
             rules=rules,
             fused=fused,
+            observations=observations,
+            include_field=include_field,
         )
     except _STEP_ERRORS as e:
         typer.echo(f"scene failed: {e}", err=True)

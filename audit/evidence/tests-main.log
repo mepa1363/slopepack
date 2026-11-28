@@ -1,0 +1,17 @@
+........................................................................ [ 13%]
+........................................................................ [ 26%]
+........................................................................ [ 39%]
+........................................................................ [ 52%]
+........................................................................ [ 65%]
+......................................................ss................ [ 78%]
+........................................................................ [ 91%]
+..............................................                           [100%]
+=============================== warnings summary ===============================
+tests/test_check_volumes.py::test_a_bad_sigma_split_and_a_rotated_grid_are_refused
+  tests/test_check_volumes.py:222: PendingDeprecationWarning: Use `@` matmul instead of `*` mul operator for matrix multiplication
+    Surface(s.z, s.mask, s.transform * s.transform.rotation(10), s.sigmas)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [2] tests/test_render_blender.py:18: set SLOPEPACK_BLENDER to the optional executable
+548 passed, 2 skipped, 1 warning in 649.50s (0:10:49)

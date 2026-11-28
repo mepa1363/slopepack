@@ -76,7 +76,7 @@ class WallCheck(_M):
 
 
 class Conflict(_M):
-    kind: Literal["terrace_overlaps_keep", "terrace_overlaps_building"]
+    kind: Literal["terrace_overlaps_keep", "terrace_overlaps_building", "terrace_outside_parcel"]
     a: str
     b: str
     overlap_m2: Quantity

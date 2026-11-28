@@ -100,6 +100,8 @@ export interface Pack {
   provenance: Record<string, Record<string, Prov>>;
   class_buffers: Record<string, ClassBuffer>;
   alignment_scan?: AlignmentScan | null;
+  observations?: { project: string; acquisition: string; attribution: string; paired_cells: number;
+    missing_cells: number; negative_cells: number };
   exploration?: ExplorationLayout | null;
 }
 
@@ -125,6 +127,7 @@ export interface Terrain {
   y0: number;
   z: Float32Array; // height minus origin.h, NaN = no data
   status: Uint8Array; // 0 outside, 1 measured, 2 inferred
+  observations?: Float32Array[];
   deriveStatus: Uint8Array;
   flowStatus: Uint8Array;
   slope: Float32Array; // percent
@@ -152,6 +155,7 @@ export function decodeTerrain(pack: Pack, bin: ArrayBuffer): Terrain {
     y0: hf.y0,
     z: get("z"),
     status: get("status"),
+    observations: pack.observations ? ["dtm", "dsm", "height"].map(name => get<Float32Array>("observed_" + name)) : undefined,
     deriveStatus: get("derive_status"),
     flowStatus: get("flow_status"),
     slope: get("slope_pct"),

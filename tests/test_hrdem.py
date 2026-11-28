@@ -148,3 +148,15 @@ def test_area_mask_counts_only_cells_inside(tmp_path: Path) -> None:
         coverage_fraction(str(p), b, area=box(west + 205, north - 100, west + 215, north - 60))
         == 0.0
     )
+
+
+def test_height_datum_tag_overrides_no_assumption(tmp_path) -> None:
+    from slopepack.geodesy import DatumMismatchError
+
+    raster = tmp_path / "tagged.tif"
+    make_ramp_cog(raster)
+    with rasterio.open(raster, "r+") as source:
+        source.update_tags(VERTICAL_DATUM="CGVD28")
+        extent = tuple(source.bounds)
+    with pytest.raises(DatumMismatchError, match="VERTICAL_DATUM"):
+        download_window(str(raster), extent, tmp_path / "out.tif", epsg=3979)

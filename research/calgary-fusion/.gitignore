@@ -1,0 +1,3 @@
+!inputs/*/*.tif
+!scenes/*/returns.ply
+__pycache__/

@@ -1,0 +1,1469 @@
+[
+  {
+    "site": "flat-family",
+    "split": "development",
+    "geometry": {
+      "centroids": 960,
+      "elevation_rmse_m": 0.0,
+      "elevation_p95_abs_m": 0.0,
+      "elevation_max_abs_m": 0.0,
+      "boundary_hausdorff_m": 0.0,
+      "smooth_grade_rmse_percentage_points": 0.0,
+      "smooth_aspect_max_error_deg": null,
+      "parcel_area_m2": 480.0,
+      "triangles": 1874,
+      "inferred_or_missing_observations_are_not_survey_control": true
+    },
+    "briefs": {
+      "modern-outdoor-living": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "patio",
+        "bounds": [
+          0,
+          0,
+          4,
+          3
+        ],
+        "level_m": 1000.0,
+        "modelled_bank_m3": 0.0,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "low-maintenance-garden": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "level_m": 1000.0,
+        "modelled_bank_m3": 0.0,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "family-recreation": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "lawn",
+        "bounds": [
+          0,
+          0,
+          5,
+          4
+        ],
+        "level_m": 1000.0,
+        "modelled_bank_m3": 0.0,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "budget-local": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          0,
+          2,
+          2
+        ],
+        "level_m": 1000.0,
+        "modelled_bank_m3": 0.0,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "multi-level-patio": {
+        "status": "unknown",
+        "missing": [
+          "connected levels",
+          "stair dimensions",
+          "drainage of whole parcel"
+        ]
+      },
+      "terraced-landscape": {
+        "status": "unknown",
+        "missing": [
+          "existing wall foundations"
+        ]
+      },
+      "garden-and-recreation": {
+        "status": "unknown",
+        "missing": [
+          "route accessibility"
+        ]
+      },
+      "infeasible": {
+        "status": "rejected",
+        "reason": "no feasible footprint on 1 m grid"
+      },
+      "conflict": {
+        "status": "rejected",
+        "reason": "explicitly protected tree"
+      }
+    },
+    "manual_boundary_negative_control": {
+      "outside_m2": 6.0,
+      "compiled": true,
+      "reported_conflicts": [],
+      "check_keys": [
+        "option",
+        "terraces",
+        "cut_m3",
+        "fill_m3",
+        "changed_area_m2",
+        "inferred_area_m2",
+        "walls",
+        "conflicts",
+        "drainage",
+        "takeoff"
+      ],
+      "check_output": {
+        "option": "A",
+        "terraces": [
+          {
+            "id": "A-T1",
+            "surface": "patio",
+            "level_m": {
+              "value": 1000.5,
+              "low": null,
+              "high": null,
+              "sigma": null,
+              "unit": "m",
+              "status": "designed",
+              "prov": [
+                "options"
+              ],
+              "method": "level_m from options.gpkg (CGVD2013)",
+              "reason": null
+            },
+            "area_m2": {
+              "value": 12.0,
+              "low": null,
+              "high": null,
+              "sigma": null,
+              "unit": "m2",
+              "status": "designed",
+              "prov": [
+                "options"
+              ],
+              "method": "polygon area minus keep areas",
+              "reason": null
+            }
+          }
+        ],
+        "cut_m3": {
+          "value": 0.0,
+          "low": 0.0,
+          "high": 0.0,
+          "sigma": 0.0,
+          "unit": "m3",
+          "status": "designed",
+          "prov": [
+            "dem.measured",
+            "dem.inferred",
+            "options"
+          ],
+          "method": "bank volume on the DEM grid, terrace minus keep areas; no swell or compaction factor",
+          "reason": null
+        },
+        "fill_m3": {
+          "value": 6.0,
+          "low": 2.2052668077979445,
+          "high": 9.794733192202056,
+          "sigma": 1.897366596101028,
+          "unit": "m3",
+          "status": "designed",
+          "prov": [
+            "dem.measured",
+            "dem.inferred",
+            "options"
+          ],
+          "method": "bank volume on the DEM grid, terrace minus keep areas; no swell or compaction factor",
+          "reason": null
+        },
+        "changed_area_m2": {
+          "value": 12.0,
+          "low": null,
+          "high": null,
+          "sigma": null,
+          "unit": "m2",
+          "status": "designed",
+          "prov": [
+            "dem.measured",
+            "dem.inferred",
+            "options"
+          ],
+          "method": "area of the terraces that is reshaped",
+          "reason": null
+        },
+        "inferred_area_m2": {
+          "value": 0.0,
+          "low": null,
+          "high": null,
+          "sigma": null,
+          "unit": "m2",
+          "status": "inferred",
+          "prov": [
+            "dem.measured",
+            "dem.inferred",
+            "options"
+          ],
+          "method": "reshaped area under a roofline (inferred ground)",
+          "reason": null
+        },
+        "walls": [],
+        "conflicts": [],
+        "drainage": {
+          "status": "unknown",
+          "reason": "the drainage zone, minimum slope or foundation offset is a placeholder",
+          "indicative": "unknown",
+          "min_fall_pct": {
+            "value": 0.0,
+            "low": null,
+            "high": null,
+            "sigma": 11.180339887498949,
+            "unit": "pct",
+            "status": "measured",
+            "prov": [
+              "rules.foundation_drainage.zone_m",
+              "rules.foundation_drainage.min_slope_pct",
+              "dem.measured",
+              "dem.inferred",
+              "options",
+              "footprints"
+            ],
+            "method": "fall over the drainage zone from the first usable ground outside the roofline band, transects every 0.25 m; a rise inside the zone is a fail",
+            "reason": null
+          },
+          "transects": {
+            "value": 44.0,
+            "low": null,
+            "high": null,
+            "sigma": null,
+            "unit": "count",
+            "status": "measured",
+            "prov": [
+              "rules.foundation_drainage.zone_m",
+              "rules.foundation_drainage.min_slope_pct",
+              "dem.measured",
+              "dem.inferred",
+              "options",
+              "footprints"
+            ],
+            "method": "fall over the drainage zone from the first usable ground outside the roofline band, transects every 0.25 m; a rise inside the zone is a fail",
+            "reason": null
+          },
+          "failing": {
+            "value": 0.0,
+            "low": null,
+            "high": null,
+            "sigma": null,
+            "unit": "count",
+            "status": "measured",
+            "prov": [
+              "rules.foundation_drainage.zone_m",
+              "rules.foundation_drainage.min_slope_pct",
+              "dem.measured",
+              "dem.inferred",
+              "options",
+              "footprints"
+            ],
+            "method": "fall over the drainage zone from the first usable ground outside the roofline band, transects every 0.25 m; a rise inside the zone is a fail",
+            "reason": null
+          },
+          "unknown_count": {
+            "value": 44.0,
+            "low": null,
+            "high": null,
+            "sigma": null,
+            "unit": "count",
+            "status": "measured",
+            "prov": [
+              "rules.foundation_drainage.zone_m",
+              "rules.foundation_drainage.min_slope_pct",
+              "dem.measured",
+              "dem.inferred",
+              "options",
+              "footprints"
+            ],
+            "method": "fall over the drainage zone from the first usable ground outside the roofline band, transects every 0.25 m; a rise inside the zone is a fail",
+            "reason": null
+          }
+        },
+        "takeoff": {
+          "block_courses": {
+            "value": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "sigma": null,
+            "unit": "count",
+            "status": "designed",
+            "prov": [
+              "rules.takeoff.block_course_m",
+              "rules.takeoff.base_depth_m",
+              "rules.takeoff.base_width_m",
+              "rules.takeoff.drain_zone_m",
+              "dem.measured",
+              "options"
+            ],
+            "method": "sum over this option's walls",
+            "reason": null
+          },
+          "base_gravel_m3": {
+            "value": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "sigma": null,
+            "unit": "m3",
+            "status": "designed",
+            "prov": [
+              "rules.takeoff.block_course_m",
+              "rules.takeoff.base_depth_m",
+              "rules.takeoff.base_width_m",
+              "rules.takeoff.drain_zone_m",
+              "dem.measured",
+              "options"
+            ],
+            "method": "sum over this option's walls",
+            "reason": null
+          },
+          "backfill_m3": {
+            "value": 0.0,
+            "low": 0.0,
+            "high": 0.0,
+            "sigma": null,
+            "unit": "m3",
+            "status": "designed",
+            "prov": [
+              "rules.takeoff.block_course_m",
+              "rules.takeoff.base_depth_m",
+              "rules.takeoff.base_width_m",
+              "rules.takeoff.drain_zone_m",
+              "dem.measured",
+              "options"
+            ],
+            "method": "sum over this option's walls",
+            "reason": null
+          }
+        }
+      }
+    }
+  },
+  {
+    "site": "moderate-living",
+    "split": "development",
+    "geometry": {
+      "centroids": 1200,
+      "elevation_rmse_m": 1.0013955053906154e-05,
+      "elevation_p95_abs_m": 1.790364581211179e-05,
+      "elevation_max_abs_m": 2.0345052121228946e-05,
+      "boundary_hausdorff_m": 0.0,
+      "smooth_grade_rmse_percentage_points": 0.0007039592778497242,
+      "smooth_aspect_max_error_deg": 0.006725054050889412,
+      "parcel_area_m2": 600.0,
+      "triangles": 2222,
+      "inferred_or_missing_observations_are_not_survey_control": true
+    },
+    "briefs": {
+      "modern-outdoor-living": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "patio",
+        "bounds": [
+          0,
+          4,
+          4,
+          7
+        ],
+        "level_m": 999.5,
+        "modelled_bank_m3": 1.279907,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "low-maintenance-garden": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          4,
+          3,
+          6
+        ],
+        "level_m": 999.5199890136719,
+        "modelled_bank_m3": 0.439941,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "family-recreation": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "lawn",
+        "bounds": [
+          0,
+          0,
+          5,
+          4
+        ],
+        "level_m": 999.9599914550781,
+        "modelled_bank_m3": 2.879883,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "budget-local": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          0,
+          2,
+          2
+        ],
+        "level_m": 999.9599914550781,
+        "modelled_bank_m3": 0.23999,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "multi-level-patio": {
+        "status": "unknown",
+        "missing": [
+          "connected levels",
+          "stair dimensions",
+          "drainage of whole parcel"
+        ]
+      },
+      "terraced-landscape": {
+        "status": "unknown",
+        "missing": [
+          "existing wall foundations"
+        ]
+      },
+      "garden-and-recreation": {
+        "status": "unknown",
+        "missing": [
+          "route accessibility"
+        ]
+      },
+      "infeasible": {
+        "status": "rejected",
+        "reason": "no feasible footprint on 1 m grid"
+      },
+      "conflict": {
+        "status": "rejected",
+        "reason": "explicitly protected tree"
+      }
+    }
+  },
+  {
+    "site": "steep-terraces",
+    "split": "development",
+    "geometry": {
+      "centroids": 1536,
+      "elevation_rmse_m": 9.988972550974844e-06,
+      "elevation_p95_abs_m": 1.7903645925798628e-05,
+      "elevation_max_abs_m": 2.0345052121228946e-05,
+      "boundary_hausdorff_m": 0.0,
+      "smooth_grade_rmse_percentage_points": 0.0006071631858086973,
+      "smooth_aspect_max_error_deg": 0.0012680452554434396,
+      "parcel_area_m2": 768.0,
+      "triangles": 2666,
+      "inferred_or_missing_observations_are_not_survey_control": true
+    },
+    "briefs": {
+      "modern-outdoor-living": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "patio",
+        "bounds": [
+          0,
+          1,
+          4,
+          4
+        ],
+        "level_m": 999.2049865722656,
+        "modelled_bank_m3": 2.959961,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "low-maintenance-garden": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "level_m": 999.7099914550781,
+        "modelled_bank_m3": 1.049988,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "family-recreation": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "lawn",
+        "bounds": [
+          2,
+          2,
+          7,
+          6
+        ],
+        "level_m": 998.7799987792969,
+        "modelled_bank_m3": 6.999878,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "budget-local": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "level_m": 999.3399963378906,
+        "modelled_bank_m3": 0.699951,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "multi-level-patio": {
+        "status": "unknown",
+        "missing": [
+          "connected levels",
+          "stair dimensions",
+          "drainage of whole parcel"
+        ]
+      },
+      "terraced-landscape": {
+        "status": "unknown",
+        "missing": [
+          "existing wall foundations"
+        ]
+      },
+      "garden-and-recreation": {
+        "status": "unknown",
+        "missing": [
+          "route accessibility"
+        ]
+      },
+      "infeasible": {
+        "status": "rejected",
+        "reason": "no feasible footprint on 1 m grid"
+      },
+      "conflict": {
+        "status": "rejected",
+        "reason": "explicitly protected tree"
+      }
+    }
+  },
+  {
+    "site": "two-level",
+    "split": "development",
+    "geometry": {
+      "centroids": 1152,
+      "elevation_rmse_m": 0.0816492432478829,
+      "elevation_p95_abs_m": 1.2207031204525265e-05,
+      "elevation_max_abs_m": 0.40000406901037877,
+      "boundary_hausdorff_m": 0.0,
+      "smooth_grade_rmse_percentage_points": 0.0,
+      "smooth_aspect_max_error_deg": null,
+      "parcel_area_m2": 576.0,
+      "triangles": 2138,
+      "inferred_or_missing_observations_are_not_survey_control": true
+    },
+    "briefs": {
+      "modern-outdoor-living": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "patio",
+        "bounds": [
+          0,
+          0,
+          4,
+          3
+        ],
+        "level_m": 1000.0,
+        "modelled_bank_m3": 0.0,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "low-maintenance-garden": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          0,
+          3,
+          2
+        ],
+        "level_m": 1000.0,
+        "modelled_bank_m3": 0.0,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "family-recreation": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "lawn",
+        "bounds": [
+          0,
+          0,
+          5,
+          4
+        ],
+        "level_m": 1000.0,
+        "modelled_bank_m3": 0.0,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "budget-local": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          0,
+          2,
+          2
+        ],
+        "level_m": 1000.0,
+        "modelled_bank_m3": 0.0,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "multi-level-patio": {
+        "status": "unknown",
+        "missing": [
+          "connected levels",
+          "stair dimensions",
+          "drainage of whole parcel"
+        ]
+      },
+      "terraced-landscape": {
+        "status": "unknown",
+        "missing": [
+          "existing wall foundations"
+        ]
+      },
+      "garden-and-recreation": {
+        "status": "unknown",
+        "missing": [
+          "route accessibility"
+        ]
+      },
+      "infeasible": {
+        "status": "rejected",
+        "reason": "no feasible footprint on 1 m grid"
+      },
+      "conflict": {
+        "status": "rejected",
+        "reason": "explicitly protected tree"
+      }
+    }
+  },
+  {
+    "site": "retained-tree-and-wall",
+    "split": "development",
+    "geometry": {
+      "centroids": 1232,
+      "elevation_rmse_m": 0.05685346593754525,
+      "elevation_p95_abs_m": 1.464843751364242e-05,
+      "elevation_max_abs_m": 0.266678059895753,
+      "boundary_hausdorff_m": 1.7763568394002505e-15,
+      "smooth_grade_rmse_percentage_points": 0.0004690604380812395,
+      "smooth_aspect_max_error_deg": 0.013452871204577832,
+      "parcel_area_m2": 616.0,
+      "triangles": 2254,
+      "inferred_or_missing_observations_are_not_survey_control": true
+    },
+    "briefs": {
+      "modern-outdoor-living": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "patio",
+        "bounds": [
+          0,
+          19,
+          4,
+          22
+        ],
+        "level_m": 1000.4700012207031,
+        "modelled_bank_m3": 0.379883,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "low-maintenance-garden": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          1,
+          3,
+          3
+        ],
+        "level_m": 1000.0849914550781,
+        "modelled_bank_m3": 0.139954,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "family-recreation": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "lawn",
+        "bounds": [
+          0,
+          5,
+          5,
+          9
+        ],
+        "level_m": 1000.2150268554688,
+        "modelled_bank_m3": 0.799927,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "budget-local": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          2,
+          2,
+          4
+        ],
+        "level_m": 1000.0899963378906,
+        "modelled_bank_m3": 0.059937,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "multi-level-patio": {
+        "status": "unknown",
+        "missing": [
+          "connected levels",
+          "stair dimensions",
+          "drainage of whole parcel"
+        ]
+      },
+      "terraced-landscape": {
+        "status": "unknown",
+        "missing": [
+          "existing wall foundations"
+        ]
+      },
+      "garden-and-recreation": {
+        "status": "unknown",
+        "missing": [
+          "route accessibility"
+        ]
+      },
+      "infeasible": {
+        "status": "rejected",
+        "reason": "no feasible footprint on 1 m grid"
+      },
+      "conflict": {
+        "status": "rejected",
+        "reason": "explicitly protected tree"
+      }
+    }
+  },
+  {
+    "site": "urban-court",
+    "split": "held-out",
+    "geometry": {
+      "centroids": 192,
+      "elevation_rmse_m": 1.2907889389973886e-05,
+      "elevation_p95_abs_m": 2.2786458316659264e-05,
+      "elevation_max_abs_m": 2.3600260419698316e-05,
+      "boundary_hausdorff_m": 0.0,
+      "smooth_grade_rmse_percentage_points": 0.0009346701318935272,
+      "smooth_aspect_max_error_deg": 0.004759284975875744,
+      "parcel_area_m2": 96.0,
+      "triangles": 674,
+      "inferred_or_missing_observations_are_not_survey_control": true
+    },
+    "briefs": {
+      "modern-outdoor-living": {
+        "status": "rejected",
+        "reason": "no feasible footprint on 1 m grid"
+      },
+      "low-maintenance-garden": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          5,
+          5,
+          8,
+          7
+        ],
+        "level_m": 999.2449951171875,
+        "modelled_bank_m3": 0.539978,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "family-recreation": {
+        "status": "rejected",
+        "reason": "no feasible footprint on 1 m grid"
+      },
+      "budget-local": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          0,
+          2,
+          2
+        ],
+        "level_m": 999.8699951171875,
+        "modelled_bank_m3": 0.359985,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "multi-level-patio": {
+        "status": "unknown",
+        "missing": [
+          "connected levels",
+          "stair dimensions",
+          "drainage of whole parcel"
+        ]
+      },
+      "terraced-landscape": {
+        "status": "unknown",
+        "missing": [
+          "existing wall foundations"
+        ]
+      },
+      "garden-and-recreation": {
+        "status": "unknown",
+        "missing": [
+          "route accessibility"
+        ]
+      },
+      "infeasible": {
+        "status": "rejected",
+        "reason": "no feasible footprint on 1 m grid"
+      },
+      "conflict": {
+        "status": "rejected",
+        "reason": "explicitly protected tree"
+      }
+    }
+  },
+  {
+    "site": "irregular-corner",
+    "split": "held-out",
+    "geometry": {
+      "centroids": 624,
+      "elevation_rmse_m": 9.053269749387679e-06,
+      "elevation_p95_abs_m": 1.6276041606033687e-05,
+      "elevation_max_abs_m": 1.8717447915150842e-05,
+      "boundary_hausdorff_m": 1.7763568394002505e-15,
+      "smooth_grade_rmse_percentage_points": 0.0007407188647707033,
+      "smooth_aspect_max_error_deg": 0.005245105064204836,
+      "parcel_area_m2": 312.0,
+      "triangles": 1492,
+      "inferred_or_missing_observations_are_not_survey_control": true
+    },
+    "briefs": {
+      "modern-outdoor-living": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "patio",
+        "bounds": [
+          0,
+          3,
+          4,
+          6
+        ],
+        "level_m": 1000.7200012207031,
+        "modelled_bank_m3": 1.379883,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "low-maintenance-garden": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          3,
+          3,
+          5
+        ],
+        "level_m": 1000.6150207519531,
+        "modelled_bank_m3": 0.47998,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "family-recreation": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "lawn",
+        "bounds": [
+          0,
+          3,
+          5,
+          7
+        ],
+        "level_m": 1000.8250122070312,
+        "modelled_bank_m3": 2.999878,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "budget-local": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          0,
+          2,
+          2
+        ],
+        "level_m": 1000.2099914550781,
+        "modelled_bank_m3": 0.23999,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "multi-level-patio": {
+        "status": "unknown",
+        "missing": [
+          "connected levels",
+          "stair dimensions",
+          "drainage of whole parcel"
+        ]
+      },
+      "terraced-landscape": {
+        "status": "unknown",
+        "missing": [
+          "existing wall foundations"
+        ]
+      },
+      "garden-and-recreation": {
+        "status": "unknown",
+        "missing": [
+          "route accessibility"
+        ]
+      },
+      "infeasible": {
+        "status": "rejected",
+        "reason": "no feasible footprint on 1 m grid"
+      },
+      "conflict": {
+        "status": "rejected",
+        "reason": "explicitly protected tree"
+      }
+    }
+  },
+  {
+    "site": "large-recreation",
+    "split": "held-out",
+    "geometry": {
+      "centroids": 5184,
+      "elevation_rmse_m": 7.5522373848453494e-06,
+      "elevation_p95_abs_m": 1.3834635410603369e-05,
+      "elevation_max_abs_m": 1.5462239616681472e-05,
+      "boundary_hausdorff_m": 0.0,
+      "smooth_grade_rmse_percentage_points": 0.000417952123376365,
+      "smooth_aspect_max_error_deg": 0.00838270359975013,
+      "parcel_area_m2": 2592.0,
+      "triangles": 7142,
+      "inferred_or_missing_observations_are_not_survey_control": true
+    },
+    "briefs": {
+      "modern-outdoor-living": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "patio",
+        "bounds": [
+          0,
+          3,
+          4,
+          6
+        ],
+        "level_m": 999.9750061035156,
+        "modelled_bank_m3": 0.9599,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "low-maintenance-garden": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "level_m": 999.9700012207031,
+        "modelled_bank_m3": 0.349915,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "family-recreation": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "lawn",
+        "bounds": [
+          0,
+          2,
+          5,
+          6
+        ],
+        "level_m": 999.9200134277344,
+        "modelled_bank_m3": 2.039917,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "budget-local": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          0,
+          0,
+          2,
+          2
+        ],
+        "level_m": 999.9499816894531,
+        "modelled_bank_m3": 0.159973,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "multi-level-patio": {
+        "status": "unknown",
+        "missing": [
+          "connected levels",
+          "stair dimensions",
+          "drainage of whole parcel"
+        ]
+      },
+      "terraced-landscape": {
+        "status": "unknown",
+        "missing": [
+          "existing wall foundations"
+        ]
+      },
+      "garden-and-recreation": {
+        "status": "unknown",
+        "missing": [
+          "route accessibility"
+        ]
+      },
+      "infeasible": {
+        "status": "rejected",
+        "reason": "no feasible footprint on 1 m grid"
+      },
+      "conflict": {
+        "status": "rejected",
+        "reason": "explicitly protected tree"
+      }
+    }
+  },
+  {
+    "site": "screened-woodland",
+    "split": "held-out",
+    "acquisition": "refused_missing_ground",
+    "reason": "20 cells inside parcel + buffer are missing in the source DEM",
+    "geometry": null,
+    "briefs": {}
+  },
+  {
+    "site": "occluded-saddle",
+    "split": "held-out",
+    "acquisition": "refused_missing_ground",
+    "reason": "20 cells inside parcel + buffer are missing in the source DEM",
+    "geometry": null,
+    "briefs": {}
+  },
+  {
+    "site": "observed-saddle",
+    "split": "held-out",
+    "geometry": {
+      "centroids": 810,
+      "elevation_rmse_m": 0.0022217146224239007,
+      "elevation_p95_abs_m": 0.0022384982638129713,
+      "elevation_max_abs_m": 0.002247450086883873,
+      "boundary_hausdorff_m": 1.7763568394002505e-15,
+      "smooth_grade_rmse_percentage_points": 0.0006881868880093148,
+      "smooth_aspect_max_error_deg": 0.015739157056685826,
+      "parcel_area_m2": 405.0,
+      "triangles": 1786,
+      "inferred_or_missing_observations_are_not_survey_control": true
+    },
+    "briefs": {
+      "modern-outdoor-living": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "patio",
+        "bounds": [
+          4,
+          11,
+          8,
+          14
+        ],
+        "level_m": 998.5,
+        "modelled_bank_m3": 0.160156,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "low-maintenance-garden": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          4,
+          11,
+          7,
+          13
+        ],
+        "level_m": 998.5,
+        "modelled_bank_m3": 0.050049,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "family-recreation": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "lawn",
+        "bounds": [
+          3,
+          10,
+          8,
+          14
+        ],
+        "level_m": 998.5,
+        "modelled_bank_m3": 0.520142,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "budget-local": {
+        "status": "candidate",
+        "op": "add_terrace",
+        "surface": "bed",
+        "bounds": [
+          5,
+          11,
+          7,
+          13
+        ],
+        "level_m": 998.5,
+        "modelled_bank_m3": 0.02002,
+        "unknown": [
+          "field verification",
+          "structural and accessibility review",
+          "cost"
+        ],
+        "accepted_ground_digest_same": true,
+        "as_built_boundary_hausdorff_m": 0.0,
+        "as_built_height_max_error_m": 0.0,
+        "overlap_m2": 0.0,
+        "outside_m2": 0.0
+      },
+      "multi-level-patio": {
+        "status": "unknown",
+        "missing": [
+          "connected levels",
+          "stair dimensions",
+          "drainage of whole parcel"
+        ]
+      },
+      "terraced-landscape": {
+        "status": "unknown",
+        "missing": [
+          "existing wall foundations"
+        ]
+      },
+      "garden-and-recreation": {
+        "status": "unknown",
+        "missing": [
+          "route accessibility"
+        ]
+      },
+      "infeasible": {
+        "status": "rejected",
+        "reason": "no feasible footprint on 1 m grid"
+      },
+      "conflict": {
+        "status": "rejected",
+        "reason": "explicitly protected tree"
+      }
+    }
+  }
+]

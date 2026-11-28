@@ -1,0 +1,9 @@
+{
+  "author":"Codex main agent in this audit, one interactive response, no external provider request",
+  "brief":"Add a level 4 by 3 m dining patio and a separate 2 by 3 m planting bed. Keep the existing approved option B, roof outline and protected tree. Minimize grading. No unverified accessibility or construction claim.",
+  "coordinate_frame":"local east, north and up metres relative to the registered origin; absolute grade is origin.h + grade_delta_m",
+  "sites":{
+    "flat-development":[{"id":"dining","op":"add_terrace","surface":"patio","bounds":[-8,-8,-4,-5],"grade_delta_m":0},{"id":"planting","op":"add_terrace","surface":"bed","bounds":[-3,-8,-1,-5],"grade_delta_m":0}],
+    "wide-step-held-out":[{"id":"dining","op":"add_terrace","surface":"patio","bounds":[-6,-7,-2,-4],"grade_delta_m":0},{"id":"planting","op":"add_terrace","surface":"bed","bounds":[-1,-7,1,-4],"grade_delta_m":0}]
+  }
+}
