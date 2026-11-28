@@ -116,6 +116,9 @@ export function deliverWorkspace(ctx: WorkspaceContext): Workspace {
   const note = el("textarea");
   note.maxLength = 1600;
   note.rows = 3;
+  const evidenceNote = ctx.site.pack.observations
+    ? el("p", "muted small", "Paired federal surface evidence is available in Site and stays local.")
+    : null;
   const acknowledgement = toggle("I acknowledge unresolved checks and the preliminary limitations.", false);
   const preview = el("div", "client-preview", el("p", "muted", "Open a preview of the accepted site or a generated delivery."));
   const list = el("div", "delivery-list");
@@ -166,7 +169,7 @@ export function deliverWorkspace(ctx: WorkspaceContext): Workspace {
     ...[...selections.values()].map(({ box }) => box),
     field("Starting alternative", starting), field("Contractor", contractor), field("Client note", note),
     el("fieldset", "format-list", el("legend", "", "Formats"), ...formatInputs.map(({ box }) => box)),
-    acknowledgement,
+    evidenceNote, acknowledgement,
     action("Generate pack", () => {
       void ctx.run("/deliveries", { options: chosen(), starting_option: starting.value || null,
         formats: formatInputs.filter(i => i.box.querySelector("input")!.checked).map(i => i.format),

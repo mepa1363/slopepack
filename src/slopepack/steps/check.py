@@ -241,9 +241,8 @@ def check(
                 continue
             sources = ["options"]
             if issue.code == "outside_parcel":
-                if "parcel" in site["provenance"]:
-                    prov["parcel"] = Provenance.model_validate(site["provenance"]["parcel"])
-                    sources.append("parcel")
+                prov["parcel"] = Provenance.model_validate(site["provenance"]["parcel"])
+                sources.append("parcel")
                 if issue.feature_id in terrace_ids:
                     conflicts.insert(
                         0,

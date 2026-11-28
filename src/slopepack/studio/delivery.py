@@ -17,7 +17,7 @@ from slopepack.steps.exports import FILES
 from slopepack.steps.package import package
 from slopepack.studio.core import Job, StudioError, now, studio_dir, write_json
 from slopepack.studio.design import Slot, check_signature, checks, rules_file
-from slopepack.studio.engine import VIEWER, accepted_surface, engine_errors, require_revision
+from slopepack.studio.engine import VIEWER, engine_errors, require_revision, require_spatial_surface
 
 Format = Literal["viewer", "pdf", "dxf", "gis"]
 FORMAT_FILES = {
@@ -130,7 +130,7 @@ def generate(
     if "viewer" in formats and not VIEWER.is_file():
         raise StudioError("setup", "The viewer build is missing. Run Studio setup.")
 
-    source_signature = accepted_surface(lot, False)
+    _, source_signature = require_spatial_surface(lot, current)
     if current.get("surface_fingerprint") != source_signature:
         raise StudioError(
             "stale_surface",
@@ -205,12 +205,13 @@ def generate(
                 else "unverified"
             ),
             "preliminary_acknowledged": acknowledged,
+            "federal_surface_observations_included": False,
         }
         write_json(output / "manifest.json", manifest)
         with ZipFile(output / "pack.zip", "w", ZIP_DEFLATED) as archive:
             for file in [*(item["path"] for item in file_records), "manifest.json"]:
                 archive.write(output / file, file)
-        if source_signature != accepted_surface(lot, False) or (
+        if source_signature != require_spatial_surface(lot, current)[1] or (
             slots and check_signature(lot, current) != current["check_fingerprint"]
         ):
             raise StudioError(

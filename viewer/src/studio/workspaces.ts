@@ -205,7 +205,9 @@ export function siteWorkspace(ctx: WorkspaceContext): Workspace {
     mountObservations(content, pack, terrain, { showHeading: false });
     observations.append(content);
   } else {
-    observations.append(el("p", "muted small", "No paired federal observations included in this preview."));
+    observations.append(el("p", "muted small", ctx.project.surface === "fused"
+      ? "Paired federal observations are tied to the base surface. Activate base terrain to inspect them."
+      : "No paired federal observations included in this preview."));
   }
   const notice = el("p", "tool-note muted");
   let tool: Measurement | null = null;

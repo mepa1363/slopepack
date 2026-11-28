@@ -195,6 +195,13 @@ def protected_keeps(draft: dict) -> dict[str, dict]:
     return {obj["id"]: obj for obj in draft["features"] if obj["kind"] == "keep"}
 
 
+def accepted_keeps(lot: LotPaths, current: dict) -> dict[str, dict]:
+    if "protected_keeps" in current:
+        return current["protected_keeps"]
+    imported, _ = imported_options(lot)
+    return protected_keeps(imported.model_dump(mode="json"))
+
+
 def preserve_keeps(accepted: dict[str, dict], draft: dict) -> None:
     incoming = protected_keeps(draft)
     for identifier, original in accepted.items():
@@ -233,9 +240,7 @@ def save_draft(
     original = (
         current["draft"] if "draft" in current else imported_options(lot)[0].model_dump(mode="json")
     )
-    accepted = current.get("protected_keeps")
-    if accepted is None:
-        accepted = protected_keeps(imported_options(lot)[0].model_dump(mode="json"))
+    accepted = accepted_keeps(lot, current)
     undo = current.get("undo", [])
     redo = current.get("redo", [])
     if action == "undo" and undo:
@@ -443,15 +448,16 @@ def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
         ]
         inputs = hash_files(paths, lot.root)
         options = lot.root / "options.gpkg"
+        accepted = accepted_keeps(lot, current)
         if draft is None:
             draft, features = imported_options(lot)
             loaded = load_options(options)
-        else:
+        checked_draft = draft.model_dump(mode="json")
+        preserve_keeps(accepted, checked_draft)
+        if "draft" in current:
             loaded, features = job.step(
                 "Validate design geometry", lambda: write_options(options, draft)
             )
-        checked_draft = draft.model_dump(mode="json")
-        preserve_keeps(current.get("protected_keeps", {}), checked_draft)
         validate_spatial_design(lot, loaded, features, fused)
         opt_digest = hash_files([options], lot.root)
         job.step(
@@ -490,7 +496,7 @@ def validate(lot: LotPaths, job: Job, expected: int) -> dict:
     draft = (
         Draft.model_validate(current["draft"]) if "draft" in current else imported_options(lot)[0]
     )
-    preserve_keeps(current.get("protected_keeps", {}), draft.model_dump(mode="json"))
+    preserve_keeps(accepted_keeps(lot, current), draft.model_dump(mode="json"))
     with TemporaryDirectory(dir=lot.root) as directory:
         options = Path(directory) / "options.gpkg"
         loaded, feature_map = job.step(

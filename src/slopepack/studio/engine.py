@@ -94,6 +94,7 @@ def preview_pack(
     preview = LotPaths(lot.root)
     preview.pack = _preview_work(lot, alignment_scan is not None)
     preview.pack.mkdir(parents=True, exist_ok=True)
+    observation_bundle = lot.root / "observations"
     return package(
         preview,
         viewer_html=VIEWER,
@@ -103,7 +104,7 @@ def preview_pack(
         alignment_metadata=alignment_metadata,
         lock_path=preview.pack / "package.lock",
         rules=rules,
-        observations=lot.root / "observations" if (lot.root / "observations").is_dir() else None,
+        observations=observation_bundle if not fused and observation_bundle.is_dir() else None,
     )
 
 

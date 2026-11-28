@@ -196,8 +196,8 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         expect(page.get_by_role("button", name="Option A", exact=True)).to_be_visible()
         # The pointer-created polygon tests the visual gesture. Replace its coordinates with
         # exact design coordinates before checking analytic engine quantities.
-        low = [(705002, 5659022), (705012, 5659022), (705012, 5659030), (705002, 5659030)]
-        high = [(705012, 5659022), (705022, 5659022), (705022, 5659030), (705012, 5659030)]
+        low = [(705002, 5659024), (705012, 5659024), (705012, 5659032), (705002, 5659032)]
+        high = [(705012, 5659024), (705022, 5659024), (705022, 5659032), (705012, 5659032)]
         _form_feature(page, "Terrace", low, 999.5, pointer=True)
         page.get_by_label("Projected vertices (EPSG:2955)").fill(
             "\n".join(f"{x} {y}" for x, y in low)
@@ -205,7 +205,7 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         page.get_by_role("button", name="Apply edit").click()
         expect(page.get_by_role("status")).to_contain_text("Saved locally")
         _form_feature(page, "Terrace", high, 1001, "patio")
-        _form_feature(page, "Wall", [(705012, 5659022), (705012, 5659030)])
+        _form_feature(page, "Wall", [(705012, 5659024), (705012, 5659032)])
         page.get_by_role("button", name="Duplicate").click()
         expect(page.get_by_role("button", name="Option A copy", exact=True)).to_be_visible()
         page.get_by_role("button", name="Undo", exact=True).click()
@@ -292,7 +292,7 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
             .modelspace()
             .query('LWPOLYLINE[layer=="OPT_A_WALL"]')[0]
         )
-        assert list(map(tuple, wall.get_points("xy"))) == [(705012, 5659022), (705012, 5659030)]
+        assert list(map(tuple, wall.get_points("xy"))) == [(705012, 5659024), (705012, 5659032)]
         assert b"/MediaBox [0 0 792 612]" in (delivery / "sheet.pdf").read_bytes()
         assert errors == []
 
