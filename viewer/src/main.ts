@@ -13,11 +13,12 @@ import { elevationAt, formatHeight, formatValue, profile, quantityText, readingA
 import { buildOptionGroups, buildScene, toThree } from "./scene";
 import { cutAt, designHeightAt } from "./options";
 import { mountAlignment, type AlignmentPane, type XYZ } from "./alignment";
+import { mountScanPlacement } from "./scan-placement";
 import { mountObservations } from "./observations";
 import { mountExploration } from "./exploration";
 import { buildConceptOverlay, drawingBounds, sampleGround, type View } from "./exploration-geometry";
 
-type Tab = "3d" | "plan" | "section" | "options" | "data" | "alignment" | "explore";
+type Tab = "3d" | "plan" | "section" | "options" | "data" | "alignment" | "explore" | "placement";
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
   if (!el) throw new Error(`missing #${id}`);
@@ -117,11 +118,12 @@ async function main(): Promise<void> {
   pan.enabled = false;
 
   let tab: Tab = "3d";
+  let placementPlan = false;
   let queued = false;
   let contextLost = false;
   const activeCamera = (): THREE.Camera => {
     if (tab === "explore") return exploreView === "plan" ? explorePlan : exploreOblique;
-    return tab === "plan" ? ortho : persp;
+    return tab === "plan" || (tab === "placement" && placementPlan) ? ortho : persp;
   };
 
   const api: SlopepackApi = {
@@ -246,7 +248,7 @@ async function main(): Promise<void> {
 
   const setOption = (o: string | null): void => {
     option = o;
-    for (const [k, g] of optionGroups) g.visible = k === o;
+    for (const [k, g] of optionGroups) g.visible = tab !== "placement" && k === o;
     for (const b of document.querySelectorAll<HTMLButtonElement>("#switch button"))
       b.setAttribute("aria-pressed", String((b.dataset.option ?? "") === (o ?? "")));
     if (tab === "section") secUi.redraw();
@@ -314,7 +316,7 @@ async function main(): Promise<void> {
     built.marker.position.set(x, rd.h - pack.origin.h + 0.2, -y);
     built.marker.visible = true;
     probe.style.display = "block";
-    const cut = option === null ? null : cutAt(pack, terrain, option, x, y);
+    const cut = tab === "placement" || option === null ? null : cutAt(pack, terrain, option, x, y);
     let design = "";
     if (cut !== null && option !== null) {
       const dh = designHeightAt(pack, terrain, option, x, y);
@@ -325,10 +327,12 @@ async function main(): Promise<void> {
           : `${cut > 0 ? "cut" : "fill"} ${formatValue(Math.abs(cut), cs, "m")}`;
       design = ` \u00b7 option ${option}: design ${dh.toFixed(2)} m, ${verdict} (${rd.status})`;
     }
+    const coordinates = tab === "placement"
+      ? `<small>E ${(pack.origin.e + x).toFixed(2)} · N ${(pack.origin.n + y).toFixed(2)}</small>` : "";
     const slope = rd.slope ? ` · slope ${esc(formatValue(rd.slope.pct, rd.slope.sigma, "%"))} (${esc(rd.slope.status)})` : "";
     probe.innerHTML =
       `<b>${esc(formatHeight(rd.h, rd.sigma))}</b> <span class="muted">${esc(pack.origin.vdatum)}</span>` +
-      `<small>${esc(rd.status)} · ${esc(rd.prov.source)}${rd.prov.project ? ` (${esc(rd.prov.project)})` : ""}, acquired ${esc(rd.prov.acquired)}${slope}${esc(design)}</small>`;
+      `<small>${esc(rd.status)} · ${esc(rd.prov.source)}${rd.prov.project ? ` (${esc(rd.prov.project)})` : ""}, acquired ${esc(rd.prov.acquired)}${slope}${esc(design)}</small>` + coordinates;
     render();
     return true;
   };
@@ -368,16 +372,34 @@ async function main(): Promise<void> {
     api.alignmentScreenOf = alignment.screen;
   }
 
+  const placementPanel = $("scan-placement");
+  const placementTab = document.querySelector<HTMLButtonElement>('[data-tab="placement"]')!;
+  const localHeight = relativeHeightAt(terrain, 0, 0);
+  const placement = document.body.hasAttribute("data-scan-workspace")
+    ? mountScanPlacement(placementPanel, canvas, built.scene, pack.origin,
+      Number.isFinite(localHeight) ? localHeight : built.center.y, render, plan => {
+        placementPlan = plan;
+        setTab("placement");
+      }, dragging => {
+        orbit.enabled = !dragging && tab === "placement" && !placementPlan;
+        pan.enabled = !dragging && tab === "placement" && placementPlan;
+      })
+    : undefined;
+  placementTab.hidden = !placement;
+
   const panels: Record<Tab, HTMLElement | null> = {
     "3d": null, plan: null, section: sec, options: $("opts"), data: $("data"),
-    alignment: alignmentPanel, explore: $("exploration"),
+    alignment: alignmentPanel, explore: $("exploration"), placement: placementPanel,
   };
   const setTab = (next: Tab): void => {
     tab = next;
     for (const b of document.querySelectorAll<HTMLButtonElement>("nav button"))
       b.setAttribute("aria-selected", String(b.dataset.tab === next));
     for (const [k, el] of Object.entries(panels)) el?.classList.toggle("on", k === next);
-    const gl = next === "3d" || next === "plan";
+    const placing = next === "placement";
+    const gl = next === "3d" || next === "plan" || placing;
+    canvas.parentElement?.classList.toggle("placing", placing);
+    placement?.activate(placing, activeCamera());
     const exploring = next === "explore";
     canvas.parentElement?.classList.toggle("exploring", exploring);
     canvas.style.display = gl || (exploring && exploreView !== "section") ? "block" : "none";
@@ -387,15 +409,17 @@ async function main(): Promise<void> {
       if (exploring) group.visible = id === "terrain" || id === "outlines";
       else group.visible = ($<HTMLInputElement>(`layer-${id}`)).checked;
     }
-    for (const [key, group] of optionGroups) group.visible = !exploring && key === option;
+    for (const [key, group] of optionGroups) group.visible = !exploring && !placing && key === option;
     built.marker.layers.set(exploring ? 1 : 0);
+    document.getElementById("switch")?.toggleAttribute("hidden", placing);
     layerBox.style.display = gl ? "flex" : "none";
     $("north").style.display = gl ? "block" : "none";
     probe.style.display = gl && built.marker.visible ? "block" : "none";
-    orbit.enabled = next === "3d";
-    pan.enabled = next === "plan";
+    orbit.enabled = next === "3d" || (placing && !placementPlan);
+    pan.enabled = next === "plan" || (placing && placementPlan);
     if (next === "section") secUi.redraw();
     if (next === "alignment") alignment?.redraw();
+    if (gl && lastProbe && built.marker.visible) showReading(...lastProbe);
     render();
   };
   for (const b of document.querySelectorAll<HTMLButtonElement>("nav button"))
@@ -416,6 +440,7 @@ async function main(): Promise<void> {
     document.querySelector<HTMLButtonElement>('button[data-tab="explore"]')!.hidden = false;
   }
   window.__slopepack = api;
+  if (placement) setTab("placement");
   render();
 }
 

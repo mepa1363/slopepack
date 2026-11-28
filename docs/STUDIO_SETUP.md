@@ -35,3 +35,27 @@ Cancellation is checked at engine step boundaries. If a job is interrupted, rest
 The default service listens only on loopback. `--no-open` prints a private, per-launch browser URL. Keep it local. Studio generates files locally. If a static host is used later, access and expiry must cover the HTML and all sidecars. Scan-derived sharing is disabled pending a sanitization review.
 
 See the [approved Studio scope](STUDIO_V0.md) and [release evidence](verification/STUDIO_V0_REPORT.md).
+
+## Place a scan against the site map
+
+Build the viewer and generate a private standalone page from an existing lot
+pack. Open the generated HTML directly in your browser.
+
+```sh
+npm run build --prefix viewer
+uv run slopepack scan-workspace --lot LOT --output LOT/place-scan.html
+```
+
+Choose a local PLY point cloud. Start in **Plan view** to move or turn the
+scan, then use **3D view** to check height and tilt. Use the handles or enter
+the pivot’s projected easting, northing and elevation. Heading increases
+clockwise from grid north. The scale applies uniformly. The pivot starts at
+the lower centre of the displayed scan bounds. Select **Draw through terrain**
+to inspect points that sit below the current map surface.
+
+The browser loads at most 400,000 display points from the file and keeps
+the source PLY local. Save the placement JSON and restore it after reopening
+the same PLY on the same site coordinate frame. The draft records the scan
+checksum and pivot transform. The measured alignment and terrain fusion
+workflow continues to require metric scale, gravity alignment and confirmed
+controls.

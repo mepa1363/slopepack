@@ -30,6 +30,7 @@ from slopepack.steps.dem import dem as dem_step
 from slopepack.steps.derive import derive as derive_step
 from slopepack.steps.fuse import fuse as fuse_step
 from slopepack.steps.package import package as package_step
+from slopepack.steps.package import write_scan_workspace
 from slopepack.steps.qa import qa as qa_step
 from slopepack.steps.resolve import resolve as resolve_step
 from slopepack.steps.scene import compile_scene
@@ -373,6 +374,20 @@ def package(
     for note in result["notes"]:
         typer.echo(f"note: {note}")
     typer.echo("pack: pack/" + (" (up to date)" if result["skipped"] else ""))
+
+
+@app.command()
+def scan_workspace(
+    output: Annotated[Path, typer.Option(help="New standalone HTML page.")],
+    lot: LotOpt = Path("."),
+) -> None:
+    """Open a local PLY on a coordinate-aware site pack and place it visually."""
+    try:
+        write_scan_workspace(LotPaths(lot).pack, VIEWER_HTML, output)
+    except _STEP_ERRORS as error:
+        typer.echo(f"scan workspace failed: {error}", err=True)
+        raise typer.Exit(code=1) from error
+    typer.echo(output)
 
 
 @app.command()
