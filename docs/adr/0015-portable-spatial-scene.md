@@ -1,6 +1,6 @@
 # 0015. Portable scene and camera contract
 
-Status: proposed for Spatial AI A1.
+Status: accepted for Spatial AI A1 and implemented by the A2 compiler.
 
 The [scene contract](../../src/slopepack/scene_contract.py) defines v1 alongside the
 existing pack. The Python terrain and check pipeline owns accepted ground, option
@@ -57,6 +57,15 @@ check engine, with their source uncertainty and unknown reasons.
   values. The roles distinguish measured/inferred status from detailed fusion
   source. GLB is a separately hashed transport artifact derived from the manifest
   and sidecars. Camera poses, protected IDs and provenance are read from the manifest.
+  The mask class provenance keys are `dem.<class>` for status and
+  `dem_source.<class>` for detailed fusion. An outside class has no elevation.
+- A graded manual scene references the full accepted mesh under terrain's
+  `geometry` and the active mesh under `visible_geometry`. In that case renderers
+  use the active mesh in place of the full mesh. Its triangles were clipped at
+  the effective design polygons. Clipped vertices follow the original face
+  planes so the cut terraces are visible and the unchanged terrain keeps its
+  slope. Separate level terrace faces and wall strips use the design engine's
+  absolute levels. Keep holes remain in the grade and their outlines remain protected.
 - A render result records the manifest file SHA-256 and camera ID, plus backend
   version, settings and each output digest. An image experiment binds its input
   to that render result. Consumers use exact file-byte hashes to reject stale
@@ -127,6 +136,43 @@ uv run python -c 'import json; from slopepack.scene_contract import SceneManifes
 uv run python -c 'import json; from slopepack.scene_contract import Geometry; print(json.dumps(Geometry.model_json_schema(), indent=2))'
 ```
 
-A1 validates the contract and coordinate math. A2 implements the compiler and GLB,
-and B1/B2 exercise the renderer adapters. The v0 viewer reads its existing pack
-format through its original entry points.
+## Offline compiler
+
+Run `slopepack scene` after preparing a lot with `resolve` and `clip`. Run
+`slopepack check` first for a manual option. Pass the same `--rules` path to
+both commands if the original check used an override. Use `--fused` for an
+accepted fused surface and its revisions.
+
+```sh
+uv run slopepack scene --lot lots/example --output lots/example/scene-today
+uv run slopepack scene --lot lots/example --option A --output lots/example/scene-a
+uv run slopepack scene --lot lots/example --idea hybrid --deck-depth 4 --output lots/example/scene-hybrid
+```
+
+The compiler writes a new directory with `scene.json`, `scene.glb`, exact
+source masks, geometry sidecars and, for a manual option, the revision's checks.
+It accepts an optional `--cameras` JSON array of v1 camera records. By default
+it supplies a fixed overview for a given lot. It verifies that the manual check
+inputs and outputs are current and publishes only after all required assets have
+been prepared. The original pack, project lock, accepted DEM and options are
+read-only during export. The GLB transports geometry and stable IDs for the same
+visible scene in Three.js axes. See the [glTF binary format specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html).
+
+Rooflines export as outlines draped to the model with unavailable roof heights.
+The compiler adds no decorative props. It uses the existing roof and parcel
+source coordinates and validates required samples. Retain generated bundles in
+the private lot folder when running on private inputs. A building with a source
+ID keeps it through geometry edits. A single legacy roof outline has a fixed
+ID within its lot. Multiple legacy outlines lack persistent source IDs, so
+their fallback IDs survive reordering and change if the outline geometry changes.
+
+The compiler and pack compute the same whole-metre height origin with float64
+accumulation. Rebuilding an older pack may change this origin by one metre
+when float32 summation previously rounded the mean to the wrong side of a
+half-metre boundary. Exporting a scene leaves existing pack files intact.
+
+`uv run pytest -q tests/test_scene_compile.py tests/test_scene_contract.py tests/test_fuse.py`
+recreates the synthetic outputs, measures GLB positions against local float64
+geometry and checks input bytes. For a fresh directory with the test artifacts,
+append `--basetemp "$(mktemp -d)"` to that command. B1/B2 exercise the actual
+renderer adapters. The v0 viewer continues to read its existing pack format.

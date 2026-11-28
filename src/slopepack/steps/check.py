@@ -127,6 +127,18 @@ def _volume_quantities(parts: list[VolumeResult], which: str) -> tuple[Quantity,
     )
 
 
+def check_fingerprint(lot: LotPaths, inputs: list[Path]) -> str:
+    params = {
+        "step": STEP,
+        "version": STEP_VERSION,
+        "constants": [
+            design.TRANSECT_STEP_M, design.MAX_SHIFT_M, design.CORR_LENGTH_M, design.WALL_STEP_M,
+            design.SIDE_OFFSET_M, LEVEL_MARGIN_M, design.PARALLEL_COS, design.MIN_STACK_OVERLAP_M,
+        ],
+    }  # fmt: skip
+    return fingerprint(inputs, params, lot.root)
+
+
 def check(
     lot: LotPaths,
     options_path: Path | None = None,
@@ -158,15 +170,7 @@ def check(
     out_surface = lot.work / "check_surface.sha256"
     produced = [out, out_options, out_surface]
     lock = Lock(lot.lock)
-    params = {
-        "step": STEP,
-        "version": STEP_VERSION,
-        "constants": [
-            design.TRANSECT_STEP_M, design.MAX_SHIFT_M, design.CORR_LENGTH_M, design.WALL_STEP_M,
-            design.SIDE_OFFSET_M, LEVEL_MARGIN_M, design.PARALLEL_COS, design.MIN_STACK_OVERLAP_M,
-        ],
-    }  # fmt: skip
-    fp = fingerprint(inputs, params, lot.root)
+    fp = check_fingerprint(lot, inputs)
     if not lock.is_stale(STEP, fp, produced):
         return {"skipped": True, "notes": []}
     lock.invalidate(STEP)

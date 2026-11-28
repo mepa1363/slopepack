@@ -89,6 +89,7 @@ class SceneObject(_Contract):
     protected: bool = False
     provenance: list[Description] = Field(min_length=1)
     geometry: AssetRef | None = None
+    visible_geometry: AssetRef | None = None
     height_basis: Literal["confirmed", "assumed", "unavailable"] | None = None
     height_provenance: Description | None = None
     height_reason: Description | None = None
@@ -96,6 +97,8 @@ class SceneObject(_Contract):
 
     @model_validator(mode="after")
     def _disclosure(self) -> "SceneObject":
+        if self.visible_geometry is not None and (self.kind != "terrain" or self.geometry is None):
+            raise ValueError("visible geometry override applies to existing terrain")
         if self.geometry is None or self.kind == "unsupported":
             if self.geometry is not None or self.omission_reason is None:
                 raise ValueError("omitted geometry requires an omission reason and no geometry")
@@ -212,6 +215,10 @@ class SceneManifest(_Contract):
         terrain = [item for item in self.objects if item.kind == "terrain"]
         if len(terrain) != 1 or terrain[0].role != "existing" or terrain[0].geometry is None:
             raise ValueError("scene requires exactly one existing terrain object with geometry")
+        if terrain[0].visible_geometry is not None and (
+            self.design is None or self.design.kind != "manual"
+        ):
+            raise ValueError("trimmed terrain requires a manual grading revision")
         roles = [mask.role for mask in self.surface_masks]
         if len(set(roles)) != len(roles):
             raise ValueError("surface mask roles must be unique")

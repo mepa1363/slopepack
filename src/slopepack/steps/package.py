@@ -58,8 +58,9 @@ from slopepack.steps.fuse import ScanInfo, read_scan, surface_inputs
 from slopepack.steps.sheet import write_sheet
 
 STEP = "package"
-STEP_VERSION = 7
+STEP_VERSION = 8
 ROUND_M = 0.01  # vector coordinates are rounded to a centimetre
+ORIGIN_METHOD = "parcel centroid rounded to 1 m; height = mean measured cell rounded to 1 m"
 FLOAT_RASTERS = {
     "slope_pct": "slope_pct.tif",
     "aspect_deg": "aspect_deg.tif",
@@ -83,28 +84,37 @@ def _same_grid(ds: Any, ref: tuple[Any, Any, tuple[int, int]]) -> None:
         raise ValueError(f"{Path(ds.name).name} is not on dem.tif's grid; rerun `slopepack derive`")
 
 
+def exploration_platform(layout: ExplorationLayout, depth: float) -> Polygon:
+    x, y = layout.deck_start
+    dx, dy = layout.direction
+    wx, wy = -dy * layout.width_m / 2, dx * layout.width_m / 2
+    return Polygon(
+        [
+            (x + wx, y + wy),
+            (x - wx, y - wy),
+            (x + dx * depth - wx, y + dy * depth - wy),
+            (x + dx * depth + wx, y + dy * depth + wy),
+        ]
+    )
+
+
+def origin_height(dem: np.ndarray, mask: np.ndarray) -> float:
+    valid = (mask > 0) & np.isfinite(dem) & (dem != NODATA)
+    measured = valid & (mask == 1)
+    if not valid.any():
+        raise ValueError("accepted DEM has no valid elevations")
+    selected = dem[measured] if measured.any() else dem[valid]
+    return float(round(float(selected.mean(dtype=np.float64))))
+
+
 def _validate_exploration(
     layout: ExplorationLayout, site: dict[str, Any], e: float, n: float
 ) -> None:
     parcel = translate(shape(site["parcel"]["geometry"]), -e, -n)
     roofs = [translate(shape(f["geometry"]), -e, -n) for f in site["footprints"]]
-    x, y = layout.deck_start
-    dx, dy = layout.direction
-    wx, wy = -dy * layout.width_m / 2, dx * layout.width_m / 2
-
-    def platform(depth: float) -> Polygon:
-        return Polygon(
-            [
-                (x + wx, y + wy),
-                (x - wx, y - wy),
-                (x + dx * depth - wx, y + dy * depth - wy),
-                (x + dx * depth + wx, y + dy * depth + wy),
-            ]
-        )
-
     planting, play, route = box(*layout.planting), box(*layout.play), LineString(layout.route)
     for label, feature in (
-        ("deck", platform(layout.extended_depth_m)),
+        ("deck", exploration_platform(layout, layout.extended_depth_m)),
         ("planting", planting),
         ("play area", play),
         ("route", route),
@@ -113,7 +123,7 @@ def _validate_exploration(
             raise ValueError(
                 f"exploration {label} must stay inside the parcel and outside rooflines"
             )
-    hybrid = platform(layout.hybrid_depth_m)
+    hybrid = exploration_platform(layout, layout.hybrid_depth_m)
     if any(hybrid.intersects(feature) for feature in (planting, play, route)):
         raise ValueError("exploration hybrid deck intersects the garden, route or play area")
 
@@ -232,8 +242,7 @@ def package(
         mask = m.read(1)
         _same_grid(m, d_ref)
     valid = (mask > 0) & (dem != NODATA)
-    measured = valid & (mask == 1)
-    h0 = float(round(float(dem[measured].mean() if measured.any() else dem[valid].mean())))
+    h0 = origin_height(dem, mask)
 
     with rasterio.open(work / "flow_mask.tif") as fm:
         flow_status = fm.read(1)
@@ -362,7 +371,7 @@ def package(
     pack = Pack(
         origin=Origin(
             e=e, n=n, h=h0,
-            method="parcel centroid rounded to 1 m; height = mean measured cell rounded to 1 m",
+            method=ORIGIN_METHOD,
         ),
         heightfield=Heightfield(
             width=dem.shape[1], height=dem.shape[0], cell_m=cell,

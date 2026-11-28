@@ -114,7 +114,9 @@ def test_real_fuse_step_publishes_and_rejects_stale_surface(lot, tmp_path) -> No
 
     from slopepack.provenance import read_raster_sidecar
     from slopepack.qa_calibration import content_sha256
+    from slopepack.scene_contract import SceneManifest
     from slopepack.steps.fuse import fuse, surface_inputs
+    from slopepack.steps.scene import compile_scene
     from tests.conftest import make_plane_lot
 
     make_plane_lot(lot, a=0, b=0)
@@ -193,6 +195,19 @@ def test_real_fuse_step_publishes_and_rejects_stale_surface(lot, tmp_path) -> No
     package(lot, no_pdf=True, fused=True)
     packed = json.loads((lot.pack / "pack.json").read_text())
     assert packed["heightfield"]["cell_m"] == 0.1
+    exported = compile_scene(lot, tmp_path / "fused-scene", fused=True)
+    portable = SceneManifest.model_validate_json(exported.read_bytes())
+    masks = {mask.role: mask for mask in portable.surface_masks}
+    for role, name in (
+        ("surface_status", "dem_fused_status.tif"),
+        ("surface_source", "dem_fused_source.tif"),
+    ):
+        asset = masks[role].asset
+        assert content_sha256(exported.parent / asset.path) == asset.sha256
+        assert asset.sha256 == content_sha256(lot.work / name)
+    assert masks["surface_source"].classes == prov.mask_values
+    assert portable.provenance["dem_source.scan_measured"] == prov.cells["scan_measured"]
+    assert portable.origin.model_dump() == packed["origin"]
     with pytest.raises(ValueError, match="different DEM"):
         package(lot, no_pdf=True)
 

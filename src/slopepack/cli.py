@@ -27,6 +27,7 @@ from slopepack.steps.fuse import fuse as fuse_step
 from slopepack.steps.package import package as package_step
 from slopepack.steps.qa import qa as qa_step
 from slopepack.steps.resolve import resolve as resolve_step
+from slopepack.steps.scene import compile_scene
 
 app = typer.Typer(help="Calgary address to slope-true site pack.", no_args_is_help=True)
 
@@ -275,6 +276,37 @@ def package(
     for note in result["notes"]:
         typer.echo(f"note: {note}")
     typer.echo("pack: pack/" + (" (up to date)" if result["skipped"] else ""))
+
+
+@app.command()
+def scene(
+    output: Annotated[Path, typer.Option(help="New directory for the portable bundle.")],
+    lot: LotOpt = Path("."),
+    option: Annotated[str | None, typer.Option(help="Checked manual option A, B, or C.")] = None,
+    idea: Annotated[str | None, typer.Option(help="Explore idea: deck, garden, or hybrid.")] = None,
+    deck_depth: Annotated[
+        float | None, typer.Option(help="Effective deck depth in metres.")
+    ] = None,
+    cameras: Annotated[Path | None, typer.Option(help="Optional JSON array of cameras.")] = None,
+    rules: Annotated[Path | None, typer.Option(help="Rules used by the manual check.")] = None,
+    fused: Annotated[bool, typer.Option(help="Use the accepted fused DEM.")] = False,
+) -> None:
+    """Export an offline scene manifest and GLB from an accepted lot."""
+    try:
+        path = compile_scene(
+            LotPaths(lot),
+            output,
+            option=option,
+            idea=idea,
+            deck_depth=deck_depth,
+            cameras=cameras,
+            rules=rules,
+            fused=fused,
+        )
+    except _STEP_ERRORS as e:
+        typer.echo(f"scene failed: {e}", err=True)
+        raise typer.Exit(code=1) from e
+    typer.echo(str(path))
 
 
 @app.command()
