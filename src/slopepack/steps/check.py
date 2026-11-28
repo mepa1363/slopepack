@@ -46,7 +46,7 @@ from slopepack.rules_model import load_rules, resolve_rules_path
 from slopepack.steps.fuse import surface_inputs
 
 STEP = "check"
-STEP_VERSION = 3
+STEP_VERSION = 4
 LEVEL_MARGIN_M = 3.0  # a design level this far outside the DEM's heights is probably relative
 NOT_CHECKED = [
     "property-line setbacks",
@@ -230,7 +230,9 @@ def check(
             )
             for t in terraces
         ]
-        conflicts = _conflicts(terraces, options.keep, footprints, "footprints" in prov, parcel)
+        conflicts = _conflicts(
+            terraces, options.keep, footprints, "footprints" in prov, parcel, keep_all
+        )
         if any(c.kind == "terrace_outside_parcel" for c in conflicts):
             prov["parcel"] = Provenance.model_validate(site["provenance"]["parcel"])
         permit_rule = flat["retaining_wall.permit_height_m"]
@@ -395,22 +397,29 @@ def _sanity_check_levels(options: Options, surface: Surface) -> None:
 
 
 def _conflicts(
-    terraces: list[Any], keep: list[Any], footprints: list[Any], has_fp_prov: bool, parcel: Any
+    terraces: list[Any],
+    keep: list[Any],
+    footprints: list[Any],
+    has_fp_prov: bool,
+    parcel: Any,
+    keep_union: Any,
 ) -> list[Conflict]:
     out: list[Conflict] = []
     for t in terraces:
-        if not parcel.covers(t.geometry):
+        outside = effective_geometry(t, keep_union).difference(parcel)
+        if not outside.is_empty:
             out.append(
                 Conflict(
                     kind="terrace_outside_parcel",
                     a=t.id,
                     b="site:parcel",
                     status="fail",
+                    geometry_projected=mapping(outside),
                     overlap_m2=_q(
-                        t.geometry.difference(parcel).area,
+                        outside.area,
                         "m2",
                         "designed",
-                        "terrace area outside the parcel",
+                        "effective terrace area outside the parcel",
                         ["options", "parcel"],
                     ),
                 )

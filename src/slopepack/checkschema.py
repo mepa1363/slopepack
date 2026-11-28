@@ -75,11 +75,22 @@ class WallCheck(_M):
     reason: str | None = None
 
 
+class ConflictPolygon(_M):
+    type: Literal["Polygon"]
+    coordinates: list[list[tuple[float, float]]]
+
+
+class ConflictMultiPolygon(_M):
+    type: Literal["MultiPolygon"]
+    coordinates: list[list[list[tuple[float, float]]]]
+
+
 class Conflict(_M):
     kind: Literal["terrace_overlaps_keep", "terrace_overlaps_building", "terrace_outside_parcel"]
     a: str
     b: str
     overlap_m2: Quantity
+    geometry_projected: ConflictPolygon | ConflictMultiPolygon | None = None
     status: Literal["fail", "unknown"]
 
 

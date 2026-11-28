@@ -12,7 +12,7 @@ from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
 from slopepack.design import Surface, effective_geometry
-from slopepack.options import Options
+from slopepack.options import Options, Terrace
 from slopepack.packschema import Origin
 from slopepack.scene_geometry import ground_height, surface_mesh
 
@@ -37,20 +37,25 @@ def validate_grading(
 ) -> None:
     parcel = shape(site["parcel"]["geometry"])
     roofs = [shape(f["geometry"]) for f in site["footprints"]]
+    keep_union = unary_union([k.geometry for k in options.keep])
     for obj in [*options.terraces, *options.walls]:
         if selection is not None and obj.option != selection:
             continue
-        if not parcel.covers(obj.geometry):
+        footprint = (
+            effective_geometry(obj, keep_union) if isinstance(obj, Terrace) else obj.geometry
+        )
+        if footprint.is_empty:
+            raise ValueError(f"{obj.id}: protected cutouts leave an empty design")
+        if not parcel.covers(footprint):
             raise ValueError(f"{obj.id} extends outside the parcel")
         if any(obj.geometry.intersects(roof) for roof in roofs):
             raise ValueError(f"{obj.id} intersects a protected roofline")
     support = supported_region(surface)
-    keep_union = unary_union([k.geometry for k in options.keep])
     for terrace in options.terraces:
         if selection is None or terrace.option == selection:
             footprint = effective_geometry(terrace, keep_union)
-            if footprint.is_empty or not support.covers(footprint):
-                raise ValueError(f"{terrace.id}: empty design or missing ground under terrace")
+            if not support.covers(footprint):
+                raise ValueError(f"{terrace.id}: missing ground under terrace")
     # Terrace construction subtracts keep polygons. Wall centre lines have no such cutout.
     for wall in options.walls:
         if selection is None or wall.option == selection:
