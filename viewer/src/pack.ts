@@ -100,6 +100,20 @@ export interface Pack {
   provenance: Record<string, Record<string, Prov>>;
   class_buffers: Record<string, ClassBuffer>;
   alignment_scan?: AlignmentScan | null;
+  exploration?: ExplorationLayout | null;
+}
+
+export interface ExplorationLayout {
+  source: string;
+  date: string;
+  deck_start: Point;
+  direction: Point;
+  width_m: number;
+  extended_depth_m: number;
+  hybrid_depth_m: number;
+  planting: [number, number, number, number];
+  play: [number, number, number, number];
+  route: Point[];
 }
 
 /** Decoded heightfield. Row 0 is north. x is east, y is north, in local metres. */

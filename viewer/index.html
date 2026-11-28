@@ -53,6 +53,44 @@
   .alignment-actions button, .alignment-panes select { color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:6px; padding:6px 9px; font:inherit; }
   .alignment-actions button:disabled { opacity:.45; }
   #alignment-pairs { max-width:420px; font-variant-numeric:tabular-nums; }
+  main.exploring { --explore-sidebar: min(38%, 370px); --explore-ground:#76a86a; --explore-deck:#a56835; }
+  main.exploring #gl { left:var(--explore-sidebar); width:calc(100% - var(--explore-sidebar)); }
+  #exploration { padding:0; pointer-events:none; }
+  .explore-controls { box-sizing:border-box; width:var(--explore-sidebar); height:100%; overflow:auto; padding:20px; background:var(--bg); border-right:1px solid var(--line); pointer-events:auto; }
+  .explore-controls h1 { font-size:22px; margin:0; line-height:1.15; }
+  .explore-controls p { margin:8px 0 12px; }
+  .explore-controls button { color:var(--fg); background:var(--card); border:1px solid var(--line); border-radius:7px; font:inherit; padding:7px 10px; min-height:40px; cursor:pointer; }
+  .explore-controls button[data-checked], .explore-controls button.explore-primary { border-color:var(--accent); color:var(--accent); font-weight:650; }
+  .explore-controls button:disabled { opacity:.5; cursor:default; }
+  .explore-actions, .explore-ideas, .explore-views { display:flex; flex-wrap:wrap; gap:5px; margin:10px 0; }
+  .explore-ideas { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .explore-controls textarea { display:block; box-sizing:border-box; width:100%; font:inherit; font-size:16px; margin:4px 0 8px; padding:6px; }
+  .explore-depth { display:flex; justify-content:space-between; }
+  .explore-slider-control { display:flex; height:44px; align-items:center; touch-action:none; margin:0 9px; }
+  .explore-slider-track { position:relative; width:100%; height:5px; background:var(--line); border-radius:20px; }
+  .explore-slider-indicator { height:100%; background:var(--accent); border-radius:inherit; }
+  .explore-slider-thumb { width:18px; height:18px; background:var(--accent); border-radius:50%; }
+  .explore-slider-thumb:has(:focus-visible) { outline:2px solid var(--fg); outline-offset:3px; }
+  .explore-key { display:flex; gap:4px 12px; flex-wrap:wrap; padding:0; list-style:none; }
+  .explore-key li::before { content:""; display:inline-block; margin-right:5px; width:9px; height:9px; border-radius:2px; background:var(--swatch); }
+  .explore-key [data-feature="ground"] { --swatch:var(--explore-ground); }
+  .explore-key [data-feature="deck"] { --swatch:var(--explore-deck); }
+  .explore-key [data-feature="planting"] { --swatch:#70964f; }
+  .explore-key [data-feature="play"] { --swatch:#d0a453; }
+  .explore-key [data-feature="route"] { --swatch:#21402f; }
+  .explore-controls footer { font-size:12px; border-top:1px solid var(--line); }
+  #explore-profile { position:absolute; inset:0 0 0 var(--explore-sidebar); margin:0; display:grid; place-content:center; padding:12px; text-align:center; }
+  #explore-profile svg { width:min(100%,680px); max-height:70vh; margin:auto; }
+  #explore-profile text { font:12px system-ui,sans-serif; fill:currentColor; }
+  #explore-profile figcaption { color:var(--muted); font-size:12px; }
+  @media (max-width:650px) {
+    main.exploring { --explore-stage:38%; }
+    main.exploring #gl { left:0; width:100%; height:var(--explore-stage); }
+    .explore-controls { position:absolute; inset:var(--explore-stage) 0 0; width:100%; height:auto; padding:12px; border-right:0; border-top:1px solid var(--line); }
+    .explore-controls button { min-height:44px; }
+    #explore-profile { inset:0 0 auto; height:var(--explore-stage); box-sizing:border-box; grid-template-rows:minmax(0,1fr) auto; }
+    #explore-profile svg { height:100%; }
+  }
   @media (max-width:650px) { .alignment-panes { grid-template-columns:1fr; } }
 </style>
 </head>
@@ -61,6 +99,7 @@
   <nav role="tablist">
     <button role="tab" data-tab="3d" aria-selected="true">3D</button>
     <button role="tab" data-tab="plan" aria-selected="false">Plan</button>
+    <button role="tab" data-tab="explore" aria-selected="false" hidden>Explore</button>
     <button role="tab" data-tab="section" aria-selected="false">Section</button>
     <button role="tab" data-tab="options" aria-selected="false" hidden>Options</button>
     <button role="tab" data-tab="alignment" aria-selected="false" hidden>Alignment</button>
@@ -79,6 +118,7 @@
     <div class="panel" id="opts"></div>
     <div class="panel" id="alignment"></div>
     <div class="panel" id="data"></div>
+    <div class="panel" id="exploration"></div>
     <div id="err" role="alert"></div>
   </main>
 </div>

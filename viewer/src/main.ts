@@ -10,11 +10,13 @@ import {
   type WallCheck,
 } from "./pack";
 import { elevationAt, formatHeight, formatValue, profile, readingAt, relativeHeightAt } from "./probe";
-import { buildOptionGroups, buildScene } from "./scene";
+import { buildOptionGroups, buildScene, toThree } from "./scene";
 import { cutAt, designHeightAt } from "./options";
 import { mountAlignment, type AlignmentPane, type XYZ } from "./alignment";
+import { mountExploration } from "./exploration";
+import { buildConceptOverlay, drawingBounds, sampleGround, type View } from "./exploration-geometry";
 
-type Tab = "3d" | "plan" | "section" | "options" | "data" | "alignment";
+type Tab = "3d" | "plan" | "section" | "options" | "data" | "alignment" | "explore";
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
   if (!el) throw new Error(`missing #${id}`);
@@ -72,6 +74,7 @@ async function main(): Promise<void> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(0xeeede6);
+  renderer.localClippingEnabled = !!pack.exploration;
 
   const persp = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
   const dir = new THREE.Vector3(-0.7, 0.9, 1.1).normalize();
@@ -80,6 +83,29 @@ async function main(): Promise<void> {
   ortho.position.set(built.center.x, 500, built.center.z);
   ortho.up.set(0, 0, -1); // north is up on screen
   ortho.lookAt(built.center.x, 0, built.center.z);
+
+  let exploreView: View = "terrain";
+  const exploration = pack.exploration;
+  const concept = exploration && buildConceptOverlay(exploration, terrain, built.terrain);
+  const slopeMaterial = built.terrain.material;
+  const explorationMaterial = exploration && new THREE.MeshLambertMaterial({
+    color: 0x83966e, side: THREE.DoubleSide,
+  });
+  const exploreOblique = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 5000);
+  const explorePlan = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 5000);
+  let exploreRadius = 1;
+  if (exploration && concept) {
+    const corners = drawingBounds(exploration).map(p => toThree(...p, sampleGround(terrain, p) ?? 0));
+    const sphere = new THREE.Box3().setFromPoints(corners).getBoundingSphere(new THREE.Sphere());
+    exploreRadius = sphere.radius * 1.22;
+    explorePlan.up.set(0, 0, -1);
+    explorePlan.position.copy(sphere.center).add(new THREE.Vector3(0, 100, 0));
+    explorePlan.lookAt(sphere.center);
+    exploreOblique.position.copy(sphere.center).add(new THREE.Vector3(35, 42, -52));
+    exploreOblique.lookAt(sphere.center);
+    concept.group.visible = false;
+    built.scene.add(concept.group);
+  }
 
   const orbit = new OrbitControls(persp, canvas);
   orbit.target.copy(built.center);
@@ -92,7 +118,10 @@ async function main(): Promise<void> {
   let tab: Tab = "3d";
   let queued = false;
   let contextLost = false;
-  const activeCamera = (): THREE.Camera => (tab === "plan" ? ortho : persp);
+  const activeCamera = (): THREE.Camera => {
+    if (tab === "explore") return exploreView === "plan" ? explorePlan : exploreOblique;
+    return tab === "plan" ? ortho : persp;
+  };
 
   const api: SlopepackApi = {
     ready: false,
@@ -147,13 +176,15 @@ async function main(): Promise<void> {
     if (canvas.width !== Math.floor(w * pr) || canvas.height !== Math.floor(h * pr)) renderer.setSize(w, h, false);
     persp.aspect = w / h;
     persp.updateProjectionMatrix();
-    const half = built.radius * 1.15;
     const aspect = w / h;
-    ortho.left = -half * Math.max(1, aspect);
-    ortho.right = half * Math.max(1, aspect);
-    ortho.top = half * Math.max(1, 1 / aspect);
-    ortho.bottom = -half * Math.max(1, 1 / aspect);
-    ortho.updateProjectionMatrix();
+    for (const camera of [ortho, exploreOblique, explorePlan]) {
+      const half = camera === ortho ? built.radius * 1.15 : exploreRadius;
+      camera.left = -half * Math.max(1, aspect);
+      camera.right = -camera.left;
+      camera.top = half * Math.max(1, 1 / aspect);
+      camera.bottom = -camera.top;
+      camera.updateProjectionMatrix();
+    }
     renderer.render(built.scene, activeCamera());
     updateNorth();
     if (api.firstRenderMs === null) {
@@ -244,6 +275,7 @@ async function main(): Promise<void> {
     down = e.isPrimary ? [e.clientX, e.clientY] : null;
   });
   canvas.addEventListener("pointerup", (e) => {
+    if (tab === "explore") return;
     if (!e.isPrimary || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
     const r = canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
@@ -315,7 +347,7 @@ async function main(): Promise<void> {
 
   const panels: Record<Tab, HTMLElement | null> = {
     "3d": null, plan: null, section: sec, options: $("opts"), data: $("data"),
-    alignment: alignmentPanel,
+    alignment: alignmentPanel, explore: $("exploration"),
   };
   const setTab = (next: Tab): void => {
     tab = next;
@@ -323,7 +355,17 @@ async function main(): Promise<void> {
       b.setAttribute("aria-selected", String(b.dataset.tab === next));
     for (const [k, el] of Object.entries(panels)) el?.classList.toggle("on", k === next);
     const gl = next === "3d" || next === "plan";
-    canvas.style.display = gl ? "block" : "none";
+    const exploring = next === "explore";
+    canvas.parentElement?.classList.toggle("exploring", exploring);
+    canvas.style.display = gl || (exploring && exploreView !== "section") ? "block" : "none";
+    if (concept) concept.group.visible = exploring;
+    if (explorationMaterial) built.terrain.material = exploring ? explorationMaterial : slopeMaterial;
+    for (const [id, , , group] of defs) {
+      if (exploring) group.visible = id === "terrain" || id === "outlines";
+      else group.visible = ($<HTMLInputElement>(`layer-${id}`)).checked;
+    }
+    for (const [key, group] of optionGroups) group.visible = !exploring && key === option;
+    built.marker.layers.set(exploring ? 1 : 0);
     layerBox.style.display = gl ? "flex" : "none";
     $("north").style.display = gl ? "block" : "none";
     probe.style.display = gl && built.marker.visible ? "block" : "none";
@@ -336,6 +378,20 @@ async function main(): Promise<void> {
   for (const b of document.querySelectorAll<HTMLButtonElement>("nav button"))
     b.addEventListener("click", () => setTab(b.dataset.tab as Tab));
 
+  if (exploration && concept) {
+    mountExploration($("exploration"), {
+      pack, terrain, layout: exploration,
+      update(idea, depth, view) {
+        concept.update(idea, depth);
+        exploreView = view;
+        if (tab === "explore") {
+          canvas.style.display = view === "section" ? "none" : "block";
+          render();
+        }
+      },
+    });
+    document.querySelector<HTMLButtonElement>('button[data-tab="explore"]')!.hidden = false;
+  }
   window.__slopepack = api;
   render();
 }

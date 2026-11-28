@@ -17,7 +17,8 @@ from typing import Any
 
 import numpy as np
 import rasterio
-from shapely.geometry import shape
+from shapely.affinity import translate
+from shapely.geometry import LineString, Polygon, box, shape
 
 from slopepack import gdalcli
 from slopepack.checkschema import ChecksDoc
@@ -27,6 +28,7 @@ from slopepack.packschema import (
     BufferView,
     ClassBuffer,
     ContourLine,
+    ExplorationLayout,
     Heightfield,
     Layers,
     Origin,
@@ -81,6 +83,41 @@ def _same_grid(ds: Any, ref: tuple[Any, Any, tuple[int, int]]) -> None:
         raise ValueError(f"{Path(ds.name).name} is not on dem.tif's grid; rerun `slopepack derive`")
 
 
+def _validate_exploration(
+    layout: ExplorationLayout, site: dict[str, Any], e: float, n: float
+) -> None:
+    parcel = translate(shape(site["parcel"]["geometry"]), -e, -n)
+    roofs = [translate(shape(f["geometry"]), -e, -n) for f in site["footprints"]]
+    x, y = layout.deck_start
+    dx, dy = layout.direction
+    wx, wy = -dy * layout.width_m / 2, dx * layout.width_m / 2
+
+    def platform(depth: float) -> Polygon:
+        return Polygon(
+            [
+                (x + wx, y + wy),
+                (x - wx, y - wy),
+                (x + dx * depth - wx, y + dy * depth - wy),
+                (x + dx * depth + wx, y + dy * depth + wy),
+            ]
+        )
+
+    planting, play, route = box(*layout.planting), box(*layout.play), LineString(layout.route)
+    for label, feature in (
+        ("deck", platform(layout.extended_depth_m)),
+        ("planting", planting),
+        ("play area", play),
+        ("route", route),
+    ):
+        if not parcel.covers(feature) or any(roof.intersects(feature) for roof in roofs):
+            raise ValueError(
+                f"exploration {label} must stay inside the parcel and outside rooflines"
+            )
+    hybrid = platform(layout.hybrid_depth_m)
+    if any(hybrid.intersects(feature) for feature in (planting, play, route)):
+        raise ValueError("exploration hybrid deck intersects the garden, route or play area")
+
+
 def package(
     lot: LotPaths,
     viewer_html: Path | None = None,
@@ -95,6 +132,12 @@ def package(
     if alignment_scan and viewer_html is None:
         raise ValueError("scan alignment requires the built viewer")
     work = lot.work
+    exploration_path = lot.root / "exploration.json"
+    exploration = (
+        ExplorationLayout.model_validate_json(exploration_path.read_text(encoding="utf-8"))
+        if exploration_path.is_file()
+        else None
+    )
     dem_path, mask_path, dem_sidecar = surface_inputs(lot, fused)
     needed = {
         dem_path.name: "clip",
@@ -138,6 +181,8 @@ def package(
                 f"work outputs do not identify the fused DEM. Rerun slopepack {step} --fused."
             )
     inputs = [work / n for n in needed] + sidecars + extra + ([viewer_html] if viewer_html else [])
+    if exploration is not None:
+        inputs.append(exploration_path)
     if alignment_scan and alignment_metadata:
         inputs.extend((alignment_scan, alignment_metadata))
     html = viewer_html.read_text(encoding="utf-8") if viewer_html else None
@@ -169,15 +214,15 @@ def package(
     notes: list[str] = []
     if not lock.is_stale(STEP, fp, produced):
         return {"skipped": True, "notes": notes}
+    site = json.loads((work / "site.json").read_text(encoding="utf-8"))
+    parcel = shape(site["parcel"]["geometry"])
+    e, n = float(round(parcel.centroid.x)), float(round(parcel.centroid.y))
+    if exploration is not None:
+        _validate_exploration(exploration, site, e, n)
     lock.invalidate(STEP)
     lot.pack.mkdir(parents=True, exist_ok=True)
     for f in (out_json, raw_bin, gzip_bin, out_html, out_dxf, out_pdf, *data_files):
         f.unlink(missing_ok=True)
-
-    site = json.loads((work / "site.json").read_text(encoding="utf-8"))
-    parcel = shape(site["parcel"]["geometry"])
-    cx, cy = parcel.centroid.x, parcel.centroid.y
-    e, n = float(round(cx)), float(round(cy))
 
     with rasterio.open(dem_path) as d:
         dem, transform = d.read(1), d.transform
@@ -347,8 +392,12 @@ def package(
         provenance=provenance,
         class_buffers=class_buffers,
         alignment_scan=preview,
+        exploration=exploration,
     )  # fmt: skip
-    pack_text = pack.model_dump_json(exclude={"alignment_scan"} if preview is None else None)
+    exclude = {
+        k for k, v in (("alignment_scan", preview), ("exploration", exploration)) if v is None
+    }
+    pack_text = pack.model_dump_json(exclude=exclude)
     atomic_write(out_json, pack_text)
     write_dxf(pack, out_dxf)
     if not no_pdf:

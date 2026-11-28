@@ -55,6 +55,98 @@ def test_opens_from_file_with_no_errors(page_and_lot) -> None:
     assert page.locator("nav button:visible").count() == 4
 
 
+def test_explore_level_deck_on_unchanged_slope(browser, lot) -> None:
+    make_plane_lot(lot, a=0, b=-0.25)
+    derive(lot)
+    layout = {
+        "source": "Synthetic design fixture",
+        "date": "2026-11-27",
+        "deck_start": [0, 2],
+        "direction": [0, 1],
+        "width_m": 4,
+        "extended_depth_m": 8,
+        "hybrid_depth_m": 4,
+        "planting": [-8, 6, -3, 16],
+        "play": [-2.1, 12.1, -1.9, 16],
+        "route": [[-3, 4], [-2.5, 8], [-2, 13]],
+    }
+    (lot.root / "exploration.json").write_text(json.dumps(layout))
+    package(lot, viewer_html=DIST, no_pdf=True)
+    page = browser.new_page(viewport={"width": 375, "height": 820})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto((lot.pack / "index.html").as_uri())
+    page.get_by_role("tab", name="Explore").click()
+    page.get_by_role("button", name="Brief", exact=True).click()
+    page.get_by_role("textbox", name="What would you like to do here?").fill(
+        "See play from the house."
+    )
+    baseline = page.evaluate("window.__slopepack.elevationAt(0, 10)")
+    page.get_by_text("Extended deck", exact=True).click()
+    page.get_by_text("Section", exact=True).last.click()
+    assert "2.0 m" in page.locator("#explore-reading").inner_text()
+    slider = page.get_by_role("slider", name="Deck depth")
+    for _ in range(8):
+        slider.press("ArrowLeft")
+    assert "1.0 m" in page.locator("#explore-reading").inner_text()
+    page.get_by_role("radio", name="Short deck + garden").click()
+    assert slider.get_attribute("max") == "4"
+    page.get_by_role("radio", name="Extended deck").click()
+    assert "1.0 m" in page.locator("#explore-reading").inner_text()
+    page.get_by_role("button", name="Review idea").click()
+    page.get_by_role("textbox", name="Notes").fill("Keep room to play.")
+    page.get_by_role("button", name="Save idea").click()
+    page.reload()
+    page.get_by_role("tab", name="Explore").click()
+    page.get_by_role("button", name="Open saved idea").click()
+    assert "1.0 m" in page.locator("#explore-reading").inner_text()
+    page.get_by_role("button", name="Brief", exact=True).click()
+    assert page.get_by_role("textbox", name="What would you like to do here?").input_value() == (
+        "See play from the house."
+    )
+    page.get_by_text("Today", exact=True).click()
+    assert page.evaluate("window.__slopepack.elevationAt(0, 10)") == baseline
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    page.set_viewport_size({"width": 950, "height": 700})
+    page.get_by_role("radio", name="Plan").click()
+    page.wait_for_function("document.querySelector('#gl').clientWidth > 500")
+    ground_colors = _exploration_pixels(page)
+    page.get_by_role("radio", name="Garden slope").click()
+    patch_colors = _exploration_pixels(page)
+    assert patch_colors[0] != ground_colors[0]
+    assert patch_colors[1] == ground_colors[1]
+    assert errors == []
+    page.close()
+
+    html = (lot.pack / "index.html").read_bytes()
+    layout["hybrid_depth_m"] = 8
+    layout["play"] = [-2, 9, 3, 16]
+    (lot.root / "exploration.json").write_text(json.dumps(layout))
+    with pytest.raises(ValueError, match="hybrid deck intersects"):
+        package(lot, viewer_html=DIST, no_pdf=True)
+    assert (lot.pack / "index.html").read_bytes() == html
+
+
+def _exploration_pixels(page):
+    """Read the actual rendered terrain at the centre and just outside the subcell patch."""
+    return page.evaluate("""() => {
+        const api = window.__slopepack;
+        const canvas = document.querySelector('#gl');
+        const gl = canvas.getContext('webgl2');
+        const rect = canvas.getBoundingClientRect();
+        api.benchmark(1);
+        return [-2, -1.75].map(e => {
+            const point = api.screenOf(e, 15);
+            const px = new Uint8Array(4);
+            const x = Math.floor((point.x - rect.left) * canvas.width / rect.width);
+            const row = Math.floor((point.y - rect.top) * canvas.height / rect.height);
+            const y = canvas.height - 1 - row;
+            gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+            return Array.from(px);
+        });
+    }""")
+
+
 def test_elevation_matches_python_bilinear_within_a_millimetre(page_and_lot) -> None:
     page, lot, _ = page_and_lot
     pack = json.loads((lot.pack / "pack.json").read_text())
