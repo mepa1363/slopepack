@@ -64,6 +64,23 @@ export function buildTerrain(t: Terrain): THREE.Mesh {
   return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 }
 
+/** Height of the displayed ground triangle, excluding quads touching inferred or missing cells. */
+export function measuredMeshHeightAt(t: Terrain, east: number, north: number): number {
+  const col = (east - t.x0) / t.cell;
+  const row = (t.y0 - north) / t.cell;
+  const c = Math.floor(col), r = Math.floor(row);
+  if (c < 0 || r < 0 || c + 1 >= t.width || r + 1 >= t.height) return NaN;
+  const a = r * t.width + c, b = a + 1, d = a + t.width, e = d + 1;
+  if (t.status[a] !== 1 || t.status[b] !== 1 || t.status[d] !== 1 || t.status[e] !== 1 ||
+      !Number.isFinite(t.z[a]) || !Number.isFinite(t.z[b]) ||
+      !Number.isFinite(t.z[d]) || !Number.isFinite(t.z[e])) return NaN;
+  const u = col - c, v = row - r;
+  // Same b-d diagonal as buildTerrain's [a,d,b] and [b,d,e] faces.
+  return u + v <= 1
+    ? t.z[a]! + u * (t.z[b]! - t.z[a]!) + v * (t.z[d]! - t.z[a]!)
+    : t.z[e]! + (1 - u) * (t.z[d]! - t.z[e]!) + (1 - v) * (t.z[b]! - t.z[e]!);
+}
+
 function lines(pairs: number[], color: THREE.ColorRepresentation, dashed = false): THREE.LineSegments {
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pairs, 3));

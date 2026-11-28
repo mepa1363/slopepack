@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { PLYLoader } from "three/examples/jsm/loaders/PLYLoader.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
-import type { Pack } from "./pack";
+import type { Pack, Terrain } from "./pack";
+import { measuredMeshHeightAt } from "./scene";
 
 const DISPLAY_POINTS = 400_000;
 const MAX_FILE_BYTES = 100_000_000;
@@ -23,6 +24,7 @@ export function mountScanPlacement(
   canvas: HTMLCanvasElement,
   scene: THREE.Scene,
   origin: Pack["origin"],
+  terrain: Terrain,
   startHeight: number,
   render: () => void,
   switchView: (plan: boolean) => void,
@@ -55,6 +57,22 @@ export function mountScanPlacement(
         <label>Scan up axis<select data-axis><option value="Z">Z up (RTAB-Map)</option><option value="Y">Y up</option></select></label>
       </div>
       <label><span>Draw through terrain</span><input type="checkbox" data-overlay checked></label>
+      <fieldset class="terrain-comparison">
+        <legend>Terrain comparison</legend>
+        <label class="placement-check"><input type="checkbox" data-compare checked>Color scan by terrain difference</label>
+        <div data-comparison>
+          <label>Near-terrain tolerance (m)<input type="number" data-tolerance value="0.25" min="0.01" max="10" step="0.01"></label>
+          <label class="placement-check"><input type="checkbox" data-near-only>Show only near-terrain points</label>
+          <ul class="comparison-legend">
+            <li data-class="near">Near terrain</li>
+            <li data-class="above">Above terrain</li>
+            <li data-class="below">Below terrain</li>
+            <li data-class="unknown">Inferred terrain or no coverage</li>
+          </ul>
+          <p role="status" data-comparison-status></p>
+          <p>Vertical difference for displayed points, including walls, snow and other objects.</p>
+        </div>
+      </fieldset>
       <div class="placement-actions">
         <button type="button" data-reset>Reset</button>
         <button type="button" data-download>Save placement</button>
@@ -71,6 +89,14 @@ export function mountScanPlacement(
   const input = (key: string) => host.querySelector<HTMLInputElement>(`[data-value="${key}"]`)!;
   const axis = host.querySelector<HTMLSelectElement>("[data-axis]")!;
   const overlay = host.querySelector<HTMLInputElement>("[data-overlay]")!;
+  const compare = host.querySelector<HTMLInputElement>("[data-compare]")!;
+  const nearOnly = host.querySelector<HTMLInputElement>("[data-near-only]")!;
+  const tolerance = host.querySelector<HTMLInputElement>("[data-tolerance]")!;
+  const comparison = host.querySelector<HTMLElement>("[data-comparison]")!;
+  const comparisonStatus = host.querySelector<HTMLElement>("[data-comparison-status]")!;
+  const palette = [0x14e290, 0xffa900, 0x3b85ff, 0x83838f].map(value => new THREE.Color(value));
+  let timer: number | undefined;
+  let comparisonLimit = 0.25;
 
   const pivot = new THREE.Group();
   pivot.rotation.order = "YXZ";
@@ -94,11 +120,73 @@ export function mountScanPlacement(
     })) input(key).value = String(Number(value.toFixed(4)));
   };
 
+  function updateComparison(): void {
+    timer = undefined;
+    if (!points || !source) return;
+    const { geometry, material } = points;
+    if (!compare.checked) {
+      geometry.setIndex(null);
+      if (source.colors) geometry.setAttribute("color", new THREE.BufferAttribute(source.colors, 3));
+      else geometry.deleteAttribute("color");
+      material.vertexColors = !!source.colors;
+      material.color.setHex(source.colors ? 0xffffff : 0x20aabb);
+      material.needsUpdate = true;
+      render();
+      return;
+    }
+    const limit = comparisonLimit;
+    const positions = geometry.getAttribute("position");
+    const colors = new Float32Array(positions.count * 3);
+    const near = nearOnly.checked ? new Uint32Array(positions.count) : undefined;
+    const counts = [0, 0, 0, 0];
+    const p = new THREE.Vector3();
+    pivot.updateWorldMatrix(true, false);
+    for (let i = 0; i < positions.count; i++) {
+      p.fromBufferAttribute(positions, i).applyMatrix4(pivot.matrixWorld);
+      const delta = p.y - measuredMeshHeightAt(terrain, p.x, -p.z);
+      const group = !Number.isFinite(delta) ? 3 : delta > limit ? 1 : delta < -limit ? 2 : 0;
+      if (group === 0 && near) near[counts[0]!] = i;
+      counts[group]!++;
+      palette[group]!.toArray(colors, i * 3);
+    }
+    geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    geometry.setIndex(near ? new THREE.BufferAttribute(near.subarray(0, counts[0]), 1) : null);
+    material.vertexColors = true;
+    material.color.setHex(0xffffff);
+    material.needsUpdate = true;
+    const [close, above, below, unknown] = counts.map(value => value.toLocaleString());
+    comparisonStatus.textContent = `${close} near · ${above} above · ${below} below · ${unknown} unclassified`;
+    render();
+  }
+
+  function queueComparison(): void {
+    if (active && points && compare.checked && timer === undefined) {
+      comparisonStatus.textContent = "Updating terrain comparison…";
+      timer = window.setTimeout(updateComparison, 120);
+    }
+  }
+
+  compare.addEventListener("change", () => {
+    window.clearTimeout(timer);
+    comparison.hidden = !compare.checked;
+    updateComparison();
+  });
+  nearOnly.addEventListener("change", queueComparison);
+  tolerance.addEventListener("change", () => {
+    if (tolerance.validity.valid && Number.isFinite(tolerance.valueAsNumber)) {
+      comparisonLimit = tolerance.valueAsNumber;
+    } else {
+      tolerance.value = String(comparisonLimit);
+    }
+    queueComparison();
+  });
+
   function reset(): void {
     pivot.position.set(0, startHeight, 0);
     pivot.rotation.set(0, 0, 0, "YXZ");
     pivot.scale.setScalar(1);
     syncFields();
+    queueComparison();
     render();
   }
 
@@ -136,6 +224,7 @@ export function mountScanPlacement(
     }));
     points.renderOrder = 1;
     pivot.add(points);
+    queueComparison();
     render();
   }
 
@@ -144,6 +233,7 @@ export function mountScanPlacement(
     if (!file) return;
     const request = ++generation;
     source = undefined;
+    comparisonStatus.textContent = "";
     handles?.detach();
     clearPoints();
     fields.disabled = true;
@@ -222,6 +312,7 @@ export function mountScanPlacement(
         pivot.position.set(east - origin.e, height - origin.h, origin.n - north);
         pivot.rotation.set(eastTilt * radians, -heading * radians, -northTilt * radians, "YXZ");
         pivot.scale.setScalar(scale);
+        queueComparison();
         render();
       } else syncFields();
     });
@@ -276,6 +367,7 @@ export function mountScanPlacement(
       pivot.quaternion.fromArray(rotation);
       pivot.scale.setScalar(scale);
       syncFields();
+      queueComparison();
       render();
       status.textContent = `Restored placement · ${scan.name}`;
     } catch (error) {
@@ -305,7 +397,10 @@ export function mountScanPlacement(
         handles.setSize(0.7);
         scene.add(handles.getHelper());
         handles.addEventListener("change", render);
-        handles.addEventListener("objectChange", syncFields);
+        handles.addEventListener("objectChange", () => {
+          syncFields();
+          queueComparison();
+        });
         handles.addEventListener("dragging-changed", event => drag(active && Boolean(event.value)));
       }
       if (handles) {
@@ -315,6 +410,7 @@ export function mountScanPlacement(
         else handles.detach();
       }
       pivot.visible = enabled;
+      queueComparison();
       render();
     },
   };

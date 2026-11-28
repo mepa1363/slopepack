@@ -59,3 +59,11 @@ the same PLY on the same site coordinate frame. The draft records the scan
 checksum and pivot transform. The measured alignment and terrain fusion
 workflow continues to require metric scale, gravity alignment and confirmed
 controls.
+
+Use **Terrain comparison** to color scan points by their vertical distance
+to the displayed terrain triangles. Green points fall within the selected
+tolerance, amber are above, and blue are below. Grey indicates that the
+terrain quad is inferred or lacks data. **Show only near-terrain points**
+isolates the overlap band. Counts describe displayed points, including
+walls, vegetation and snow. Confirm a placement against known features
+and independent measurements.

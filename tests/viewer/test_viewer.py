@@ -599,6 +599,35 @@ def test_offline_scan_placement_is_a_visual_transform(page_and_lot, tmp_path) ->
         }
     )
     sync_api.expect(page.locator("[data-placement-status]")).to_contain_text("4 points")
+    east = page.get_by_label("Easting (m)", exact=True)
+    north = page.get_by_label("Northing (m)", exact=True)
+    height = page.get_by_label("Elevation (m)", exact=True)
+    status = page.locator("[data-comparison-status]")
+    east.fill("705005")
+    east.press("Tab")
+    north.fill("5659030")
+    north.press("Tab")
+    height.fill(str(origin["h"] + 100))
+    height.press("Tab")
+    sync_api.expect(status).to_have_text("0 near · 4 above · 0 below · 0 unclassified")
+    height.fill(str(origin["h"] - 100))
+    height.press("Tab")
+    sync_api.expect(status).to_have_text("0 near · 0 above · 4 below · 0 unclassified")
+    tolerance = page.get_by_label("Near-terrain tolerance (m)")
+    tolerance.fill("10")
+    tolerance.press("Tab")
+    sample = page.evaluate(
+        "window.__slopepack.elevationAt(705005 - window.__slopepack.origin.e, "
+        "5659030 - window.__slopepack.origin.n)"
+    )
+    height.fill(str(sample))
+    height.press("Tab")
+    page.get_by_label("Show only near-terrain points").check()
+    sync_api.expect(status).to_have_text("4 near · 0 above · 0 below · 0 unclassified")
+    east.fill(str(origin["e"] + 500))
+    east.press("Tab")
+    sync_api.expect(status).to_have_text("0 near · 0 above · 0 below · 4 unclassified")
+    page.get_by_role("button", name="Reset", exact=True).click()
     for label, value in [
         ("Easting (m)", origin["e"] + 3),
         ("Northing (m)", origin["n"] - 2),

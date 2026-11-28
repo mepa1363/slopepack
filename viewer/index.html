@@ -93,6 +93,14 @@
   #scan-placement label { display:flex; flex-direction:column; gap:3px; font-size:12px; }
   #scan-placement input, #scan-placement button, #scan-placement select { box-sizing:border-box; max-width:100%; padding:5px; font:inherit; }
   #scan-placement input[type=checkbox] { align-self:start; }
+  #scan-placement .placement-check { flex-direction:row; align-items:center; gap:6px; margin:5px 0; }
+  #scan-placement .terrain-comparison { margin-bottom:6px; }
+  .comparison-legend { list-style:none; padding:0; margin:8px 0; display:grid; grid-template-columns:1fr 1fr; gap:4px; font-size:12px; }
+  .comparison-legend li::before { content:""; display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--swatch); margin-right:5px; }
+  .comparison-legend [data-class="near"] { --swatch:#14e290; }
+  .comparison-legend [data-class="above"] { --swatch:#ffa900; }
+  .comparison-legend [data-class="below"] { --swatch:#3b85ff; }
+  .comparison-legend [data-class="unknown"] { --swatch:#83838f; }
   .placement-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0; }
   .placement-actions { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
   .placement-actions button[aria-pressed=true] { color:var(--accent); font-weight:600; }

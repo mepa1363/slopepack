@@ -376,7 +376,7 @@ async function main(): Promise<void> {
   const placementTab = document.querySelector<HTMLButtonElement>('[data-tab="placement"]')!;
   const localHeight = relativeHeightAt(terrain, 0, 0);
   const placement = document.body.hasAttribute("data-scan-workspace")
-    ? mountScanPlacement(placementPanel, canvas, built.scene, pack.origin,
+    ? mountScanPlacement(placementPanel, canvas, built.scene, pack.origin, terrain,
       Number.isFinite(localHeight) ? localHeight : built.center.y, render, plan => {
         placementPlan = plan;
         setTab("placement");
