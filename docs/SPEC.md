@@ -77,6 +77,9 @@ slopepack/
 | `qa` | Compares a surface with checkpoints or a second DEM | `--against <csv or tif>` | `work/qa.json` |
 | `run` | All of the above; skips `fuse` without a scan | any of the above; `--until <step>` stops after that step | `pack/` |
 
+The separate Spatial AI R&D command `scene` exports a read-only portable scene
+from a prepared lot. See [ADR 0015](adr/0015-portable-spatial-scene.md).
+
 ## 5. Data sources (verify each; record decisions in `docs/adr/`)
 
 - **HRDEM, CanElevation Series (NRCan).** DTM at 1 m (or 2 m) from airborne LiDAR in southern Canada. Heights are CGVD2013. Data is acquired by project and projects are not edge-matched. Access via a STAC API and GeoTIFF downloads. Record: https://app.geo.ca/en-ca/map-browser/record/957782bf-847c-4644-a757-e383c0057995. Discover the STAC endpoint and collection IDs from that record; don't hard-code guesses. Licence: Open Government Licence – Canada (confirm and record it in the ADR).

@@ -5,7 +5,9 @@ from typer.testing import CliRunner
 
 from slopepack.cli import app
 
-COMMANDS = ["init", "resolve", "dem", "clip", "fuse", "derive", "check", "package", "qa", "run"]
+COMMANDS = [
+    "init", "resolve", "dem", "clip", "fuse", "derive", "check", "package", "qa", "run", "scene",
+]  # fmt: skip
 
 runner = CliRunner()
 

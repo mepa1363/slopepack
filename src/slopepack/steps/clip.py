@@ -6,6 +6,7 @@ Writes work/dem.tif (float32, nodata outside the clip), work/dem_mask.tif (uint8
 
 import json
 import math
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -81,21 +82,23 @@ def _provenance(
     )
 
 
-def clip(lot: LotPaths) -> dict[str, Any]:
+def _clip_source(lot: LotPaths) -> tuple[dict[str, Any], Path]:
     sources_path = lot.work / "dem_sources.json"
     site_path = lot.work / "site.json"
     for need, hint in ((site_path, "resolve"), (sources_path, "dem")):
         if not need.exists():
             raise FileNotFoundError(f"{need} missing; run `slopepack {hint}` first")
     sources = json.loads(sources_path.read_text())
-    item = sources["selected"]
-    raw = lot.root / item["raw_file"]
+    raw = lot.root / sources["selected"]["raw_file"]
     if not raw.exists():
         raise FileNotFoundError(f"{raw} missing; rerun `slopepack dem`")
 
-    dem_out, mask_out = lot.work / "dem.tif", lot.work / "dem_mask.tif"
-    side = dem_out.with_name(dem_out.name + ".provenance.json")
-    lock = Lock(lot.lock)
+    return sources, raw
+
+
+def _clip_fingerprint(
+    lot: LotPaths, sources: dict[str, Any], raw: Path
+) -> tuple[str, Calibration | None]:
     kind = sources.get("kind", "hrdem")
     if kind not in SOURCE_NAMES:
         raise ValueError(f"unknown DEM source kind {kind!r} in dem_sources.json")
@@ -111,14 +114,34 @@ def clip(lot: LotPaths) -> dict[str, Any]:
         "sigmas": [HRDEM_SIGMA_V_M, RESAMPLE_SIGMA_V_M, INFERRED_SIGMA_V_M],
         "nodata": NODATA,
     }
-    inputs = [lot.project_yaml, site_path, sources_path, raw]
+    inputs = [lot.project_yaml, lot.work / "site.json", lot.work / "dem_sources.json", raw]
     override_path = lot.root / "project.json"
     calibration = None
     if override_path.is_file():
         inputs.append(override_path)
         calibration = Calibration.model_validate_json(override_path.read_text())
         inputs.extend({evidence.archive(lot.work) for evidence in calibration.classes.values()})
-    fp = fingerprint(inputs, params, lot.root)
+    return fingerprint(inputs, params, lot.root), calibration
+
+
+def require_accepted_clip(lot: LotPaths, outputs: tuple[Path, Path, Path]) -> None:
+    """Refuse a missing or stale clip revision without running the step."""
+    sources, raw = _clip_source(lot)
+    fingerprint, _ = _clip_fingerprint(lot, sources, raw)
+    if Lock(lot.lock).is_stale(STEP, fingerprint, outputs):
+        raise ValueError("no current accepted clipped surface. Run slopepack clip first.")
+
+
+def clip(lot: LotPaths) -> dict[str, Any]:
+    sources, raw = _clip_source(lot)
+    site_path = lot.work / "site.json"
+    item = sources["selected"]
+    dem_out, mask_out = lot.work / "dem.tif", lot.work / "dem_mask.tif"
+    side = dem_out.with_name(dem_out.name + ".provenance.json")
+    lock = Lock(lot.lock)
+    kind = sources.get("kind", "hrdem")
+    convert = kind == "city20" and sources.get("vertical_datum") == "CGVD28"
+    fp, calibration = _clip_fingerprint(lot, sources, raw)
     if not lock.is_stale(STEP, fp, [dem_out, mask_out, side]):
         return {"dem": str(dem_out), "mask": str(mask_out), "skipped": True}
 

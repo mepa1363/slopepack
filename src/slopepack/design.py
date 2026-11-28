@@ -256,6 +256,47 @@ def _decide_bounds(
     return None, f"the height is within 2 sigma of the {threshold:g} m threshold"
 
 
+def wall_side_levels(
+    surface: Surface,
+    wall: Wall,
+    option_terraces: list[Terrace],
+    keep: BaseGeometry | None,
+    chainage: float,
+    offset: float = SIDE_OFFSET_M,
+) -> tuple[float, float, float] | None:
+    """Select the absolute left and right levels and sigma used by the wall check."""
+    g = wall.geometry
+    a = g.interpolate(max(chainage - 0.01, 0.0))
+    b = g.interpolate(min(chainage + 0.01, g.length))
+    tx, ty = b.x - a.x, b.y - a.y
+    norm = math.hypot(tx, ty)
+    if norm < 1e-9:
+        return None
+    nx, ny = -ty / norm, tx / norm
+    p = g.interpolate(chainage)
+    cand = [
+        _covering(option_terraces, keep, Point(p.x + k * offset * nx, p.y + k * offset * ny))
+        for k in (1, -1)
+    ]
+    existing = _existing(surface, p.x, p.y)
+    options = [
+        [(t.level_m, True) for t in side] or [(existing[0], False) if existing else None]
+        for side in cand
+    ]
+    best = None
+    highest_upper = -math.inf
+    for left in options[0]:
+        for right in options[1]:
+            if left is None or right is None:
+                continue
+            sigma = existing[1] if left[1] != right[1] and existing else 0.0
+            upper = _mm(abs(left[0] - right[0])) + 2 * sigma
+            if upper > highest_upper:
+                best = left[0], right[0], sigma
+                highest_upper = upper
+    return best
+
+
 def wall_heights(
     surface: Surface,
     wall: Wall,
@@ -279,35 +320,12 @@ def wall_heights(
     chain = [min(k * step, length) for k in range(n)] + [length]
     samples: list[tuple[float, float | None, float | None]] = []
     for s in chain:
-        a, b = g.interpolate(max(s - 0.01, 0.0)), g.interpolate(min(s + 0.01, length))
-        tx, ty = b.x - a.x, b.y - a.y
-        norm = math.hypot(tx, ty)
-        if norm < 1e-9:  # a wall that doubles back on itself at this point
+        profile = wall_side_levels(surface, wall, option_terraces, keep, s, offset)
+        if profile is None:
             samples.append((s, None, None))
-            continue
-        nx, ny = -ty / norm, tx / norm
-        p = g.interpolate(s)
-        cand = [
-            _covering(option_terraces, keep, Point(p.x + k * offset * nx, p.y + k * offset * ny))
-            for k in (1, -1)
-        ]
-        existing = _existing(surface, p.x, p.y)
-        # each side is a designed level (one per candidate terrace) or the existing ground
-        options = [
-            [(t.level_m, 0) for t in side] or [(existing[0], 1) if existing else None]
-            for side in cand
-        ]
-        best: tuple[float, float] | None = None
-        for h1 in options[0]:
-            for h2 in options[1]:
-                if h1 is None or h2 is None:
-                    continue
-                step_h = _mm(abs(h1[0] - h2[0]))
-                designed_sides = (h1[1] == 0) + (h2[1] == 0)
-                sigma = existing[1] if (designed_sides == 1 and existing) else 0.0
-                if best is None or step_h + 2 * sigma > best[0] + 2 * best[1]:
-                    best = (step_h, sigma)
-        samples.append((s, best[0], best[1]) if best else (s, None, None))
+        else:
+            left, right, sigma = profile
+            samples.append((s, _mm(abs(left - right)), sigma))
     known = [(h, sg) for _, h, sg in samples if h is not None and sg is not None]
     unknown = len(samples) - len(known)
     if not known:
