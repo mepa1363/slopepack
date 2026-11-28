@@ -1,0 +1,19 @@
+{
+  "attempts": 72,
+  "first_attempts": 24,
+  "held_out_attempts": 36,
+  "mode": "offline-dry-run",
+  "protected_pixels": {
+    "case-1": 654,
+    "case-2": 39,
+    "case-3": 246,
+    "case-4": 546,
+    "case-5": 35,
+    "case-6": 249
+  },
+  "provider_calls": 0,
+  "reservation_microusd": 21600000,
+  "scorecard_sha256": "ae4cc7991e9d72d007eb23059faaa794d69bc346a233c0a9757a9756ab798348",
+  "spend_microusd": 0,
+  "version": 1
+}
