@@ -15,6 +15,8 @@ from slopepack.field_evidence import FieldObservation, append_observation, field
 from slopepack.gdalcli import GdalError
 from slopepack.geodesy import DatumMismatchError
 from slopepack.grids import GridError
+from slopepack.object_identity import FILENAME as IDENTITY_STORE
+from slopepack.object_identity import IdentityReview, identity_snapshot, record_review
 from slopepack.options import OptionsError
 from slopepack.project import LotPaths, ProjectConfig
 from slopepack.rules_model import RulesError
@@ -180,6 +182,37 @@ def field(
             raise ValueError("supply both --observation and --parent to append")
     except _STEP_ERRORS as error:
         typer.echo(f"field failed: {error}", err=True)
+        raise typer.Exit(code=1) from error
+
+
+@app.command()
+def identity(
+    lot: LotOpt = Path("."),
+    accepted_scene: Annotated[Path | None, typer.Option(help="Accepted scene.json.")] = None,
+    candidate_scene: Annotated[Path | None, typer.Option(help="Candidate scene.json.")] = None,
+    review: Annotated[Path | None, typer.Option(help="Local identity review JSON.")] = None,
+    parent: Annotated[str | None, typer.Option(help="Expected identity head.")] = None,
+    revision: Annotated[str | None, typer.Option(help="Inspect a historical head.")] = None,
+) -> None:
+    """Inspect or append a local building identity review."""
+    store = LotPaths(lot).root / IDENTITY_STORE
+    try:
+        if review is None and accepted_scene is None and candidate_scene is None and parent is None:
+            typer.echo(json.dumps(identity_snapshot(store, revision=revision), indent=2))
+        elif review is not None and accepted_scene is not None and parent and revision is None:
+            typer.echo(
+                record_review(
+                    store,
+                    accepted_scene,
+                    candidate_scene,
+                    IdentityReview.model_validate_json(review.read_bytes()),
+                    parent,
+                )
+            )
+        else:
+            raise ValueError("an identity review requires --review, --accepted-scene and --parent")
+    except _STEP_ERRORS as error:
+        typer.echo(f"identity failed: {error}", err=True)
         raise typer.Exit(code=1) from error
 
 
@@ -360,6 +393,9 @@ def scene(
     include_field: Annotated[
         bool, typer.Option(help="Include local field observations in this export.")
     ] = False,
+    include_identity: Annotated[
+        bool, typer.Option(help="Include the local project object identity mapping.")
+    ] = False,
 ) -> None:
     """Export an offline scene manifest and GLB from an accepted lot."""
     try:
@@ -374,6 +410,7 @@ def scene(
             fused=fused,
             observations=observations,
             include_field=include_field,
+            include_identity=include_identity,
         )
     except _STEP_ERRORS as e:
         typer.echo(f"scene failed: {e}", err=True)
