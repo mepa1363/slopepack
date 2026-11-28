@@ -65,7 +65,7 @@ from slopepack.steps.sheet import write_sheet
 from slopepack.steps.surfaces import read_surfaces
 
 STEP = "package"
-STEP_VERSION = 9
+STEP_VERSION = 10
 ROUND_M = 0.01  # vector coordinates are rounded to a centimetre
 ORIGIN_METHOD = "parcel centroid rounded to 1 m; height = mean measured cell rounded to 1 m"
 FLOAT_RASTERS = {
@@ -424,7 +424,7 @@ def package(
                         PackWall(
                             id=w["id"],
                             type=w["type"],
-                            coords=_local(w["coords"], e, n),
+                            coords=[(x - e, y - n) for x, y in w["coords"]],
                             samples=[tuple(x) for x in w["samples"]],  # type: ignore[misc]
                         )
                         for w in o["walls"]

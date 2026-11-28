@@ -188,8 +188,10 @@ def test_real_fuse_step_publishes_and_rejects_stale_surface(lot, tmp_path) -> No
         assert dem.res == (0.1, 0.1) and dem.crs.to_epsg() == 2955
     assert fuse(lot, scan, metadata, initial=initial, ground_path=ground) == report
 
+    from slopepack.steps.check import check
     from slopepack.steps.derive import derive
     from slopepack.steps.package import package
+    from tests.synthetic import feature, write_options
 
     derive(lot, fused=True)
     package(lot, no_pdf=True, fused=True)
@@ -210,6 +212,24 @@ def test_real_fuse_step_publishes_and_rejects_stale_surface(lot, tmp_path) -> No
     assert portable.origin.model_dump() == packed["origin"]
     with pytest.raises(ValueError, match="different DEM"):
         package(lot, no_pdf=True)
+
+    for geometry, accepted in [
+        (box(east + 1, north + 1, east + 8, north + 8), False),
+        (box(east + 4, north + 4, east + 5, north + 5), True),
+    ]:
+        write_options(
+            lot.root / "options.gpkg",
+            terraces=[feature(geometry, option="A", level_m=1000, surface="patio")],
+        )
+        check(lot, fused=True)
+        if accepted:
+            assert compile_scene(lot, tmp_path / "measured-fused", option="A", fused=True).is_file()
+            package(lot, no_pdf=True, fused=True)
+        else:
+            with pytest.raises(ValueError, match="missing or inferred ground"):
+                compile_scene(lot, tmp_path / "feathered-fused", option="A", fused=True)
+            with pytest.raises(ValueError, match="missing or inferred ground"):
+                package(lot, no_pdf=True, fused=True)
 
     with pytest.raises(ValueError, match="belongs to a different scan"):
         fuse(lot, ground, metadata, initial=initial, ground_path=scan)

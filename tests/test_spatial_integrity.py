@@ -203,3 +203,93 @@ def test_interior_missing_support_blocks_exploration(kind):
         validate_exploration_ground(
             grid, origin, [(kind, line if kind == "route" else polygon)], [], (1, 1)
         )
+
+
+@pytest.mark.parametrize("status", [0, 2], ids=["nodata", "inferred"])
+def test_manual_publishers_refuse_unsupported_cells_inside_a_terrace(lot, tmp_path, status):
+    import rasterio
+
+    from slopepack.project import Lock
+    from slopepack.steps.fuse import surface_inputs
+
+    make_plane_lot(lot, a=0, b=0)
+    accepted = surface_inputs(lot, False)
+    mask = accepted[1]
+    with rasterio.open(mask, "r+") as ds:
+        data = ds.read(1)
+        row, col = ds.index(705005.5, 5659025.5)
+        assert data[row, col] == 1
+        data[row, col] = status
+        ds.write(data, 1)
+    lock = Lock(lot.lock)
+    lock.record("clip", lock.steps["clip"]["inputs"], accepted)
+
+    design = box(705003, 5659023, 705008, 5659028)
+    write_options(
+        lot.root / "options.gpkg",
+        terraces=[feature(design, option="A", level_m=1000, surface="patio")],
+    )
+    check(lot)
+    derive(lot)
+    with pytest.raises(ValueError, match="missing or inferred ground"):
+        compile_scene(lot, tmp_path / "unsafe", option="A")
+    with pytest.raises(ValueError, match="missing or inferred ground"):
+        package(lot, no_pdf=True)
+
+    corrected = box(705003, 5659029, 705008, 5659034)
+    write_options(
+        lot.root / "options.gpkg",
+        terraces=[feature(corrected, option="A", level_m=1000, surface="patio")],
+    )
+    check(lot)
+    assert compile_scene(lot, tmp_path / "accepted", option="A").exists()
+    package(lot, no_pdf=True)
+    assert (lot.pack / "site.dxf").is_file()
+
+
+@pytest.mark.parametrize("status", [0, 2], ids=["nodata", "inferred"])
+def test_manual_wall_on_unsupported_grid_edge_cannot_ship(lot, tmp_path, status):
+    import rasterio
+    from ezdxf import readfile
+    from shapely.geometry import LineString
+
+    from slopepack.project import Lock
+    from slopepack.steps.fuse import surface_inputs
+
+    make_plane_lot(lot, a=0, b=0)
+    accepted = surface_inputs(lot, False)
+    with rasterio.open(accepted[1], "r+") as ds:
+        data = ds.read(1)
+        first, col = ds.index(705006.5, 5659030.5)
+        last, _ = ds.index(705006.5, 5659021.5)
+        data[first : last + 1, col] = status
+        ds.write(data, 1)
+    lock = Lock(lot.lock)
+    lock.record("clip", lock.steps["clip"]["inputs"], accepted)
+
+    def write_wall(easting):
+        design = box(705002, 5659023, easting, 5659028)
+        wall = LineString([(easting, 5659023), (easting, 5659028)])
+        write_options(
+            lot.root / "options.gpkg",
+            terraces=[feature(design, option="A", level_m=1001, surface="patio")],
+            walls=[feature(wall, option="A", type="block")],
+        )
+        check(lot)
+
+    write_wall(705005.5)
+    derive(lot)
+    with pytest.raises(ValueError, match="ground along wall"):
+        compile_scene(lot, tmp_path / "unsafe-wall", option="A")
+    with pytest.raises(ValueError, match="ground along wall"):
+        package(lot, no_pdf=True)
+
+    write_wall(705005.496)
+    assert compile_scene(lot, tmp_path / "accepted-wall", option="A").exists()
+    package(lot, no_pdf=True)
+    packed = json.loads((lot.pack / "pack.json").read_text())
+    wall = packed["options"][0]["walls"][0]
+    assert all(x + packed["origin"]["e"] == 705005.496 for x, _ in wall["coords"])
+    dxf = readfile(lot.pack / "site.dxf")
+    (alignment,) = dxf.modelspace().query('LWPOLYLINE[layer=="OPT_A_WALL"]')
+    assert alignment.get_points("xy") == [(705005.496, 5659023), (705005.496, 5659028)]
