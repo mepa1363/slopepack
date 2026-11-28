@@ -34,6 +34,8 @@ jobs:
           cache-dependency-path: viewer/package-lock.json
       - run: npm ci && npm run typecheck && npm run build
         working-directory: viewer
+      - run: npm run build:spatial
+        working-directory: viewer
       - run: uv run playwright install --with-deps chromium
       - run: uv run ruff check .
       - run: uv run ruff format --check .
