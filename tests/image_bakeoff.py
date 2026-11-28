@@ -14,6 +14,7 @@ from tempfile import TemporaryDirectory
 import httpx
 import numpy as np
 
+from slopepack.fal_images import FLARE, NANO, FalImageProvider
 from slopepack.image_experiments import Budget, Control, ImageExperiment, make_request
 from slopepack.image_providers import SIZE, GeminiImageProvider, OpenAIImageProvider
 from slopepack.qa_calibration import content_sha256
@@ -67,7 +68,9 @@ def composite_protected(
     return np.where(protected[..., None], baseline, candidate)
 
 
-def _edit_mask(path: Path, probe: tuple[float, float, str] | None = None) -> np.ndarray:
+def _edit_mask(
+    path: Path, probe: tuple[float, float, str] | None = None, *, fal: bool = False
+) -> np.ndarray:
     bundle = json.loads(path.read_bytes())
     asset = bundle["passes"]["object_id"]
     image = read_asset(path.parent.resolve(), AssetRef(path=asset["file"], sha256=asset["sha256"]))
@@ -90,10 +93,11 @@ def _edit_mask(path: Path, probe: tuple[float, float, str] | None = None) -> np.
             struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
         )
 
-    raw = b"".join(b"\0" + row.tobytes() for row in rgba)
+    pixels = np.where(protected, 0, 255).astype("u1") if fal else rgba
+    raw = b"".join(b"\0" + row.tobytes() for row in pixels)
     png = b"\x89PNG\r\n\x1a\n" + b"".join(
         (
-            chunk(b"IHDR", struct.pack(">IIBBBBB", *size[::-1], 8, 6, 0, 0, 0)),
+            chunk(b"IHDR", struct.pack(">IIBBBBB", *size[::-1], 8, 0 if fal else 6, 0, 0, 0)),
             chunk(b"IDAT", zlib.compress(raw)),
             chunk(b"IEND", b""),
         )
@@ -102,13 +106,15 @@ def _edit_mask(path: Path, probe: tuple[float, float, str] | None = None) -> np.
     bundle["passes"]["edit_mask"] = {
         "file": "edit-mask.png",
         "sha256": content_sha256(path.parent / "edit-mask.png"),
-        "encoding": "opaque protected, transparent editable",
+        "encoding": (
+            "black protected, white editable" if fal else "opaque protected, transparent editable"
+        ),
     }
     path.write_bytes(json_bytes(bundle))
     return protected
 
 
-def build_matrix(cases: list[CaseInput], output: Path) -> dict:
+def build_matrix(cases: list[CaseInput], output: Path, *, fal: bool = False) -> dict:
     """Ask both real adapters to validate the requests without sending any."""
     if len(cases) != 6 or len({case.name for case in cases}) != len(cases):
         raise ValueError("C3 needs six distinct cases")
@@ -124,10 +130,12 @@ def build_matrix(cases: list[CaseInput], output: Path) -> dict:
     experiment = ImageExperiment(output / "dry-run", Budget(0))
     rows = []
     with httpx.Client(transport=httpx.MockTransport(reject)) as http:
-        for provider in (
-            OpenAIImageProvider(http, "offline"),
-            GeminiImageProvider(http, "offline"),
-        ):
+        adapters = (
+            (FalImageProvider(http, "offline", FLARE), FalImageProvider(http, "offline", NANO))
+            if fal
+            else (OpenAIImageProvider(http, "offline"), GeminiImageProvider(http, "offline"))
+        )
+        for provider in adapters:
             caps = provider.capabilities
             enhanced = (
                 (Control.rgb, Control.clay, Control.native_mask)
@@ -189,20 +197,20 @@ def build_matrix(cases: list[CaseInput], output: Path) -> dict:
     }
 
 
-def prepare(output: Path, selection: Path) -> Path:
+def prepare(output: Path, selection: Path, *, fal: bool = False) -> Path:
     output = output.resolve()
     if output.exists():
         raise FileExistsError(output)
     with TemporaryDirectory(prefix=".image-bakeoff-", dir=output.parent) as temp:
         staged = Path(temp) / "plan"
-        _prepare(staged, selection)
+        _prepare(staged, selection, fal=fal)
         if output.exists():
             raise FileExistsError(output)
         staged.rename(output)
     return output / "matrix.json"
 
 
-def _prepare(output: Path, selection: Path) -> None:
+def _prepare(output: Path, selection: Path, *, fal: bool) -> None:
     output.mkdir()
     cases = json.loads(selection.read_bytes())["cases"]
     if len(cases) != 6 or len({(c["site"], c["option"], c["camera"]) for c in cases}) != 6:
@@ -250,7 +258,9 @@ def _prepare(output: Path, selection: Path) -> None:
         pixel = project_to_pixel(local, square)
         if pixel is None or not (0 <= pixel[0] < SIZE[0] and 0 <= pixel[1] < SIZE[1]):
             raise ValueError(f"{name}: benchmark landmark is outside the square grid")
-        protected = _edit_mask(render, (*pixel[:2], annotation["landmark"]["first_visible_id"]))
+        protected = _edit_mask(
+            render, (*pixel[:2], annotation["landmark"]["first_visible_id"]), fal=fal
+        )
         landmarks[name] = {
             "landmark": annotation["landmark"]["id"],
             "pixel_depth": pixel,
@@ -258,7 +268,7 @@ def _prepare(output: Path, selection: Path) -> None:
             "visibility": annotation["landmark"]["visibility"],
         }
         artifacts.append(CaseInput(name, case["split"], source, camera_id, render))
-    manifest = build_matrix(artifacts, output)
+    manifest = build_matrix(artifacts, output, fal=fal)
     manifest["landmarks"] = landmarks
     manifest["b3_scorecard_sha256"] = content_sha256(selection)
     path = output / "matrix.json"
@@ -276,8 +286,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--selection", required=True, type=Path, help="B3 scorecard.json")
+    parser.add_argument("--fal", action="store_true")
     args = parser.parse_args()
-    print(prepare(args.output, args.selection))
+    print(prepare(args.output, args.selection, fal=args.fal))
 
 
 if __name__ == "__main__":
