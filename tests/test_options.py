@@ -1,4 +1,6 @@
+import datetime as dt
 import hashlib
+import os
 
 import pytest
 from shapely.geometry import LineString, MultiLineString, MultiPolygon, Point, Polygon, box
@@ -23,17 +25,20 @@ def _errors(tmp_path, **kw) -> list[str]:
 
 
 def test_valid_file_round_trips_exactly(tmp_path) -> None:
-    opts = _load(tmp_path, terraces=[GOOD_T], walls=[GOOD_W], keep=[GOOD_K])
+    path = write_options(
+        tmp_path / "options.gpkg", terraces=[GOOD_T], walls=[GOOD_W], keep=[GOOD_K]
+    )
+    # 02:00 UTC is still the previous date in Calgary.
+    modified = dt.datetime(2026, 1, 15, 2, tzinfo=dt.UTC).timestamp()
+    os.utime(path, (modified, modified))
+    opts = load_options(path)
     (t,), (w,), (k,) = opts.terraces, opts.walls, opts.keep
     assert (t.id, t.option, t.level_m, t.surface) == ("A-T1", "A", 1000.5, "patio")
     assert t.geometry.equals_exact(box(0, 0, 10, 8), 1e-3)
     assert (w.id, w.type) == ("A-1", "block") and w.geometry.length == pytest.approx(8.0)
     assert (k.id, k.kind) == ("K1", "house")
-    path = tmp_path / "options.gpkg"
     assert opts.source_sha256 == hashlib.sha256(path.read_bytes()).hexdigest()
-    import datetime as dt
-
-    assert opts.file_date == dt.date.fromtimestamp(path.stat().st_mtime).isoformat()  # Calgary time
+    assert opts.file_date == "2026-01-14"
 
 
 def test_ids_follow_fid_order_per_option(tmp_path) -> None:
