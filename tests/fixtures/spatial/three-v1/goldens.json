@@ -1,0 +1,248 @@
+{
+  "eye-level": {
+    "accepted_surface_sha256": "e10c8b7ad29564266b69ce2c21b683fa2ab0112de97dfa91734fcf9f9e55b417",
+    "backend": {
+      "adapter_sha256": "91f48a28febfe8076f139073f016da79914ad4fff0638f28e99a9121b0b463d1",
+      "chromium": "159.0.8154.6",
+      "name": "three",
+      "settings": {
+        "antialias": false,
+        "browser_args": [
+          "--use-gl=angle",
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader"
+        ],
+        "device_pixel_ratio": 1,
+        "shadow_map": "Basic",
+        "tone_mapping": "ACESFilmic"
+      },
+      "three": "170"
+    },
+    "camera_id": "camera:eye-level",
+    "camera_sha256": "327895e98c614874caabdc0f257cf45a087f698233292db70f383d51fdfb65cd",
+    "height_px": 400,
+    "objects": [
+      {
+        "code": 1,
+        "id": "manual:keep:1",
+        "kind": "keep",
+        "protected": true,
+        "role": "existing",
+        "semantic_code": 2
+      },
+      {
+        "code": 2,
+        "id": "manual:terraces:4",
+        "kind": "terrace",
+        "protected": false,
+        "role": "proposed",
+        "semantic_code": 4
+      },
+      {
+        "code": 3,
+        "id": "manual:terraces:5",
+        "kind": "terrace",
+        "protected": false,
+        "role": "proposed",
+        "semantic_code": 4
+      },
+      {
+        "code": 4,
+        "id": "manual:walls:3",
+        "kind": "wall",
+        "protected": false,
+        "role": "proposed",
+        "semantic_code": 6
+      },
+      {
+        "code": 5,
+        "id": "site:footprint:source:49047867a527e5ffeee56702c0f2dbcad577ac9e77cb8b2a3c4cba19d2580bdf",
+        "kind": "building",
+        "protected": true,
+        "role": "existing",
+        "semantic_code": 1
+      },
+      {
+        "code": 6,
+        "id": "site:parcel",
+        "kind": "parcel",
+        "protected": false,
+        "role": "existing",
+        "semantic_code": 3
+      },
+      {
+        "code": 7,
+        "id": "terrain:accepted",
+        "kind": "terrain",
+        "protected": false,
+        "role": "existing",
+        "semantic_code": 5
+      }
+    ],
+    "passes": {
+      "clay": {
+        "encoding": "sRGB PNG",
+        "file": "clay.png",
+        "sha256": "80d52b86062c119192de2d718ff7b2e01b80f6e8ca09c4933146d23eede4b8ce"
+      },
+      "depth": {
+        "encoding": "little-endian float32 axial metres",
+        "file": "depth.f32",
+        "sha256": "b4858bb98a703b4b92c40fad0b8152412127d5d8d9765bbc82335ef8a28b4075"
+      },
+      "edges": {
+        "encoding": "uint8 0 clear 1 edge",
+        "file": "edges.u8",
+        "sha256": "41ceb71e38bc57a93a4b64506b18f020065a879475868139f4d7933d04bf2106"
+      },
+      "object_id": {
+        "encoding": "little-endian uint32",
+        "file": "object-id.u32",
+        "sha256": "1398cfa41a5b70381a8e84e98de6cf4a68b82bb662c60e3be45e69f1558ddd20"
+      },
+      "rgb": {
+        "encoding": "sRGB PNG",
+        "file": "rgb.png",
+        "sha256": "7f6acf72e593798a15aa7d77fffc485c77fd3e619a04db210d70edfcb61f9d25"
+      },
+      "semantic_id": {
+        "encoding": "little-endian uint16",
+        "file": "semantic-id.u16",
+        "sha256": "0535c50a3dcf333f424d38179561e82d71d1e97f2da34f2adf7d9aaab237c9b1"
+      },
+      "valid": {
+        "encoding": "uint8 0 invalid 1 valid",
+        "file": "valid.u8",
+        "sha256": "386b1fbeb493bea21175040cf629e4d008768d6a8b28aaaf68d1fd2c11dae7ae"
+      }
+    },
+    "pixel_origin": "top-left",
+    "revision_sha256": "fefbdf6d7a89baebe953c1518fe71ca64de2d219afc3ce67609b1e39a3d7eb0b",
+    "source_manifest_sha256": "b6c5bb045533280bae9a2ac9318cade8511815a4598737a71bda7e1d09dc1e90",
+    "version": 1,
+    "width_px": 500
+  },
+  "overview": {
+    "accepted_surface_sha256": "e10c8b7ad29564266b69ce2c21b683fa2ab0112de97dfa91734fcf9f9e55b417",
+    "backend": {
+      "adapter_sha256": "91f48a28febfe8076f139073f016da79914ad4fff0638f28e99a9121b0b463d1",
+      "chromium": "159.0.8154.6",
+      "name": "three",
+      "settings": {
+        "antialias": false,
+        "browser_args": [
+          "--use-gl=angle",
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader"
+        ],
+        "device_pixel_ratio": 1,
+        "shadow_map": "Basic",
+        "tone_mapping": "ACESFilmic"
+      },
+      "three": "170"
+    },
+    "camera_id": "camera:overview",
+    "camera_sha256": "5fc615b12ee5d34f1b89839cb482f351a088b3e3df919541f22e0f181ffe8856",
+    "height_px": 400,
+    "objects": [
+      {
+        "code": 1,
+        "id": "manual:keep:1",
+        "kind": "keep",
+        "protected": true,
+        "role": "existing",
+        "semantic_code": 2
+      },
+      {
+        "code": 2,
+        "id": "manual:terraces:4",
+        "kind": "terrace",
+        "protected": false,
+        "role": "proposed",
+        "semantic_code": 4
+      },
+      {
+        "code": 3,
+        "id": "manual:terraces:5",
+        "kind": "terrace",
+        "protected": false,
+        "role": "proposed",
+        "semantic_code": 4
+      },
+      {
+        "code": 4,
+        "id": "manual:walls:3",
+        "kind": "wall",
+        "protected": false,
+        "role": "proposed",
+        "semantic_code": 6
+      },
+      {
+        "code": 5,
+        "id": "site:footprint:source:49047867a527e5ffeee56702c0f2dbcad577ac9e77cb8b2a3c4cba19d2580bdf",
+        "kind": "building",
+        "protected": true,
+        "role": "existing",
+        "semantic_code": 1
+      },
+      {
+        "code": 6,
+        "id": "site:parcel",
+        "kind": "parcel",
+        "protected": false,
+        "role": "existing",
+        "semantic_code": 3
+      },
+      {
+        "code": 7,
+        "id": "terrain:accepted",
+        "kind": "terrain",
+        "protected": false,
+        "role": "existing",
+        "semantic_code": 5
+      }
+    ],
+    "passes": {
+      "clay": {
+        "encoding": "sRGB PNG",
+        "file": "clay.png",
+        "sha256": "e23690ce6310b568400189829adacebbeffcfc8d65004562b071c95556b05ac0"
+      },
+      "depth": {
+        "encoding": "little-endian float32 axial metres",
+        "file": "depth.f32",
+        "sha256": "642a8cbfd67d829bde623cf38990adef93e15624b9f28c79808c265607270326"
+      },
+      "edges": {
+        "encoding": "uint8 0 clear 1 edge",
+        "file": "edges.u8",
+        "sha256": "c17d9a9e70ed67183ce72a15cbc0906ad5ad0c623194241f74a9b7e1c616668c"
+      },
+      "object_id": {
+        "encoding": "little-endian uint32",
+        "file": "object-id.u32",
+        "sha256": "ff2bb85167dc4bf5a20589f3d168eb3678488d37cf61e7a115a16fa980544fbf"
+      },
+      "rgb": {
+        "encoding": "sRGB PNG",
+        "file": "rgb.png",
+        "sha256": "03acc9a859c4c32af27befb69e8e85a7d0f628bf683f719af8fe1cbf701bed1d"
+      },
+      "semantic_id": {
+        "encoding": "little-endian uint16",
+        "file": "semantic-id.u16",
+        "sha256": "d0cbc2df7bb80425da9d41c94502ceb48aff20dbb5511fd20ab1ebbb26019650"
+      },
+      "valid": {
+        "encoding": "uint8 0 invalid 1 valid",
+        "file": "valid.u8",
+        "sha256": "c68f3c2fd6b389fb64904bfaf8719751acd8fe12579a96aae27b170f3b47946d"
+      }
+    },
+    "pixel_origin": "top-left",
+    "revision_sha256": "fefbdf6d7a89baebe953c1518fe71ca64de2d219afc3ce67609b1e39a3d7eb0b",
+    "source_manifest_sha256": "b6c5bb045533280bae9a2ac9318cade8511815a4598737a71bda7e1d09dc1e90",
+    "version": 1,
+    "width_px": 500
+  }
+}

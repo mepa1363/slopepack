@@ -28,3 +28,5 @@ node_modules/
 !tests/**/*.tiff
 !tests/**/*.vrt
 viewer/dist/
+
+viewer/dist-spatial/
