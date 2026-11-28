@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "origin": {
+    "e": 700000,
+    "n": 5650000,
+    "h": 1100,
+    "crs": "EPSG:2955",
+    "vdatum": "CGVD2013",
+    "method": "synthetic origin"
+  },
+  "accepted_surface_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+  "design": {
+    "kind": "exploration",
+    "selection": "deck",
+    "source_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+    "deck_depth_m": 2.0
+  },
+  "provenance": {
+    "ground.measured": {
+      "source": "synthetic plane",
+      "acquired": "2026-11-27",
+      "method": "synthetic fixture",
+      "status": "measured",
+      "sigma_v_m": 0.1,
+      "sigma_from": "assumed"
+    },
+    "house.assumption": {
+      "source": "illustrative building height",
+      "acquired": "2026-11-27",
+      "method": "synthetic fixture",
+      "status": "inferred",
+      "sigma_v_m": 0.5,
+      "sigma_from": "assumed"
+    },
+    "concept.design": {
+      "source": "synthetic deck",
+      "acquired": "2026-11-27",
+      "method": "synthetic fixture",
+      "status": "designed",
+      "sigma_v_m": 0,
+      "sigma_from": "assumed"
+    }
+  },
+  "objects": [
+    {
+      "id": "terrain:accepted",
+      "kind": "terrain",
+      "role": "existing",
+      "provenance": [
+        "ground.measured"
+      ],
+      "geometry": {
+        "path": "terrain.geometry.json",
+        "sha256": "1c20b5d33f2de37358953bbd4a72db2332cd32beeab94fa94487ebe6d4ccaa91"
+      }
+    },
+    {
+      "id": "site:roof-1",
+      "kind": "building",
+      "role": "existing",
+      "protected": true,
+      "provenance": [
+        "house.assumption"
+      ],
+      "geometry": {
+        "path": "building.geometry.json",
+        "sha256": "4664620b3e746a2f9b4e1ca042a3bf2ee798f86b2af5db2177e1bfcc61e9f87b"
+      },
+      "height_basis": "assumed",
+      "height_reason": "Illustrative height of 3.5 m",
+      "height_provenance": "house.assumption"
+    },
+    {
+      "id": "exploration:deck",
+      "kind": "deck",
+      "role": "proposed",
+      "provenance": [
+        "concept.design",
+        "ground.measured"
+      ],
+      "geometry": {
+        "path": "deck.geometry.json",
+        "sha256": "91fc9e89c69bf97b6650179cb8a388f517253f0754b33f3a508b36d11261cbca"
+      }
+    },
+    {
+      "id": "site:fence-1",
+      "kind": "unsupported",
+      "role": "existing",
+      "protected": true,
+      "provenance": [
+        "house.assumption"
+      ],
+      "omission_reason": "Fence profile unavailable"
+    }
+  ],
+  "cameras": [
+    {
+      "id": "camera:perspective",
+      "eye": [
+        0,
+        0,
+        10
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ],
+      "near_m": 1,
+      "far_m": 20,
+      "width_px": 800,
+      "height_px": 400,
+      "projection": {
+        "type": "perspective",
+        "vertical_fov_deg": 90
+      }
+    },
+    {
+      "id": "camera:plan",
+      "eye": [
+        0,
+        0,
+        10
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ],
+      "near_m": 1,
+      "far_m": 20,
+      "width_px": 800,
+      "height_px": 400,
+      "projection": {
+        "type": "orthographic",
+        "vertical_span_m": 20
+      }
+    }
+  ]
+}
