@@ -1,5 +1,7 @@
 # SlopePack Spatial AI roadmap
 
+> **Status: frozen research, outside the MVP gates.** See [MVP.md](MVP.md). Do not extend this before MVP Gate 2 (field validation).
+
 SlopePack owns the accepted terrain, editable design geometry and engineering
 checks. Renderers and image providers consume revision-bound outputs through
 adapters. Integrate operator Studio and design exploration through the same

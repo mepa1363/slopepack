@@ -1,5 +1,7 @@
 # Calgary research evidence in the public repository
 
+> **Status: frozen research, outside the MVP gates.** See [MVP.md](../docs/MVP.md). Do not extend this before MVP Gate 2 (field validation).
+
 The two study windows are in Riley Park and Nose Hill Park. The federal surface pairs, clipped point returns, municipal ground and independent roof layers, synthetic retaining-step fixture, aggregate comparisons and replay scripts accompany the research report. These experiments establish source agreement and software behaviour. Residential accuracy still requires independent field measurements.
 
 The historical checksum manifest describes the complete local study. Eight Riley artifacts listed there are held locally pending clarification of redistribution rights for Calgary’s municipal 3D building attachment. The local research Word document embeds the complete study and is also held locally. The published implementation roadmap embeds its own two runnable public park examples. [Source inventory and rights assessment](calgary-fusion/SOURCES.md) · [Implementation roadmap](../docs/SlopePack-Digital-Twin-Roadmap.docx)

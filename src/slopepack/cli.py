@@ -195,7 +195,7 @@ def identity(
     parent: Annotated[str | None, typer.Option(help="Expected identity head.")] = None,
     revision: Annotated[str | None, typer.Option(help="Inspect a historical head.")] = None,
 ) -> None:
-    """Inspect or append a local building identity review."""
+    """[experimental] Inspect or append a local building identity review."""
     store = LotPaths(lot).root / IDENTITY_STORE
     try:
         if review is None and accepted_scene is None and candidate_scene is None and parent is None:
@@ -381,7 +381,7 @@ def scan_workspace(
     output: Annotated[Path, typer.Option(help="New standalone HTML page.")],
     lot: LotOpt = Path("."),
 ) -> None:
-    """Open a local PLY on a coordinate-aware site pack and place it visually."""
+    """[experimental] Open a local PLY on a coordinate-aware site pack and place it visually."""
     try:
         write_scan_workspace(LotPaths(lot).pack, VIEWER_HTML, output)
     except _STEP_ERRORS as error:
@@ -412,7 +412,7 @@ def scene(
         bool, typer.Option(help="Include the local project object identity mapping.")
     ] = False,
 ) -> None:
-    """Export an offline scene manifest and GLB from an accepted lot."""
+    """[experimental] Export an offline scene manifest and GLB from an accepted lot."""
     try:
         path = compile_scene(
             LotPaths(lot),

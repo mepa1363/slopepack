@@ -253,6 +253,8 @@ Each bullet is one GitHub issue. Acceptance criteria in brackets.
 
 ### M5–M9: local Studio
 
+The [MVP definition](MVP.md) sets the three release gates and lists what is frozen.
+
 M5 adds project creation, jobs and site inspection. M6 adds projected design drafts and recalculation. M7 adds comparison, M8 adds delivery and capture, and M9 applies the software, field and commercial gates. See the [approved milestone sequence](STUDIO_V0.md#11-implementation-sequence-and-pr-gates) and the [verification report](verification/STUDIO_V0_REPORT.md).
 
 ## 11. Open items
