@@ -1,0 +1,528 @@
+{
+  "schema": 1,
+  "benchmarkFileSha256": "3fad326f0071d0f2e74f57d8d95f98721a42d9dae12203abc3fcd29222c7100b",
+  "sites": {
+    "flat": {
+      "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+      "confidence": "synthetic",
+      "trees": [
+        {
+          "id": "tree-a",
+          "east": 8.005247438990363,
+          "north": 4.948317672560883,
+          "heightM": 4.498763204246751,
+          "species": null,
+          "review": "candidate",
+          "positionErrorM": 0.051948037359285326,
+          "heightErrorM": -0.0012367957532486429
+        },
+        {
+          "id": "tree-b",
+          "east": -8.97149211657909,
+          "north": -3.015974157553754,
+          "heightM": 3.8051549424577638,
+          "species": null,
+          "review": "candidate",
+          "positionErrorM": 0.03267832808899963,
+          "heightErrorM": 0.0051549424577639336
+        },
+        {
+          "id": "tree-c",
+          "east": 4.971700859529105,
+          "north": 7.012406493804625,
+          "heightM": 3.199742312950263,
+          "species": null,
+          "review": "candidate",
+          "positionErrorM": 0.03089923040976341,
+          "heightErrorM": -0.00025768704973705425
+        }
+      ],
+      "registration": {
+        "accepted": {
+          "rmseM": 0.007730023321046616,
+          "maxM": 0.011447241711152877,
+          "scale": 1,
+          "mode": "registered",
+          "thresholdM": 0.02,
+          "checkErrorsM": [
+            0.0034747822807864506,
+            0.009305812798089168,
+            0.0030498255114337846,
+            0.011447241711152877
+          ],
+          "reason": "Four held-out synthetic controls within 2 cm",
+          "transform": [
+            0.9427522193623189,
+            -0.33349400727362727,
+            0.0,
+            2.397189268245116,
+            0.33349400727362727,
+            0.9427522193623189,
+            0.0,
+            -1.8014637018617503,
+            0.0,
+            0.0,
+            1.0,
+            0.46993299631917085,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "rejected": {
+          "rmseM": 0.3370403711459175,
+          "maxM": 0.3407810998510697,
+          "scale": 1,
+          "mode": "mesh-only",
+          "thresholdM": 0.02,
+          "checkErrorsM": [
+            0.3391647979545489,
+            0.33263413089059957,
+            0.3407810998510697,
+            0.33552177858987353
+          ],
+          "reason": "Held-out control exceeds 2 cm",
+          "transform": [
+            0.9427522193623189,
+            -0.33349400727362727,
+            0.0,
+            2.6771892682451157,
+            0.33349400727362727,
+            0.9427522193623189,
+            0.0,
+            -1.9614637018617505,
+            0.0,
+            0.0,
+            1.0,
+            0.5799329963191708,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "support": {
+        "stepM": 0.5,
+        "bounds": [
+          -12,
+          -10,
+          12,
+          10
+        ],
+        "unknownBounds": [
+          9,
+          -8,
+          11,
+          -6
+        ],
+        "unknownVertices": 25,
+        "measuredVertices": 1984,
+        "gridShape": [
+          41,
+          49
+        ],
+        "triangles": 3768
+      },
+      "groundResidual": {
+        "n": 1984,
+        "biasM": -0.00010239960066865695,
+        "medianM": -4.790894455025674e-05,
+        "p95AbsM": 0.0059711772990691655,
+        "rmseM": 0.0030183573316964903
+      },
+      "roofResidual": {
+        "n": 450,
+        "biasM": 0.00019038452742430224,
+        "medianM": 0.0002511501173749764,
+        "p95AbsM": 0.0058165490179416185,
+        "rmseM": 0.002988258304564109
+      },
+      "roofObservedSpanM": [
+        5.972614975158688,
+        5.984994698061297
+      ],
+      "expectedRoofSpanM": [
+        6,
+        6
+      ],
+      "asset": {
+        "id": "flat-registered-points",
+        "source": "Original simulated noisy scanner observations",
+        "sourceDate": "2026-11-28",
+        "license": "CC0-1.0",
+        "confidence": "synthetic",
+        "contentHash": "0064b1c9b9994664b44eede760a7e87f00ce281837b5f15c1193ee4d1c843e6f",
+        "transform": [
+          0.9427522193623189,
+          -0.33349400727362727,
+          0.0,
+          2.397189268245116,
+          0.33349400727362727,
+          0.9427522193623189,
+          0.0,
+          -1.8014637018617503,
+          0.0,
+          0.0,
+          1.0,
+          0.46993299631917085,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "assetFile": "evidence/flat-cloud-mesh.npz",
+      "transformAppliesTo": "source_enu_m only"
+    },
+    "moderate": {
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "confidence": "synthetic",
+      "trees": [
+        {
+          "id": "tree-a",
+          "east": 8.005247438990363,
+          "north": 4.948317672560883,
+          "heightM": 4.499537422740305,
+          "species": null,
+          "review": "candidate",
+          "positionErrorM": 0.051948037359285326,
+          "heightErrorM": -0.00046257725969489627
+        },
+        {
+          "id": "tree-b",
+          "east": -8.97149211657909,
+          "north": -3.015974157553754,
+          "heightM": 3.8048108494624793,
+          "species": null,
+          "review": "candidate",
+          "positionErrorM": 0.03267832808899963,
+          "heightErrorM": 0.0048108494624794496
+        },
+        {
+          "id": "tree-c",
+          "east": 4.971700859529105,
+          "north": 7.012406493804625,
+          "heightM": 3.1994355166240656,
+          "species": null,
+          "review": "candidate",
+          "positionErrorM": 0.03089923040976341,
+          "heightErrorM": -0.0005644833759346213
+        }
+      ],
+      "registration": {
+        "accepted": {
+          "rmseM": 0.00773002332104663,
+          "maxM": 0.011447241711152877,
+          "scale": 1,
+          "mode": "registered",
+          "thresholdM": 0.02,
+          "checkErrorsM": [
+            0.0034747822807865035,
+            0.009305812798089164,
+            0.00304982551143388,
+            0.011447241711152877
+          ],
+          "reason": "Four held-out synthetic controls within 2 cm",
+          "transform": [
+            0.9427522193623189,
+            -0.33349400727362727,
+            0.0,
+            2.397189268245116,
+            0.33349400727362727,
+            0.9427522193623189,
+            0.0,
+            -1.8014637018617503,
+            0.0,
+            0.0,
+            1.0,
+            0.46993299631917085,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "rejected": {
+          "rmseM": 0.33704037114591756,
+          "maxM": 0.34078109985106975,
+          "scale": 1,
+          "mode": "mesh-only",
+          "thresholdM": 0.02,
+          "checkErrorsM": [
+            0.3391647979545489,
+            0.3326341308905996,
+            0.34078109985106975,
+            0.3355217785898736
+          ],
+          "reason": "Held-out control exceeds 2 cm",
+          "transform": [
+            0.9427522193623189,
+            -0.33349400727362727,
+            0.0,
+            2.6771892682451157,
+            0.33349400727362727,
+            0.9427522193623189,
+            0.0,
+            -1.9614637018617505,
+            0.0,
+            0.0,
+            1.0,
+            0.579932996319171,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "support": {
+        "stepM": 0.5,
+        "bounds": [
+          -12,
+          -10,
+          12,
+          10
+        ],
+        "unknownBounds": [
+          9,
+          -8,
+          11,
+          -6
+        ],
+        "unknownVertices": 25,
+        "measuredVertices": 1984,
+        "gridShape": [
+          41,
+          49
+        ],
+        "triangles": 3768
+      },
+      "groundResidual": {
+        "n": 1984,
+        "biasM": 0.0002421869312203152,
+        "medianM": 0.0002762974895165783,
+        "p95AbsM": 0.005921903608110997,
+        "rmseM": 0.0030388669087470037
+      },
+      "roofResidual": {
+        "n": 450,
+        "biasM": 0.00019038452742430224,
+        "medianM": 0.0002511501173749764,
+        "p95AbsM": 0.0058165490179416185,
+        "rmseM": 0.002988258304564109
+      },
+      "roofObservedSpanM": [
+        5.972614975158688,
+        5.984994698061297
+      ],
+      "expectedRoofSpanM": [
+        6,
+        6
+      ],
+      "asset": {
+        "id": "moderate-registered-points",
+        "source": "Original simulated noisy scanner observations",
+        "sourceDate": "2026-11-28",
+        "license": "CC0-1.0",
+        "confidence": "synthetic",
+        "contentHash": "51f129186621a4c81815d7f7aebc31328900fa5f0e8c9863a27ab80456b51e7d",
+        "transform": [
+          0.9427522193623189,
+          -0.33349400727362727,
+          0.0,
+          2.397189268245116,
+          0.33349400727362727,
+          0.9427522193623189,
+          0.0,
+          -1.8014637018617503,
+          0.0,
+          0.0,
+          1.0,
+          0.46993299631917085,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "assetFile": "evidence/moderate-cloud-mesh.npz",
+      "transformAppliesTo": "source_enu_m only"
+    },
+    "steep": {
+      "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+      "confidence": "synthetic",
+      "trees": [
+        {
+          "id": "tree-a",
+          "east": 8.005247438990363,
+          "north": 4.948317672560883,
+          "heightM": 4.501021341519618,
+          "species": null,
+          "review": "candidate",
+          "positionErrorM": 0.051948037359285326,
+          "heightErrorM": 0.0010213415196176356
+        },
+        {
+          "id": "tree-b",
+          "east": -8.97149211657909,
+          "north": -3.015974157553754,
+          "heightM": 3.8041513378881824,
+          "species": null,
+          "review": "candidate",
+          "positionErrorM": 0.03267832808899963,
+          "heightErrorM": 0.00415133788818256
+        },
+        {
+          "id": "tree-c",
+          "east": 4.971700859529105,
+          "north": 7.012406493804625,
+          "heightM": 3.1988474903321875,
+          "species": null,
+          "review": "candidate",
+          "positionErrorM": 0.03089923040976341,
+          "heightErrorM": -0.0011525096678126623
+        }
+      ],
+      "registration": {
+        "accepted": {
+          "rmseM": 0.0077300233210466545,
+          "maxM": 0.011447241711152857,
+          "scale": 1,
+          "mode": "registered",
+          "thresholdM": 0.02,
+          "checkErrorsM": [
+            0.0034747822807867155,
+            0.00930581279808919,
+            0.00304982551143388,
+            0.011447241711152857
+          ],
+          "reason": "Four held-out synthetic controls within 2 cm",
+          "transform": [
+            0.9427522193623189,
+            -0.33349400727362727,
+            0.0,
+            2.397189268245116,
+            0.33349400727362727,
+            0.9427522193623189,
+            0.0,
+            -1.8014637018617503,
+            0.0,
+            0.0,
+            1.0,
+            0.4699329963191706,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "rejected": {
+          "rmseM": 0.33704037114591745,
+          "maxM": 0.3407810998510697,
+          "scale": 1,
+          "mode": "mesh-only",
+          "thresholdM": 0.02,
+          "checkErrorsM": [
+            0.3391647979545488,
+            0.3326341308905994,
+            0.3407810998510697,
+            0.3355217785898735
+          ],
+          "reason": "Held-out control exceeds 2 cm",
+          "transform": [
+            0.9427522193623189,
+            -0.33349400727362727,
+            0.0,
+            2.6771892682451157,
+            0.33349400727362727,
+            0.9427522193623189,
+            0.0,
+            -1.9614637018617505,
+            0.0,
+            0.0,
+            1.0,
+            0.5799329963191705,
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        }
+      },
+      "support": {
+        "stepM": 0.5,
+        "bounds": [
+          -12,
+          -10,
+          12,
+          10
+        ],
+        "unknownBounds": [
+          9,
+          -8,
+          11,
+          -6
+        ],
+        "unknownVertices": 25,
+        "measuredVertices": 1984,
+        "gridShape": [
+          41,
+          49
+        ],
+        "triangles": 3768
+      },
+      "groundResidual": {
+        "n": 1984,
+        "biasM": 0.0009026444506740341,
+        "medianM": 0.0010233303447522157,
+        "p95AbsM": 0.0063261889052766635,
+        "rmseM": 0.003296623870314004
+      },
+      "roofResidual": {
+        "n": 450,
+        "biasM": 0.00019038452742406933,
+        "medianM": 0.0002511501173745323,
+        "p95AbsM": 0.0058165490179416185,
+        "rmseM": 0.0029882583045639194
+      },
+      "roofObservedSpanM": [
+        5.972614975158688,
+        5.984994698061297
+      ],
+      "expectedRoofSpanM": [
+        6,
+        6
+      ],
+      "asset": {
+        "id": "steep-registered-points",
+        "source": "Original simulated noisy scanner observations",
+        "sourceDate": "2026-11-28",
+        "license": "CC0-1.0",
+        "confidence": "synthetic",
+        "contentHash": "a0f1cfa8218f26f8af91c46646e310424ee6534c9c5bbc6319f5b5e66d94a181",
+        "transform": [
+          0.9427522193623189,
+          -0.33349400727362727,
+          0.0,
+          2.397189268245116,
+          0.33349400727362727,
+          0.9427522193623189,
+          0.0,
+          -1.8014637018617503,
+          0.0,
+          0.0,
+          1.0,
+          0.4699329963191706,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "assetFile": "evidence/steep-cloud-mesh.npz",
+      "transformAppliesTo": "source_enu_m only"
+    }
+  }
+}

@@ -1,0 +1,154 @@
+{
+  "pins": {
+    "edwinzhng/slop-calgary": "4831e7f026f50a91b341e924b86c81c604e20c42",
+    "kinotus/slop-helsinki": "3a57029d056ac7f1d0eafcb8869e8bcf1528a9bf",
+    "strapcat/slop-glens-falls": "91b8405e7e9ff80ede52fa87f11181ff3658b1ba"
+  },
+  "sha256": {
+    "https://raw.githubusercontent.com/edwinzhng/slop-calgary/4831e7f026f50a91b341e924b86c81c604e20c42/app/geo.js": "f37889d19c5b7ea11d4c454c8879491a25481f99abb8c8298ea8fdd9ab4a70d8",
+    "https://raw.githubusercontent.com/edwinzhng/slop-calgary/4831e7f026f50a91b341e924b86c81c604e20c42/data/calgary-neighbourhood-terrain.bin": "6ef0203f6faedc7860320d88f61698f489486afa09b2f2b6bb617ebdf1de63a6",
+    "https://raw.githubusercontent.com/edwinzhng/slop-calgary/4831e7f026f50a91b341e924b86c81c604e20c42/data/calgary-neighbourhood-terrain.json": "cdea756e5fa9d9bf3263195e24df56294466d3a0d0d886418b301b87099a4424",
+    "https://raw.githubusercontent.com/kinotus/slop-helsinki/3a57029d056ac7f1d0eafcb8869e8bcf1528a9bf/js/terrain.js": "0df30a34a63f12f09c09699f379de9c51ddf8f1aa8ed420501751777d9539d89",
+    "https://raw.githubusercontent.com/strapcat/slop-glens-falls/91b8405e7e9ff80ede52fa87f11181ff3658b1ba/tools/gf/data/gf_lidar_trees.json": "d52158ddb8a2908d12c3f6d6133a64069e924016a2f15d45bd69e9f157f635fd",
+    "https://raw.githubusercontent.com/strapcat/slop-glens-falls/91b8405e7e9ff80ede52fa87f11181ff3658b1ba/tools/gf/geo-frame.mjs": "c1882a85e97d4d6c27f49f730accc36956c19ee99ed487d5515c79bc3383ac81",
+    "https://raw.githubusercontent.com/strapcat/slop-glens-falls/91b8405e7e9ff80ede52fa87f11181ff3658b1ba/tools/gf/build-gf-trees.mjs": "19b76c4d95587f3a62db97fbd4181f97c41610568330e48f095ec6f22ae775e2"
+  },
+  "glensFalls": {
+    "log": "[gf-trees] sha256 d52158ddb8a2908d12c3f6d6133a64069e924016a2f15d45bd69e9f157f635fd\n[gf-trees] candidates 87503; usable (ok) 77976\n[gf-trees] flags: ok 77976, water 453, in-road 2340, near-wall 154, building-edge 2775, tall 114, low 138, sparse 1603, linear 31, small 369, structure 1550\n[gf-trees] heights p5 5.8, median 19.7, p95 31.9, max 40 m; crown radius p5 2.4, median 4.4, p95 6.8, max 8.8 m",
+    "counts": {
+      "candidates": 87503,
+      "usable": 77976,
+      "flags": {
+        "water": 453,
+        "in-road": 2340,
+        "near-wall": 154,
+        "building-edge": 2775,
+        "tall": 114,
+        "low": 138,
+        "sparse": 1603,
+        "linear": 31,
+        "small": 369,
+        "structure": 1550,
+        "ok": 77976
+      }
+    },
+    "generatedSha256": "4f3abdac7fbf255ece90d4af53945eb1bfe57351310e9eda3811c8675300caab"
+  },
+  "helsinki": {
+    "rows": [
+      {
+        "name": "flat",
+        "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+        "meshCellM": 0.5,
+        "edgeMaxErrorM": 0,
+        "seamMismatchM": 0,
+        "observedRiseAcross2mmM": 0.0013600000143043633,
+        "expectedRiseAcross2mmM": 0.8,
+        "outsideHeightM": 0
+      },
+      {
+        "name": "flat",
+        "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+        "meshCellM": 2,
+        "edgeMaxErrorM": 0,
+        "seamMismatchM": 0,
+        "observedRiseAcross2mmM": 0.00040000000596024377,
+        "expectedRiseAcross2mmM": 0.8,
+        "outsideHeightM": 0
+      },
+      {
+        "name": "flat",
+        "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+        "meshCellM": 8,
+        "edgeMaxErrorM": 0,
+        "seamMismatchM": 0,
+        "observedRiseAcross2mmM": 0.00010000000149013033,
+        "expectedRiseAcross2mmM": 0.8,
+        "outsideHeightM": 0
+      },
+      {
+        "name": "moderate",
+        "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+        "meshCellM": 0.5,
+        "edgeMaxErrorM": 0.009000005722045845,
+        "seamMismatchM": 0.017999999225139618,
+        "observedRiseAcross2mmM": 0.001600000023840975,
+        "expectedRiseAcross2mmM": 0.8002400000000001,
+        "outsideHeightM": 1.430999994277954
+      },
+      {
+        "name": "moderate",
+        "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+        "meshCellM": 2,
+        "edgeMaxErrorM": 0.03599995613098139,
+        "seamMismatchM": 0.07199999690055847,
+        "observedRiseAcross2mmM": 0.0006399999856945282,
+        "expectedRiseAcross2mmM": 0.8002400000000001,
+        "outsideHeightM": 1.4040000438690186
+      },
+      {
+        "name": "moderate",
+        "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+        "meshCellM": 8,
+        "edgeMaxErrorM": 0.4799999618530273,
+        "seamMismatchM": 0.2879999876022339,
+        "observedRiseAcross2mmM": 0.00034000000357625737,
+        "expectedRiseAcross2mmM": 0.8002400000000001,
+        "outsideHeightM": 0.9600000381469727
+      },
+      {
+        "name": "steep",
+        "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+        "meshCellM": 0.5,
+        "edgeMaxErrorM": 0.026250076293944602,
+        "seamMismatchM": 0.05249999836087227,
+        "observedRiseAcross2mmM": 0.002060000039635912,
+        "expectedRiseAcross2mmM": 0.8007000000000001,
+        "outsideHeightM": 4.173749923706055
+      },
+      {
+        "name": "steep",
+        "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+        "meshCellM": 2,
+        "edgeMaxErrorM": 0.1050002098083489,
+        "seamMismatchM": 0.20999999344348907,
+        "observedRiseAcross2mmM": 0.0010999999940388694,
+        "expectedRiseAcross2mmM": 0.8007000000000001,
+        "outsideHeightM": 4.09499979019165
+      },
+      {
+        "name": "steep",
+        "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+        "meshCellM": 8,
+        "edgeMaxErrorM": 1.400000047683715,
+        "seamMismatchM": 0.8399999737739563,
+        "observedRiseAcross2mmM": 0.0008000000119207651,
+        "expectedRiseAcross2mmM": 0.8007000000000001,
+        "outsideHeightM": 2.799999952316284
+      }
+    ],
+    "unloadedGroundM": 0
+  },
+  "calgary": {
+    "riley": {
+      "coverage": 4096,
+      "referenceCells": 4096,
+      "slopepackDtmHash": "a29dcde8ad9c1630fd0f884b41118a697724801f1b85c929fbd5fff171758d4d",
+      "gameOffsetSpanM": 0.0,
+      "slopepackGroundSpanM": 2.5098876953125,
+      "relativeReliefDifference": {
+        "n": 4096,
+        "biasM": 0.0,
+        "medianM": 0.09109628200531006,
+        "p95AbsM": 0.40447866916656494,
+        "rmseM": 0.2620644901868413
+      },
+      "alignment": "One mean vertical offset removed across overlap. Diagnostic shape comparison with regional layer only."
+    },
+    "nose": {
+      "coverage": 0,
+      "referenceCells": 1600,
+      "slopepackDtmHash": "a7f0191a949969b38d59f85c9319af6ac7f22d2fe1bd43e2703a427354ce67aa"
+    }
+  }
+}

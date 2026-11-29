@@ -1,0 +1,14 @@
+{
+  "tile": "https://canelevation-lidar-point-clouds.s3.ca-central-1.amazonaws.com/pointclouds_nuagespoints/NRCAN/Calgary_West_utm11_2020/AB_Calgary2020_20201008_NAD83CSRS_UTM11_1km_E7010_N56660_CLASS.copc.laz",
+  "whole_tile_count": 81710350,
+  "bounds_2955": [
+    701520.0,
+    5666828.0,
+    701530.0,
+    5666838.0
+  ],
+  "streamed_points": 8080,
+  "exact_match": true,
+  "elapsed_s": 3.4504681250546128,
+  "transport": "laspy HTTP range reader, 3 fetch threads"
+}

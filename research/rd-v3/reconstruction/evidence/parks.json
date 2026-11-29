@@ -1,0 +1,716 @@
+{
+  "riley": {
+    "bbox2955": [
+      703968.0,
+      5660384.0,
+      704032.0,
+      5660448.0
+    ],
+    "survey": "October 2020",
+    "units": "m",
+    "datum": "CGVD2013",
+    "inventoryStatus": "Public tree inventory; mixed update dates and unknown completeness",
+    "cloudCount": 352448,
+    "groundResidual": {
+      "n": 134214,
+      "biasM": 0.0012840849300946359,
+      "medianM": 0.0015945971675819237,
+      "p95AbsM": 0.038614524352703926,
+      "rmseM": 0.019288885744605046
+    },
+    "roofExclusionBufferM": 1,
+    "canopyPolygons": 4,
+    "roofComparison": {
+      "cityCount": 2,
+      "federalCount": 1,
+      "positiveOverlapPairs": [
+        {
+          "federalId": "b6e4d87f-17f0-4953-8c66-71442fd03524",
+          "cityIndex": 0,
+          "federalPlanSpanM": [
+            19.152175644278245,
+            11.898851635898387
+          ],
+          "cityPlanSpanM": [
+            19.09828946142691,
+            12.57337847381368
+          ],
+          "centreDifferenceM": 0.34766655137965996,
+          "footprintIoU": 0.9363306917062942,
+          "federalQuality": "Fair"
+        }
+      ]
+    },
+    "heightValidation": "No independently measured crown heights available",
+    "sweeps": [
+      {
+        "minimumDistanceM": 1.5,
+        "candidateCount": 28,
+        "candidatesInside2022Canopy": 22,
+        "referenceCount": 24,
+        "associationsAt3m": 9,
+        "candidateAssociationFraction": 0.32142857142857145,
+        "referenceAssociationFraction": 0.375,
+        "associationDistancesM": [
+          2.9188455064165266,
+          2.297655625436695,
+          2.264245380455487,
+          1.4957589135548388,
+          1.5674409569971526,
+          2.058651219905874,
+          1.4271173956282033,
+          2.3934692722889266,
+          1.7480725380291768
+        ],
+        "candidates": [
+          {
+            "east": 704017.251,
+            "north": 5660426.83,
+            "heightM": 25.47292244262667,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704021.62,
+            "north": 5660429.67,
+            "heightM": 25.42567724609262,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704002.781,
+            "north": 5660446.601,
+            "heightM": 24.97591387037437,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704024.001,
+            "north": 5660429.21,
+            "heightM": 24.507730233152188,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704031.1,
+            "north": 5660438.33,
+            "heightM": 23.85301562499967,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704026.37,
+            "north": 5660434.231,
+            "heightM": 23.188170075684184,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704020.951,
+            "north": 5660418.071,
+            "heightM": 23.104991416134908,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704024.83,
+            "north": 5660438.6110000005,
+            "heightM": 22.174649779056153,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704016.291,
+            "north": 5660436.17,
+            "heightM": 21.94737993774288,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704027.96,
+            "north": 5660421.34,
+            "heightM": 21.810238574222012,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704010.521,
+            "north": 5660440.13,
+            "heightM": 21.59309074341263,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704005.141,
+            "north": 5660431.661,
+            "heightM": 18.96592045312309,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704012.381,
+            "north": 5660432.37,
+            "heightM": 18.853307246094573,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704009.441,
+            "north": 5660429.981,
+            "heightM": 18.5285292366907,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704024.21,
+            "north": 5660407.031,
+            "heightM": 17.9361933080761,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704031.561,
+            "north": 5660425.311,
+            "heightM": 16.95354415319912,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704029.6,
+            "north": 5660409.47,
+            "heightM": 16.864858642578156,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 703968.489,
+            "north": 5660384.441000001,
+            "heightM": 15.454803799821548,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704021.651,
+            "north": 5660401.481,
+            "heightM": 14.116051243405991,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704016.931,
+            "north": 5660406.51,
+            "heightM": 11.169616464843102,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 703968.0,
+            "north": 5660393.09,
+            "heightM": 10.923706054685454,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704001.85,
+            "north": 5660389.71,
+            "heightM": 8.992512145993715,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704003.151,
+            "north": 5660394.241,
+            "heightM": 8.927881219727396,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704003.96,
+            "north": 5660398.451,
+            "heightM": 8.902989785152158,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704004.6,
+            "north": 5660403.271,
+            "heightM": 8.881063342287462,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 703975.37,
+            "north": 5660446.92,
+            "heightM": 5.878928417984298,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 703973.959,
+            "north": 5660443.271,
+            "heightM": 5.664988554125557,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704009.281,
+            "north": 5660406.38,
+            "heightM": 3.557393222656401,
+            "species": null,
+            "review": "candidate"
+          }
+        ],
+        "matches": [
+          [
+            0,
+            10,
+            2.9188455064165266
+          ],
+          [
+            2,
+            8,
+            2.297655625436695
+          ],
+          [
+            4,
+            14,
+            2.264245380455487
+          ],
+          [
+            9,
+            18,
+            1.4957589135548388
+          ],
+          [
+            12,
+            7,
+            1.5674409569971526
+          ],
+          [
+            13,
+            15,
+            2.058651219905874
+          ],
+          [
+            17,
+            12,
+            1.4271173956282033
+          ],
+          [
+            18,
+            5,
+            2.3934692722889266
+          ],
+          [
+            23,
+            3,
+            1.7480725380291768
+          ]
+        ]
+      },
+      {
+        "minimumDistanceM": 2.5,
+        "candidateCount": 20,
+        "candidatesInside2022Canopy": 14,
+        "referenceCount": 24,
+        "associationsAt3m": 4,
+        "candidateAssociationFraction": 0.2,
+        "referenceAssociationFraction": 0.16666666666666666,
+        "associationDistancesM": [
+          2.9188455064165266,
+          2.297655625436695,
+          2.264245380455487,
+          2.3934692722889266
+        ],
+        "candidates": [
+          {
+            "east": 704017.251,
+            "north": 5660426.83,
+            "heightM": 25.47292244262667,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704021.62,
+            "north": 5660429.67,
+            "heightM": 25.42567724609262,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704002.781,
+            "north": 5660446.601,
+            "heightM": 24.97591387037437,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704031.1,
+            "north": 5660438.33,
+            "heightM": 23.85301562499967,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704026.37,
+            "north": 5660434.231,
+            "heightM": 23.188170075684184,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704020.951,
+            "north": 5660418.071,
+            "heightM": 23.104991416134908,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704016.291,
+            "north": 5660436.17,
+            "heightM": 21.94737993774288,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704027.96,
+            "north": 5660421.34,
+            "heightM": 21.810238574222012,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704010.521,
+            "north": 5660440.13,
+            "heightM": 21.59309074341263,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704005.141,
+            "north": 5660431.661,
+            "heightM": 18.96592045312309,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704024.21,
+            "north": 5660407.031,
+            "heightM": 17.9361933080761,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704029.6,
+            "north": 5660409.47,
+            "heightM": 16.864858642578156,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 703968.489,
+            "north": 5660384.441000001,
+            "heightM": 15.454803799821548,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 703968.0,
+            "north": 5660393.09,
+            "heightM": 10.923706054685454,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704001.85,
+            "north": 5660389.71,
+            "heightM": 8.992512145993715,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704003.151,
+            "north": 5660394.241,
+            "heightM": 8.927881219727396,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704003.96,
+            "north": 5660398.451,
+            "heightM": 8.902989785152158,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704004.6,
+            "north": 5660403.271,
+            "heightM": 8.881063342287462,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 703975.37,
+            "north": 5660446.92,
+            "heightM": 5.878928417984298,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704009.281,
+            "north": 5660406.38,
+            "heightM": 3.557393222656401,
+            "species": null,
+            "review": "candidate"
+          }
+        ],
+        "matches": [
+          [
+            0,
+            8,
+            2.9188455064165266
+          ],
+          [
+            2,
+            6,
+            2.297655625436695
+          ],
+          [
+            4,
+            10,
+            2.264245380455487
+          ],
+          [
+            18,
+            4,
+            2.3934692722889266
+          ]
+        ]
+      },
+      {
+        "minimumDistanceM": 4,
+        "candidateCount": 15,
+        "candidatesInside2022Canopy": 11,
+        "referenceCount": 24,
+        "associationsAt3m": 3,
+        "candidateAssociationFraction": 0.2,
+        "referenceAssociationFraction": 0.125,
+        "associationDistancesM": [
+          2.9188455064165266,
+          2.297655625436695,
+          2.264245380455487
+        ],
+        "candidates": [
+          {
+            "east": 704017.251,
+            "north": 5660426.83,
+            "heightM": 25.47292244262667,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704002.781,
+            "north": 5660446.601,
+            "heightM": 24.97591387037437,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704031.1,
+            "north": 5660438.33,
+            "heightM": 23.85301562499967,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704020.951,
+            "north": 5660418.071,
+            "heightM": 23.104991416134908,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704016.291,
+            "north": 5660436.17,
+            "heightM": 21.94737993774288,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704027.96,
+            "north": 5660421.34,
+            "heightM": 21.810238574222012,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704010.521,
+            "north": 5660440.13,
+            "heightM": 21.59309074341263,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704005.141,
+            "north": 5660431.661,
+            "heightM": 18.96592045312309,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704024.21,
+            "north": 5660407.031,
+            "heightM": 17.9361933080761,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 703968.489,
+            "north": 5660384.441000001,
+            "heightM": 15.454803799821548,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704001.85,
+            "north": 5660389.71,
+            "heightM": 8.992512145993715,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704003.151,
+            "north": 5660394.241,
+            "heightM": 8.927881219727396,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704004.6,
+            "north": 5660403.271,
+            "heightM": 8.881063342287462,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 703975.37,
+            "north": 5660446.92,
+            "heightM": 5.878928417984298,
+            "species": null,
+            "review": "candidate"
+          },
+          {
+            "east": 704009.281,
+            "north": 5660406.38,
+            "heightM": 3.557393222656401,
+            "species": null,
+            "review": "candidate"
+          }
+        ],
+        "matches": [
+          [
+            0,
+            6,
+            2.9188455064165266
+          ],
+          [
+            2,
+            4,
+            2.297655625436695
+          ],
+          [
+            4,
+            8,
+            2.264245380455487
+          ]
+        ]
+      }
+    ],
+    "sources": {
+      "returns.npz": "002d2a300a020013ba628ce5a418b1241cc560d4846410fd65988ecfb0820624",
+      "return-attributes.npz": "fa8301b4b1d465ee5d9dc5b47027b8255df008b72549e23450e9edb6c4ded390",
+      "receipt.json": "d8d4777dc866eacf1b87b9dcb6f282d210c76b3547c414d760e92bbb6ff4179d",
+      "canopy.json": "400f8c3cab799a815125a101a32fa27de4f8c2694e4a7b3cf9105952144b9583",
+      "roofs.json": "745cd3853b1338bad905388a766e233ba950fd58fabfc836fd93a0854210e7ad",
+      "federal-roofs.json": "c8f313a04db90b876ddfe4c2a80eb1d4555b90169728379893b07ad09b4f94e7",
+      "trees.json": "a78a6a11fa1578d5217839dd1f2b1971d814ba5e28f717b726151f5ac4dd5e73",
+      "dem.tif": "a29dcde8ad9c1630fd0f884b41118a697724801f1b85c929fbd5fff171758d4d"
+    }
+  },
+  "nose": {
+    "bbox2955": [
+      701506.0,
+      5666814.0,
+      701546.0,
+      5666854.0
+    ],
+    "survey": "October 2020",
+    "units": "m",
+    "datum": "CGVD2013",
+    "inventoryStatus": "Public tree inventory; mixed update dates and unknown completeness",
+    "cloudCount": 135175,
+    "groundResidual": {
+      "n": 65899,
+      "biasM": -0.00034413255739497027,
+      "medianM": -0.000687640393834954,
+      "p95AbsM": 0.04916317384106605,
+      "rmseM": 0.024824566013736372
+    },
+    "roofExclusionBufferM": 1,
+    "canopyPolygons": 0,
+    "roofComparison": {
+      "cityCount": 0,
+      "federalCount": 0,
+      "positiveOverlapPairs": []
+    },
+    "heightValidation": "No independently measured crown heights available",
+    "sweeps": [
+      {
+        "minimumDistanceM": 1.5,
+        "candidateCount": 0,
+        "candidatesInside2022Canopy": 0,
+        "referenceCount": 0,
+        "associationsAt3m": 0,
+        "candidateAssociationFraction": null,
+        "referenceAssociationFraction": null,
+        "associationDistancesM": [],
+        "candidates": [],
+        "matches": []
+      },
+      {
+        "minimumDistanceM": 2.5,
+        "candidateCount": 0,
+        "candidatesInside2022Canopy": 0,
+        "referenceCount": 0,
+        "associationsAt3m": 0,
+        "candidateAssociationFraction": null,
+        "referenceAssociationFraction": null,
+        "associationDistancesM": [],
+        "candidates": [],
+        "matches": []
+      },
+      {
+        "minimumDistanceM": 4,
+        "candidateCount": 0,
+        "candidatesInside2022Canopy": 0,
+        "referenceCount": 0,
+        "associationsAt3m": 0,
+        "candidateAssociationFraction": null,
+        "referenceAssociationFraction": null,
+        "associationDistancesM": [],
+        "candidates": [],
+        "matches": []
+      }
+    ],
+    "sources": {
+      "returns.npz": "60eacc8148baee5488ebbade4da023501c0a0ba795baaecdabf11cbd7f38e47b",
+      "return-attributes.npz": "752875c54db294f7a0e61480c5eb5addc20e24bd6904bae042957946b46ac791",
+      "receipt.json": "510b2edc70727d8b8d7912eb98c1c7f67cdaec160dcceec85b2da8b579b877d8",
+      "canopy.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "roofs.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "federal-roofs.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "trees.json": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "dem.tif": "a7f0191a949969b38d59f85c9319af6ac7f22d2fe1bd43e2703a427354ce67aa"
+    }
+  }
+}
