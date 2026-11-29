@@ -1,0 +1,363 @@
+{
+  "views": [
+    {
+      "camera": "eye-se",
+      "seed": 23,
+      "source": "moderate-eye-se-23-1.png",
+      "filtered": false,
+      "elapsedSeconds": 42.78719020797871,
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "referenceIdsPixelCounts": {
+        "terrain": 36760,
+        "house": 5157,
+        "deck-1": 1364,
+        "path-1": 2513,
+        "patio-1": 175,
+        "bench-1": 576,
+        "wall-study": 272
+      },
+      "elapsedScope": "inference plus saving; excludes model load",
+      "lockedPixels": 78316,
+      "lockedRawPixelsChanged": 78316,
+      "lockedCompositedPixelsChanged": 0
+    },
+    {
+      "camera": "eye-sw",
+      "seed": 23,
+      "source": "moderate-eye-sw-23-1.png",
+      "filtered": false,
+      "elapsedSeconds": 34.984961999813095,
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "referenceIdsPixelCounts": {
+        "terrain": 31986,
+        "house": 6546,
+        "deck-1": 267,
+        "path-1": 98,
+        "patio-1": 2354,
+        "bench-1": 63,
+        "wall-study": 5171
+      },
+      "elapsedScope": "inference plus saving; excludes model load",
+      "lockedPixels": 80162,
+      "lockedRawPixelsChanged": 80162,
+      "lockedCompositedPixelsChanged": 0
+    },
+    {
+      "camera": "eye-nw",
+      "seed": 23,
+      "source": "moderate-eye-nw-23-1.png",
+      "filtered": true,
+      "elapsedSeconds": 49.40320933400653,
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "referenceIdsPixelCounts": {
+        "terrain": 38434,
+        "house": 4064,
+        "deck-1": 425,
+        "path-1": 177,
+        "patio-1": 311,
+        "bench-1": 451,
+        "wall-study": 675
+      },
+      "elapsedScope": "inference plus saving; excludes model load",
+      "lockedPixels": 81580,
+      "lockedRawPixelsChanged": 81580,
+      "lockedCompositedPixelsChanged": null
+    },
+    {
+      "camera": "eye-ne",
+      "seed": 23,
+      "source": "moderate-eye-ne-23-1.png",
+      "filtered": false,
+      "elapsedSeconds": 46.29432445787825,
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "referenceIdsPixelCounts": {
+        "terrain": 37999,
+        "house": 6930,
+        "deck-1": 768,
+        "path-1": 366,
+        "patio-1": 73,
+        "bench-1": 675,
+        "wall-study": 90
+      },
+      "elapsedScope": "inference plus saving; excludes model load",
+      "lockedPixels": 81062,
+      "lockedRawPixelsChanged": 81062,
+      "lockedCompositedPixelsChanged": 0
+    }
+  ],
+  "directedPairs": [
+    {
+      "from": "eye-se",
+      "to": "eye-sw",
+      "measurements": [
+        {
+          "surface": "locked house",
+          "matches": 1032,
+          "referenceMeanRgbDifference255": 7.5742894056847545,
+          "generatedMeanRgbDifference255": 68.65310077519379
+        },
+        {
+          "surface": "proposals",
+          "matches": 997,
+          "referenceMeanRgbDifference255": 10.12069541959211,
+          "generatedMeanRgbDifference255": 49.93614175860916
+        },
+        {
+          "surface": "wall",
+          "matches": 207,
+          "referenceMeanRgbDifference255": 2.6908212560386473,
+          "generatedMeanRgbDifference255": 35.04669887278583
+        }
+      ]
+    },
+    {
+      "from": "eye-se",
+      "to": "eye-nw",
+      "measurements": [
+        {
+          "surface": "locked house",
+          "matches": 392,
+          "referenceMeanRgbDifference255": 5.442176870748299
+        },
+        {
+          "surface": "proposals",
+          "matches": 956,
+          "referenceMeanRgbDifference255": 17.55439330543933
+        },
+        {
+          "surface": "wall",
+          "matches": 3,
+          "referenceMeanRgbDifference255": 3.3333333333333335
+        }
+      ]
+    },
+    {
+      "from": "eye-se",
+      "to": "eye-ne",
+      "measurements": [
+        {
+          "surface": "locked house",
+          "matches": 1619,
+          "referenceMeanRgbDifference255": 7.2001235330450895,
+          "generatedMeanRgbDifference255": 64.34630430306774
+        },
+        {
+          "surface": "proposals",
+          "matches": 1974,
+          "referenceMeanRgbDifference255": 7.20871327254306,
+          "generatedMeanRgbDifference255": 58.288922661263086
+        },
+        {
+          "surface": "wall",
+          "matches": 7,
+          "referenceMeanRgbDifference255": 26.285714285714285,
+          "generatedMeanRgbDifference255": 74.52380952380952
+        }
+      ]
+    },
+    {
+      "from": "eye-sw",
+      "to": "eye-se",
+      "measurements": [
+        {
+          "surface": "locked house",
+          "matches": 5836,
+          "referenceMeanRgbDifference255": 8.205163353895362,
+          "generatedMeanRgbDifference255": 69.86657527987205
+        },
+        {
+          "surface": "proposals",
+          "matches": 776,
+          "referenceMeanRgbDifference255": 6.8784364261168385,
+          "generatedMeanRgbDifference255": 52.302405498281786
+        },
+        {
+          "surface": "wall",
+          "matches": 3547,
+          "referenceMeanRgbDifference255": 2.7604548444695047,
+          "generatedMeanRgbDifference255": 37.33831406822667
+        }
+      ]
+    },
+    {
+      "from": "eye-sw",
+      "to": "eye-nw",
+      "measurements": [
+        {
+          "surface": "locked house",
+          "matches": 0
+        },
+        {
+          "surface": "proposals",
+          "matches": 706,
+          "referenceMeanRgbDifference255": 5.40084985835694
+        },
+        {
+          "surface": "wall",
+          "matches": 63,
+          "referenceMeanRgbDifference255": 15.571428571428571
+        }
+      ]
+    },
+    {
+      "from": "eye-sw",
+      "to": "eye-ne",
+      "measurements": [
+        {
+          "surface": "locked house",
+          "matches": 0
+        },
+        {
+          "surface": "proposals",
+          "matches": 357,
+          "referenceMeanRgbDifference255": 7.293183940242764,
+          "generatedMeanRgbDifference255": 33.376283846872084
+        },
+        {
+          "surface": "wall",
+          "matches": 62,
+          "referenceMeanRgbDifference255": 21.919354838709676,
+          "generatedMeanRgbDifference255": 40.63978494623656
+        }
+      ]
+    },
+    {
+      "from": "eye-nw",
+      "to": "eye-se",
+      "measurements": [
+        {
+          "surface": "locked house",
+          "matches": 3342,
+          "referenceMeanRgbDifference255": 6.464891282665071
+        },
+        {
+          "surface": "proposals",
+          "matches": 428,
+          "referenceMeanRgbDifference255": 17.44392523364486
+        },
+        {
+          "surface": "wall",
+          "matches": 3,
+          "referenceMeanRgbDifference255": 19.333333333333332
+        }
+      ]
+    },
+    {
+      "from": "eye-nw",
+      "to": "eye-sw",
+      "measurements": [
+        {
+          "surface": "locked house",
+          "matches": 0
+        },
+        {
+          "surface": "proposals",
+          "matches": 372,
+          "referenceMeanRgbDifference255": 7.483870967741935
+        },
+        {
+          "surface": "wall",
+          "matches": 13,
+          "referenceMeanRgbDifference255": 15.64102564102564
+        }
+      ]
+    },
+    {
+      "from": "eye-nw",
+      "to": "eye-ne",
+      "measurements": [
+        {
+          "surface": "locked house",
+          "matches": 4034,
+          "referenceMeanRgbDifference255": 3.08601883986118
+        },
+        {
+          "surface": "proposals",
+          "matches": 633,
+          "referenceMeanRgbDifference255": 9.797261716692997
+        },
+        {
+          "surface": "wall",
+          "matches": 239,
+          "referenceMeanRgbDifference255": 7.02092050209205
+        }
+      ]
+    },
+    {
+      "from": "eye-ne",
+      "to": "eye-se",
+      "measurements": [
+        {
+          "surface": "locked house",
+          "matches": 6374,
+          "referenceMeanRgbDifference255": 8.230153749607782,
+          "generatedMeanRgbDifference255": 62.10511452776906
+        },
+        {
+          "surface": "proposals",
+          "matches": 908,
+          "referenceMeanRgbDifference255": 6.910058737151248,
+          "generatedMeanRgbDifference255": 54.63069016152716
+        },
+        {
+          "surface": "wall",
+          "matches": 5,
+          "referenceMeanRgbDifference255": 30.466666666666665,
+          "generatedMeanRgbDifference255": 69.2
+        }
+      ]
+    },
+    {
+      "from": "eye-ne",
+      "to": "eye-sw",
+      "measurements": [
+        {
+          "surface": "locked house",
+          "matches": 0
+        },
+        {
+          "surface": "proposals",
+          "matches": 147,
+          "referenceMeanRgbDifference255": 8.034013605442176,
+          "generatedMeanRgbDifference255": 36.317460317460316
+        },
+        {
+          "surface": "wall",
+          "matches": 4,
+          "referenceMeanRgbDifference255": 21.416666666666668,
+          "generatedMeanRgbDifference255": 48.75
+        }
+      ]
+    },
+    {
+      "from": "eye-ne",
+      "to": "eye-nw",
+      "measurements": [
+        {
+          "surface": "locked house",
+          "matches": 1276,
+          "referenceMeanRgbDifference255": 2.5368338557993733
+        },
+        {
+          "surface": "proposals",
+          "matches": 813,
+          "referenceMeanRgbDifference255": 8.813858138581386
+        },
+        {
+          "surface": "wall",
+          "matches": 55,
+          "referenceMeanRgbDifference255": 6.921212121212121
+        }
+      ]
+    }
+  ],
+  "raters": 0
+}

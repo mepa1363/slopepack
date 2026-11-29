@@ -1,0 +1,88 @@
+{
+  "ids": {
+    "terrain": 1,
+    "house": 2,
+    "deck-1": 3,
+    "path-1": 4,
+    "patio-1": 5,
+    "bench-1": 6,
+    "wall-study": 7
+  },
+  "camera": {
+    "eye": [
+      -10,
+      -8,
+      0.44999999999999996
+    ],
+    "target": [
+      1,
+      -1,
+      0.8200000000000001
+    ],
+    "up": [
+      0,
+      0,
+      1
+    ],
+    "viewMatrix": [
+      0.5368754921931592,
+      -0.023931542444575623,
+      -0.8433219949453331,
+      0,
+      1.734723475976807e-18,
+      0.9995975959650747,
+      -0.028366285284524853,
+      0,
+      0.8436614877321075,
+      0.015229163373820848,
+      0.5366594513288483,
+      0,
+      -1.3805369799252671,
+      -0.8109676496206066,
+      -12.713730731706082,
+      0.9999999999999999
+    ],
+    "projection": [
+      1.2633956853211212,
+      0,
+      0,
+      0,
+      0,
+      2.2460367739042155,
+      0,
+      0,
+      0,
+      0,
+      -1.001067235859125,
+      -1,
+      0,
+      0,
+      -0.16008537886873,
+      0
+    ],
+    "fov": 48,
+    "near": 0.08,
+    "far": 150,
+    "aspect": 1.7777777777777777,
+    "width_px": 384,
+    "height_px": 216
+  },
+  "geometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "control_encoding": "visible material-independent object boundary; mask allows proposed objects only",
+  "metric_depth": "positive axial camera-space metres, zero off surface",
+  "dimensions": [
+    384,
+    216
+  ],
+  "originalIdsAreSemanticClasses": true,
+  "foliage": "disabled for common RGB and controls",
+  "checksums": {
+    "rgb.png": "86f42e1a4f566fbf1e3e3ba0760910b8ea9df83909d5d00f0c11b0a26fda3e72",
+    "clay.png": "c543f698288117345416bfc91f5f6705375ca4768025ed0b8e8788279eabf1bb",
+    "edit-mask.png": "76d857da493d01181df6c42a77443765d2ec709807cac5c161e52b6246b0a5d3",
+    "edges.u8": "61693b02ec0f3a77d936aa00940c5dee6017551f1a69ee0238782c6887fa897c",
+    "controls.npz": "ada109754ca7841bf19a64085920dcdd125740339fd5dc134b9377ad5a290402"
+  },
+  "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+  "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697"
+}
