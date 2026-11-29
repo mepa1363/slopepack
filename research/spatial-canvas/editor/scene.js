@@ -136,6 +136,18 @@ export function studio(canvas, site) {
       ),
     );
   const g = (x) => x * site.slope;
+  function setBookmark(bookmark) {
+    camera.position.copy(toThree(...bookmark.eye));
+    camera.up.copy(toThree(...bookmark.up));
+    camera.near = bookmark.near;
+    camera.far = bookmark.far;
+    camera.fov = bookmark.fovY;
+    controls.target.copy(toThree(...bookmark.target));
+    camera.lookAt(controls.target);
+    controls.update();
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  }
   function setCamera(view) {
     const [eye, target, up] = poses[view];
     const z = view === "eye" ? Math.max(eye[2], g(eye[0]) + 1.65) : eye[2];
@@ -195,7 +207,7 @@ export function studio(canvas, site) {
   function drawObject(o) {
     const group = new THREE.Group();
     group.name = o.id;
-    group.userData = { id: o.id, kind: o.kind };
+    group.userData = { id: o.id, kind: o.kind, material: o.material };
     const color =
       o.material === "cedar"
         ? 0xbf8255
@@ -269,6 +281,14 @@ export function studio(canvas, site) {
     }
     flush();
   }
+  let appearance, appearancePromise;
+  async function setAppearance(tier = "L2", options = {}) {
+    appearancePromise ??= import("../../rd-v3/rendering/appearance.js").then(({createAppearance}) =>
+      createAppearance({site, renderer, scene, terrain, home, extras, proposals, sun}));
+    appearance = await appearancePromise;
+    appearance.configure(tier, options);
+    return appearance.info();
+  }
   function rebuild(state) {
     clear(proposals);
     clear(sketch);
@@ -276,6 +296,7 @@ export function studio(canvas, site) {
     for (const stroke of state.strokes)
       if (["ink", "note", undefined].includes(stroke.interpretation))
         ink(sketch, stroke.samples, 0x9c4a1c);
+    appearance?.styleProposals();
     scene.updateMatrixWorld(true);
   }
   let pendingFeedback = null,
@@ -325,6 +346,20 @@ export function studio(canvas, site) {
   return {
     renderer,
     scene,
+    camera,
+    setAppearance,
+    setAnimationEnabled(enabled) { renderer.setAnimationLoop(enabled ? draw : null); },
+    setBookmark,
+    appearanceInfo: () => appearance?.info() ?? {quality:"legacy"},
+    // These two roots contain the authoritative displayed baseline and proposals.
+    geometryRoots: [source, proposals],
+    async exportAppearanceGLTF() {
+      const group = new THREE.Group();
+      for(const root of [source, proposals, appearance?.layer, sun, camera]) {
+        if(root?.visible) group.add(root.clone());
+      }
+      return new GLTFExporter().parseAsync(group, {binary:false, onlyVisible:true});
+    },
     controls,
     hit,
     screen,
@@ -368,7 +403,8 @@ export function studio(canvas, site) {
     intervals,
     mode(m) {
       source.visible = m !== "splat";
-      extras.visible = m !== "splat";
+      extras.visible = m !== "splat" && (!appearance || appearance.info().quality === "L1");
+      if (appearance) appearance.layer.visible = m !== "splat";
       proposals.visible = m !== "splat";
       sketch.visible = m !== "splat";
     },
