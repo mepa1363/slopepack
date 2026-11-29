@@ -3,17 +3,19 @@
 Usage: uv run python scripts/measure_perf.py --lot lots/<lot> --out lots/<lot>/work/perf/<run>.json
 
 The lot is never modified. Pipeline steps run on a private scratch copy (cold, then warm), so the
-lot's own project.lock and pack stay as they were. The report holds the lot folder name only,
-never an address or a path. Budget verdicts follow docs/SPEC.md section 8 and
+lot's own project.lock and pack stay as they were. The report holds a short hash of the lot
+folder name, never the name, an address or a path. Budget verdicts follow docs/SPEC.md section 8 and
 docs/STUDIO_V0.md section 12: a budget that depends on hardware is `unknown` unless the host is
-representative (not CI, not an emulated phone, not software WebGL). See
+representative (not CI, not an emulated phone, not headless, not software WebGL). See
 docs/PERFORMANCE_RUNBOOK.md.
 """
 
 import argparse
+import hashlib
 import math
 import os
 import platform
+import re
 import shutil
 import sys
 import tempfile
@@ -35,7 +37,7 @@ from slopepack.cli import VIEWER_HTML
 from slopepack.gdalcli import GdalError
 from slopepack.geodesy import DatumMismatchError
 from slopepack.grids import GridError
-from slopepack.project import LotPaths
+from slopepack.project import Lock, LotPaths, ProjectConfig
 from slopepack.steps.check import check as check_step
 from slopepack.steps.clip import clip as clip_step
 from slopepack.steps.derive import derive as derive_step
@@ -48,13 +50,10 @@ PackProfile = Literal["without_scan", "with_scan"]
 
 # Steps that need the network (or a scan) and are never timed here.
 NOT_TIMED = ("resolve", "dem", "fuse")
-ALL_PIPELINE_STEPS = ("resolve", "dem", "clip", "derive", "check", "package")
-# `check` only runs when the lot has options.gpkg, so a lot without it still counts as complete.
+# Errors a pipeline step can raise (FileNotFoundError is an OSError, KeyError a LookupError).
 _STEP_ERRORS = (
-    FileNotFoundError,
     ValueError,
     OSError,
-    KeyError,
     LookupError,
     RasterioError,
     ProjError,
@@ -67,6 +66,13 @@ _CI_VARIABLES = ("CI", "GITHUB_ACTIONS")
 # Studio authoring latency has no approved budget yet (STUDIO_V0 section 12). This one is
 # proposed, and every verdict that uses it is marked provisional.
 PROPOSED_LATENCY_P95_MS = 100.0
+# An orbit run is a valid FPS sample only when the viewer drew at least this share of the frames
+# the page counted. Below it the drag did not drive rendering (see docs/adr/0019).
+MIN_DRAWN_SHARE = 0.9
+# Sustained FPS passes at this share of the target, so a 60 Hz panel that shows 59.9 fps is not
+# a false fail (docs/adr/0019).
+FPS_TOLERANCE = 0.95
+DATASET_ID_LENGTH = 12
 _PHONE_VIEWPORT = {"width": 412, "height": 915}
 
 
@@ -129,9 +135,11 @@ class Latency(Strict):
 class OrbitResult(Strict):
     duration_s: float
     frames: int
-    fps: float
+    drawn_frames: int  # frames the viewer actually drew (WebGL clear calls), not rAF ticks
+    fps: float  # drawn frames per second of the run
     frame_ms_p95: float
     render_ms_mean: float | None  # viewer benchmark(): forced-complete render, GPU included
+    valid: bool  # false when far fewer frames were drawn than the page counted
 
 
 class RenderResult(Strict):
@@ -158,6 +166,7 @@ class BudgetResult(Strict):
     measured: float | None
     status: Status
     reason: str
+    pass_threshold: float  # the value that passes: the limit, or the limit with tolerance
     provisional: bool
 
 
@@ -180,6 +189,8 @@ class Measured(Strict):
 
     pack_bytes: int | None = None
     pack_profile: PackProfile = "without_scan"
+    pack_lower_bound_reasons: list[str] = Field(default_factory=list)  # a pass cannot stand
+    orbit_invalid_reason: str | None = None
     pipeline_seconds: float | None = None
     pipeline_steps_complete: bool = False
     first_render_s: float | None = None
@@ -199,11 +210,15 @@ def percentile(values: Sequence[float], pct: float) -> float:
     return ordered[rank - 1]
 
 
-def assess_host(*, webgl_renderer: str | None, emulated: bool) -> HostAssessment:
+def assess_host(
+    *, webgl_renderer: str | None, emulated: bool, headless: bool = False
+) -> HostAssessment:
     """Decide whether this host can support a hardware budget verdict."""
     ci = [name for name in _CI_VARIABLES if os.environ.get(name)]
     pipeline = [f"CI environment ({ci[0]} is set)"] if ci else []
     render = list(pipeline)
+    if headless:
+        render.append("headless browser (may render without the real display path; use --headed)")
     if emulated:
         render.append("emulated phone: a desktop browser pretending to be a phone")
     if webgl_renderer is None:
@@ -213,20 +228,32 @@ def assess_host(*, webgl_renderer: str | None, emulated: bool) -> HostAssessment
     return HostAssessment(pipeline_reasons=pipeline, render_reasons=render)
 
 
+_LATENCY_KEYS = (
+    ("orbit", "Orbit"),
+    ("pan", "Pan"),
+    ("studio_plan", "Studio plan drawing"),
+)
+
+
 def _limits(device: DeviceClass, profile: PackProfile) -> dict[str, tuple[float, str]]:
+    """Every budget's limit and unit. Looked up by id with no default."""
     scan = profile == "with_scan"
     laptop = device == "laptop"
-    return {
+    limits = {
         "pack_size": (15_000_000.0 if scan else 2_000_000.0, "bytes"),
         "pipeline_time": (600.0 if scan else 120.0, "s"),
         "first_render": ((3.0 if scan else 2.0) if laptop else (5.0 if scan else 3.0), "s"),
         "orbit_fps": (60.0 if laptop else 30.0, "fps"),
     }
+    for key, _ in _LATENCY_KEYS:
+        limits[f"latency_{key}"] = (PROPOSED_LATENCY_P95_MS, "ms")
+    return limits
 
 
 def _verdict(
     *, direction: str, limit: float, value: float | None, blockers: list[str], missing: str
 ) -> tuple[Status, str]:
+    """`limit` is the value that passes (tolerance already applied)."""
     if value is None:
         return "unknown", f"not measured: {missing}"
     if blockers:
@@ -242,68 +269,93 @@ def evaluate_budgets(m: Measured, host: HostAssessment, device: DeviceClass) -> 
 
     def add(
         budget_id: str, label: str, direction: Literal["max", "min"], value: float | None,
-        status: Status, reason: str, provisional: bool = False,
+        status: Status, reason: str, threshold: float | None = None, provisional: bool = False,
     ) -> None:  # fmt: skip
-        limit, unit = limits.get(budget_id, (PROPOSED_LATENCY_P95_MS, "ms"))
+        limit, unit = limits[budget_id]
         out.append(
             BudgetResult(
                 id=budget_id, label=label, unit=unit, device_class=device, direction=direction,
-                limit=limit, measured=value, status=status, reason=reason, provisional=provisional,
+                limit=limit, measured=value, status=status, reason=reason,
+                pass_threshold=limit if threshold is None else threshold, provisional=provisional,
             )
         )  # fmt: skip
 
-    # Bytes do not depend on the host, so a size verdict stands everywhere.
+    # Bytes do not depend on the host. A size over the limit fails anywhere. A size under it
+    # passes only if nothing the pack should hold is missing (a missing part is a lower bound).
+    limit = limits["pack_size"][0]
     status, reason = _verdict(
-        direction="max", limit=limits["pack_size"][0], value=m.pack_bytes, blockers=[],
+        direction="max", limit=limit, value=m.pack_bytes, blockers=[],
         missing="no pack was written",
     )  # fmt: skip
+    if status == "pass" and m.pack_lower_bound_reasons:
+        status = "unknown"
+        reason = "size is only a lower bound: " + "; ".join(m.pack_lower_bound_reasons)
     add("pack_size", "Pack size", "max", m.pack_bytes, status, reason)
 
     # A subset of steps is a lower bound: it can show a fail but never a pass.
-    value = m.pipeline_seconds
     limit = limits["pipeline_time"][0]
     status, reason = _verdict(
-        direction="max", limit=limit, value=value, blockers=host.pipeline_reasons,
+        direction="max", limit=limit, value=m.pipeline_seconds, blockers=host.pipeline_reasons,
         missing="no pipeline step ran",
     )  # fmt: skip
     if status == "pass" and not m.pipeline_steps_complete:
         status = "unknown"
         reason = "network steps (resolve, dem) are not timed here, so this is only a lower bound"
-    add("pipeline_time", "slopepack run time", "max", value, status, reason)
+    add("pipeline_time", "slopepack run time", "max", m.pipeline_seconds, status, reason)
 
+    limit = limits["first_render"][0]
     status, reason = _verdict(
-        direction="max", limit=limits["first_render"][0], value=m.first_render_s,
+        direction="max", limit=limit, value=m.first_render_s,
         blockers=host.render_reasons, missing="the built pack was not rendered",
     )  # fmt: skip
     add("first_render", "First render", "max", m.first_render_s, status, reason)
-    status, reason = _verdict(
-        direction="min", limit=limits["orbit_fps"][0], value=m.orbit_fps,
-        blockers=host.render_reasons, missing="the orbit run did not complete",
-    )  # fmt: skip
-    add("orbit_fps", "Orbit frame rate", "min", m.orbit_fps, status, reason)
 
-    for key, label in (
-        ("orbit", "Orbit"),
-        ("pan", "Pan"),
-        ("studio_plan", "Studio plan drawing"),
-    ):
+    limit = limits["orbit_fps"][0]
+    threshold = FPS_TOLERANCE * limit
+    fps = None if m.orbit_invalid_reason else m.orbit_fps
+    status, reason = _verdict(
+        direction="min", limit=threshold, value=fps, blockers=host.render_reasons,
+        missing=m.orbit_invalid_reason or "the orbit run did not complete",
+    )  # fmt: skip
+    add("orbit_fps", "Orbit frame rate", "min", fps, status, reason, threshold=threshold)
+
+    for key, label in _LATENCY_KEYS:
+        budget_id = f"latency_{key}"
         latency = m.latency_p95_ms.get(key)
         status, reason = _verdict(
-            direction="max", limit=PROPOSED_LATENCY_P95_MS, value=latency,
+            direction="max", limit=limits[budget_id][0], value=latency,
             blockers=host.render_reasons, missing=f"no {key} input events were measured",
         )  # fmt: skip
-        reason += " (proposed budget, not yet approved)" if status != "unknown" else ""
-        add(f"latency_{key}", f"{label} p95 input-to-frame latency", "max", latency, status,
-            reason, provisional=True)  # fmt: skip
+        if status != "unknown":
+            reason += " (provisional: proposed budget, not approved, not certified)"
+        add(budget_id, f"{label} p95 input-to-frame latency", "max", latency, status, reason,
+            provisional=True)  # fmt: skip
     return out
+
+
+# ---- redaction ------------------------------------------------------------------------------
+
+_PATH = re.compile(r"(?<![\w:>])(?:[A-Za-z]:)?(?:/[^\s'\"<>:,;()\[\]{}]+){2,}")
+_INPUT_VALUE = re.compile(r"input_value=.*?(?=, input_type|\]|$)", re.DOTALL)
+
+
+def redact_text(text: str, terms: Sequence[str]) -> str:
+    """Remove paths, pydantic inputs and any private term (the address, folder prefixes).
+
+    `terms` are replaced first and longest first, so a lot path becomes <lot> and not <path>.
+    """
+    for term in sorted((t for t in terms if t), key=len, reverse=True):
+        text = text.replace(term, "<lot>" if "/" in term else "<private>")
+    text = _INPUT_VALUE.sub("input_value=<redacted>", text)
+    return _PATH.sub("<path>", text)
 
 
 # ---- pipeline -------------------------------------------------------------------------------
 
 
 def dataset_id(lot: LotPaths) -> str:
-    """The lot folder name only: it never carries the address (project.yaml does)."""
-    return lot.root.name
+    """A short hash of the lot folder name. The name itself can be an address or a client."""
+    return hashlib.sha256(lot.root.name.encode()).hexdigest()[:DATASET_ID_LENGTH]
 
 
 def _scratch_copy(lot: LotPaths, dest: Path) -> LotPaths:
@@ -321,6 +373,8 @@ def _scratch_copy(lot: LotPaths, dest: Path) -> LotPaths:
     for name in ("site.json", "dem_sources.json"):  # outputs of the network steps: inputs here
         if (lot.work / name).is_file():
             shutil.copy2(lot.work / name, dest / "work" / name)
+    if (lot.work / "qa_evidence").is_dir():  # archived QA evidence that project.json cites
+        shutil.copytree(lot.work / "qa_evidence", dest / "work" / "qa_evidence", symlinks=False)
     scratch = LotPaths(dest)
     scratch.ensure()
     return scratch
@@ -396,7 +450,8 @@ def measure_pack(pack_dir: Path) -> PackResult:
 # ---- browser --------------------------------------------------------------------------------
 
 _COLLECT_JS = """() => {
-  const s = window.__perf = { lat: [], intervals: [], last: null, running: true };
+  const s = window.__perf = { lat: [], intervals: [], last: null, running: true, drawn: 0 };
+  window.__glDirty = false;
   const onMove = (e) => {
     const t0 = e.timeStamp;
     requestAnimationFrame(() => requestAnimationFrame(() => s.lat.push(performance.now() - t0)));
@@ -406,6 +461,7 @@ _COLLECT_JS = """() => {
   const loop = (t) => {
     if (!s.running) return;
     if (s.last !== null) s.intervals.push(t - s.last);
+    if (window.__glDirty) { s.drawn++; window.__glDirty = false; }
     s.last = t;
     requestAnimationFrame(loop);
   };
@@ -415,6 +471,17 @@ _COLLECT_JS = """() => {
     for (const type of ['pointermove', 'pointerdown'])
       document.removeEventListener(type, onMove, { capture: true });
   };
+}"""
+# Marks every WebGL clear(), so a frame the viewer really drew can be told from an idle rAF tick.
+_GL_HOOK_JS = """() => {
+  for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
+    if (!C) continue;
+    const clear = C.prototype.clear;
+    C.prototype.clear = function (...args) {
+      window.__glDirty = true;
+      return clear.apply(this, args);
+    };
+  }
 }"""
 _WEBGL_JS = """() => {
   const gl = document.createElement('canvas').getContext('webgl');
@@ -445,7 +512,6 @@ def _drive(page: Page, centre: tuple[float, float], seconds: float) -> dict[str,
     while (elapsed := time.perf_counter() - start) < seconds:
         angle = elapsed * math.tau / 2.0
         page.mouse.move(centre[0] + radius * math.cos(angle), centre[1] + radius * math.sin(angle))
-        time.sleep(0.004)
     page.mouse.up()
     page.wait_for_timeout(150)  # let the last double-rAF callbacks land
     data = page.evaluate("() => { window.__perf.stop(); return window.__perf; }")
@@ -473,6 +539,7 @@ def measure_render(
         kwargs = {"viewport": _PHONE_VIEWPORT, "is_mobile": True, "has_touch": True,
                   "device_scale_factor": 2.625}  # fmt: skip
     context = browser.new_context(**kwargs)
+    context.add_init_script(f"({_GL_HOOK_JS})()")
     page = context.new_page()
     url = index_html.as_uri()
     page.goto(url)
@@ -488,13 +555,16 @@ def measure_render(
     orbit_result: OrbitResult | None = None
     if intervals:
         total_s = sum(intervals) / 1000
+        drawn = int(orbit["drawn"])
         bench = page.evaluate("window.__slopepack.benchmark(20)")
         orbit_result = OrbitResult(
             duration_s=round(orbit["elapsed_s"], 3),
             frames=len(intervals) + 1,
-            fps=round(len(intervals) / total_s, 2),
+            drawn_frames=drawn,
+            fps=round(drawn / total_s, 2),
             frame_ms_p95=round(percentile(intervals, 95), 2),
             render_ms_mean=round(float(bench), 3) if bench else None,
+            valid=drawn >= MIN_DRAWN_SHARE * len(intervals),
         )
     latency = {}
     if (lat := _latency(orbit["lat"])) is not None:
@@ -521,8 +591,11 @@ def measure_studio(browser: Browser, scratch: LotPaths, *, phone: bool) -> Studi
 
     if not (DIST / "studio.html").is_file():
         return StudioResult(status="unknown", reason="Studio is not built (npm run build)")
-    root = scratch.root.parent
-    with make_server(root) as server:
+    try:
+        server = make_server(scratch.root.parent)
+    except OSError as err:
+        return StudioResult(status="unknown", reason=f"Studio server could not start: {err}")
+    with server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
@@ -611,26 +684,46 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.orbit_seconds <= 0:
         print("measure_perf: --orbit-seconds must be positive", file=sys.stderr)
         return 2
+    if not VIEWER_HTML.is_file():  # as `slopepack run` does: no viewer, no portable pack to time
+        print("measure_perf: viewer isn't built. Run npm run build in viewer/.", file=sys.stderr)
+        return 2
     lot = LotPaths(args.lot)
     device: DeviceClass = "phone" if args.phone_emulation else "laptop"
     with tempfile.TemporaryDirectory(prefix="slopepack-perf-") as tmp:
         scratch = _scratch_copy(lot, Path(tmp) / lot.root.name)
+        terms = [str(scratch.root), tmp, str(lot.root), str(args.lot), _address(lot)]
         pipeline = run_pipeline(scratch, no_pdf=args.no_pdf)
-        pack = measure_pack(scratch.pack) if pipeline.error is None else PackResult(
-            bytes_total=None, files={}, profile="without_scan")  # fmt: skip
+        pack = (
+            measure_pack(scratch.pack)
+            if pipeline.error is None
+            else PackResult(bytes_total=None, files={}, profile="without_scan")
+        )
         render, studio, browser_info, renderer = _measure_browser(args, scratch, pack)
-    assessment = assess_host(webgl_renderer=renderer, emulated=args.phone_emulation)
-    # resolve and dem are network steps and are never timed, so the total is a lower bound.
-    cold = pipeline.cold_total_s if pipeline.error is None else None
+    # One redactor for every stored error string (pipeline, render, Studio).
+    pipeline = pipeline.model_copy(update={"error": _redacted(pipeline.error, terms)})
+    render = render.model_copy(update={"reason": _redacted(render.reason, terms)})
+    studio = studio.model_copy(update={"reason": _redacted(studio.reason, terms)})
+    assessment = assess_host(
+        webgl_renderer=renderer, emulated=args.phone_emulation, headless=not args.headed
+    )
+    orbit = render.orbit
     measured = Measured(
         pack_bytes=pack.bytes_total,
         pack_profile=pack.profile,
-        pipeline_seconds=cold,
+        pack_lower_bound_reasons=pack_lower_bound_reasons(lot, pack, no_pdf=args.no_pdf),
+        orbit_invalid_reason=(
+            f"the viewer drew {orbit.drawn_frames} of {orbit.frames} counted frames, so the drag "
+            "did not drive rendering"
+            if orbit is not None and not orbit.valid
+            else None
+        ),
+        # resolve and dem are network steps and are never timed, so the total is a lower bound.
+        pipeline_seconds=pipeline.cold_total_s if pipeline.error is None else None,
         pipeline_steps_complete=False,
         first_render_s=(
             render.first_render_ms_cold / 1000 if render.first_render_ms_cold is not None else None
         ),
-        orbit_fps=render.orbit.fps if render.orbit else None,
+        orbit_fps=orbit.fps if orbit else None,
         latency_p95_ms={
             **{k: v.p95_ms for k, v in render.input_latency.items()},
             **({"studio_plan": studio.plan_drawing.p95_ms} if studio.plan_drawing else {}),
@@ -652,8 +745,38 @@ def main(argv: Sequence[str] | None = None) -> int:
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
     for b in report.budgets:
-        print(f"{b.status.upper():8} {b.id}: {b.measured} (limit {b.limit} {b.unit}) {b.reason}")
+        mark = "*" if b.provisional and b.status != "unknown" else ""
+        print(
+            f"{b.status.upper() + mark:9} {b.id}: {b.measured} "
+            f"(limit {b.limit} {b.unit}) {b.reason}"
+        )
+    if pipeline.error is not None:
+        print(f"measure_perf: pipeline failed: {pipeline.error}", file=sys.stderr)
+        return 1
     return 0
+
+
+def _address(lot: LotPaths) -> str:
+    try:
+        return ProjectConfig.load(lot.project_yaml).address
+    except (OSError, ValueError) as err:
+        raise ValueError(f"cannot read {lot.project_yaml.name}: {type(err).__name__}") from err
+
+
+def _redacted(text: str | None, terms: Sequence[str]) -> str | None:
+    return None if text is None else redact_text(text, terms)
+
+
+def pack_lower_bound_reasons(lot: LotPaths, pack: PackResult, *, no_pdf: bool) -> list[str]:
+    """Why a measured pack size may be smaller than the real pack. Empty means complete."""
+    reasons = []
+    if no_pdf:
+        reasons.append("the one-page PDF was skipped (--no-pdf)")
+    if "index.html" not in pack.files:
+        reasons.append("the portable index.html is missing")
+    if (lot.work / "scan_fit.json").is_file() or "fuse" in Lock(lot.lock).steps:
+        reasons.append("the lot has scan inputs that this harness does not package")
+    return reasons
 
 
 def _measure_browser(
@@ -681,14 +804,21 @@ def _measure_browser(
             reason = f"Chromium could not start: {err.message[:200]}"
             return empty.model_copy(update={"reason": reason}), studio, info, None
         try:
-            render, renderer = measure_render(
-                browser, index, orbit_seconds=args.orbit_seconds, phone=args.phone_emulation
-            )
-            if not args.skip_studio:
-                studio = measure_studio(browser, scratch, phone=args.phone_emulation)
-        except (PlaywrightError, ValueError) as err:
-            message = getattr(err, "message", str(err))
-            render = empty.model_copy(update={"reason": f"browser run failed: {message[:200]}"})
+            try:
+                render, renderer = measure_render(
+                    browser, index, orbit_seconds=args.orbit_seconds, phone=args.phone_emulation
+                )
+            except (PlaywrightError, ValueError) as err:
+                message = getattr(err, "message", str(err))
+                render = empty.model_copy(update={"reason": f"browser run failed: {message[:200]}"})
+            if not args.skip_studio:  # its own failure must not wipe the render result
+                try:
+                    studio = measure_studio(browser, scratch, phone=args.phone_emulation)
+                except (PlaywrightError, ValueError, OSError) as err:
+                    message = getattr(err, "message", str(err))
+                    studio = StudioResult(
+                        status="unknown", reason=f"Studio run failed: {message[:200]}"
+                    )
         finally:
             info = info.model_copy(
                 update={

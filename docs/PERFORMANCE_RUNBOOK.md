@@ -18,9 +18,15 @@ WebGL, the harness reports `unknown` and says why. It never invents a pass.
 | Orbit, laptop / phone | 60 / 30 fps or more | 60 / 30 fps or more | yes |
 | p95 input-to-next-frame latency (orbit, pan, Studio plan drawing) | 100 ms or less (proposed) | same | yes |
 
+"2 MB" and "15 MB" mean 2,000,000 and 15,000,000 bytes (the same as the package step).
+Orbit FPS passes at 0.95 x the target (57 of 60, 28.5 of 30) so a 60 Hz panel is not a
+false fail; see `docs/adr/0019-perf-budget-tolerance.md`.
+
 The latency budget is a proposal. `STUDIO_V0.md` asks for a documented budget
 before certification, and nobody has approved one yet. Every latency verdict
-carries `provisional: true`. Change `PROPOSED_LATENCY_P95_MS` in
+carries `provisional: true`. The console marks a provisional verdict with a star
+(`PASS*`). A provisional verdict is not certified: do not cite it as a pass in
+`STUDIO_V0_REPORT.md`. Change `PROPOSED_LATENCY_P95_MS` in
 `scripts/measure_perf.py` once you decide.
 
 ## What the harness measures
@@ -36,19 +42,28 @@ project already has.
 - `resolve`, `dem` and `fuse` are not timed. They need the network or a scan.
   The total is therefore a lower bound. It can show a `fail`, never a `pass`.
 - Pack size: every file in the scratch `pack/` folder, in bytes. The profile is
-  `with_scan` when the pack has a scan mesh or `alignment_scan`.
+  `with_scan` when the pack has a scan mesh or `alignment_scan`. A size under the limit
+  is `unknown`, not `pass`, when a part is missing: `--no-pdf`, no `index.html`, or a lot
+  with scan inputs (`fuse`) that this harness does not package. A size over the limit
+  is always `fail`. The harness refuses to run if the viewer is not built.
 - First render of the built `pack/index.html`: `performance.now()` when the
   viewer draws its first frame (`window.__slopepack.firstRenderMs`). It loads
   the page twice. The first load is the cold browser, the reload is warm.
-- Sustained orbit FPS: `requestAnimationFrame` frame count while the harness
-  drags the mouse in a circle for `--orbit-seconds` (default 10).
+- Sustained orbit FPS: frames the viewer actually drew (a `requestAnimationFrame`
+  tick with a WebGL `clear()`) while the harness drags the mouse in a circle for
+  `--orbit-seconds` (default 10). If fewer than 90 percent of the ticks drew a
+  frame, the result is `unknown` (input could not keep up with the display).
 - p95 input-to-next-painted-frame latency: from the pointer event time stamp to
   the second `requestAnimationFrame` after it. This is a close proxy. The browser
   gives no exact time for when a frame reaches the screen. It is measured for
-  3D orbit, Plan pan, and Studio plan drawing (point clicks and section
-  drawing).
-- Host, browser and WebGL renderer, the dataset id (the lot folder name only,
-  never the address or a path), the timestamp, and a verdict per budget.
+  3D orbit, Plan pan, and Studio plan drawing. The Studio samples are 30 point
+  clicks plus 10 rounds of "Draw section" (the button click and two plan clicks), so they
+  include those button clicks. They stop at the next painted frame and do not include
+  the server round trip (the section result arrives later).
+- Host, browser and WebGL renderer, the dataset id (the first 12 characters of the
+  SHA-256 of the lot folder name, never the name, the address or a path), the
+  timestamp, and a verdict per budget. Error text is redacted: paths, the address and
+  pydantic input values are removed. Keep your own note of which hash is which lot.
 
 ## Run it on a laptop
 
@@ -63,9 +78,9 @@ uv run python scripts/measure_perf.py \
   --headed
 ```
 
-Use `--headed`. Headless Chromium on some machines falls back to software
-WebGL (SwiftShader). The harness then reports `unknown` for every render
-budget. Look at `browser.webgl_renderer` in the JSON: it should name your GPU.
+Use `--headed`. A headless browser is always a blocker: every render budget is
+`unknown` without it. Headless Chromium can also fall back to software WebGL
+(SwiftShader). Look at `browser.webgl_renderer` in the JSON: it should name your GPU.
 
 Useful options:
 
@@ -97,7 +112,10 @@ the best.
 `reason`. Common reasons:
 
 - `CI environment`: `CI` or `GITHUB_ACTIONS` is set.
+- `headless browser`: you did not use `--headed`.
 - `software WebGL renderer`: no GPU was used.
+- `size is only a lower bound`: a pack part is missing (see Pack size).
+- `the viewer drew N of M counted frames`: the orbit drag did not drive rendering.
 - `emulated phone`: you used `--phone-emulation`.
 - `network steps (resolve, dem) are not timed`: the run time is a lower bound.
 - `not measured`: that part did not run. `render.reason` says why.
@@ -161,7 +179,7 @@ Do the same for pan (Plan tab). Repeat three times.
 
 Put these in `lots/<lot>/work/perf/phone-<date>.md` (gitignored):
 
-- Dataset id (the lot folder name), pack profile (with or without scan), pack
+- Dataset id (the lot folder name, in your own notes), pack profile (with or without scan), pack
   size in bytes.
 - Phone model, OS version, browser and version, power and thermal state, battery
   level, cold or warm.
@@ -177,7 +195,7 @@ Report the worst of three runs.
 Reports go under `lots/<lot>/work/perf/`. That folder is inside `lots/`,
 which is gitignored, and `.gitignore` also ignores any `work/perf/` folder
 elsewhere. Do not commit a report. Reports hold your host details and the lot
-folder name. They never hold the address, a path or any scan data.
+folder hash. They never hold the address, a path or any scan data.
 
 For the certification report (`docs/verification/STUDIO_V0_REPORT.md`), copy
 only the numbers and the `unknown` reasons you want to show, and name the
