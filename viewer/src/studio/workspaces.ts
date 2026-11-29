@@ -3,7 +3,7 @@ import { mountObservations } from "../observations";
 import { formatHeight, readingAt } from "../probe";
 import type { Workspace, WorkspaceContext } from "./context";
 import { defaultLayers, designPack, layers, localPoint, probeCard, projectedPoint, renderPlan,
-  renderScene, rings, section, type Visibility } from "./spatial";
+  rings, section, type Visibility } from "./spatial";
 import type { Draft, Feature, Kind, Slot } from "./types";
 import { action, el, field, input, remember, replace, select, store, toggle } from "./ui";
 
@@ -43,10 +43,11 @@ class Viewport {
   view: View;
   visibility: Visibility;
   zoom = 1;
+  private generation = 0;
   marker: Point | undefined;
   points: Point[] = [];
   sectionLine: Point[] = [];
-  scene?: ReturnType<typeof renderScene>;
+  scene?: ReturnType<typeof import("./scene3d").renderScene>;
   overlay?: ReturnType<typeof renderPlan>["overlay"];
   readonly pack: Pack;
   onPick: (point: Point, tolerance: number) => void = () => undefined;
@@ -128,20 +129,26 @@ class Viewport {
         this.sectionLine[0], this.sectionLine[1], this.kind === "design" ? this.pack : undefined, this.ctx.slot)
         : el("div", "center-empty", el("h3", "", "No section line"), el("p", "muted",
           "Choose Draw section and select two points on the plan.")));
-    } else {
-      try {
-        this.scene = renderScene(this.canvas, this.ctx.site, this.pack,
-          this.kind === "site" ? null : this.ctx.slot, this.visibility,
-          this.marker, point => this.onPick(point, 0),
-          store<number[]>(this.prefs + "-camera", []), camera => remember(this.prefs + "-camera", camera));
-      } catch {
-        this.canvas.replaceChildren(el("div", "center-empty", el("p", "", "3D is unavailable. Use the terrain plan."),
-          action("Open Plan", () => this.setView("Plan"), "primary")));
-      }
+    } else void this.mountScene();
+  }
+
+  private async mountScene() {
+    const generation = this.generation;
+    const unavailable = () => this.canvas.replaceChildren(el("div", "center-empty",
+      el("p", "", "3D is unavailable. Use the terrain plan."), action("Open Plan", () => this.setView("Plan"), "primary")));
+    try {
+      const { renderScene } = await import("./scene3d");
+      if (generation !== this.generation) return;
+      this.scene = renderScene(this.canvas, this.ctx.site, this.pack,
+        this.kind === "site" ? null : this.ctx.slot, this.visibility,
+        this.marker, point => this.onPick(point, 0),
+        store<number[]>(this.prefs + "-camera", []), camera => remember(this.prefs + "-camera", camera));
+    } catch {
+      if (generation === this.generation) unavailable();
     }
   }
 
-  dispose() { this.scene?.dispose(); this.scene = undefined; }
+  dispose() { this.generation++; this.scene?.dispose(); this.scene = undefined; }
 }
 
 function area(points: Point[]): number {
@@ -362,8 +369,13 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     ctx.option(candidate);
     await update(next);
   };
-  const options = el("div", "option-bar", action("Existing", () => choose(null), !slot ? "active-option" : ""),
-    ...SLOTS.filter(s => draft.options[s]).map(s => action(draft.options[s]!, () => choose(s), s === slot ? "active-option" : "")),
+  const choice = (label: string, selected: boolean, run: () => void) => {
+    const button = action(label, run, selected ? "active-option" : "");
+    button.setAttribute("aria-pressed", String(selected));
+    return button;
+  };
+  const options = el("div", "option-bar", choice("Existing", !slot, () => choose(null)),
+    ...SLOTS.filter(s => draft.options[s]).map(s => choice(draft.options[s]!, s === slot, () => choose(s))),
     el("span", "status-fill"), action("New alternative", () => { void newAlternative(false); }, "", !candidate),
     action("Duplicate", () => { void newAlternative(true); }, "", !candidate || !slot));
   const editOption = el("div", "option-edit",
