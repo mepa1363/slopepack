@@ -1,0 +1,287 @@
+{
+  "base": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  "base_commit": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+  "model": "lllyasviel/control_v11p_sd15_canny",
+  "model_commit": "115a470d547982438f70198e353a921996e2e819",
+  "precision": "fp32",
+  "device": "cpu",
+  "torch": "2.9.1",
+  "prompt": "Backyard in Calgary with a single house, a rectangular timber deck and a single garden path, natural grass, afternoon architectural photograph.",
+  "steps": 15,
+  "strength": 0.65,
+  "control_encoding": "binary semantic/depth edges; experimental input to Canny checkpoint",
+  "costs_usd": 0,
+  "external_inference_calls": 0,
+  "rows": [
+    {
+      "site": "registered-mesh",
+      "camera": "oblique",
+      "seed": 11,
+      "explicit_edge_scale": 0.0,
+      "seconds": 34.225953000131994,
+      "image": "registered-mesh-oblique-11-0.png",
+      "sha256": "d23c8ca8c4d0bd1f907d17ee6928d2cd667c6633810d635a721bd0a2c9d47008",
+      "raw_locked_pixels_changed": 76294,
+      "locked_pixels": 76294,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    },
+    {
+      "site": "registered-mesh",
+      "camera": "oblique",
+      "seed": 11,
+      "explicit_edge_scale": 1.0,
+      "seconds": 47.33053412497975,
+      "image": "registered-mesh-oblique-11-1.png",
+      "sha256": "d23c8ca8c4d0bd1f907d17ee6928d2cd667c6633810d635a721bd0a2c9d47008",
+      "raw_locked_pixels_changed": 76294,
+      "locked_pixels": 76294,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    },
+    {
+      "site": "registered-mesh",
+      "camera": "oblique",
+      "seed": 23,
+      "explicit_edge_scale": 0.0,
+      "seconds": 47.86706920899451,
+      "image": "registered-mesh-oblique-23-0.png",
+      "sha256": "3b262d489bd1712a0dbaa06b6f736e971d056931ee5af6f96860dc8d7120364c",
+      "raw_locked_pixels_changed": 76294,
+      "locked_pixels": 76294,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "registered-mesh",
+      "camera": "oblique",
+      "seed": 23,
+      "explicit_edge_scale": 1.0,
+      "seconds": 31.833424374926835,
+      "image": "registered-mesh-oblique-23-1.png",
+      "sha256": "b49a5552284afc234635c9e0e5973b6886326340416481a5736d165c7dfc870b",
+      "raw_locked_pixels_changed": 76293,
+      "locked_pixels": 76294,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "registered-mesh",
+      "camera": "oblique",
+      "seed": 37,
+      "explicit_edge_scale": 0.0,
+      "seconds": 31.973181332927197,
+      "image": "registered-mesh-oblique-37-0.png",
+      "sha256": "19aac5b29ee321b582c8c3bba3482bf16a4447887f41d6224756fd4a2fc55e1b",
+      "raw_locked_pixels_changed": 76294,
+      "locked_pixels": 76294,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "registered-mesh",
+      "camera": "oblique",
+      "seed": 37,
+      "explicit_edge_scale": 1.0,
+      "seconds": 32.118792792083696,
+      "image": "registered-mesh-oblique-37-1.png",
+      "sha256": "882a014c76c4723efc522b6b1cd9aaebc22528a249bcdcc82823c331eb586ab7",
+      "raw_locked_pixels_changed": 76293,
+      "locked_pixels": 76294,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "registered-hybrid",
+      "camera": "oblique",
+      "seed": 11,
+      "explicit_edge_scale": 0.0,
+      "seconds": 21.93228333303705,
+      "image": "registered-hybrid-oblique-11-0.png",
+      "sha256": "98890681c3839f49f6bda90bdbc9ce3738d885c0f56bac6cb157832ab235529a",
+      "raw_locked_pixels_changed": 76292,
+      "locked_pixels": 76294,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "registered-hybrid",
+      "camera": "oblique",
+      "seed": 11,
+      "explicit_edge_scale": 1.0,
+      "seconds": 20.819799832999706,
+      "image": "registered-hybrid-oblique-11-1.png",
+      "sha256": "01eae3b93df0df0857bae53970007ec776a975698f86751df6c8bbcdcce1bf2f",
+      "raw_locked_pixels_changed": 76294,
+      "locked_pixels": 76294,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "registered-hybrid",
+      "camera": "oblique",
+      "seed": 23,
+      "explicit_edge_scale": 0.0,
+      "seconds": 30.819465041859075,
+      "image": "registered-hybrid-oblique-23-0.png",
+      "sha256": "73ab15e80281b8e34e829f9e7a1ef6b0ce588162c31fde5230173df189c9d7ea",
+      "raw_locked_pixels_changed": 76294,
+      "locked_pixels": 76294,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "registered-hybrid",
+      "camera": "oblique",
+      "seed": 23,
+      "explicit_edge_scale": 1.0,
+      "seconds": 33.840921291848645,
+      "image": "registered-hybrid-oblique-23-1.png",
+      "sha256": "72c2f9686a1d6cd6d0e962ed72c09dd07fd22986569cb02d667683574c3a86bb",
+      "raw_locked_pixels_changed": 76294,
+      "locked_pixels": 76294,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "registered-hybrid",
+      "camera": "oblique",
+      "seed": 37,
+      "explicit_edge_scale": 0.0,
+      "seconds": 27.642210375051945,
+      "image": "registered-hybrid-oblique-37-0.png",
+      "sha256": "4450c7e41f7c41ca795a69618eca794fe399d04fc18a6e474696794d450baab4",
+      "raw_locked_pixels_changed": 76294,
+      "locked_pixels": 76294,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "registered-hybrid",
+      "camera": "oblique",
+      "seed": 37,
+      "explicit_edge_scale": 1.0,
+      "seconds": 37.126433624885976,
+      "image": "registered-hybrid-oblique-37-1.png",
+      "sha256": "d3ec7392b5b9fd37e367c0c34d67d876a4c1e802a17a8e8a53d8c60e0ec7993b",
+      "raw_locked_pixels_changed": 76294,
+      "locked_pixels": 76294,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "oblique",
+      "seed": 11,
+      "explicit_edge_scale": 0.0,
+      "seconds": 62.514906000113115,
+      "image": "moderate-oblique-11-0.png",
+      "sha256": "43badc5109631c73081eddfc83897e086cf74500e91aadc10a72769e8c57dac5",
+      "raw_locked_pixels_changed": 97502,
+      "locked_pixels": 97502,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "oblique",
+      "seed": 11,
+      "explicit_edge_scale": 1.0,
+      "seconds": 48.63413541717455,
+      "image": "moderate-oblique-11-1.png",
+      "sha256": "b0bd33b467fe55fe74534726e2f2c9e63d1f090b14b4ada5576864953b7239e5",
+      "raw_locked_pixels_changed": 97501,
+      "locked_pixels": 97502,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "oblique",
+      "seed": 23,
+      "explicit_edge_scale": 0.0,
+      "seconds": 34.2101972498931,
+      "image": "moderate-oblique-23-0.png",
+      "sha256": "2bd10f6c4a1d3d5dde076079dbde3674315204a1c727bc3b0c3344bc76e27a3f",
+      "raw_locked_pixels_changed": 97499,
+      "locked_pixels": 97502,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "oblique",
+      "seed": 23,
+      "explicit_edge_scale": 1.0,
+      "seconds": 33.51315216720104,
+      "image": "moderate-oblique-23-1.png",
+      "sha256": "382038b7ca2342be717813cf911c9a3fc257f5e0192ab61f815b733b8856d677",
+      "raw_locked_pixels_changed": 97500,
+      "locked_pixels": 97502,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "oblique",
+      "seed": 37,
+      "explicit_edge_scale": 0.0,
+      "seconds": 32.174335750052705,
+      "image": "moderate-oblique-37-0.png",
+      "sha256": "ce1c9db1bbce80c27fad83a3eeb32ff72cd60365500e5851a452ea84b76b7682",
+      "raw_locked_pixels_changed": 97500,
+      "locked_pixels": 97502,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "oblique",
+      "seed": 37,
+      "explicit_edge_scale": 1.0,
+      "seconds": 41.87321783299558,
+      "image": "moderate-oblique-37-1.png",
+      "sha256": "5cc5fbf1c588e468323d87b4941c45c0af59c0cc65b077d17b8f50ccedb8e5e5",
+      "raw_locked_pixels_changed": 97502,
+      "locked_pixels": 97502,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    }
+  ]
+}

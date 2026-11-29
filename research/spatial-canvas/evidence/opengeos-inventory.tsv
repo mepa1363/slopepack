@@ -1,0 +1,192 @@
+lidar	A Python package for delineating nested surface depressions from digital elevation data.	master	MIT	2026-11-28T18:30:15Z
+whitebox-python	WhiteboxTools Python Frontend	master	MIT	2026-01-31T18:22:47Z
+pygis	A Python package for installing optional dependencies for geemap and leafmap.	master	MIT	2026-11-23T21:19:53Z
+python-geospatial	A collection of Python packages for geospatial analysis with binder-ready notebook examples	master	MIT	2024-07-04T11:31:10Z
+whiteboxR	WhiteboxTools R Frontend	master	NOASSERTION	2026-10-21T14:03:03Z
+WhiteboxTools-ArcGIS	ArcGIS Python Toolbox for WhiteboxTools	master	MIT	2025-08-12T19:12:04Z
+geospatial	A Python package for installing commonly used packages for geospatial analysis and data visualization with only one command.	master	MIT	2026-11-23T21:18:42Z
+Awesome-GEE	A curated list of Google Earth Engine resources	gh-pages	CC0-1.0	2026-11-14T01:48:09Z
+data	Some commonly used geospatial datasets 	main	MIT	2025-11-15T16:59:39Z
+whiteboxgui	An interactive GUI for WhiteboxTools in a Jupyter-based environment	master	MIT	2026-11-10T20:43:02Z
+leafmap	A Python package for interactive mapping and geospatial analysis with minimal coding in a Jupyter environment	master	MIT	2026-11-23T21:36:32Z
+streamlit-geospatial	A multi-page streamlit app for geospatial	master	MIT	2026-11-23T21:20:58Z
+geospatial-ml	A Python package for installing commonly used packages for geospatial analysis and machine learning with only one command.	master	MIT	2026-10-12T21:20:15Z
+aws-open-data-stac	A list of STAC endpoints for the AWS Open Data Program	master	MIT	2026-02-07T04:07:33Z
+aws-open-data-geo	A list of open geospatial datasets on AWS	master	MIT	2026-11-26T04:57:00Z
+aws-open-data	A list of open datasets on AWS	master	MIT	2026-11-26T04:58:59Z
+stac-index-catalogs	A list of STAC endpoints retrieved from https://stacindex.org	master	MIT	2026-11-24T03:32:46Z
+Planetary-Computer-Catalog	The Microsoft Planetary Computer Catalog in CSV format	master	MIT	2026-08-15T03:38:45Z
+Earth-Engine-Catalog	The Google Earth Engine data catalog in CSV format	master	MIT	2026-11-29T03:33:11Z
+geospatial-data-catalogs	A list of open geospatial datasets available on AWS, Earth Engine, Planetary Computer, NASA CMR, and STAC Index	master	MIT	2026-11-28T04:57:01Z
+NASA-CMR-STAC	A list of geospatial datasets on NASA's Common Metadata Repository (CMR)	master	MIT	2026-11-28T03:54:17Z
+mapwidget	Custom Jupyter widgets for creating interactive 2D/3D maps using popular JavaScript libraries with bidirectional communication, such as Cesium, Mapbox, MapLibre, Leaflet, and OpenLayers	master	MIT	2026-11-23T21:19:33Z
+maxar-open-data	The Maxar Open Data STAC Catalog in CSV, GeoJSON, and MosaicJSON formats	master	MIT	2026-11-23T21:24:44Z
+.github		main	MIT	2026-10-14T04:19:48Z
+opengeos.github.io	A collection of open-source software packages for the geospatial community	main	MIT	2026-11-23T21:19:42Z
+segment-anything	An unofficial Python package for Meta AI's Segment Anything Model	pypi	Apache-2.0	2024-07-20T03:45:28Z
+segment-geospatial	A Python package for segmenting geospatial data with the Segment Anything Model (SAM)	main	MIT	2026-11-28T02:22:05Z
+gh-pages-html-template	A simple template for deploying an HTML website to GitHub Pages	master	MIT	2023-05-14T22:08:12Z
+solara-geospatial	A collection of solara web apps for geospatial applications	main	MIT	2023-09-08T22:06:42Z
+voila-geospatial	A collection of Voila web apps for geospatial applications	main		2025-05-30T22:27:42Z
+opengeos.gishub.org	Custom domain for opengeos	main	MIT	2023-05-28T22:17:39Z
+solara-template	A template for Solara web apps	main	MIT	2025-05-27T03:13:46Z
+solara-geemap	An Earth Engine web app developed using Solara and geemap	main	MIT	2026-11-23T21:20:42Z
+aws-open-data-tutorials	A collection of Jupyter notebook tutorials for using AWS Open Data	main	MIT	2023-07-14T04:31:56Z
+open-buildings	Tools for working with open building datasets	main	NOASSERTION	2026-01-31T06:42:03Z
+earthformer	A Python package for Earth forecasting transformer	main	Apache-2.0	2024-07-20T00:45:47Z
+geoai	GeoAI: Artificial Intelligence for Geospatial Data	main	MIT	2026-11-28T23:36:10Z
+CLIP	CLIP (Contrastive Language-Image Pretraining),  Predict the most relevant text snippet given an image	main	MIT	2023-07-17T12:57:12Z
+FastSAM	Fast Segment Anything	main	Apache-2.0	2026-11-27T15:49:37Z
+solara-maxar	A Solara web app for visualizing Maxar Open Data	main	MIT	2026-11-23T21:20:50Z
+open-data	A collection of open geospatial data	main	MIT	2023-09-20T14:27:34Z
+ee-tile-layers	Generate Earth Eninge tile layer URL to be used by leafmap	main	MIT	2026-11-29T03:31:49Z
+geospatial-dataviz	An interactive Solara web app for visualizing geospatial data	main	MIT	2024-06-03T16:52:18Z
+source-coop-readme	Readme file and Jupyter notebook examples for data repositories on Source Cooperative	main	MIT	2026-11-23T21:29:26Z
+geopython-tutorials	A collection of geospatial analysis and visualization with Python	main	MIT	2023-12-14T01:54:46Z
+geemap-qgis-plugin	A QGIS plugin for Earth Engine and geemap	main	MIT	2023-12-14T16:34:35Z
+NASA-Earth-Data	A comprehensive list of NASA Earth science data products 	main	MIT	2026-11-29T03:30:46Z
+cookiecutter-pypackage	Cookiecutter template creating a Python package with mkdocs	main	BSD-3-Clause	2025-08-12T19:10:47Z
+jupyter-ai	A generative AI extension for JupyterLab	main	MIT	2024-03-15T02:45:30Z
+datasets	A repository for sharing public geospatial datasets	main	MIT	2026-11-23T21:18:11Z
+HyperCoast	A Python Package for Visualizing and Analyzing Hyperspectral Data in Coastal Environments	main	MIT	2026-11-24T15:42:44Z
+streamlit-map-template	A streamlit template for mapping applications	main	MIT	2026-11-23T21:21:02Z
+maps.gishub.org		master	MIT	2026-11-28T22:23:08Z
+pace-data	Process and visualize NASA PACE data	main	MIT	2026-11-23T21:19:46Z
+static-assets		master	MIT	2026-11-23T21:21:15Z
+surface-water-app	An interactive web app for mapping surface water dynamics	main	MIT	2026-11-23T21:21:13Z
+acolite	ACOLITE: generic atmospheric correction module	main	GPL-3.0	2024-07-22T11:47:44Z
+segment-anything-2	The repository provides code for running inference with the Meta Segment Anything Model 2 (SAM 2), links for downloading the trained model checkpoints, and example notebooks that show how to use the model.	pypi	Apache-2.0	2024-07-31T23:50:00Z
+qgis-basemaps	Adding basemaps to QGIS	main	MIT	2026-11-23T21:20:00Z
+tn-historical-imagery	An interactive web app for visualizing Tennessee historical imagery	main	MIT	2026-11-23T21:21:13Z
+GeoAI-Tutorials	A collection of Jupyter notebook examples for using GeoAI	main	MIT	2026-11-23T21:17:39Z
+geoai.sh	Source code for the geoai.sh website	main	MIT	2026-11-23T21:18:29Z
+open-science	Training materials for the Open Science Workshop and Symposium at the University of Tennessee, Knoxville	main	CC0-1.0	2026-11-23T21:19:51Z
+geospatial-dataviz-python	Geospatial Data Visualization with Python	main	CC0-1.0	2026-11-23T21:18:33Z
+solara-maplibre	A Solara web app template for MapLibre	main	MIT	2026-11-23T21:20:54Z
+Amazon-ASDI	An Interactive Web App for Visualizing Open Data from the Amazon Sustainability Data Initiative (ASDI)	main	MIT	2026-11-23T21:17:36Z
+leafmap-voila	Build a docker image for using leafmap with Voila	main	MIT	2026-11-23T21:22:55Z
+titiler-endpoint	A Titiler demo endpoint	main	MIT	2026-11-23T21:21:02Z
+hf-voila-template	A template for deploying web apps on Hugging Face	main	MIT	2026-11-23T21:18:37Z
+ee-tile-request	Earth Engine Tile URL Generator	main	MIT	2026-11-23T21:18:35Z
+dockerfiles	A collection of dockerfiles for geospatial and non-geospatial applications	main	MIT	2026-11-23T21:18:11Z
+anymap	A Python package for creating interactive maps with anywidget and JavaScript mapping libraries	main	MIT	2026-11-23T21:17:58Z
+geemap-voila	A Voila template for Earth Engine web apps	main	MIT	2026-11-23T21:21:44Z
+maplibre-gl-layer-manager		main	MIT	2026-11-23T21:19:01Z
+maplibre-gl-html-widget	Add customizable HTML widgets to your map with optional show/hide toggle functionality	main	MIT	2026-11-23T21:18:53Z
+gee-agents	AI Agents for Google Earth Engine	main	MIT	2026-11-23T21:19:40Z
+duckdb-voila	A Docker image for using DuckDB with Voila	main	MIT	2026-11-23T21:19:47Z
+duckdb-solara	A Solara web app for using DuckDB	main	MIT	2026-11-23T21:20:26Z
+qgis-samgeo-plugin	QGIS plugin for the SamGeo Python package	main	MIT	2026-11-28T02:10:02Z
+qgis-plugins	A collection of QGIS plugins	main	MIT	2026-11-23T21:30:34Z
+qgis-timelapse-plugin	A QGIS plugin for creating timelapse animations from remote sensing imagery with Google Earth Engine	main	MIT	2026-11-23T21:20:26Z
+qgis-plugin-template	A QGIS plugin template	main	MIT	2026-11-23T21:20:17Z
+qgis-notebook-plugin	A QGIS plugin for running Jupyter Notebook within QGIS	main	MIT	2026-11-23T21:20:16Z
+pyqgis-cookbook	PyQGIS cookbook in markdown and Jupyter notebook formats	main	MIT	2026-11-23T21:27:46Z
+qgis-whitebox-agent	AI agents for WhiteboxTools	main	MIT	2026-11-23T21:20:44Z
+qgis-maxar-plugin	A QGIS plugin for visualizing Maxar Open Data	main	MIT	2026-11-23T21:20:09Z
+qgis-nasa-opera-plugin	A QGIS plugin for searching and visualizing NASA OPERA data	main	MIT	2026-11-23T21:20:14Z
+qgis-geemap-plugin	A QGIS plugin for using Google Earth Engine and geemap	main	MIT	2026-11-23T21:20:06Z
+qgis-leafmap-plugin	A QGIS plugin for leafmap	main	MIT	2026-11-23T21:20:09Z
+qgis-nasa-earthdata-plugin	A QGIS plugin for searching and visualizing NASA Earthdata	main	MIT	2026-11-23T21:20:18Z
+qgis-gee-data-catalogs-plugin	A QGIS Plugin for searching data from the official Earth Engine Data Catalog and Awesome GEE Community Catalog	main	MIT	2026-11-23T21:20:00Z
+qgis-map	A Python library that provides a high-level, leafmap-like API for working with PyQGIS	main	MIT	2026-11-23T21:20:08Z
+maplibre-gl-layer-control	A comprehensive layer control for MapLibre GL with advanced styling capabilities	main	MIT	2026-11-26T18:26:34Z
+maplibre-gl-geo-editor	A MapLibre Plugin For Creating And Editing Geometries	main	MIT	2026-11-23T21:19:09Z
+vite-maplibre-ts		main	MIT	2026-11-23T21:21:06Z
+anymap-ts	A Python package for creating interactive maps with anywidget and mapping libraries using TypeScript	main	MIT	2026-11-23T23:49:22Z
+maplibre-gl-plugin-template	A template for creating MapLibre GL JS plugins with TypeScript and React support	main	MIT	2026-11-23T21:19:08Z
+maplibre-gl-time-slider	A MapLibre GL JS plugin for visualizing time series vector and raster data	main	MIT	2026-11-25T11:40:27Z
+maplibre-gl-components	Legend, colorbar, and HTML control components for MapLibre GL JS maps	main	MIT	2026-11-26T17:39:34Z
+maplibre-gl-lidar	A MapLibre plugin for visualizing LiDAR Point Cloud	main	MIT	2026-11-26T17:38:08Z
+lidar-viewer	A web-based LiDAR point cloud viewer	main	MIT	2026-11-23T21:18:46Z
+maplibre-gl-usgs-lidar	A web-based LiDAR point cloud viewer for USGS 3DEP LiDAR	main	MIT	2026-11-23T21:19:29Z
+vite-maplibre-react	A React template for building interactive web maps with MapLibre GL JS	main	MIT	2026-11-23T21:21:07Z
+maplibre-gl-swipe	A MapLibre plugin for swiping layers to compare them side by side.	main	MIT	2026-11-23T21:19:17Z
+maplibre-gl-streetview	A Street View control for MapLibre GL JS with support for both Google Street View and Mapillary imagery	main	MIT	2026-11-23T21:19:14Z
+maplibre-gl-extend	Extended funcitonality for MapLibre GL	main	MIT	2026-11-23T21:18:48Z
+BQ-PACE	Biogeochemical Water Quality from PACE	main	MIT	2026-11-23T21:17:36Z
+maplibre-gl-planetary-computer	An ineractive web app for searching, visualizing, and downloading data from Planetary Computer	main	MIT	2026-11-23T21:19:24Z
+maplibre-gl-typescript-examples	A comprehensive collection of TypeScript examples demonstrating MapLibre GL JS features	main	MIT	2026-11-23T21:25:31Z
+openmap-studio	A cross-platform desktop application for interactive maps 	main	MIT	2026-11-23T21:19:53Z
+maplibre-gl-storymaps	An open-source, scroll-driven storytelling template using MapLibre GL JS	main	MIT	2026-11-23T21:19:20Z
+qgis-cdse-plugin	QGIS Plugin for the Copernicus Data Space Ecosystem (CDSE)	main	MIT	2026-11-23T21:20:01Z
+GeoAgent	A multimodal AI agent for geospatial data analysis and interactive visualization	main	MIT	2026-11-23T21:17:44Z
+maplibre-gl-splat	A MapLibre GL JS plugin for visualizing 3D Gaussian Splats	main	MIT	2026-11-26T17:51:48Z
+qgis-terrascope-plugin	A QGIS plugin for Terrascope STAC API	main	MIT	2026-11-23T21:20:25Z
+qgis-stac-plugin	A QGIS plugin for searching, visualizing, and downloading data from STAC catalogs	main	MIT	2026-11-23T21:20:34Z
+maplibre-gl-earth-engine	A MapLibre GL Plugin for Google Earth Engine	main	MIT	2026-11-23T21:19:01Z
+maplibre-gl-noaa-lidar	A web-based LiDAR point cloud viewer for NOAA Coastal LiDAR	main	MIT	2026-11-23T21:19:22Z
+anymap-studio	A modern GIS application built upon AnyMap-TS and TypeScript	main	MIT	2026-11-23T21:18:07Z
+maplibre-gl-geophoto	A MapLibre GL plugin for visualizing geo-tagged photos and streetview imagery	main	MIT	2026-11-23T21:18:51Z
+qgis-vantor-plugin	A QGIS plugin for searching and visualizing Vantor Open Data	main	MIT	2026-11-23T21:20:34Z
+maplibre-gl-vantor	A MapLibre GL plugin for searching and visualizing Vantor Open Data	main	MIT	2026-11-23T21:19:25Z
+geoai-skills	A Claude Code plugin that adds GeoAI-powered skills for data exploration and session memory.	main	MIT	2026-11-23T21:18:28Z
+agentic-stac	AI Agents for SpatioTemporal Asset Catalogs (STAC)	main	MIT	2026-11-23T21:17:55Z
+myst-website-template	A template for MyST websites	main	MIT	2026-11-23T21:19:44Z
+NASA-OPERA	Educational resources for the NASA OPERA project	main	MIT	2026-11-23T21:17:49Z
+tnview-website	Website for TNView	main	MIT	2026-11-23T21:21:16Z
+myst-cv-template	An MyST template for CV	main	MIT	2026-11-23T21:19:37Z
+myst-article-template	An MyST Template for Peer-reviewed journal articles	main	MIT	2026-11-23T21:19:34Z
+qgis-terminal-plugin	An integrated terminal for QGIS	main	MIT	2026-11-23T21:20:25Z
+cli-anything-qgis	Command-line interface for QGIS.	main	MIT	2026-11-23T21:18:09Z
+myst-blog-template	An MyST markdown template for blogs	main	MIT	2026-11-23T21:19:38Z
+NASA-OPERA-Web-Apps	Interactive web apps for NASA OPERA	main	MIT	2026-04-20T14:38:52Z
+qgis-wetland-plugin	A QGIS plugin for wetland mapping	main	MIT	2026-11-23T21:20:42Z
+maplibre-gl-geoagent	A MapLibre GL plugin for GeoAgent	main	MIT	2026-09-16T12:01:17Z
+planet-open-data	Footprints of Planet Open Data	main	MIT	2026-11-28T06:39:16Z
+virtual-screen	A Tauri desktop app for using any browser as a KDE Linux second-screen client	main	MIT	2026-05-17T03:41:55Z
+Whitebox-Next-Gen-ArcGIS	ArcGIS Frontend for Whitebox Next Gen	main	MIT	2026-11-23T21:18:58Z
+GeoLibre	A lightweight, cloud-native GIS platform for visualizing, exploring, and analyzing geospatial data. It runs in the web browser, on the desktop, on mobile, and inside Jupyter notebooks.	main	MIT	2026-11-29T00:30:28Z
+maplibre-gl-basemap-control	A MapLibre GL JS control for searching and switching public basemaps	main	MIT	2026-11-26T17:37:18Z
+maplibre-gl-geoparquet	A MapLibre GL JS pluging for visualizing GeoParquet	main	MIT	2026-07-18T02:42:24Z
+maplibre-gl-duckdb	A MapLibre GL JS plugin for query and visualizing geospatial data in a DuckDB database	main	MIT	2026-07-28T05:47:08Z
+maplibre-gl-postgresql	A MapLibre GL plugin for querying and visualizing data from a PostgreSQL database	main	MIT	2026-07-19T12:42:43Z
+maplibre-gl-esri-wayback	A MapLibre GL plugin for visualizing Esri Wayback Imagery	main	MIT	2026-07-19T05:22:26Z
+geolibre-plugin-template	A plugin template for GeoLibre Desktop	main	MIT	2026-10-28T16:01:49Z
+maplibre-gl-3d-tiles	A MapLibre GL plugin for rendering 3D tiles	main	MIT	2026-10-20T19:56:10Z
+maplibre-gl-tileserver	A MapLibre GL plugin for rendering local and remote raster datasets	main	MIT	2026-07-18T22:02:31Z
+maplibre-gl-raster	A MapLibre GL plugin for visualizing local and remote raster datasets	main	MIT	2026-11-28T16:04:53Z
+maplibre-gl-vector	A MapLibre GL plugin for rendering dynamic tiles from vector datasets	main	MIT	2026-11-26T17:38:51Z
+maplibre-gl-enviroatlas	A MapLibre GL plugin for accessing EnviroAtlas Web Services from the US EPA	main	MIT	2026-07-19T04:22:28Z
+maplibre-gl-national-map	A MapLibre plugin for accessing the USGS National Map web services	main	MIT	2026-07-19T19:28:15Z
+maplibre-gl-nasa-earthdata	A MapLibre GL plugin for searching and visualizing data from NASA Global Imagery Browse Services (GIBS)	main	MIT	2026-11-26T17:38:09Z
+maplibre-gl-fema-wms	A MapLibre GL plugin for accessing FEMA web map services	main	MIT	2026-07-19T23:22:41Z
+maplibre-gl-overture-maps	A MapLibre plugin for visualizating PMTiles from Overture Maps	main	MIT	2026-09-22T12:23:10Z
+geolibre-plugins	A plugin marketplace for GeoLibre	main	MIT	2026-11-28T04:00:41Z
+geolibre-elevation-profile	GeoLibre plugin: draw a line on the map and chart the elevation profile along it (Open-Meteo).	main	MIT	2026-07-16T06:54:09Z
+homebrew-geolibre	Homebrew tap for GeoLibre desktop app	main	MIT	2026-11-28T05:55:32Z
+geolibre-nasa-opera	GeoLibre plugin to search and visualize NASA OPERA products (DSWx, RTC, CSLC, DIST) via NASA CMR and titiler-cmr	main	MIT	2026-10-19T05:10:19Z
+geolibre-hypercoast	A GeoLibre plugin for visualizing and analyzing hyperspectral data (EMIT, PACE, and more) in the browser	main	MIT	2026-07-14T19:34:04Z
+whitebox-wasm	Pure-Rust geospatial toolkit compiled to WebAssembly. No GDAL, no PROJ, no native libraries, no server.	main	Apache-2.0	2026-11-24T23:24:43Z
+geolibre-d2s	GeoLibre plugin to browse and view Data to Science (D2S) projects, flights, and data products	main	MIT	2026-10-03T19:37:21Z
+geolibre-rust	whitebox_next_gen geospatial tools (plus new GeoLibre tools) compiled to WebAssembly (WASI) for in-browser use in GeoLibre	main	MIT	2026-11-26T19:04:58Z
+freestiler-wasm	WebAssembly bindings for the freestiler vector-tile engine: GeoJSON to PMTiles (MVT/MLT) in the browser	main	MIT	2026-06-17T04:42:14Z
+cog-tiler-wasm	Serverless Cloud Optimized GeoTIFF (COG) dynamic tiling in WebAssembly. TiTiler-style XYZ tiles, no backend, built on whitebox-wasm.	main	MIT	2026-11-27T04:26:49Z
+geolibre-stac-browser	A GeoLibre plugin for exploring STAC catalogs	main	MIT	2026-07-14T08:08:17Z
+martin-tile-utils-wasm	WebAssembly bindings for martin-tile-utils: tile format/compression detection and web-mercator tile math in the browser	main	MIT	2026-07-13T02:31:47Z
+geolibre-plugins-preview	Per-PR preview builds of GeoLibre with submitted plugins baked in. Content is disposable and machine-generated; see opengeos/geolibre-plugins.	main		2026-10-31T12:32:10Z
+pages-preview	Central host for per-PR preview builds across opengeos repositories. Machine-generated and disposable.	main		2026-11-29T00:33:59Z
+geolibre-assets	Static asset hosting for GeoLibre	main	MIT	2026-11-23T15:35:46Z
+geolibre-r	R interface to GeoLibre for interactive GIS in R, Quarto, R Markdown, and Shiny	main	NOASSERTION	2026-11-21T10:03:04Z
+geolibre-downloads	Download mirror for the latest GeoLibre release	main		2026-11-28T06:21:59Z
+geolibre-web	Generated GitHub Pages deployment for the GeoLibre web app	main		2026-11-28T22:16:21Z
+geolibre-language-packs	Optional language packs for GeoLibre processing tools	main	MIT	2026-11-16T13:56:48Z
+geolibre-admin	Reference admin UI for self-hosted GeoLibre deployments: deployment policy, organizations, members, and groups	main	MIT	2026-10-06T18:18:02Z
+RustGIS	A fast, free and open-source GIS in pure Rust.	main	Apache-2.0	2026-11-29T03:34:17Z
+rustgis-assets	Static asset hosting for RustGIS	main	Apache-2.0	2026-11-22T21:34:37Z
+rustgis-web	Generated GitHub Pages deployment for the RustGIS web app	main		2026-11-29T03:26:07Z
+rustgis-plugins	Plugins for RustGIS: the SDK, sample plugins and the plugin registry at plugins.rustgis.app	main	MIT	2026-11-28T20:45:18Z
+rustgis-downloads	Download mirror for the latest RustGIS release	main		2026-11-23T07:35:35Z
+homebrew-rustgis	Homebrew tap for RustGIS, a fast, free and open-source GIS	main		2026-11-22T17:41:32Z
+rustgis-preview	PR previews of RustGIS (docs and web app), served by GitHub Pages	main		2026-11-29T03:30:52Z
+terrio	Pure-Rust geospatial raster and vector data I/O	main	NOASSERTION	2026-11-28T21:19:29Z
+rustgis-python-plugin-template	A template for RustGIS plugins in Python: pick a starter (commands, a tab, a panel or tools), test it, release it and submit it to the plugin registry	main	MIT	2026-10-31T23:12:51Z
+rustgis-plugin-template	A template for RustGIS plugins in Rust: pick a starter (commands, a tab, a panel or tools), build it to WebAssembly, release it and submit it to the plugin registry	main	MIT	2026-10-19T19:46:42Z
+rustgis-official-plugins	The official RustGIS plugins: basemaps, historical imagery, vector tools and more, as sandboxed WebAssembly modules	main	MIT	2026-10-19T20:20:54Z
+rustgis-rust-process-plugin-template	Native Rust process-plugin template for RustGIS, with packaging and desktop release builds	main	MIT	2026-11-12T05:01:26Z
+homebrew-terrio	Homebrew tap for Terrio	main		2026-11-25T11:26:25Z
+license-check	Non-executing artifact license checks for published Python and npm packages	main	MIT	2026-11-02T18:21:19Z
+rustgis-nasa-opera	Search and visualize NASA OPERA products (surface water, disturbance, SAR backscatter) in RustGIS	main	MIT	2026-11-16T01:27:13Z
+richdem-rs	High-performance DEM hydrologic and terrain analysis in pure Rust (port of Richard Barnes's RichDEM), using terrio for GDAL-free raster I/O	main	GPL-3.0	2026-11-24T23:42:13Z
+lidar-rs	High-performance nested depression delineation and fill-and-spill inundation simulation	main	MIT	2026-11-27T21:02:39Z
+opera-rs	Pure-Rust, agent-centric toolkit for searching, visualizing, and analyzing NASA OPERA satellite data (CLI, MCP, Rust, Python)	main	MIT	2026-11-24T22:59:14Z

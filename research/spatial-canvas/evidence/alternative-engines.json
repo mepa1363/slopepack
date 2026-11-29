@@ -1,0 +1,15 @@
+{
+  "babylon": {
+    "rays": 100,
+    "indices": 6,
+    "position_components": 12,
+    "max_error_m": 1.3322676295501878e-15,
+    "ray_p95_ms": 0.040166999999883046,
+    "mode": "NullEngine, CPU geometry only"
+  },
+  "cesium": {
+    "controls": 4,
+    "max_ecef_enu_roundtrip_m": 0.0000025904688428473394,
+    "ellipsoid": "WGS84, h=0 arbitrary test origin; no datum transformation or terrain provider"
+  }
+}

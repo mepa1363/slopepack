@@ -1,0 +1,9 @@
+# Baseline and experiment plan · 28 November 2026
+
+The supplied checkout was detached at `7244bed45bb881879bcbe07e3c97f9ee0e84ab3d`. The experiment branch starts from verified remote main `782b25a0f1975620107524ac8f241ec07ce012cc`. Local integrated Studio `9c06692` also had uncommitted sketch edits. This experiment leaves those files with their author.
+
+The current pipeline already has datum checks, immutable source digests, measured-support validation, stable portable scene objects, metric GLB export, aligned Three and Blender render passes, and dry-run provider capabilities. Reuse those before evaluating a new editor. Earlier audit evidence includes a missed protected tree, a smoothed 1.2 m step and unreported penetration. Subsequent fixes in #102, #105 and #106 address specific cases. Independent residential reference #101, object identity #99, asset library #107 and image review #76/#77 remain open. [Certification audit](../../audit/15-certification-verdict.md) · [Portable scene](../adr/0015-portable-spatial-scene.md)
+
+1. Build the current viewer and capture its synthetic offline lot, including an off-site probe. [Screenshot](../../research/spatial-canvas/evidence/baseline.png) · [Timing](../../research/spatial-canvas/evidence/baseline.json)
+2. Freeze one 24 × 20 m site frame, three slopes, four camera poses, a wall, a bowtie, a level 4 × 3 m deck and a terrain-following path. Independently drive the native editor, geographic footprint editor and Blender over these controls. [Fixture](../../research/spatial-canvas/fixtures.json)
+3. Measure synthetic spatial integrity before ranking interaction or appearance. Run separate extraction, point and splat experiments, and compare actual source data where rights permit. Run the local conditioning matrix and a scripted homeowner journey. Treat human usability, field controls and live model appearance as separate gates.

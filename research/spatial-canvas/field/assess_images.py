@@ -24,7 +24,6 @@ args = parser.parse_args()
 args.report_dir.mkdir(exist_ok=True, parents=True)
 summary = {}
 inputs = {}
-all_cases = {}
 
 
 def sha(raw):
@@ -34,20 +33,24 @@ def sha(raw):
 def conditioned(site, camera, size):
     if site.startswith("registered-"):
         folder = RD / "hybrid/evidence"
-        ref = (
-            Image.open(folder / ("conditioning-" + site.removeprefix("registered-") + ".png"))
-            .convert("RGB")
-            .resize(size, Image.Resampling.LANCZOS)
-        )
+        native = Image.open(
+            folder / ("conditioning-" + site.removeprefix("registered-") + ".png")
+        ).convert("RGB")
+        initial = (384, max(8, round(native.height / native.width * 384 / 8) * 8))
+        ref = native.resize(initial, Image.Resampling.LANCZOS)
         mask = (
             Image.open(folder / "conditioning-mask.png")
             .convert("L")
-            .resize(size, Image.Resampling.NEAREST)
+            .resize(initial, Image.Resampling.NEAREST)
         )
         eligible = np.asarray(mask) >= 128
         edge = Image.fromarray(
             ((eligible ^ binary_erosion(eligible)) * 255).astype("uint8")
         ).convert("RGB")
+        if size != initial:
+            ref = ref.resize(size, Image.Resampling.LANCZOS)
+            edge = edge.resize(size, Image.Resampling.NEAREST)
+            mask = mask.resize(size, Image.Resampling.NEAREST)
     else:
         folder = args.render_root / site / camera
         ref = Image.open(folder / "rgb.png").convert("RGB")
@@ -114,10 +117,9 @@ for name in args.ledgers:
         range_s=[min(times), max(times)],
         strata=groups,
     )
-    all_cases[name] = ledger["rows"]
 
 
-# Seed fixed before inspecting the sheet. Empty/filtered cells keep their returned black PNG.
+# Seed 23 was the first shared unfiltered 384 px pair. Retain filtered tiles on the grid.
 def sheet(rows, size, path, footer):
     w, h = size
     canvas = Image.new("RGB", (w * len(rows[0]), (h + 22) * len(rows) + 25), "white")

@@ -1,0 +1,242 @@
+{
+  "base": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  "base_commit": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+  "model": "lllyasviel/control_v11p_sd15_canny",
+  "model_commit": "115a470d547982438f70198e353a921996e2e819",
+  "precision": "fp32",
+  "device": "cpu",
+  "torch": "2.9.1",
+  "prompt": "Aerial photograph of a public park with one small oval flower bed in the existing lawn, preserved trees and walking path, afternoon light.",
+  "steps": 15,
+  "strength": 0.65,
+  "guidance_scale": 7.0,
+  "costs_usd": 0,
+  "external_inference_calls": 0,
+  "rows": [
+    {
+      "inputs": {
+        "size": [
+          192,
+          144
+        ],
+        "source_rgb_sha256": "452ce9df1a15c9ccfcadd5d4f9327d172ca2ce4303694412dc469ccdd0015e0a",
+        "control_rgb_sha256": "245d2553f401d88773a3e70f7d4d7267b3161ad100a575d6e26d320c917092e7",
+        "locked_u8_sha256": "3c16a1e3dc0a870ed2c3a182dea7808c4b032c15e1d92878b8151e36dc2c20b7",
+        "control_encoding": "conceptual lawn-bed outline in image coordinates"
+      },
+      "site": "park-photo",
+      "camera": "DSC00229",
+      "seed": 11,
+      "explicit_edge_scale": 0.0,
+      "seconds": 25.100870416034013,
+      "image": "park-photo-DSC00229-11-0.png",
+      "sha256": "861424f90ff3869bde97732eb4bb4946fb7a31c77a6c9847b35912335d368f0e",
+      "raw_locked_pixels_changed": 27209,
+      "locked_pixels": 27209,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          192,
+          144
+        ],
+        "source_rgb_sha256": "452ce9df1a15c9ccfcadd5d4f9327d172ca2ce4303694412dc469ccdd0015e0a",
+        "control_rgb_sha256": "245d2553f401d88773a3e70f7d4d7267b3161ad100a575d6e26d320c917092e7",
+        "locked_u8_sha256": "3c16a1e3dc0a870ed2c3a182dea7808c4b032c15e1d92878b8151e36dc2c20b7",
+        "control_encoding": "conceptual lawn-bed outline in image coordinates"
+      },
+      "site": "park-photo",
+      "camera": "DSC00229",
+      "seed": 23,
+      "explicit_edge_scale": 0.0,
+      "seconds": 23.255213250173256,
+      "image": "park-photo-DSC00229-23-0.png",
+      "sha256": "861424f90ff3869bde97732eb4bb4946fb7a31c77a6c9847b35912335d368f0e",
+      "raw_locked_pixels_changed": 27209,
+      "locked_pixels": 27209,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          192,
+          144
+        ],
+        "source_rgb_sha256": "452ce9df1a15c9ccfcadd5d4f9327d172ca2ce4303694412dc469ccdd0015e0a",
+        "control_rgb_sha256": "245d2553f401d88773a3e70f7d4d7267b3161ad100a575d6e26d320c917092e7",
+        "locked_u8_sha256": "3c16a1e3dc0a870ed2c3a182dea7808c4b032c15e1d92878b8151e36dc2c20b7",
+        "control_encoding": "conceptual lawn-bed outline in image coordinates"
+      },
+      "site": "park-photo",
+      "camera": "DSC00229",
+      "seed": 37,
+      "explicit_edge_scale": 0.0,
+      "seconds": 12.481941541889682,
+      "image": "park-photo-DSC00229-37-0.png",
+      "sha256": "861424f90ff3869bde97732eb4bb4946fb7a31c77a6c9847b35912335d368f0e",
+      "raw_locked_pixels_changed": 27209,
+      "locked_pixels": 27209,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          192,
+          144
+        ],
+        "source_rgb_sha256": "517efe9ff838d0900500c796e6579c0e85e826dba84bcf99124e749a99e68c19",
+        "control_rgb_sha256": "245d2553f401d88773a3e70f7d4d7267b3161ad100a575d6e26d320c917092e7",
+        "locked_u8_sha256": "3c16a1e3dc0a870ed2c3a182dea7808c4b032c15e1d92878b8151e36dc2c20b7",
+        "control_encoding": "conceptual lawn-bed outline in image coordinates"
+      },
+      "site": "park-sparse",
+      "camera": "DSC00229",
+      "seed": 11,
+      "explicit_edge_scale": 0.0,
+      "seconds": 12.170555874938145,
+      "image": "park-sparse-DSC00229-11-0.png",
+      "sha256": "9f1892ebb26ec701ffe84198a8bf4764bf4552ea7297961721f3788392db456a",
+      "raw_locked_pixels_changed": 27209,
+      "locked_pixels": 27209,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          192,
+          144
+        ],
+        "source_rgb_sha256": "517efe9ff838d0900500c796e6579c0e85e826dba84bcf99124e749a99e68c19",
+        "control_rgb_sha256": "245d2553f401d88773a3e70f7d4d7267b3161ad100a575d6e26d320c917092e7",
+        "locked_u8_sha256": "3c16a1e3dc0a870ed2c3a182dea7808c4b032c15e1d92878b8151e36dc2c20b7",
+        "control_encoding": "conceptual lawn-bed outline in image coordinates"
+      },
+      "site": "park-sparse",
+      "camera": "DSC00229",
+      "seed": 23,
+      "explicit_edge_scale": 0.0,
+      "seconds": 17.771357125137,
+      "image": "park-sparse-DSC00229-23-0.png",
+      "sha256": "fd29c1febeef5925207425e0c999d9b3210e6e3b1bc058c9bc1caf7c778e489a",
+      "raw_locked_pixels_changed": 27209,
+      "locked_pixels": 27209,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          192,
+          144
+        ],
+        "source_rgb_sha256": "517efe9ff838d0900500c796e6579c0e85e826dba84bcf99124e749a99e68c19",
+        "control_rgb_sha256": "245d2553f401d88773a3e70f7d4d7267b3161ad100a575d6e26d320c917092e7",
+        "locked_u8_sha256": "3c16a1e3dc0a870ed2c3a182dea7808c4b032c15e1d92878b8151e36dc2c20b7",
+        "control_encoding": "conceptual lawn-bed outline in image coordinates"
+      },
+      "site": "park-sparse",
+      "camera": "DSC00229",
+      "seed": 37,
+      "explicit_edge_scale": 0.0,
+      "seconds": 12.523196541005746,
+      "image": "park-sparse-DSC00229-37-0.png",
+      "sha256": "861424f90ff3869bde97732eb4bb4946fb7a31c77a6c9847b35912335d368f0e",
+      "raw_locked_pixels_changed": 27209,
+      "locked_pixels": 27209,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          192,
+          144
+        ],
+        "source_rgb_sha256": "1f4bbba17cc9fa51c1386d4603b67b926031710aa257e69a3b3f3409a63fa6de",
+        "control_rgb_sha256": "245d2553f401d88773a3e70f7d4d7267b3161ad100a575d6e26d320c917092e7",
+        "locked_u8_sha256": "3c16a1e3dc0a870ed2c3a182dea7808c4b032c15e1d92878b8151e36dc2c20b7",
+        "control_encoding": "conceptual lawn-bed outline in image coordinates"
+      },
+      "site": "park-splat",
+      "camera": "DSC00229",
+      "seed": 11,
+      "explicit_edge_scale": 0.0,
+      "seconds": 15.353508667089045,
+      "image": "park-splat-DSC00229-11-0.png",
+      "sha256": "e955cf14c748001f25a08812f99d7568632100ae8ae39ed178899967fb439b50",
+      "raw_locked_pixels_changed": 27209,
+      "locked_pixels": 27209,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          192,
+          144
+        ],
+        "source_rgb_sha256": "1f4bbba17cc9fa51c1386d4603b67b926031710aa257e69a3b3f3409a63fa6de",
+        "control_rgb_sha256": "245d2553f401d88773a3e70f7d4d7267b3161ad100a575d6e26d320c917092e7",
+        "locked_u8_sha256": "3c16a1e3dc0a870ed2c3a182dea7808c4b032c15e1d92878b8151e36dc2c20b7",
+        "control_encoding": "conceptual lawn-bed outline in image coordinates"
+      },
+      "site": "park-splat",
+      "camera": "DSC00229",
+      "seed": 23,
+      "explicit_edge_scale": 0.0,
+      "seconds": 12.818461291957647,
+      "image": "park-splat-DSC00229-23-0.png",
+      "sha256": "50175451fe4392d48e17793f4e9585a3fd59eec37b5fa51905f9516b12373752",
+      "raw_locked_pixels_changed": 27209,
+      "locked_pixels": 27209,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          192,
+          144
+        ],
+        "source_rgb_sha256": "1f4bbba17cc9fa51c1386d4603b67b926031710aa257e69a3b3f3409a63fa6de",
+        "control_rgb_sha256": "245d2553f401d88773a3e70f7d4d7267b3161ad100a575d6e26d320c917092e7",
+        "locked_u8_sha256": "3c16a1e3dc0a870ed2c3a182dea7808c4b032c15e1d92878b8151e36dc2c20b7",
+        "control_encoding": "conceptual lawn-bed outline in image coordinates"
+      },
+      "site": "park-splat",
+      "camera": "DSC00229",
+      "seed": 37,
+      "explicit_edge_scale": 0.0,
+      "seconds": 13.965319250011817,
+      "image": "park-splat-DSC00229-37-0.png",
+      "sha256": "861424f90ff3869bde97732eb4bb4946fb7a31c77a6c9847b35912335d368f0e",
+      "raw_locked_pixels_changed": 27209,
+      "locked_pixels": 27209,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    }
+  ]
+}

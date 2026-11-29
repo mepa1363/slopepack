@@ -1,0 +1,106 @@
+{
+  "base": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  "base_commit": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+  "model": "lllyasviel/control_v11p_sd15_canny",
+  "model_commit": "115a470d547982438f70198e353a921996e2e819",
+  "device": "mps",
+  "torch": "2.9.1",
+  "prompt": "Backyard in Calgary with a single house, a rectangular timber deck and a single garden path, natural grass, afternoon architectural photograph.",
+  "steps": 15,
+  "strength": 0.65,
+  "control_encoding": "binary semantic/depth edges; experimental input to Canny checkpoint",
+  "costs_usd": 0,
+  "external_inference_calls": 0,
+  "rows": [
+    {
+      "site": "moderate",
+      "camera": "oblique",
+      "seed": 11,
+      "explicit_edge_scale": 0.0,
+      "seconds": 35.433093999978155,
+      "image": "moderate-oblique-11-0.png",
+      "sha256": "6d9d710fb5bd3496ec547a6c5ede2c1374f80c36377262f0ff9b677674b67753",
+      "raw_locked_pixels_changed": 97502,
+      "locked_pixels": 97502,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "oblique",
+      "seed": 11,
+      "explicit_edge_scale": 1.0,
+      "seconds": 10.095695624826476,
+      "image": "moderate-oblique-11-1.png",
+      "sha256": "6d9d710fb5bd3496ec547a6c5ede2c1374f80c36377262f0ff9b677674b67753",
+      "raw_locked_pixels_changed": 97502,
+      "locked_pixels": 97502,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "oblique",
+      "seed": 23,
+      "explicit_edge_scale": 0.0,
+      "seconds": 10.1208018749021,
+      "image": "moderate-oblique-23-0.png",
+      "sha256": "6d9d710fb5bd3496ec547a6c5ede2c1374f80c36377262f0ff9b677674b67753",
+      "raw_locked_pixels_changed": 97502,
+      "locked_pixels": 97502,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "oblique",
+      "seed": 23,
+      "explicit_edge_scale": 1.0,
+      "seconds": 10.078829542035237,
+      "image": "moderate-oblique-23-1.png",
+      "sha256": "6d9d710fb5bd3496ec547a6c5ede2c1374f80c36377262f0ff9b677674b67753",
+      "raw_locked_pixels_changed": 97502,
+      "locked_pixels": 97502,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "oblique",
+      "seed": 37,
+      "explicit_edge_scale": 0.0,
+      "seconds": 10.100164292147383,
+      "image": "moderate-oblique-37-0.png",
+      "sha256": "6d9d710fb5bd3496ec547a6c5ede2c1374f80c36377262f0ff9b677674b67753",
+      "raw_locked_pixels_changed": 97502,
+      "locked_pixels": 97502,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "oblique",
+      "seed": 37,
+      "explicit_edge_scale": 1.0,
+      "seconds": 13.418148415861651,
+      "image": "moderate-oblique-37-1.png",
+      "sha256": "6d9d710fb5bd3496ec547a6c5ede2c1374f80c36377262f0ff9b677674b67753",
+      "raw_locked_pixels_changed": 97502,
+      "locked_pixels": 97502,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    }
+  ]
+}

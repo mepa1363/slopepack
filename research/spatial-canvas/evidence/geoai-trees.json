@@ -1,0 +1,48 @@
+{
+  "models": {
+    "IDEA-Research/grounding-dino-tiny": "a2bb814dd30d776dcf7e30523b00659f4f141c71",
+    "facebook/sam-vit-base": "70c1a07f894ebb5b307fd9eaaee97b9dfc16068f"
+  },
+  "code": "opengeos/geoai@74732c18f3c252e5512f306d3420f07f648b726b",
+  "local_inference": true,
+  "device": "cpu",
+  "load_s": 0.9291652501560748,
+  "detect_and_segment_s": 12.921156166121364,
+  "max_rss_native": 2910978048,
+  "image_sha256": "83cc79848e076eefc985e855513a35d8b9b80424f6506605f43db798260b79b2",
+  "threshold": 0.3,
+  "review_status": "candidate",
+  "named_crown_count": 1,
+  "detections": [
+    {
+      "score": 0.3418097496032715,
+      "box": [
+        10,
+        129,
+        57,
+        186
+      ],
+      "iou_with_named_crown": 0.0
+    },
+    {
+      "score": 0.3189963400363922,
+      "box": [
+        213,
+        157,
+        255,
+        199
+      ],
+      "iou_with_named_crown": 0.0
+    },
+    {
+      "score": 0.3103374242782593,
+      "box": [
+        163,
+        36,
+        209,
+        77
+      ],
+      "iou_with_named_crown": 0.7693836978131213
+    }
+  ]
+}

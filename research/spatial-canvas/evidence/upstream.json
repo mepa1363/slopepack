@@ -1,0 +1,233 @@
+[
+  {
+    "candidate": "OG-01",
+    "repo": "opengeos/maplibre-gl-geo-editor",
+    "head": "7d3d6ef249a80587c6207a9ad88ded8105416627",
+    "pushed": "2026-11-23T21:19:09Z",
+    "archived": false,
+    "release": "v0.11.2",
+    "license": "MIT",
+    "license_url": "https://github.com/opengeos/maplibre-gl-geo-editor/blob/7d3d6ef249a80587c6207a9ad88ded8105416627/LICENSE",
+    "source": "https://github.com/opengeos/maplibre-gl-geo-editor/tree/7d3d6ef249a80587c6207a9ad88ded8105416627"
+  },
+  {
+    "candidate": "OG-01",
+    "repo": "geoman-io/maplibre-geoman",
+    "head": "518aa911fa9cefb59c9b29df8057ad509aea624c",
+    "pushed": "2026-11-19T08:52:00Z",
+    "archived": false,
+    "release": "v0.10.10",
+    "license": "MIT",
+    "license_url": "https://github.com/geoman-io/maplibre-geoman/blob/518aa911fa9cefb59c9b29df8057ad509aea624c/LICENSE",
+    "source": "https://github.com/geoman-io/maplibre-geoman/tree/518aa911fa9cefb59c9b29df8057ad509aea624c"
+  },
+  {
+    "candidate": "OG-02",
+    "repo": "opengeos/segment-geospatial",
+    "head": "b7dd38f55b301fb73dfc57af7072ffa5c763581c",
+    "pushed": "2026-11-28T02:22:05Z",
+    "archived": false,
+    "release": "v1.6.0",
+    "license": "MIT",
+    "license_url": "https://github.com/opengeos/segment-geospatial/blob/b7dd38f55b301fb73dfc57af7072ffa5c763581c/LICENSE",
+    "source": "https://github.com/opengeos/segment-geospatial/tree/b7dd38f55b301fb73dfc57af7072ffa5c763581c"
+  },
+  {
+    "candidate": "OG-03",
+    "repo": "opengeos/maplibre-gl-lidar",
+    "head": "80955c44ff8d1ca225f46c4116bdfed874e55f5e",
+    "pushed": "2026-11-26T17:38:08Z",
+    "archived": false,
+    "release": "v0.22.0",
+    "license": "MIT",
+    "license_url": "https://github.com/opengeos/maplibre-gl-lidar/blob/80955c44ff8d1ca225f46c4116bdfed874e55f5e/LICENSE",
+    "source": "https://github.com/opengeos/maplibre-gl-lidar/tree/80955c44ff8d1ca225f46c4116bdfed874e55f5e"
+  },
+  {
+    "candidate": "OG-04",
+    "repo": "opengeos/maplibre-gl-splat",
+    "head": "9ecff49e6f5d35cde4519db09b2f278d0dedf1bc",
+    "pushed": "2026-11-26T17:51:48Z",
+    "archived": false,
+    "release": "v0.3.0",
+    "license": "MIT",
+    "license_url": "https://github.com/opengeos/maplibre-gl-splat/blob/9ecff49e6f5d35cde4519db09b2f278d0dedf1bc/LICENSE",
+    "source": "https://github.com/opengeos/maplibre-gl-splat/tree/9ecff49e6f5d35cde4519db09b2f278d0dedf1bc"
+  },
+  {
+    "candidate": "OG-04",
+    "repo": "sparkjsdev/spark",
+    "head": "f94964a712e217b7121ae642299fdac6041e5a12",
+    "pushed": "2026-11-19T18:53:54Z",
+    "archived": false,
+    "release": "v2.4.0",
+    "license": "MIT",
+    "license_url": "https://github.com/sparkjsdev/spark/blob/f94964a712e217b7121ae642299fdac6041e5a12/LICENSE",
+    "source": "https://github.com/sparkjsdev/spark/tree/f94964a712e217b7121ae642299fdac6041e5a12"
+  },
+  {
+    "candidate": "OG-05",
+    "repo": "opengeos/GeoLibre",
+    "head": "43ead4e21409446377667e714932a36efa57ca0b",
+    "pushed": "2026-11-29T00:30:28Z",
+    "archived": false,
+    "release": "v3.11.0",
+    "license": "MIT",
+    "license_url": "https://github.com/opengeos/GeoLibre/blob/43ead4e21409446377667e714932a36efa57ca0b/LICENSE",
+    "source": "https://github.com/opengeos/GeoLibre/tree/43ead4e21409446377667e714932a36efa57ca0b"
+  },
+  {
+    "candidate": "OG-06",
+    "repo": "opengeos/whitebox-wasm",
+    "head": "74a77eb7a637a4f774ebcb130625b56102d09d55",
+    "pushed": "2026-11-24T23:24:43Z",
+    "archived": false,
+    "release": "v0.7.4",
+    "license": "Apache-2.0",
+    "license_url": "https://github.com/opengeos/whitebox-wasm/blob/74a77eb7a637a4f774ebcb130625b56102d09d55/LICENSE-APACHE",
+    "source": "https://github.com/opengeos/whitebox-wasm/tree/74a77eb7a637a4f774ebcb130625b56102d09d55"
+  },
+  {
+    "candidate": "OG-06",
+    "repo": "opengeos/lidar",
+    "head": "87761bbaccffc1f22258e579a46d698b027da087",
+    "pushed": "2026-11-28T18:30:15Z",
+    "archived": false,
+    "release": "v0.8.4",
+    "license": "MIT",
+    "license_url": "https://github.com/opengeos/lidar/blob/87761bbaccffc1f22258e579a46d698b027da087/LICENSE",
+    "source": "https://github.com/opengeos/lidar/tree/87761bbaccffc1f22258e579a46d698b027da087"
+  },
+  {
+    "candidate": "OG-07",
+    "repo": "opengeos/geoai",
+    "head": "74732c18f3c252e5512f306d3420f07f648b726b",
+    "pushed": "2026-11-28T23:36:10Z",
+    "archived": false,
+    "release": "v0.44.1",
+    "license": "MIT",
+    "license_url": "https://github.com/opengeos/geoai/blob/74732c18f3c252e5512f306d3420f07f648b726b/LICENSE",
+    "source": "https://github.com/opengeos/geoai/tree/74732c18f3c252e5512f306d3420f07f648b726b"
+  },
+  {
+    "candidate": "OG-08",
+    "repo": "opengeos/leafmap",
+    "head": "867c59b90d246c6aa652d16e98357e377c95aea8",
+    "pushed": "2026-11-23T21:36:32Z",
+    "archived": false,
+    "release": "v0.64.7",
+    "license": "MIT",
+    "license_url": "https://github.com/opengeos/leafmap/blob/867c59b90d246c6aa652d16e98357e377c95aea8/LICENSE",
+    "source": "https://github.com/opengeos/leafmap/tree/867c59b90d246c6aa652d16e98357e377c95aea8"
+  },
+  {
+    "candidate": "OG-08",
+    "repo": "opengeos/anymap",
+    "head": "2dfaa31cf8f58af4629c1755e9cd21527b17c2ec",
+    "pushed": "2026-11-23T21:17:58Z",
+    "archived": false,
+    "release": "v0.12.0",
+    "license": "MIT",
+    "license_url": "https://github.com/opengeos/anymap/blob/2dfaa31cf8f58af4629c1755e9cd21527b17c2ec/LICENSE",
+    "source": "https://github.com/opengeos/anymap/tree/2dfaa31cf8f58af4629c1755e9cd21527b17c2ec"
+  },
+  {
+    "candidate": "A",
+    "repo": "mrdoob/three.js",
+    "head": "2d80cc8ae094aa1f397ca25b8f4cd1cc048c5051",
+    "pushed": "2026-11-28T20:09:24Z",
+    "archived": false,
+    "release": "r187",
+    "license": "MIT",
+    "license_url": "https://github.com/mrdoob/three.js/blob/2d80cc8ae094aa1f397ca25b8f4cd1cc048c5051/LICENSE",
+    "source": "https://github.com/mrdoob/three.js/tree/2d80cc8ae094aa1f397ca25b8f4cd1cc048c5051"
+  },
+  {
+    "candidate": "A",
+    "repo": "gkjohnson/three-mesh-bvh",
+    "head": "92072f8e98ca9756c16530934c5b5391351611c2",
+    "pushed": "2026-11-28T18:11:52Z",
+    "archived": false,
+    "release": "v0.10.0",
+    "license": "MIT",
+    "license_url": "https://github.com/gkjohnson/three-mesh-bvh/blob/92072f8e98ca9756c16530934c5b5391351611c2/LICENSE",
+    "source": "https://github.com/gkjohnson/three-mesh-bvh/tree/92072f8e98ca9756c16530934c5b5391351611c2"
+  },
+  {
+    "candidate": "A",
+    "repo": "mapbox/earcut",
+    "head": "934e54d8bed85387330b7acaa5d2f5ba30a460a3",
+    "pushed": "2026-10-23T10:20:57Z",
+    "archived": false,
+    "release": "v3.2.4",
+    "license": "ISC",
+    "license_url": "https://github.com/mapbox/earcut/blob/934e54d8bed85387330b7acaa5d2f5ba30a460a3/LICENSE",
+    "source": "https://github.com/mapbox/earcut/tree/934e54d8bed85387330b7acaa5d2f5ba30a460a3"
+  },
+  {
+    "candidate": "B",
+    "repo": "excalidraw/excalidraw",
+    "head": "a0d99e7191a5a0c6c08268c7a3742a36bb5c0fe6",
+    "pushed": "2026-11-28T21:41:28Z",
+    "archived": false,
+    "release": "v0.18.1",
+    "license": "MIT",
+    "license_url": "https://github.com/excalidraw/excalidraw/blob/a0d99e7191a5a0c6c08268c7a3742a36bb5c0fe6/LICENSE",
+    "source": "https://github.com/excalidraw/excalidraw/tree/a0d99e7191a5a0c6c08268c7a3742a36bb5c0fe6"
+  },
+  {
+    "candidate": "B",
+    "repo": "tldraw/tldraw",
+    "head": "98c344ce90e47001c5a1752cdec681362fc88b54",
+    "pushed": "2026-11-27T21:05:15Z",
+    "archived": false,
+    "release": "v5.6.2",
+    "license": "NOASSERTION",
+    "license_url": "https://github.com/tldraw/tldraw/blob/98c344ce90e47001c5a1752cdec681362fc88b54/LICENSE.md",
+    "source": "https://github.com/tldraw/tldraw/tree/98c344ce90e47001c5a1752cdec681362fc88b54"
+  },
+  {
+    "candidate": "C",
+    "repo": "maplibre/maplibre-gl-js",
+    "head": "bbf254dda24e722083a00148a822b2a57b333aa3",
+    "pushed": "2026-11-28T20:41:04Z",
+    "archived": false,
+    "release": "v6.20.0",
+    "license": "NOASSERTION",
+    "license_url": "https://github.com/maplibre/maplibre-gl-js/blob/bbf254dda24e722083a00148a822b2a57b333aa3/LICENSE.txt",
+    "source": "https://github.com/maplibre/maplibre-gl-js/tree/bbf254dda24e722083a00148a822b2a57b333aa3"
+  },
+  {
+    "candidate": "D",
+    "repo": "blender/blender",
+    "head": "bad613fc4c0956156bbbf44d406b576859bc228c",
+    "pushed": "2026-11-28T22:12:54Z",
+    "archived": false,
+    "release": null,
+    "license": "NOASSERTION",
+    "license_url": "https://github.com/blender/blender/blob/bad613fc4c0956156bbbf44d406b576859bc228c/COPYING",
+    "source": "https://github.com/blender/blender/tree/bad613fc4c0956156bbbf44d406b576859bc228c"
+  },
+  {
+    "candidate": "E",
+    "repo": "BabylonJS/Babylon.js",
+    "head": "eaf0cbd38ce0428b84bf99f2cda7714c9ebf98fd",
+    "pushed": "2026-11-27T11:22:53Z",
+    "archived": false,
+    "release": "9.38.0",
+    "license": "Apache-2.0",
+    "license_url": "https://github.com/BabylonJS/Babylon.js/blob/eaf0cbd38ce0428b84bf99f2cda7714c9ebf98fd/license.md",
+    "source": "https://github.com/BabylonJS/Babylon.js/tree/eaf0cbd38ce0428b84bf99f2cda7714c9ebf98fd"
+  },
+  {
+    "candidate": "E",
+    "repo": "CesiumGS/cesium",
+    "head": "49f9cfe7c2c06a853748df48f7dd11e240e541cc",
+    "pushed": "2026-11-26T01:56:28Z",
+    "archived": false,
+    "release": "1.147",
+    "license": "Apache-2.0",
+    "license_url": "https://github.com/CesiumGS/cesium/blob/49f9cfe7c2c06a853748df48f7dd11e240e541cc/LICENSE.md",
+    "source": "https://github.com/CesiumGS/cesium/tree/49f9cfe7c2c06a853748df48f7dd11e240e541cc"
+  }
+]
