@@ -18,6 +18,12 @@ uv run --no-project --python 3.12 --with-requirements "$rd/requirements.txt" pyt
 
 The first sample is inside the occluded patch and returns `unknown`. The park query returns ENU offsets from the declared EPSG:2955/CGVD2013 origin in metres. Add the local up value to `origin.h` to recover a park orthometric height. Five named fixtures are supported. No user-supplied paths, outgoing requests or state mutations are part of the query interface.
 
+## Browser observations and supported area
+
+The editor calls `loadRegisteredPoints(siteName, siteHash, npzHash)`. The loader verifies the site, registered observation receipt, byte length and SHA-256 before returning the original float32 ENU arrays and LAS classes. The payload stores registered east, north and up in metres followed by 8-bit LAS class codes. Class 2 is ground. Class 1 remains unclassified. Every browser position and classification is checked against the source NPZ. The accepted transform is already applied to the positions. [Loader](registered-points.mjs) · [Checks](evidence/browser-support.json)
+
+For synchronous editing and walking, keep the full footprint inside `support.safeBounds` and exclude any contact with `support.unsupportedBounds`. Both are ENU rectangles [west, south, east, north] in metres. The original `unknownBounds` describes only missing grid vertices. Omitting the surrounding quads creates a larger hole. Safe bounds shrink the outer perimeter and expand the hole by the measured maximum per-axis registration shift plus a 10 µm guard. The offline check unions every projected registered triangle and confirms coverage of the entire accepted region. Individual queries can still inspect observed triangles outside that conservative envelope.
+
 ## Optional OpenGeos replications
 
 Use the environments and pinned setup in the retained v2 recipes for these heavier tools. The SamGeo and Whitebox wrappers verify the exact weight or WASI binary hash before execution. The GeoAI replay expects cached weights and forces offline model lookup. Running these commands writes fresh reports under `evidence/` while preserving the v2 evidence. [Hybrid packages and checkpoint acquisition](../../spatial-canvas/hybrid/README.md) · [GeoAI and WASI installation](../../spatial-canvas/README.md)

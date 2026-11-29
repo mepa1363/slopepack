@@ -84,6 +84,27 @@ def canopy_peaks(enu, heights, bounds, cell, minimum_distance):
     return np.asarray(accepted, dtype=float).reshape(-1, 3)
 
 
+def browser_points(archive, name):
+    """Pack only the already-registered NPZ arrays; LAS class 1 remains unclassified."""
+    with np.load(archive, allow_pickle=False) as data:
+        positions = np.ascontiguousarray(data["registered_enu_m"], dtype="<f4")
+        classes = np.ascontiguousarray(data["las_class"], dtype="uint8")
+    if positions.shape != (len(classes), 3) or not np.isfinite(positions).all():
+        raise ValueError("Invalid registered cloud")
+    payload = HERE / "evidence" / f"{name}-registered.bin"
+    payload.write_bytes(positions.tobytes() + classes.tobytes())
+    return dict(
+        schema=1,
+        file="evidence/" + payload.name,
+        frame="site ENU metres",
+        encoding="little-endian float32 XYZ then uint8 LAS classes",
+        count=len(classes),
+        sourceHash=sha(archive),
+        contentHash=sha(payload),
+        byteLength=payload.stat().st_size,
+    )
+
+
 def controls(entry, name):
     site = entry["site"]
     slope = site["slope"]
@@ -207,6 +228,12 @@ def controls(entry, name):
         controls_target_m=surveyed,
         corrupt_fit_targets_m=erroneous_targets,
     )
+    # A cell disappears if any of its four support vertices is missing. Each
+    # boundary vertex can move by its registration noise, including the outer rim.
+    max_shift = np.max(abs(points[: len(ground), :2].astype("<f4") - ground[:, :2]), axis=0)
+    pad = np.tile(max_shift + 1e-5, 2) * [1, 1, -1, -1]
+    safe = np.asarray(site["bounds"]) + pad
+    gap = np.asarray(GAP) - (pad + np.array([STEP, STEP, -STEP, -STEP]))
     dz = points[: len(ground), 2] - points[: len(ground), 0] * slope
     building = points[-len(roof) :]
     return dict(
@@ -218,6 +245,8 @@ def controls(entry, name):
             stepM=STEP,
             bounds=site["bounds"],
             unknownBounds=GAP,
+            safeBounds=safe.tolist(),
+            unsupportedBounds=gap.tolist(),
             unknownVertices=int((~known).sum()),
             measuredVertices=int(known.sum()),
             gridShape=list(shape),
@@ -237,6 +266,7 @@ def controls(entry, name):
             transform=transform.ravel().tolist(),
         ),
         assetFile="evidence/" + model.name,
+        registeredPoints=browser_points(model, name),
         transformAppliesTo="source_enu_m only",
     )
 
