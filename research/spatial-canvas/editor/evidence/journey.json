@@ -1,0 +1,55 @@
+{
+  "browser": "159.0.8154.6",
+  "machine": "arm64",
+  "desktop": {
+    "tasks": [
+      "orient on local map",
+      "reject empty-space object and keep unresolved note",
+      "sketch, interpret and raise a level deck",
+      "sketch and confirm a ground path",
+      "place and undo/redo bench",
+      "branch on board, render, move, detect stale output and regenerate",
+      "reload preserves exact geometry and original branch"
+    ],
+    "initial_usable_ms": 575.6000000238419,
+    "appearance_messages": {
+      "points": "points appearance \u00b7 measurements use canonical geometry.",
+      "splat": "splat appearance \u00b7 measurements use canonical geometry.",
+      "hybrid": "hybrid appearance \u00b7 measurements use canonical geometry.",
+      "misregistered": "Withheld control exceeds 1 cm. Showing mesh."
+    },
+    "errors": [],
+    "tldraw_mounted": true
+  },
+  "benchmark": {
+    "initial_usable_ms": 444.8000000715256,
+    "conditions": "localhost, headless, no video, 4 actual pointer gestures",
+    "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver)",
+    "fps_frames_per_elapsed": 24.381780606965084,
+    "worst_frame_ms": 683.1999999999998,
+    "frame_intervals": {
+      "n": 794,
+      "median_ms": 33.30000000000109,
+      "p95_ms": 83.29999999999927
+    },
+    "pointer_event_to_post_render": {
+      "n": 224,
+      "median_ms": 29.44999998807907,
+      "p95_ms": 85
+    },
+    "scene": {
+      "frame": 815,
+      "calls": 51,
+      "triangles": 4052,
+      "points": 0,
+      "lines": 44,
+      "geometries": 51,
+      "textures": 0
+    }
+  },
+  "touch": {
+    "emulated": "Chromium CDP, 390\u00d7844, 2 touch points",
+    "deck_committed": true,
+    "second_finger_cancelled_ink": true
+  }
+}

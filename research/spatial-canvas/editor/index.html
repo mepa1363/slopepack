@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SlopePack · Yard studies</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <span class="brand">Slope<span>Pack</span></span>
+      <div class="divider"></div>
+      <strong>Yard studies</strong><span id="fixture"></span>
+      <div class="nav">
+        <button id="view3d">Site</button><button id="map">Map</button
+        ><button id="board">Board</button>
+      </div>
+    </header>
+    <main>
+      <section id="stage">
+        <canvas
+          id="world"
+          aria-label="Spatial drawing surface"
+          tabindex="0"
+        ></canvas
+        ><iframe hidden title="Geographic context" id="atlas"></iframe>
+        <div hidden id="infinite"></div>
+        <div class="camstrip">
+          <button data-camera="top">Top</button
+          ><button data-camera="oblique">Oblique</button
+          ><button data-camera="eye">Eye level</button
+          ><button data-camera="reverse">Reverse</button>
+        </div>
+        <div id="floater">
+          <b id="message" role="status"
+            >Sketch a loop on the lawn to propose a deck.</b
+          >
+          <div hidden id="choices">
+            <button data-convert="deck">Deck</button
+            ><button data-convert="path">Path</button
+            ><button data-convert="area">Planting area</button
+            ><button data-convert="ink">Keep ink</button
+            ><button data-convert="note">Note</button
+            ><button id="discard">Discard</button
+            ><label
+              >Instruction<input
+                id="instruction"
+                maxlength="240"
+                placeholder="Optional note" /></label
+            ><label
+              >Work plane height (m)<input
+                type="number"
+                id="planeHeight"
+                step=".1"
+                value="1" /></label
+            ><button data-convert="plane-note">
+              Anchor note to work plane
+            </button>
+          </div>
+          <button hidden id="attach">Attach footprint to terrain</button>
+        </div>
+      </section>
+      <aside>
+        <span class="eyebrow">DESIGN REVISION</span>
+        <h1 id="revision">Original study</h1>
+        <div class="stack">
+          <button id="sketch">Sketch</button
+          ><button id="select">Select / drag</button
+          ><button id="orbit">Navigate</button
+          ><button id="bench" draggable="true">Place bench</button>
+        </div>
+        <label><input id="snap" type="checkbox" /> Snap to 0.25 m grid</label>
+        <div class="row">
+          <button id="undo">Undo</button><button id="redo">Redo</button>
+        </div>
+        <div id="notes"></div>
+        <h2>Proposals</h2>
+        <div id="objects"></div>
+        <div id="edit" hidden>
+          <label id="levelwrap"
+            >Level above fixture datum (m)<input
+              type="number"
+              id="level"
+              step=".1"
+          /></label>
+          <div class="stack">
+            <button id="east">East 1 m</button
+            ><button id="rotate">Rotate 15°</button
+            ><button id="resize">Scale 1.1×</button
+            ><button id="material">Material</button
+            ><button id="duplicate">Duplicate</button
+            ><button id="lock">Lock</button><button id="remove">Delete</button>
+          </div>
+        </div>
+        <h2>Site evidence</h2>
+        <label
+          >Appearance<select id="appearance">
+            <option value="mesh">Metric mesh</option>
+            <option value="points">Source points</option>
+            <option value="splat">Splat only</option>
+            <option value="hybrid">Hybrid</option>
+            <option value="misregistered">Test bad registration</option>
+          </select></label
+        >
+        <p id="feature"></p>
+        <div class="row">
+          <button id="correct">Correct to canopy</button
+          ><button id="reject">Reject</button>
+        </div>
+        <h2>Alternatives & views</h2>
+        <div class="stack">
+          <button id="branch">Branch design</button
+          ><button id="generate">Generate view</button
+          ><button id="export">Export scene</button
+          ><button id="agent">Propose seating</button>
+        </div>
+        <button hidden id="accept">Accept proposed bench</button>
+        <div id="renders"></div>
+        <div hidden id="boardTools">
+          <button id="embed">Edit on board</button>
+          <label
+            >Board engine<select id="boardEngine">
+              <option>Excalidraw</option>
+              <option>tldraw</option>
+            </select></label
+          >
+          <div id="cards"></div>
+        </div>
+      </aside>
+    </main>
+    <footer>
+      <span id="evidence">Synthetic fixture · ground and house locked</span
+      ><span id="status">Metres · east / north / up</span>
+    </footer>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

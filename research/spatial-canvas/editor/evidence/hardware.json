@@ -1,0 +1,97 @@
+{
+  "browser": "158.0.8127.38",
+  "hardware": "MacBookAir10,1",
+  "os": "27.2.1",
+  "trials": [
+    {
+      "initial_usable_ms": 294.90000009536743,
+      "conditions": "localhost, headless, no video, 4 actual pointer gestures",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+      "fps_frames_per_elapsed": 59.76428964165331,
+      "worst_frame_ms": 33.40000000000009,
+      "frame_intervals": {
+        "n": 250,
+        "median_ms": 16.699999999999818,
+        "p95_ms": 16.700000000000273
+      },
+      "pointer_event_to_post_render": {
+        "n": 224,
+        "median_ms": 14.0,
+        "p95_ms": 16.100000023841858
+      },
+      "scene": {
+        "frame": 260,
+        "calls": 51,
+        "triangles": 4052,
+        "points": 0,
+        "lines": 44,
+        "geometries": 51,
+        "textures": 0
+      }
+    },
+    {
+      "initial_usable_ms": 195.80000007152557,
+      "conditions": "localhost, headless, no video, 4 actual pointer gestures",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+      "fps_frames_per_elapsed": 60.001983536645845,
+      "worst_frame_ms": 16.800000000000182,
+      "frame_intervals": {
+        "n": 242,
+        "median_ms": 16.699999999999818,
+        "p95_ms": 16.800000000000068
+      },
+      "pointer_event_to_post_render": {
+        "n": 224,
+        "median_ms": 15.100000023841858,
+        "p95_ms": 16.699999928474426
+      },
+      "scene": {
+        "frame": 249,
+        "calls": 51,
+        "triangles": 4052,
+        "points": 0,
+        "lines": 44,
+        "geometries": 51,
+        "textures": 0
+      }
+    },
+    {
+      "initial_usable_ms": 184.09999990463257,
+      "conditions": "localhost, headless, no video, 4 actual pointer gestures",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+      "fps_frames_per_elapsed": 60.00245911717693,
+      "worst_frame_ms": 16.800000000000182,
+      "frame_intervals": {
+        "n": 244,
+        "median_ms": 16.699999999999818,
+        "p95_ms": 16.700000000000728
+      },
+      "pointer_event_to_post_render": {
+        "n": 224,
+        "median_ms": 14.600000023841858,
+        "p95_ms": 15.400000095367432
+      },
+      "scene": {
+        "frame": 251,
+        "calls": 51,
+        "triangles": 4052,
+        "points": 0,
+        "lines": 44,
+        "geometries": 51,
+        "textures": 0
+      }
+    }
+  ],
+  "boards": {
+    "Excalidraw": {
+      "local_mount_to_two_frames_ms": 285.93875002115965,
+      "world_state_unchanged_after_wheel": true,
+      "live_site_canvas_visible": false
+    },
+    "tldraw": {
+      "local_mount_to_two_frames_ms": 571.39708311297,
+      "world_state_unchanged_after_wheel": true,
+      "live_site_canvas_visible": false
+    }
+  }
+}

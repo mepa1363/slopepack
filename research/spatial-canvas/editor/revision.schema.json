@@ -1,0 +1,697 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:slopepack:spatial-canvas:revision:v1",
+  "title": "Spatial Canvas experimental revision log v1",
+  "definitions": {
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "stroke": {
+      "type": "object",
+      "required": [
+        "id",
+        "baselineId",
+        "samples"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "baselineId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "frame": {
+          "enum": [
+            "ENU",
+            "WGS84 / screen"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "samples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "screen",
+              "time",
+              "hit"
+            ],
+            "properties": {
+              "screen": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "time": {
+                "type": "number",
+                "minimum": 0
+              },
+              "pressure": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "hit": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "surface",
+                      "version",
+                      "triangle",
+                      "enu",
+                      "normal",
+                      "confidence"
+                    ],
+                    "properties": {
+                      "surface": {
+                        "enum": [
+                          "house",
+                          "terrain"
+                        ]
+                      },
+                      "version": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      "triangle": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "enu": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "normal": {
+                        "type": "array",
+                        "items": {
+                          "type": "number"
+                        },
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "confidence": {
+                        "const": "synthetic"
+                      },
+                      "barycentric": {
+                        "type": "array",
+                        "minItems": 3,
+                        "maxItems": 3,
+                        "items": {
+                          "type": "number",
+                          "minimum": -1e-05,
+                          "maximum": 1.00001
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lngLat": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 16000
+        },
+        "interpretation": {
+          "enum": [
+            "deck",
+            "area",
+            "path",
+            "ink",
+            "note",
+            "plane-note",
+            "unanchored geographic input"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "workPlane": {
+          "type": "object",
+          "required": [
+            "height",
+            "point",
+            "frame",
+            "attachment",
+            "source"
+          ],
+          "properties": {
+            "height": {
+              "type": "number"
+            },
+            "point": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "frame": {
+              "const": "ENU"
+            },
+            "attachment": {
+              "const": "explicit horizontal work plane"
+            },
+            "source": {
+              "const": "homeowner"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "proposal": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "points",
+        "level",
+        "width",
+        "material",
+        "locked",
+        "source",
+        "anchor",
+        "strokeId"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "kind": {
+          "enum": [
+            "deck",
+            "area",
+            "path",
+            "furniture"
+          ]
+        },
+        "points": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/point"
+          },
+          "minItems": 1,
+          "maxItems": 2048
+        },
+        "level": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 8
+        },
+        "material": {
+          "enum": [
+            "cedar",
+            "gravel",
+            "stone"
+          ]
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "anchor": {
+          "type": "object",
+          "required": [
+            "surface",
+            "version",
+            "frame",
+            "reference"
+          ],
+          "properties": {
+            "surface": {
+              "const": "terrain"
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "frame": {
+              "const": "ENU"
+            },
+            "reference": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            }
+          },
+          "additionalProperties": false
+        },
+        "strokeId": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "footprintStrokeId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "gradeLevel": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "command": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "AddStroke"
+            },
+            "value": {
+              "$ref": "#/definitions/stroke"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "CreateObject"
+            },
+            "value": {
+              "$ref": "#/definitions/proposal"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "id",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "ResolveStroke"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "value": {
+              "enum": [
+                "deck",
+                "area",
+                "path",
+                "ink",
+                "note",
+                "plane-note",
+                "unanchored geographic input"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "id",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "MoveObject"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "value": {
+              "type": "object",
+              "required": [
+                "points"
+              ],
+              "properties": {
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/point"
+                  },
+                  "minItems": 1,
+                  "maxItems": 2048
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "id",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "SetMaterial"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "value": {
+              "type": "object",
+              "required": [
+                "material"
+              ],
+              "properties": {
+                "material": {
+                  "enum": [
+                    "cedar",
+                    "gravel",
+                    "stone"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "id",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "UpdateObject"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "value": {
+              "type": "object",
+              "required": [],
+              "properties": {
+                "points": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/point"
+                  },
+                  "minItems": 1,
+                  "maxItems": 2048
+                },
+                "level": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "width": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "maximum": 8
+                },
+                "material": {
+                  "enum": [
+                    "cedar",
+                    "gravel",
+                    "stone"
+                  ]
+                },
+                "locked": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false,
+              "minProperties": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "id",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "GradeArea"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "id"
+          ],
+          "properties": {
+            "type": {
+              "const": "DeleteProposedObject"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "id"
+          ],
+          "properties": {
+            "type": {
+              "const": "ProposeExistingRemoval"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "ReviewFeature"
+            },
+            "value": {
+              "enum": [
+                "shrub",
+                "tree canopy",
+                "reject"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "SetCamera"
+            },
+            "value": {
+              "enum": [
+                "top",
+                "oblique",
+                "eye",
+                "reverse"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "value"
+          ],
+          "properties": {
+            "type": {
+              "const": "BranchRevision"
+            },
+            "value": {
+              "type": "object",
+              "required": [
+                "id",
+                "parent"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "parent": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "transaction": {
+      "type": "object",
+      "required": [
+        "at",
+        "actor",
+        "commands"
+      ],
+      "properties": {
+        "at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+        },
+        "actor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/command"
+          },
+          "minItems": 1,
+          "maxItems": 128
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "required": [
+    "schema",
+    "baselineId",
+    "cursor",
+    "log"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "baselineId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "cursor": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "log": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/transaction"
+      },
+      "minItems": 0,
+      "maxItems": 50000
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,14 @@
+{
+  "wall_note_surface": [
+    "house"
+  ],
+  "wall_sample_count": 10,
+  "map_pointer_samples": 42,
+  "map_raw_samples_with_no_3d_anchor": true,
+  "synced_object_id": "1c4a5753-09ef-411c-9efa-64290d03ede1",
+  "review_before_attach": true,
+  "shared_undo_redo_exact": true,
+  "stale_after_reload": true,
+  "export_gltf_nodes": 12,
+  "export_baseline": "yard-moderate-v1"
+}
