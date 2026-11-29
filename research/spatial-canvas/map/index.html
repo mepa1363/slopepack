@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>SlopePack · Map study</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <strong>Site context</strong><span>Calgary · synthetic yard</span>
+      <div>
+        <button id="district">Districts</button><button id="site">Parcel</button
+        ><button id="pitch">Pitch 50°</button>
+      </div>
+    </header>
+    <main>
+      <div id="map"></div>
+      <div id="preview" hidden><label>Independent metric view</label></div>
+    </main>
+    <footer>
+      <div class="actions">
+        <button id="mode">Split view</button
+        ><select aria-label="Proposal type" id="kind">
+          <option value="deck">Deck</option>
+          <option value="path">Path</option>
+          <option value="area">Planting area</option></select
+        ><label><input id="snap" type="checkbox" checked /> Snap 8 cm</label
+        ><button id="draw">Draw footprint</button><button id="tap">Tap vertices</button
+        ><button id="rotate" disabled>Rotate 15°</button
+        ><button id="attach" disabled>Attach to terrain</button><button id="clear">Discard draft</button
+        ><button id="undo">Undo</button><button id="redo">Redo</button>
+      </div>
+      <div id="refine" class="actions" hidden>
+        <label>Length <input id="length" type="number" step=".01" min=".01" max="35" /> m</label
+        ><label>Width <input id="width" type="number" step=".01" min=".01" max="35" /> m</label
+        ><button id="size">Set rectangle size</button>
+      </div>
+      <div id="surfaceResolution" class="actions" hidden>
+        <button id="mesh">Fit to visible terrain</button
+        ><button id="plan">Keep horizontal footprint</button>
+      </div>
+      <div id="status" role="status">Opening local context…</div>
+    </footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

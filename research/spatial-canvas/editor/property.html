@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Property · SlopePack</title>
+    <link rel="stylesheet" href="./property.css" />
+  </head>
+  <body>
+    <header>
+      <a href="./">← Design canvas</a><strong>Property workspace</strong
+      ><label class="file"
+        >Open local workspace<input
+          id="file"
+          type="file"
+          accept=".slopepack,.zip"
+          hidden
+      /></label>
+    </header>
+    <main>
+      <section id="stage">
+        <canvas id="world" aria-label="Scanned property and terrain"></canvas>
+        <div id="toolbar" hidden>
+          <button id="yard">Yard view</button
+          ><button id="site">Whole site</button
+          ><button id="plan">Plan view</button
+          ><button id="cad">CAD plan</button>
+        </div>
+        <img
+          id="drawing"
+          hidden
+          alt="Metric CAD plan of the selected property"
+        />
+      </section>
+      <aside>
+        <h1>Your property</h1>
+        <p id="status" role="status">
+          Open a local .slopepack workspace to view the property.
+        </p>
+        <div id="tools" hidden>
+          <section id="layers">
+            <h2>Site layers</h2>
+            <label
+              >Surface<select id="surface">
+                <option value="none">Scan only · hide terrain</option>
+                <option selected value="ground">Accepted ground · DEM</option>
+                <option value="dtm">Source bare earth · DTM</option>
+                <option value="dsm">Upper surface · DSM</option>
+              </select></label
+            >
+            <label
+              ><input id="scan" type="checkbox" checked /> iPhone LiDAR</label
+            ><label
+              ><input id="outlines" type="checkbox" checked /> Parcel and
+              building outlines</label
+            >
+            <p class="detail" id="source"></p>
+            <details>
+              <summary>Scan alignment check</summary>
+              <p id="alignment" class="detail"></p>
+            </details>
+            <button id="draw" aria-pressed="false">
+              Draw a deck footprint
+            </button>
+            <section id="sketch" hidden></section>
+          </section>
+          <h2>CAD</h2>
+          <p class="detail" id="cadinfo"></p>
+          <a id="dxf" download="site.dxf">Download site DXF</a>
+          <details>
+            <summary>Inspect source observations</summary>
+            <div id="observations"></div>
+          </details>
+        </div>
+      </aside>
+    </main>
+    <script type="module" src="./property.js"></script>
+  </body>
+</html>

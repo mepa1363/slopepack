@@ -1,0 +1,11 @@
+{
+  "../fixtures.json": "91a88e97a8f1d7cb29bfa10c23bb6c47f91e133dca303fa49b4b81486c61100b",
+  "assets/aukerman-camera.json": "f22651e2945396d90561ff8a858b85348f4b38df7ccf403609d383e1c5e02979",
+  "assets/aukerman.splat": "cd2564bfef13d33509f7ea2591ec764d968121be203f1df62326c62741d1f9ec",
+  "assets/plant.splat": "ce9d490b18f16d6730d832227bf541431b8b1a5d167c5a3fe89af4f324c0d8fd",
+  "assets/registration.json": "b06a448b826f7b35543358c5c669bab5347201da6eb5d59bfbf3baa2eee32208",
+  "assets/site-points.bin": "ca0899ac21bdef80b70c9bbfd6ed37a9c662de2b8d1452e0eab027e714c58f2a",
+  "public/aerial-source.json": "f92d86dd942c94386e35afae5a74a9bb0890a3c6e3f9bcaa581c7911e0255a1b",
+  "public/aerial.png": "83cc79848e076eefc985e855513a35d8b9b80424f6506605f43db798260b79b2",
+  "public/plant-meta.json": "77e5144db50e8822b530c113fea97025f69f3d834a92bc6680fbbd6acf3c3de1"
+}

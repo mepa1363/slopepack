@@ -1,0 +1,98 @@
+[
+  {
+    "site": "flat",
+    "operation": "slope",
+    "shape": [
+      21,
+      25
+    ],
+    "horn_valid_max_error_deg": 0.0,
+    "full_5x5_support_max_error_deg": 0.0,
+    "withheld_by_reference_but_finite": 96,
+    "centre_hole_preserved": true,
+    "wall_ms_cold_process": 120.8837078884244,
+    "peak_rss_kib": 109520,
+    "linear_memory_bytes": 6422528
+  },
+  {
+    "site": "moderate",
+    "operation": "slope",
+    "shape": [
+      21,
+      25
+    ],
+    "horn_valid_max_error_deg": 1.1268372784396163,
+    "full_5x5_support_max_error_deg": 2.4090548507160747e-06,
+    "withheld_by_reference_but_finite": 96,
+    "centre_hole_preserved": true,
+    "wall_ms_cold_process": 100.57820798829198,
+    "peak_rss_kib": 109472,
+    "linear_memory_bytes": 6422528
+  },
+  {
+    "site": "steep",
+    "operation": "slope",
+    "shape": [
+      21,
+      25
+    ],
+    "horn_valid_max_error_deg": 2.921778197925523,
+    "full_5x5_support_max_error_deg": 5.24934010215361e-06,
+    "withheld_by_reference_but_finite": 96,
+    "centre_hole_preserved": true,
+    "wall_ms_cold_process": 96.98441717773676,
+    "peak_rss_kib": 109408,
+    "linear_memory_bytes": 6422528
+  },
+  {
+    "operation": "fill_depressions",
+    "expected_m3": 3,
+    "actual_m3": 6.500422422561769e-11,
+    "slopepack_reference_m3": 3.0,
+    "changed_cells": 0,
+    "wall_ms_cold_process": 92.89179206825793,
+    "peak_rss_kib": 106304,
+    "linear_memory_bytes": 7471104
+  },
+  {
+    "operation": "fill_depressions_wang_and_liu",
+    "expected_m3": 3,
+    "actual_m3": 3.0000000000345723,
+    "slopepack_reference_m3": 3.0,
+    "changed_cells": 6,
+    "wall_ms_cold_process": 92.29354211129248,
+    "peak_rss_kib": 104592,
+    "linear_memory_bytes": 7471104
+  },
+  {
+    "operation": "fill_depressions_planchon_and_darboux",
+    "expected_m3": 3,
+    "actual_m3": 3.0000000000345723,
+    "slopepack_reference_m3": 3.0,
+    "changed_cells": 6,
+    "wall_ms_cold_process": 91.15512482821941,
+    "peak_rss_kib": 104544,
+    "linear_memory_bytes": 7471104
+  },
+  {
+    "operation": "real_park_slope_vs_Horn",
+    "cell_m": 1.0,
+    "pixels": 2284,
+    "input_sha256": "a7f0191a949969b38d59f85c9319af6ac7f22d2fe1bd43e2703a427354ce67aa",
+    "p95_abs_deg": 0.34958358151511226,
+    "max_abs_deg": 1.1216613637429615,
+    "unknown_neighbors_finite": 196,
+    "wall_ms_cold_process": 98.76433294266462,
+    "peak_rss_kib": 109824,
+    "linear_memory_bytes": 6488064
+  },
+  {
+    "operation": "reference_only_flatten_to_zero",
+    "cut_m3": 172.79999999999998,
+    "fill_m3": 172.8,
+    "analytic_each_m3": 172.8,
+    "horizontal_profile_m": 24,
+    "profile_rise_m": 2.88,
+    "slope_length_m": 24.17218235906721
+  }
+]

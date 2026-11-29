@@ -1,0 +1,145 @@
+{
+  "browser": "158.0.8127.38",
+  "site": {
+    "splatCount": 115657,
+    "pointCount": 2009,
+    "readyMs": 105.69999992847443,
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "ready": true,
+    "modes": {
+      "mesh": {
+        "mode": "mesh",
+        "maxResidualM": 0.0007795771363850425,
+        "reason": null,
+        "timing": {
+          "frames": 40,
+          "fps": 61.38735420278762,
+          "p95_ms": 18.199999928474426,
+          "geometries": 2,
+          "textures": 0,
+          "gpu_bytes": null
+        }
+      },
+      "points": {
+        "mode": "points",
+        "maxResidualM": 0.0007795771363850425,
+        "reason": null,
+        "timing": {
+          "frames": 40,
+          "fps": 60.90133983389769,
+          "p95_ms": 18.600000023841858,
+          "geometries": 3,
+          "textures": 0,
+          "gpu_bytes": null
+        }
+      },
+      "splat": {
+        "mode": "splat",
+        "maxResidualM": 0.0007795771363850425,
+        "reason": null,
+        "timing": {
+          "frames": 40,
+          "fps": 61.83335908811735,
+          "p95_ms": 18.600000023841858,
+          "geometries": 7,
+          "textures": 5,
+          "gpu_bytes": null
+        }
+      },
+      "hybrid": {
+        "mode": "hybrid",
+        "maxResidualM": 0.0007795771363850425,
+        "reason": null,
+        "timing": {
+          "frames": 40,
+          "fps": 61.283897662606655,
+          "p95_ms": 18.100000023841858,
+          "geometries": 7,
+          "textures": 5,
+          "gpu_bytes": null
+        }
+      },
+      "proposed": {
+        "mode": "proposed",
+        "maxResidualM": 0.0007795771363850425,
+        "reason": null,
+        "timing": {
+          "frames": 40,
+          "fps": 61.00350769725656,
+          "p95_ms": 19.299999952316284,
+          "geometries": 14,
+          "textures": 5,
+          "gpu_bytes": null
+        }
+      },
+      "misregistered": {
+        "mode": "mesh",
+        "maxResidualM": 0.45034707627456616,
+        "reason": "Withheld control exceeds 1 cm. Showing mesh.",
+        "timing": {
+          "frames": 40,
+          "fps": 61.14338123566694,
+          "p95_ms": 18.09999990463257,
+          "geometries": 14,
+          "textures": 5,
+          "gpu_bytes": null
+        }
+      },
+      "removal": {
+        "mode": "mesh",
+        "maxResidualM": 0.0007795771363850425,
+        "reason": "No visibility behind the capture. Showing mesh for this edit.",
+        "timing": {
+          "frames": 40,
+          "fps": 61.11535523300229,
+          "p95_ms": 18.399999976158142,
+          "geometries": 14,
+          "textures": 5,
+          "gpu_bytes": null
+        }
+      }
+    },
+    "canonicalMeshUnchanged": false,
+    "errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ],
+    "network": []
+  },
+  "map": {
+    "error": "SyntaxError: The requested module '/node_modules/.vite/deps/maplibre-gl.js?v=e5194f7a' does not provide an export named 'default'",
+    "state": {
+      "error": "SyntaxError: The requested module '/node_modules/.vite/deps/maplibre-gl.js?v=e5194f7a' does not provide an export named 'default'"
+    },
+    "errors": [
+      "SyntaxError: The requested module '/node_modules/.vite/deps/maplibre-gl.js?v=e5194f7a' does not provide an export named 'default'"
+    ],
+    "network": []
+  },
+  "lidar": {
+    "error": "SyntaxError: The requested module '/node_modules/.vite/deps/maplibre-gl.js?v=e5194f7a' does not provide an export named 'default'",
+    "state": {
+      "error": "SyntaxError: The requested module '/node_modules/.vite/deps/maplibre-gl.js?v=e5194f7a' does not provide an export named 'default'"
+    },
+    "errors": [
+      "SyntaxError: The requested module '/node_modules/.vite/deps/maplibre-gl.js?v=e5194f7a' does not provide an export named 'default'"
+    ],
+    "network": []
+  },
+  "mobile": {
+    "splatCount": 115657,
+    "pointCount": 2009,
+    "readyMs": 67,
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "ready": true,
+    "touchTiming": {
+      "frames": 40,
+      "fps": 60.85501293610496,
+      "p95_ms": 16.899999976158142,
+      "geometries": 6,
+      "textures": 5,
+      "gpu_bytes": null
+    },
+    "errors": [],
+    "network": []
+  }
+}

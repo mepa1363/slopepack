@@ -1,0 +1,11 @@
+{
+  "recovery_survives_two_reloads": true,
+  "original_corrupt_bytes_preserved": true,
+  "steep_eye_above_terrain_m": 1.6499999999999995,
+  "saved_mesh_identical_from_splat_and_mesh_mode": true,
+  "map_graded_area_vertices_m": [
+    2,
+    2,
+    2
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "rights": "Original, procedurally defined test geometry. CC0-1.0.",
+  "date": "2026-11-28",
+  "frame": {"horizontal": "site-local east,north in metres", "origin_wgs84": [-114.07,51.05], "vertical": "synthetic local zero, no physical height tie"},
+  "bounds_m": [-12,-10,12,10],
+  "slope_dz_de": {"flat": 0, "moderate": 0.12, "steep": 0.35},
+  "house": {"footprint": [[-10,3],[-4,3],[-4,9],[-10,9]], "roof_local_m": 4},
+  "deck": {"footprint": [[0,-3],[4,-3],[4,0],[0,0]], "top_local_m": 0.9},
+  "path": {"centreline": [[4,-2],[7,-2],[8,-5]], "width_m": 0.8},
+  "invalid_bowtie": [[0,-3],[4,0],[4,-3],[0,0]],
+  "cameras": {
+    "top": {"eye":[0,0,28],"target":[0,0,0],"up":[0,1,0]},
+    "oblique": {"eye":[19,-23,17],"target":[0,0,0],"up":[0,0,1]},
+    "reverse": {"eye":[-18,16,12],"target":[0,0,0],"up":[0,0,1]},
+    "eye": {"eye":[9,-9,2.73],"target":[-3,4,1.2],"up":[0,0,1]}
+  },
+  "vertical_fov_deg": 48
+}

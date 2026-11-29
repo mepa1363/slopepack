@@ -1,0 +1,30 @@
+{
+  "mesh": {
+    "texture": 36,
+    "buffer": 23400,
+    "renderbuffer": 0,
+    "drawingbuffer": 6240000,
+    "total": 6263436
+  },
+  "splat": {
+    "texture": 7741476,
+    "buffer": 728096,
+    "renderbuffer": 0,
+    "drawingbuffer": 6240000,
+    "total": 14709572
+  },
+  "hybrid": {
+    "texture": 7741476,
+    "buffer": 728096,
+    "renderbuffer": 0,
+    "drawingbuffer": 6240000,
+    "total": 14709572
+  },
+  "proposed": {
+    "texture": 7741476,
+    "buffer": 732584,
+    "renderbuffer": 0,
+    "drawingbuffer": 6240000,
+    "total": 14714060
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-29T03:42:48.673Z",
+  "cpu": "Apple M1",
+  "runtime": "v24.15.0",
+  "cases": [
+    {
+      "triangles": 4608,
+      "rays": 128,
+      "native_p95_ms": 0.23095899999998437,
+      "bvh_build_ms": 7.164208000000002,
+      "bvh_pick_p95_ms": 0.007875000000012733,
+      "max_hit_drift_m": 0
+    },
+    {
+      "triangles": 32768,
+      "rays": 128,
+      "native_p95_ms": 1.7197909999999865,
+      "bvh_build_ms": 6.288915999999972,
+      "bvh_pick_p95_ms": 0.0027499999999918145,
+      "max_hit_drift_m": 0
+    },
+    {
+      "triangles": 131072,
+      "rays": 128,
+      "native_p95_ms": 7.844333000000006,
+      "bvh_build_ms": 33.444208000000344,
+      "bvh_pick_p95_ms": 0.003333999999995285,
+      "max_hit_drift_m": 0
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "original_eye_clearance_m": -0.41999999999999993,
+  "revised_eye_clearance_m": 1.65,
+  "original_minimum_deck_top_clearance_m": -0.4999999999999999,
+  "revised_minimum_deck_underside_clearance_m": 0.30000000000000004,
+  "revised_locked_building_iou": 0.9994797763038107,
+  "revised_visible_building_pixels": [
+    7686,
+    7688
+  ],
+  "canonical_baseline_sha256": "4d9dd7eb9a8760dbc50291ddcc4a6c61791a9636dc304b915bd2ebdcce05229f",
+  "revised_camera": {
+    "eye": [
+      9.0,
+      -9.0,
+      4.8
+    ],
+    "far_m": 120.0,
+    "height_px": 256,
+    "id": "camera:eye",
+    "near_m": 0.1,
+    "projection": {
+      "type": "perspective",
+      "vertical_fov_deg": 48.0
+    },
+    "target": [
+      -3.0,
+      4.0,
+      1.2
+    ],
+    "up": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "width_px": 384
+  },
+  "revised_deck": {
+    "code": 3,
+    "id": "deck:proposal",
+    "indices": [
+      0,
+      2,
+      1,
+      4,
+      5,
+      6,
+      0,
+      3,
+      2,
+      4,
+      6,
+      7,
+      0,
+      1,
+      4,
+      1,
+      5,
+      4,
+      1,
+      2,
+      5,
+      2,
+      6,
+      5,
+      2,
+      3,
+      6,
+      3,
+      7,
+      6,
+      3,
+      0,
+      7,
+      0,
+      4,
+      7
+    ],
+    "kind": "deck",
+    "primitive": "triangles",
+    "protected": false,
+    "role": "proposed",
+    "semantic_code": 3,
+    "vertices": [
+      [
+        0,
+        -3,
+        1.7
+      ],
+      [
+        4,
+        -3,
+        1.7
+      ],
+      [
+        4,
+        0,
+        1.7
+      ],
+      [
+        0,
+        0,
+        1.7
+      ],
+      [
+        0,
+        -3,
+        1.8199999999999998
+      ],
+      [
+        4,
+        -3,
+        1.8199999999999998
+      ],
+      [
+        4,
+        0,
+        1.8199999999999998
+      ],
+      [
+        0,
+        0,
+        1.8199999999999998
+      ]
+    ]
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "acceptedAfterExplicitReview": true,
+  "baselineUnchanged": true,
+  "undoRedoAndReloadExact": true,
+  "reviewed": {
+    "schema": 1,
+    "baselineId": "yard-moderate-v1",
+    "log": [
+      {
+        "actor": "scripted reviewer",
+        "at": "2026-11-29T04:01:42.142Z",
+        "commands": [
+          {
+            "type": "CreateObject",
+            "value": {
+              "id": "97160737-d846-426b-9738-8373f291be06",
+              "kind": "deck",
+              "points": [
+                [
+                  4,
+                  -3
+                ],
+                [
+                  4,
+                  0
+                ],
+                [
+                  0,
+                  0
+                ],
+                [
+                  0,
+                  -3
+                ]
+              ],
+              "level": 0.8999999999999999,
+              "width": 0.8,
+              "material": "cedar",
+              "locked": false,
+              "source": "rule interpreting conceptual deck request",
+              "strokeId": null,
+              "anchor": {
+                "surface": "terrain",
+                "version": "yard-moderate-v1",
+                "frame": "ENU",
+                "reference": "level relative to fixture datum"
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "cursor": 1
+  }
+}

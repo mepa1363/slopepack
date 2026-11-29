@@ -1,0 +1,3 @@
+The registered hybrid inputs and derivatives incorporate **Houseplant by Marcel Padilla**, licensed under CC BY 4.0. The experiment rotated and scaled the capture, composited it with synthetic geometry and used the image for local model inference. [Source revision](https://github.com/marcelpadilla/splats/tree/c3e5ec0a8ddb3ab26f28a067a29d272fe1a23411/data/plant) · [Licence](https://creativecommons.org/licenses/by/4.0/)
+
+The ledger's original run-level control description applies to the moderate fixture. The registered mesh and hybrid inputs used the edit-mask silhouette. The independent input digest report records the exact per-case pixel arrays. All black outputs and their safety flags are retained. [Input hashes and assessment](../image-assessment.json)

@@ -1,0 +1,198 @@
+{
+  "observedAt": "2026-11-29T03:49:56.229Z",
+  "browser": "158.0.8127.38",
+  "os": "Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103",
+  "cpu": "Apple M1",
+  "ramBytes": 17179869184,
+  "viewport": [
+    1200,
+    760
+  ],
+  "network": "loopback local assets, warm dev optimizer",
+  "hardwareGraphics": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+  "firstUsableMs": 512.2999999523163,
+  "coordinateGrid": {
+    "samples": 2009,
+    "maximumRoundTripM": 2.384824436439643e-9,
+    "knownLengthM": 6,
+    "recoveredLengthM": 5.999999999600544
+  },
+  "customLayerProjection": [
+    {
+      "pitch": 0,
+      "bearing": 0,
+      "landmarks": 5,
+      "maxErrorPx": 0.000542755528955652
+    },
+    {
+      "pitch": 35,
+      "bearing": 0,
+      "landmarks": 5,
+      "maxErrorPx": 0.0006049786972591901
+    },
+    {
+      "pitch": 50,
+      "bearing": 25,
+      "landmarks": 5,
+      "maxErrorPx": 0.0007559638705378302
+    },
+    {
+      "pitch": 50,
+      "bearing": -130,
+      "landmarks": 5,
+      "maxErrorPx": 0.0007435044722824688
+    }
+  ],
+  "unanchoredBeforeCommit": true,
+  "freehandInput": {
+    "edgeLengthsM": [
+      6.0104363315744695,
+      4.025482415832346,
+      6.010431649141447,
+      4.025482414036768
+    ],
+    "dimensionGate": false
+  },
+  "numericCorrection": {
+    "targetM": [
+      6,
+      4,
+      6,
+      4
+    ],
+    "edgeLengthsM": [
+      5.999999999582511,
+      4.000000000888468,
+      6.000000000148076,
+      3.9999999995738214
+    ],
+    "dimensionGate": true
+  },
+  "freehandDeck": {
+    "vertices": 4,
+    "levelM": 0.8280945788585259,
+    "edgeLengthsM": [
+      5.999999999582511,
+      4.000000000888468,
+      6.000000000148076,
+      3.9999999995738214
+    ]
+  },
+  "proposalSelection": "0559825a-b319-41f9-8636-91c1c4598513",
+  "canonicalSnap": {
+    "count": 1,
+    "points": [
+      [
+        3.365511238723111,
+        1.7101593794159533
+      ],
+      [
+        7.98466254900945,
+        0.021883881856257892
+      ],
+      [
+        7.984659438185716,
+        2.034624295788798
+      ]
+    ]
+  },
+  "rawSamples": [
+    {
+      "samples": 30,
+      "allUnanchored": true
+    },
+    {
+      "samples": 10,
+      "allUnanchored": true
+    },
+    {
+      "samples": 30,
+      "allUnanchored": true
+    }
+  ],
+  "persistence": {
+    "equalAfterUndoRedo": true,
+    "equalAfterReload": true,
+    "objects": 3,
+    "sha256": "0a03b553a5bbadec74d139310a3102ae54d816760bda6ee39eb0278f36d3b2c6"
+  },
+  "crossedFootprint": {
+    "status": "Outline crosses itself. Refine before attachment.",
+    "disabled": true,
+    "count": 3
+  },
+  "pitchGesture": {
+    "pitch": 50,
+    "heldUntilResolved": true,
+    "attachedToVisibleTerrain": true,
+    "objectCount": 3,
+    "maxHorizontalCorrectionM": 0.32385702960344476
+  },
+  "inputToRender": {
+    "samples": 57,
+    "p95Ms": 15.5,
+    "metric": "last sampled pointer timestamp to next completed map render; coalesced"
+  },
+  "rayVsMap": [
+    {
+      "target": [
+        9,
+        1,
+        1.08
+      ],
+      "surface": "terrain",
+      "meshErrorM": 6.926739788650179e-8,
+      "flatUnprojectErrorM": 1.6041328543741844
+    },
+    {
+      "target": [
+        -7,
+        6,
+        4
+      ],
+      "surface": "house",
+      "meshErrorM": 1.8025272014108343e-7,
+      "flatUnprojectErrorM": 6.415513108273876
+    }
+  ],
+  "occludedGesture": {
+    "status": "A vertex hits the house or empty space. Redraw in the native view.",
+    "attachmentBlocked": true
+  },
+  "integrated": {
+    "frames": 90,
+    "elapsedMs": 1515,
+    "fps": 60.008001068716766,
+    "p95FrameMs": 18.399999976158142
+  },
+  "coordinated": {
+    "frames": 90,
+    "elapsedMs": 1503.5,
+    "fps": 59.992001064617625,
+    "p95FrameMs": 18
+  },
+  "upstreamHistoryDisabled": true,
+  "snapHelper": {
+    "off": false,
+    "on": true,
+    "observer": true
+  },
+  "contextOutage": "Site only · context unavailable · moderate fixture · 3 proposed · synthetic vertical datum",
+  "emulatedTouch": {
+    "dragCreated": false,
+    "status": "Drag an outline on the map. Its surface will be reviewed separately.",
+    "device": "Chrome CDP touch, 390×740",
+    "tapVerticesCreated": true,
+    "tapStatus": "Unanchored footprint · 4 vertices · 0 snapped. Review its ground attachment."
+  },
+  "fixtureSHA256": {
+    "public/styles/muted.json": "133ede9ebc5cea7468cab8f54d901e6bdc1a980730da35fd54f6d1a563063c22",
+    "public/districts.geojson": "dfe75df9812901bfce2cca5366b69254d01f6dd33b513476a13f987918f64cac",
+    "frame.js": "ef922d61a797a151f0537e3ccbf06df0d983b04aa4bbf798c0c9790ee4d80fca",
+    "../editor/engine.js": "034e5671d7f9f95497ead1b0590424012f26d16f336205d38c1cb29b7f0c5a9c",
+    "../editor/revision.schema.json": "6f28e830ac8405d7d116a9ac8192a3b0372390255888d66baea9bd9e3f5abe3d",
+    "../fixtures.json": "91a88e97a8f1d7cb29bfa10c23bb6c47f91e133dca303fa49b4b81486c61100b"
+  },
+  "remoteRequests": [],
+  "pageErrors": []
+}

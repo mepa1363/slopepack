@@ -1,0 +1,258 @@
+[
+  {
+    "file": "controlled/explicit-step.glb",
+    "sha256": "840e44d711041473c482f2cf36ce7bb5f3e96c11e1e9fdd7902ed11165502eea",
+    "hits": [
+      {
+        "enu": [
+          9.999,
+          10,
+          2.2998199523210516
+        ],
+        "normal": [
+          -0.17693889082454384,
+          -0.04914969319772884,
+          0.9829938639545769
+        ],
+        "face": 0,
+        "surface": "synthetic-breakline",
+        "source": "840e44d711041473c482f2cf36ce7bb5f3e96c11e1e9fdd7902ed11165502eea"
+      },
+      {
+        "enu": [
+          10.001,
+          10,
+          3.1001799046516396
+        ],
+        "normal": [
+          -0.17693891352721167,
+          -0.04914969299391437,
+          0.9829938598782874
+        ],
+        "face": 3,
+        "surface": "synthetic-breakline",
+        "source": "840e44d711041473c482f2cf36ce7bb5f3e96c11e1e9fdd7902ed11165502eea"
+      },
+      {
+        "enu": [
+          7,
+          8,
+          1.659999966621399
+        ],
+        "normal": [
+          -0.17693889082454384,
+          -0.04914969319772884,
+          0.9829938639545769
+        ],
+        "face": 0,
+        "surface": "synthetic-breakline",
+        "source": "840e44d711041473c482f2cf36ce7bb5f3e96c11e1e9fdd7902ed11165502eea"
+      },
+      {
+        "enu": [
+          11,
+          8,
+          3.179999923706056
+        ],
+        "normal": [
+          -0.17693891352721167,
+          -0.04914969299391437,
+          0.9829938598782874
+        ],
+        "face": 3,
+        "surface": "synthetic-breakline",
+        "source": "840e44d711041473c482f2cf36ce7bb5f3e96c11e1e9fdd7902ed11165502eea"
+      },
+      {
+        "enu": [
+          11,
+          11,
+          3.3299999237060547
+        ],
+        "normal": [
+          -0.17693891352721167,
+          -0.04914969299391437,
+          0.9829938598782874
+        ],
+        "face": 3,
+        "surface": "synthetic-breakline",
+        "source": "840e44d711041473c482f2cf36ce7bb5f3e96c11e1e9fdd7902ed11165502eea"
+      },
+      {
+        "enu": [
+          7,
+          11,
+          1.8099999666213975
+        ],
+        "normal": [
+          -0.17693889082454384,
+          -0.04914969319772884,
+          0.9829938639545769
+        ],
+        "face": 0,
+        "surface": "synthetic-breakline",
+        "source": "840e44d711041473c482f2cf36ce7bb5f3e96c11e1e9fdd7902ed11165502eea"
+      }
+    ],
+    "miss": null,
+    "sampledRiseM": 0.800359952330588,
+    "expectedRiseM": 0.8003600000000001,
+    "wallHit": {
+      "enu": [
+        10,
+        10,
+        2.6
+      ],
+      "normal": [
+        -1,
+        0,
+        0
+      ],
+      "face": 5,
+      "surface": "synthetic-breakline",
+      "source": "840e44d711041473c482f2cf36ce7bb5f3e96c11e1e9fdd7902ed11165502eea"
+    }
+  },
+  {
+    "file": "controlled/grid-1.0m.glb",
+    "sha256": "71d84499b86565a67cb05e748d8b21393a39697df9e881f3e80503a46cd6e350",
+    "hits": [
+      {
+        "enu": [
+          9.999,
+          10,
+          2.699019928455357
+        ],
+        "normal": [
+          -0.699482724614932,
+          -0.035687859383795144,
+          0.71375786836845
+        ],
+        "face": 360,
+        "surface": "synthetic-ground",
+        "source": "71d84499b86565a67cb05e748d8b21393a39697df9e881f3e80503a46cd6e350"
+      },
+      {
+        "enu": [
+          10.001,
+          10,
+          2.7009799284934957
+        ],
+        "normal": [
+          -0.699482724614932,
+          -0.035687859383795144,
+          0.71375786836845
+        ],
+        "face": 361,
+        "surface": "synthetic-ground",
+        "source": "71d84499b86565a67cb05e748d8b21393a39697df9e881f3e80503a46cd6e350"
+      }
+    ],
+    "miss": null,
+    "sampledRiseM": 0.001960000038138787,
+    "expectedRiseM": 0.8003600000000001
+  },
+  {
+    "file": "nose/01-terrain.glb",
+    "sha256": "f8f87522fffa2d1f14f84fe830c15bccb2434936d8354461fa0ae589bb7cd4ae",
+    "hits": [
+      {
+        "enu": [
+          0,
+          -3,
+          1.8900146484375
+        ],
+        "normal": [
+          -0.022815637935306842,
+          0.022083585381232826,
+          0.999495753829057
+        ],
+        "face": 1754,
+        "surface": "ground-hrdem",
+        "source": "f8f87522fffa2d1f14f84fe830c15bccb2434936d8354461fa0ae589bb7cd4ae"
+      },
+      {
+        "enu": [
+          4,
+          -3,
+          2.00103759765625
+        ],
+        "normal": [
+          -0.033035551965459514,
+          0.04071540352938553,
+          0.9986245081219349
+        ],
+        "face": 1762,
+        "surface": "ground-hrdem",
+        "source": "f8f87522fffa2d1f14f84fe830c15bccb2434936d8354461fa0ae589bb7cd4ae"
+      },
+      {
+        "enu": [
+          4,
+          0,
+          1.8939208984375
+        ],
+        "normal": [
+          -0.03389708971542436,
+          0.033409361805849906,
+          0.9988667588084761
+        ],
+        "face": 1528,
+        "surface": "ground-hrdem",
+        "source": "f8f87522fffa2d1f14f84fe830c15bccb2434936d8354461fa0ae589bb7cd4ae"
+      },
+      {
+        "enu": [
+          0,
+          0,
+          1.7625732421875
+        ],
+        "normal": [
+          -0.02670337262029211,
+          0.03914055986809939,
+          0.9988768424905614
+        ],
+        "face": 1520,
+        "surface": "ground-hrdem",
+        "source": "f8f87522fffa2d1f14f84fe830c15bccb2434936d8354461fa0ae589bb7cd4ae"
+      }
+    ],
+    "miss": null,
+    "proposal": {
+      "role": "proposed",
+      "review": "preview only",
+      "corners": [
+        [
+          0,
+          -3
+        ],
+        [
+          4,
+          -3
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "topLocalM": 2.30103759765625,
+      "topCGVD2013M": 1225.3010375976562,
+      "origin": {
+        "e": 701526,
+        "n": 5666834,
+        "h": 1223,
+        "crs": "EPSG:2955",
+        "vdatum": "CGVD2013",
+        "method": "Study centre and floored minimum terrain height"
+      },
+      "sourceConfidence": "input agreement only",
+      "minimumClearanceAtCornersM": 0.3,
+      "interiorClearance": "not measured",
+      "parcelOwnership": "public park; illustrative edit"
+    }
+  }
+]

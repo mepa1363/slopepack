@@ -1,0 +1,22 @@
+{
+  "case": "scripted split and re-join of inferred NAIP canopy, accept, reject, undo all",
+  "edited_pixels": 207,
+  "original_components": 2,
+  "edited_components": 3,
+  "joined_components": 2,
+  "split_scripted_s": 0.6056162919849157,
+  "join_scripted_s": 0.48420716589316726,
+  "elapsed_scripted_s": 2.516279249917716,
+  "human_seconds": null,
+  "restored_exact": true,
+  "original_source": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_sw_10_060_20240529",
+  "accepted_state": "accepted interpretation",
+  "locked": false,
+  "validated_review_polygons": 2,
+  "og_map_render": {
+    "zoom": 19,
+    "foreground_pixels": 122218,
+    "pixels_inspected": 348000
+  },
+  "point_hover": "Appearance study\nSite \u00b7 Map splat \u00b7 LiDAR \u00b7 Mask review \u00b7 Captured park\nMapLibre\nNose Hill \u00b7 33,794 classified returns \u00b7 864 section hits\nContains information licensed under the Open Government Licence \u2013 Canada \u00b7 NRCan Calgary West 2020\nPoint Info\nX: -114.120494\nY: 51.117477\nZ: 0.94\nIntensity: 84.2%\nClassification: Unclassified"
+}

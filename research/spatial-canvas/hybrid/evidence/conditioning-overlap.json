@@ -1,0 +1,17 @@
+{
+  "proposal_pixels": 3426,
+  "criterion": "any RGB channel absolute difference >10 of 255",
+  "shape": [
+    520,
+    1000,
+    3
+  ],
+  "hybrid": {
+    "altered_proposal_pixels": 1061,
+    "fraction": 0.30969060128429654
+  },
+  "clipped": {
+    "altered_proposal_pixels": 9,
+    "fraction": 0.002626970227670753
+  }
+}

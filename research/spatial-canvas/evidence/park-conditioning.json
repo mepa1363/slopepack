@@ -1,0 +1,24 @@
+{
+  "source": "OpenDroneMap/odm_data_aukerman",
+  "revision": "4e8031630f4193494c79b1c1d3524108826d1ba9",
+  "license": "CC0-1.0",
+  "frame": "DSC00229",
+  "source_size": [
+    320,
+    240
+  ],
+  "observations": 198,
+  "retained_triangles": 344,
+  "image_xy_ellipse": [
+    48,
+    104,
+    94,
+    136
+  ],
+  "reference_rgb_sha256": {
+    "photo": "68596da057fa610406e9c4c8f61b7653c779ecadea0e8a7073b431f955ff0b8d",
+    "sparse": "b66c9839a4382c7a632d8ff2835a82303cd6f27985a7b08e328bd16df9c45725",
+    "splat": "7137d9c6c787d74945812028a0eb07da96f977dbcea373bcc66366963f4a8dfa"
+  },
+  "limitations": "Single camera, no metric registration or residential control. Local triangulation uses projected SfM observations only."
+}

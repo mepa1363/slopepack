@@ -1,0 +1,238 @@
+{
+  "browser": "158.0.8127.38",
+  "site": {
+    "splatCount": 115657,
+    "pointCount": 2009,
+    "readyMs": 103.69999992847443,
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "ready": true,
+    "modes": {
+      "mesh": {
+        "mode": "mesh",
+        "maxResidualM": 0.0007795771363850425,
+        "reason": null,
+        "timing": {
+          "frames": 40,
+          "fps": 60.9849062268395,
+          "p95_ms": 18.399999976158142,
+          "geometries": 2,
+          "textures": 0,
+          "gpu_bytes": null
+        },
+        "canonicalMeshUnchanged": true
+      },
+      "points": {
+        "mode": "points",
+        "maxResidualM": 0.0007795771363850425,
+        "reason": null,
+        "timing": {
+          "frames": 40,
+          "fps": 61.34969325153374,
+          "p95_ms": 18.399999976158142,
+          "geometries": 3,
+          "textures": 0,
+          "gpu_bytes": null
+        },
+        "canonicalMeshUnchanged": true
+      },
+      "splat": {
+        "mode": "splat",
+        "maxResidualM": 0.0007795771363850425,
+        "reason": null,
+        "timing": {
+          "frames": 40,
+          "fps": 61.27450980839736,
+          "p95_ms": 18.600000023841858,
+          "geometries": 7,
+          "textures": 7,
+          "gpu_bytes": null
+        },
+        "canonicalMeshUnchanged": true
+      },
+      "hybrid": {
+        "mode": "hybrid",
+        "maxResidualM": 0.0007795771363850425,
+        "reason": null,
+        "timing": {
+          "frames": 40,
+          "fps": 60.836501901140686,
+          "p95_ms": 18.100000023841858,
+          "geometries": 7,
+          "textures": 7,
+          "gpu_bytes": null
+        },
+        "canonicalMeshUnchanged": true
+      },
+      "proposed": {
+        "mode": "proposed",
+        "maxResidualM": 0.0007795771363850425,
+        "reason": null,
+        "timing": {
+          "frames": 40,
+          "fps": 60.64281382436956,
+          "p95_ms": 18.5,
+          "geometries": 14,
+          "textures": 7,
+          "gpu_bytes": null
+        },
+        "canonicalMeshUnchanged": true
+      },
+      "clipped": {
+        "mode": "clipped",
+        "maxResidualM": 0.0007795771363850425,
+        "reason": null,
+        "timing": {
+          "frames": 40,
+          "fps": 60.624431639381335,
+          "p95_ms": 18.5,
+          "geometries": 14,
+          "textures": 8,
+          "gpu_bytes": null
+        },
+        "canonicalMeshUnchanged": true
+      },
+      "misregistered": {
+        "mode": "mesh",
+        "maxResidualM": 0.45034707627456616,
+        "reason": "Withheld control exceeds 1 cm. Showing mesh.",
+        "timing": {
+          "frames": 40,
+          "fps": 61.162079510703364,
+          "p95_ms": 17.700000047683716,
+          "geometries": 14,
+          "textures": 8,
+          "gpu_bytes": null
+        },
+        "canonicalMeshUnchanged": true
+      },
+      "removal": {
+        "mode": "mesh",
+        "maxResidualM": 0.0007795771363850425,
+        "reason": "No visibility behind the capture. Showing mesh for this edit.",
+        "timing": {
+          "frames": 40,
+          "fps": 61.246363494931515,
+          "p95_ms": 18.5,
+          "geometries": 14,
+          "textures": 8,
+          "gpu_bytes": null
+        },
+        "canonicalMeshUnchanged": true
+      }
+    },
+    "canonicalMeshUnchanged": true,
+    "projectedControlErrorPx": {
+      "top": [
+        0.0041195496307053926,
+        0.013315031452804075,
+        0.009837225444839615
+      ],
+      "eye": [
+        0.0009156372209580576,
+        0.025517727403145687,
+        0.3617002643957052
+      ],
+      "oblique": [
+        0.0004531915636082605,
+        0.009728633753203531,
+        0.018847049518737845
+      ],
+      "reverse": [
+        0.00585913293041093,
+        0.016210367889436566,
+        0.010398850502138268
+      ]
+    },
+    "errors": [],
+    "network": []
+  },
+  "map": {
+    "error": "TypeError: Cannot read properties of undefined (reading 'fov')\n    at new k (http://127.0.0.1:4367/node_modules/.vite/deps/maplibre-gl-splat.js?v=1e04720c:3546:222)\n    at GaussianSplatControl._initMapScene (http://127.0.0.1:4367/node_modules/.vite/deps/maplibre-gl-splat.js?v=1e04720c:4335:22)\n    at GaussianSplatControl.onAdd (http://127.0.0.1:4367/node_modules/.vite/deps/maplibre-gl-splat.js?v=1e04720c:3870:10)\n    at XR.addControl (http://127.0.0.1:4367/node_modules/.vite/deps/maplibre-gl.js?v=1e04720c:25245:18)\n    at Module.runMap (http://127.0.0.1:4367/map.js?t=1795924232559:21:9)\n    at async http://127.0.0.1:4367/main.js?t=1795924234617:9:10",
+    "state": {
+      "error": "TypeError: Cannot read properties of undefined (reading 'fov')\n    at new k (http://127.0.0.1:4367/node_modules/.vite/deps/maplibre-gl-splat.js?v=1e04720c:3546:222)\n    at GaussianSplatControl._initMapScene (http://127.0.0.1:4367/node_modules/.vite/deps/maplibre-gl-splat.js?v=1e04720c:4335:22)\n    at GaussianSplatControl.onAdd (http://127.0.0.1:4367/node_modules/.vite/deps/maplibre-gl-splat.js?v=1e04720c:3870:10)\n    at XR.addControl (http://127.0.0.1:4367/node_modules/.vite/deps/maplibre-gl.js?v=1e04720c:25245:18)\n    at Module.runMap (http://127.0.0.1:4367/map.js?t=1795924232559:21:9)\n    at async http://127.0.0.1:4367/main.js?t=1795924234617:9:10"
+    },
+    "errors": [
+      "TypeError: Cannot read properties of undefined (reading 'fov')\n    at new k (http://127.0.0.1:4367/node_modules/.vite/deps/maplibre-gl-splat.js?v=1e04720c:3546:222)\n    at GaussianSplatControl._initMapScene (http://127.0.0.1:4367/node_modules/.vite/deps/maplibre-gl-splat.js?v=1e04720c:4335:22)\n    at GaussianSplatControl.onAdd (http://127.0.0.1:4367/node_modules/.vite/deps/maplibre-gl-splat.js?v=1"
+    ],
+    "network": []
+  },
+  "map5": {
+    "placement": {
+      "id": "splat-0",
+      "type": "splat",
+      "url": "http://127.0.0.1:4367/assets/plant.splat",
+      "longitude": -114.07,
+      "latitude": 51.05,
+      "altitude": 1.5,
+      "rotation": [
+        -90,
+        0,
+        0
+      ],
+      "scale": 3
+    },
+    "loadMs": 124.89999997615814,
+    "ready": true,
+    "errors": [],
+    "network": []
+  },
+  "lidar-native": {
+    "error": "Error: LAS decoder did not resolve the source horizontal CRS\n    at Module.runMap (http://127.0.0.1:4367/map.js?t=1795924232559:37:94)\n    at async http://127.0.0.1:4367/main.js?t=1795924234617:9:10",
+    "state": {
+      "error": "Error: LAS decoder did not resolve the source horizontal CRS\n    at Module.runMap (http://127.0.0.1:4367/map.js?t=1795924232559:37:94)\n    at async http://127.0.0.1:4367/main.js?t=1795924234617:9:10"
+    },
+    "errors": [
+      "Error: LAS decoder did not resolve the source horizontal CRS\n    at Module.runMap (http://127.0.0.1:4367/map.js?t=1795924232559:37:94)\n    at async http://127.0.0.1:4367/main.js?t=1795924234617:9:10"
+    ],
+    "network": []
+  },
+  "lidar": {
+    "cloud": {
+      "count": 33794,
+      "bounds": {
+        "minX": -114.12079146043983,
+        "minY": 51.11731190720448,
+        "minZ": 1223.7,
+        "maxX": -114.12020066043983,
+        "maxY": 51.11768409220448,
+        "maxZ": 1226.6000000000001
+      },
+      "origin": [
+        -114.12049606043983,
+        51.11749799970448,
+        0
+      ],
+      "profileCount": 864,
+      "displayOffsetM": -1223.97998046875,
+      "displayState": 1223.97998046875,
+      "profileStatistics": {
+        "minElevation": 1224.3199462890625,
+        "maxElevation": 1226.1300048828125,
+        "meanElevation": 1224.8954750343605,
+        "totalDistance": 41.237766012826214,
+        "pointCount": 864
+      }
+    },
+    "loadMs": 182.70000004768372,
+    "ready": true,
+    "errors": [],
+    "network": []
+  },
+  "mobile": {
+    "splatCount": 115657,
+    "pointCount": 2009,
+    "readyMs": 94.80000007152557,
+    "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+    "ready": true,
+    "touchTiming": {
+      "frames": 40,
+      "fps": 61.23698714693817,
+      "p95_ms": 17.5,
+      "geometries": 6,
+      "textures": 7,
+      "gpu_bytes": null
+    },
+    "errors": [],
+    "network": []
+  }
+}

@@ -1,0 +1,350 @@
+[
+  {
+    "site": "flat",
+    "view": "top",
+    "wall_s": 2.5998553328681737,
+    "control_seconds": 0.15152383386157453,
+    "devices": [
+      "CPU"
+    ],
+    "engine": "cycles",
+    "fiducials": {},
+    "geometry_error_m": 3.688200108672764e-07,
+    "render_seconds": {
+      "clay": 0.346099124988541,
+      "rgb": 0.4340765420347452
+    },
+    "requested_device": "cpu",
+    "settings": {
+      "clay_roughness": 0.86,
+      "colour_transform": "AgX",
+      "control_sampling": "Blender mesh BVH at pixel centers",
+      "render_threads": 4,
+      "samples": 8,
+      "seed": 0
+    },
+    "version": "5.3.0",
+    "id_agreement": 1.0,
+    "locked_building_iou": 1.0,
+    "p95_depth_disagreement_m": 7.62939453125e-06
+  },
+  {
+    "site": "flat",
+    "view": "oblique",
+    "wall_s": 1.3870056660380214,
+    "control_seconds": 0.06768612493760884,
+    "devices": [
+      "CPU"
+    ],
+    "engine": "cycles",
+    "fiducials": {},
+    "geometry_error_m": 3.688200108672764e-07,
+    "render_seconds": {
+      "clay": 0.09978408319875598,
+      "rgb": 0.1794111670460552
+    },
+    "requested_device": "cpu",
+    "settings": {
+      "clay_roughness": 0.86,
+      "colour_transform": "AgX",
+      "control_sampling": "Blender mesh BVH at pixel centers",
+      "render_threads": 4,
+      "samples": 8,
+      "seed": 0
+    },
+    "version": "5.3.0",
+    "id_agreement": 0.999908447265625,
+    "locked_building_iou": 0.9995450409463148,
+    "p95_depth_disagreement_m": 0.0050716400146484375
+  },
+  {
+    "site": "flat",
+    "view": "reverse",
+    "wall_s": 1.3818395410198718,
+    "control_seconds": 0.08448991714976728,
+    "devices": [
+      "CPU"
+    ],
+    "engine": "cycles",
+    "fiducials": {},
+    "geometry_error_m": 3.688200108672764e-07,
+    "render_seconds": {
+      "clay": 0.125482790870592,
+      "rgb": 0.22125591686926782
+    },
+    "requested_device": "cpu",
+    "settings": {
+      "clay_roughness": 0.86,
+      "colour_transform": "AgX",
+      "control_sampling": "Blender mesh BVH at pixel centers",
+      "render_threads": 4,
+      "samples": 8,
+      "seed": 0
+    },
+    "version": "5.3.0",
+    "id_agreement": 0.9998372395833334,
+    "locked_building_iou": 0.9998455240596277,
+    "p95_depth_disagreement_m": 0.0047359466552734375
+  },
+  {
+    "site": "flat",
+    "view": "eye",
+    "wall_s": 1.3812893747817725,
+    "control_seconds": 0.08247883408330381,
+    "devices": [
+      "CPU"
+    ],
+    "engine": "cycles",
+    "fiducials": {},
+    "geometry_error_m": 3.688200108672764e-07,
+    "render_seconds": {
+      "clay": 0.18536941590718925,
+      "rgb": 0.25635370798408985
+    },
+    "requested_device": "cpu",
+    "settings": {
+      "clay_roughness": 0.86,
+      "colour_transform": "AgX",
+      "control_sampling": "Blender mesh BVH at pixel centers",
+      "render_threads": 4,
+      "samples": 8,
+      "seed": 0
+    },
+    "version": "5.3.0",
+    "id_agreement": 0.999908447265625,
+    "locked_building_iou": 0.9995444883085333,
+    "p95_depth_disagreement_m": 0.002944517182186246
+  },
+  {
+    "site": "moderate",
+    "view": "top",
+    "wall_s": 1.2685492080636322,
+    "control_seconds": 0.08113570790737867,
+    "devices": [
+      "CPU"
+    ],
+    "engine": "cycles",
+    "fiducials": {},
+    "geometry_error_m": 3.692563565993862e-07,
+    "render_seconds": {
+      "clay": 0.14353316696360707,
+      "rgb": 0.20722208288498223
+    },
+    "requested_device": "cpu",
+    "settings": {
+      "clay_roughness": 0.86,
+      "colour_transform": "AgX",
+      "control_sampling": "Blender mesh BVH at pixel centers",
+      "render_threads": 4,
+      "samples": 8,
+      "seed": 0
+    },
+    "version": "5.3.0",
+    "id_agreement": 0.9999593098958334,
+    "locked_building_iou": 1.0,
+    "p95_depth_disagreement_m": 0.0001678466796875
+  },
+  {
+    "site": "moderate",
+    "view": "oblique",
+    "wall_s": 1.0847553331404924,
+    "control_seconds": 0.06352591700851917,
+    "devices": [
+      "CPU"
+    ],
+    "engine": "cycles",
+    "fiducials": {},
+    "geometry_error_m": 3.692563565993862e-07,
+    "render_seconds": {
+      "clay": 0.0796521669253707,
+      "rgb": 0.14180979202501476
+    },
+    "requested_device": "cpu",
+    "settings": {
+      "clay_roughness": 0.86,
+      "colour_transform": "AgX",
+      "control_sampling": "Blender mesh BVH at pixel centers",
+      "render_threads": 4,
+      "samples": 8,
+      "seed": 0
+    },
+    "version": "5.3.0",
+    "id_agreement": 0.9999186197916666,
+    "locked_building_iou": 0.9995903318312167,
+    "p95_depth_disagreement_m": 0.004904747009277344
+  },
+  {
+    "site": "moderate",
+    "view": "reverse",
+    "wall_s": 1.1883743749931455,
+    "control_seconds": 0.07047341600991786,
+    "devices": [
+      "CPU"
+    ],
+    "engine": "cycles",
+    "fiducials": {},
+    "geometry_error_m": 3.692563565993862e-07,
+    "render_seconds": {
+      "clay": 0.1263197499793023,
+      "rgb": 0.1874203330371529
+    },
+    "requested_device": "cpu",
+    "settings": {
+      "clay_roughness": 0.86,
+      "colour_transform": "AgX",
+      "control_sampling": "Blender mesh BVH at pixel centers",
+      "render_threads": 4,
+      "samples": 8,
+      "seed": 0
+    },
+    "version": "5.3.0",
+    "id_agreement": 0.9998575846354166,
+    "locked_building_iou": 0.9997940126338918,
+    "p95_depth_disagreement_m": 0.0045795440673828125
+  },
+  {
+    "site": "moderate",
+    "view": "eye",
+    "wall_s": 1.312020834069699,
+    "control_seconds": 0.0775978749152273,
+    "devices": [
+      "CPU"
+    ],
+    "engine": "cycles",
+    "fiducials": {},
+    "geometry_error_m": 3.692563565993862e-07,
+    "render_seconds": {
+      "clay": 0.16461579222232103,
+      "rgb": 0.23271020804531872
+    },
+    "requested_device": "cpu",
+    "settings": {
+      "clay_roughness": 0.86,
+      "colour_transform": "AgX",
+      "control_sampling": "Blender mesh BVH at pixel centers",
+      "render_threads": 4,
+      "samples": 8,
+      "seed": 0
+    },
+    "version": "5.3.0",
+    "id_agreement": 0.9998677571614584,
+    "locked_building_iou": 0.999440011199776,
+    "p95_depth_disagreement_m": 0.008707618340849876
+  },
+  {
+    "site": "steep",
+    "view": "top",
+    "wall_s": 1.7359205419197679,
+    "control_seconds": 0.14015154214575887,
+    "devices": [
+      "CPU"
+    ],
+    "engine": "cycles",
+    "fiducials": {},
+    "geometry_error_m": 3.6885463679551233e-07,
+    "render_seconds": {
+      "clay": 0.22730158315971494,
+      "rgb": 0.3312180829234421
+    },
+    "requested_device": "cpu",
+    "settings": {
+      "clay_roughness": 0.86,
+      "colour_transform": "AgX",
+      "control_sampling": "Blender mesh BVH at pixel centers",
+      "render_threads": 4,
+      "samples": 8,
+      "seed": 0
+    },
+    "version": "5.3.0",
+    "id_agreement": 0.999420166015625,
+    "locked_building_iou": 1.0,
+    "p95_depth_disagreement_m": 0.000579833984375
+  },
+  {
+    "site": "steep",
+    "view": "oblique",
+    "wall_s": 1.282090957975015,
+    "control_seconds": 0.06626295787282288,
+    "devices": [
+      "CPU"
+    ],
+    "engine": "cycles",
+    "fiducials": {},
+    "geometry_error_m": 3.6885463679551233e-07,
+    "render_seconds": {
+      "clay": 0.10535249998793006,
+      "rgb": 0.16812929208390415
+    },
+    "requested_device": "cpu",
+    "settings": {
+      "clay_roughness": 0.86,
+      "colour_transform": "AgX",
+      "control_sampling": "Blender mesh BVH at pixel centers",
+      "render_threads": 4,
+      "samples": 8,
+      "seed": 0
+    },
+    "version": "5.3.0",
+    "id_agreement": 0.9998779296875,
+    "locked_building_iou": 0.9986173522295195,
+    "p95_depth_disagreement_m": 0.005580902099609375
+  },
+  {
+    "site": "steep",
+    "view": "reverse",
+    "wall_s": 1.4100453751161695,
+    "control_seconds": 0.07752108387649059,
+    "devices": [
+      "CPU"
+    ],
+    "engine": "cycles",
+    "fiducials": {},
+    "geometry_error_m": 3.6885463679551233e-07,
+    "render_seconds": {
+      "clay": 0.16079100011847913,
+      "rgb": 0.2337749160360545
+    },
+    "requested_device": "cpu",
+    "settings": {
+      "clay_roughness": 0.86,
+      "colour_transform": "AgX",
+      "control_sampling": "Blender mesh BVH at pixel centers",
+      "render_threads": 4,
+      "samples": 8,
+      "seed": 0
+    },
+    "version": "5.3.0",
+    "id_agreement": 0.9998270670572916,
+    "locked_building_iou": 0.9997559189650964,
+    "p95_depth_disagreement_m": 0.0027256011962890625
+  },
+  {
+    "site": "steep",
+    "view": "eye",
+    "wall_s": 1.4019932500086725,
+    "control_seconds": 0.10349699994549155,
+    "devices": [
+      "CPU"
+    ],
+    "engine": "cycles",
+    "fiducials": {},
+    "geometry_error_m": 3.6885463679551233e-07,
+    "render_seconds": {
+      "clay": 0.13860958418808877,
+      "rgb": 0.22573429206386209
+    },
+    "requested_device": "cpu",
+    "settings": {
+      "clay_roughness": 0.86,
+      "colour_transform": "AgX",
+      "control_sampling": "Blender mesh BVH at pixel centers",
+      "render_threads": 4,
+      "samples": 8,
+      "seed": 0
+    },
+    "version": "5.3.0",
+    "id_agreement": 0.9996337890625,
+    "locked_building_iou": 0.625,
+    "p95_depth_disagreement_m": 0.007539868354797363
+  }
+]

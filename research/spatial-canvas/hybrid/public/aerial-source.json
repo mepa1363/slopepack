@@ -1,0 +1,23 @@
+{
+  "item": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3712213_sw_10_060_20240529",
+  "url": "https://naipeuwest.blob.core.windows.net/naip/v002/ca/2024/ca_060cm_2024/37122/m_3712213_sw_10_060_20240529.tif",
+  "date": "2024-05-29T16:00:00.000000Z",
+  "crs": "EPSG:26910",
+  "transform": [
+    0.6,
+    0.0,
+    547444.2,
+    0.0,
+    -0.6,
+    4180799.4
+  ],
+  "pixel_size_m": 0.6,
+  "window": [
+    6057,
+    7601,
+    256,
+    256
+  ],
+  "attribution": "USDA Farm Service Agency, NAIP 2024",
+  "rights": "https://catalog.data.gov/dataset/national-agriculture-imagery-program-naip-imagery"
+}

@@ -1,0 +1,20 @@
+{
+  "source": "LAS 1.4 decoded half-metre grid with shifted Z and a projected origin.",
+  "expected_vertical_offset_m": 0.25,
+  "observed": {
+    "2": {
+      "n": 1840,
+      "mean_signed_m": 0.2500000000000005,
+      "rmse_m": 0.2500000000000005,
+      "median_signed_m": 0.25,
+      "p95_abs_m": 0.25000000000010014
+    },
+    "6": {
+      "n": 169,
+      "mean_signed_m": 0.25,
+      "rmse_m": 0.25,
+      "median_signed_m": 0.25,
+      "p95_abs_m": 0.25
+    }
+  }
+}

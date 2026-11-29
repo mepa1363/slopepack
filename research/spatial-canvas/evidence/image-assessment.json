@@ -1,0 +1,364 @@
+{
+  "runs": {
+    "local-ai": {
+      "calls": 6,
+      "filtered": 6,
+      "wall_s_sum": 89.246733749751,
+      "median_s": 10.110483083524741,
+      "range_s": [
+        10.078829542035237,
+        35.433093999978155
+      ],
+      "strata": {
+        "moderate/scale=0": {
+          "calls": 3,
+          "returned": 0,
+          "median_raw_protected_fraction_changed": null
+        },
+        "moderate/scale=1": {
+          "calls": 3,
+          "returned": 0,
+          "median_raw_protected_fraction_changed": null
+        }
+      }
+    },
+    "local-ai-fp32": {
+      "calls": 18,
+      "filtered": 2,
+      "wall_s_sum": 650.4500127511565,
+      "median_s": 33.67703672952484,
+      "range_s": [
+        20.819799832999706,
+        62.514906000113115
+      ],
+      "strata": {
+        "moderate/scale=0": {
+          "calls": 3,
+          "returned": 3,
+          "median_raw_protected_fraction_changed": 0.9999794876002543
+        },
+        "moderate/scale=1": {
+          "calls": 3,
+          "returned": 3,
+          "median_raw_protected_fraction_changed": 0.9999897438001272
+        },
+        "registered-hybrid/scale=0": {
+          "calls": 3,
+          "returned": 3,
+          "median_raw_protected_fraction_changed": 1.0
+        },
+        "registered-hybrid/scale=1": {
+          "calls": 3,
+          "returned": 3,
+          "median_raw_protected_fraction_changed": 1.0
+        },
+        "registered-mesh/scale=0": {
+          "calls": 3,
+          "returned": 2,
+          "median_raw_protected_fraction_changed": 1.0
+        },
+        "registered-mesh/scale=1": {
+          "calls": 3,
+          "returned": 2,
+          "median_raw_protected_fraction_changed": 0.9999868928093952
+        }
+      }
+    },
+    "local-ai-grid": {
+      "calls": 72,
+      "filtered": 43,
+      "wall_s_sum": 1072.0027571194805,
+      "median_s": 12.360265374882147,
+      "range_s": [
+        8.668609333923087,
+        48.92503487505019
+      ],
+      "strata": {
+        "flat/scale=0": {
+          "calls": 12,
+          "returned": 6,
+          "median_raw_protected_fraction_changed": 1.0
+        },
+        "flat/scale=1": {
+          "calls": 12,
+          "returned": 5,
+          "median_raw_protected_fraction_changed": 1.0
+        },
+        "moderate/scale=0": {
+          "calls": 12,
+          "returned": 5,
+          "median_raw_protected_fraction_changed": 1.0
+        },
+        "moderate/scale=1": {
+          "calls": 12,
+          "returned": 5,
+          "median_raw_protected_fraction_changed": 1.0
+        },
+        "steep/scale=0": {
+          "calls": 12,
+          "returned": 3,
+          "median_raw_protected_fraction_changed": 1.0
+        },
+        "steep/scale=1": {
+          "calls": 12,
+          "returned": 5,
+          "median_raw_protected_fraction_changed": 1.0
+        }
+      }
+    },
+    "local-ai-park": {
+      "calls": 9,
+      "filtered": 5,
+      "wall_s_sum": 145.44042395823635,
+      "median_s": 13.965319250011817,
+      "range_s": [
+        12.170555874938145,
+        25.100870416034013
+      ],
+      "strata": {
+        "park-photo/scale=0": {
+          "calls": 3,
+          "returned": 0,
+          "median_raw_protected_fraction_changed": null
+        },
+        "park-sparse/scale=0": {
+          "calls": 3,
+          "returned": 2,
+          "median_raw_protected_fraction_changed": 1.0
+        },
+        "park-splat/scale=0": {
+          "calls": 3,
+          "returned": 2,
+          "median_raw_protected_fraction_changed": 1.0
+        }
+      }
+    }
+  },
+  "inputs": {
+    "local-ai/moderate/oblique": {
+      "size": [
+        384,
+        256
+      ],
+      "source_rgb_sha256": "2b76aa3d84f9a2035b8c176325bab9fb5e46e18c210215177c03015ea0bad105",
+      "locked_u8_sha256": "94c8298273dfec3ce55431cceaebabfe6d5684818fe42586ae35b4c3f22f34f4",
+      "control_rgb_sha256": "08c3624e654c7e8e7ce69ceb3c211cefb03db86017d5984b4b057e564db878c6"
+    },
+    "local-ai-fp32/registered-mesh/oblique": {
+      "size": [
+        384,
+        200
+      ],
+      "source_rgb_sha256": "6f0bfe9256a81e06a732bf6dc2ba42e1bef2c6c6b03eeac95469b5a34e4dc197",
+      "locked_u8_sha256": "ce82d25a500c3ef530a10994e2ee3f0a87d18bf7fd108b50f3ad77ddd3bc566d",
+      "control_rgb_sha256": "4aab0ced58e7b2c1b1efe7d6fc5864b02856e3839d0801baed9c81b1e6717c6b"
+    },
+    "local-ai-fp32/registered-hybrid/oblique": {
+      "size": [
+        384,
+        200
+      ],
+      "source_rgb_sha256": "1ba615bd63ec1ebb14e52333ab1b4fd40ee5a30887541a4103779919ff955c0b",
+      "locked_u8_sha256": "ce82d25a500c3ef530a10994e2ee3f0a87d18bf7fd108b50f3ad77ddd3bc566d",
+      "control_rgb_sha256": "4aab0ced58e7b2c1b1efe7d6fc5864b02856e3839d0801baed9c81b1e6717c6b"
+    },
+    "local-ai-fp32/moderate/oblique": {
+      "size": [
+        384,
+        256
+      ],
+      "source_rgb_sha256": "2b76aa3d84f9a2035b8c176325bab9fb5e46e18c210215177c03015ea0bad105",
+      "locked_u8_sha256": "94c8298273dfec3ce55431cceaebabfe6d5684818fe42586ae35b4c3f22f34f4",
+      "control_rgb_sha256": "08c3624e654c7e8e7ce69ceb3c211cefb03db86017d5984b4b057e564db878c6"
+    },
+    "local-ai-grid/flat/top": {
+      "size": [
+        192,
+        128
+      ],
+      "source_rgb_sha256": "abf311a66253a4f4ece9be9ef616fb55b2241f32c23a7f170a0655194ec1c082",
+      "locked_u8_sha256": "28b3f80897184a23edfdbeea777fb14ef1275ddd66402656df1ec2b4d29d4962",
+      "control_rgb_sha256": "de12279412aeda2b6ebee01eb384a1fb52557f047fb661944e7cd739b7a68bb8"
+    },
+    "local-ai-grid/flat/oblique": {
+      "size": [
+        192,
+        128
+      ],
+      "source_rgb_sha256": "a1f9f1adc14acc65eb0707745113e7963614ce2e790bcc1a8b0146bb83c2db6c",
+      "locked_u8_sha256": "2098af048c5a1b290f25b7f9fbd51ba6d5ef7771c1e48b5fa395d985b49b6d9c",
+      "control_rgb_sha256": "43fe25ec3aa03a606b1881a38b5309c0ec5d4db16271f4dada23e210bd84c43a"
+    },
+    "local-ai-grid/flat/reverse": {
+      "size": [
+        192,
+        128
+      ],
+      "source_rgb_sha256": "229de393a3b5fc79083b1a89771b2952df80b72203f2c59dc8641ac3962e4e23",
+      "locked_u8_sha256": "cf830970b40e5aabfee1a16857afe1493eb73064277c417db9a741f1e78db7d7",
+      "control_rgb_sha256": "fd85eb888ab8ffffe7c3f33a2f9169915fa1722f090722582e1f338aca0ece28"
+    },
+    "local-ai-grid/flat/eye": {
+      "size": [
+        192,
+        128
+      ],
+      "source_rgb_sha256": "df1fc0459be5a307251aaa798d188d707828a50174071628e4bf28e6022741d5",
+      "locked_u8_sha256": "001dbef922303445d6def58079c30036ca5b33757cec7fd10552c4875f3b497d",
+      "control_rgb_sha256": "fc9b8195f7dfcabd2e052293b14dcb18046c80f3b73cc54c461b086a6b3d079f"
+    },
+    "local-ai-grid/moderate/top": {
+      "size": [
+        192,
+        128
+      ],
+      "source_rgb_sha256": "29bd64f2bfa1aac034b02d5a5c6d6fb0c225cbb2e469eabfacad42afa0ececf2",
+      "locked_u8_sha256": "27380d238fab64f044e366642e30aeacb330ac7fb668c8e45cc77d202fd26ffd",
+      "control_rgb_sha256": "48b7d34f679ac036d5aaf14108c8006ddc644812fc86baf5a815417165994d13"
+    },
+    "local-ai-grid/moderate/oblique": {
+      "size": [
+        192,
+        128
+      ],
+      "source_rgb_sha256": "b17159a4e15bb03a7af699457241deb135d1f555601ea36485e2e7e70b0908d8",
+      "locked_u8_sha256": "abfa12297c4e1aad5481fe8d78b629d06a6aa88da445971bd0f823385204d71c",
+      "control_rgb_sha256": "acaa4170f26e10c601ad424020bf3d7092cac4d6b4b7095af289455c44d0a999"
+    },
+    "local-ai-grid/moderate/reverse": {
+      "size": [
+        192,
+        128
+      ],
+      "source_rgb_sha256": "cc4acd70ba441433b348a01d3b2da4e4072bdc163bc234d4280ff8a844bb054f",
+      "locked_u8_sha256": "a85f6836f518a04103e4a2ee495916cd8fa265170607ee231ec7844441986d82",
+      "control_rgb_sha256": "a75fcf94efd8ad87fc6702fb43df300ad34e0c27d83c81f8c0c8c6e921808b31"
+    },
+    "local-ai-grid/moderate/eye": {
+      "size": [
+        192,
+        128
+      ],
+      "source_rgb_sha256": "06e0d0836114ba1ef7af5bb768995cc794790274053f392fa11c1546d9a4c696",
+      "locked_u8_sha256": "4a3551850f01a189268d088f0db395b0ab045163e5ec00e183bc574fe94e70b7",
+      "control_rgb_sha256": "4b3142d4354f80ee3ce5752ffa6654468a61ffefb88fea9dd4f4066a03fcc784"
+    },
+    "local-ai-grid/steep/top": {
+      "size": [
+        192,
+        128
+      ],
+      "source_rgb_sha256": "669b9ca09ac5a419ea9e7d5c00ff9b55f8ca94c6e247d819330de395a249323c",
+      "locked_u8_sha256": "bca7a69a67e17e17a543461bd6afba0d5815c36db0e62bd343686319b264e83c",
+      "control_rgb_sha256": "2121f56a0e145e817ced51c0c39caccbed334a56add63bd7a6bdcf7e106d3a06"
+    },
+    "local-ai-grid/steep/oblique": {
+      "size": [
+        192,
+        128
+      ],
+      "source_rgb_sha256": "48c6253a7d32fef08ebb3aa3c3e438c1ce5818e65592245b14d055c274a85344",
+      "locked_u8_sha256": "02e11e8ca75eed425f7e292790e86caa835a92b3bc167fe593eb3719bab881c1",
+      "control_rgb_sha256": "93a010be598383370463bb89f9aed1f7ccd3c62d9ab97ad19d22d0bf9c82c02c"
+    },
+    "local-ai-grid/steep/reverse": {
+      "size": [
+        192,
+        128
+      ],
+      "source_rgb_sha256": "de6e5f9ed9e2c42f4e9e85bdc2d2f859d7eb54748d91e7e7fb4bf82c33612f5d",
+      "locked_u8_sha256": "e5c93f559da4e4dc7279920f669ba697ee250e33e5ca2fa4be75c671b82f4aa0",
+      "control_rgb_sha256": "1ad296d3b912cffac480aad6ce96f79827361c67310f873d6876d7d6bd8dd9aa"
+    },
+    "local-ai-grid/steep/eye": {
+      "size": [
+        192,
+        128
+      ],
+      "source_rgb_sha256": "35a77c5c3f3744da49a8bf3c2cadb161f7386fceb89cc4ed0dd755973980a1ba",
+      "locked_u8_sha256": "11ef59fe38191a086c1e406e56eacf68babcc002245749dbea89fc98a5a6f7f5",
+      "control_rgb_sha256": "9558e30663af8b13fd35deaf6f08fd9fe39b95768cfb81c48d3ffd749d7f8b87"
+    },
+    "local-ai-park/park-photo/DSC00229": {
+      "size": [
+        192,
+        144
+      ],
+      "source_rgb_sha256": "452ce9df1a15c9ccfcadd5d4f9327d172ca2ce4303694412dc469ccdd0015e0a",
+      "locked_u8_sha256": "3c16a1e3dc0a870ed2c3a182dea7808c4b032c15e1d92878b8151e36dc2c20b7",
+      "control_rgb_sha256": "245d2553f401d88773a3e70f7d4d7267b3161ad100a575d6e26d320c917092e7"
+    },
+    "local-ai-park/park-sparse/DSC00229": {
+      "size": [
+        192,
+        144
+      ],
+      "source_rgb_sha256": "517efe9ff838d0900500c796e6579c0e85e826dba84bcf99124e749a99e68c19",
+      "locked_u8_sha256": "3c16a1e3dc0a870ed2c3a182dea7808c4b032c15e1d92878b8151e36dc2c20b7",
+      "control_rgb_sha256": "245d2553f401d88773a3e70f7d4d7267b3161ad100a575d6e26d320c917092e7"
+    },
+    "local-ai-park/park-splat/DSC00229": {
+      "size": [
+        192,
+        144
+      ],
+      "source_rgb_sha256": "1f4bbba17cc9fa51c1386d4603b67b926031710aa257e69a3b3f3409a63fa6de",
+      "locked_u8_sha256": "3c16a1e3dc0a870ed2c3a182dea7808c4b032c15e1d92878b8151e36dc2c20b7",
+      "control_rgb_sha256": "245d2553f401d88773a3e70f7d4d7267b3161ad100a575d6e26d320c917092e7"
+    }
+  },
+  "visual": {
+    "case": "local-ai-fp32/registered-mesh-oblique-23-1.png",
+    "annotator": "agent visual estimate, not independent human review",
+    "source_roof_vertices": [
+      [
+        159,
+        56
+      ],
+      [
+        181,
+        49
+      ],
+      [
+        206,
+        54
+      ],
+      [
+        185,
+        64
+      ]
+    ],
+    "generated_roof_vertices": [
+      [
+        169,
+        60
+      ],
+      [
+        194,
+        46
+      ],
+      [
+        233,
+        61
+      ],
+      [
+        229,
+        79
+      ]
+    ],
+    "coordinate_unit": "pixels, origin top-left, 384 x 200",
+    "approximate_roof_iou": 0.2166947723440135,
+    "candidate_vertex_drift_percent_diagonal": [
+      2.4875929755249726,
+      3.0814869178901327,
+      6.44228784835521,
+      10.736870391189438
+    ],
+    "landmark_uncertainty": "Several pixels. Roof deformation makes vertex correspondence uncertain.",
+    "structures": "One house-like form. New perimeter rail and doorway visible.",
+    "proposed": "Two source seats. Neither identifiable with confidence in the raw image.",
+    "occlusion": "Generated building occupies part of the source seating/deck region.",
+    "realism": "Toy-scale garden surrounded by nonphotographic background.",
+    "outcome": "withhold, deterministic view retained"
+  }
+}

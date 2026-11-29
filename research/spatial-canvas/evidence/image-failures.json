@@ -1,0 +1,15 @@
+{
+  "hardware": "Apple M1, 16 GiB unified memory",
+  "fp16_mps": {
+    "completed": 6,
+    "filtered_black_frames": 6,
+    "observation": "Model run also logged a nonfinite cast warning. The reason the safety checker returned black frames has not been isolated.",
+    "outcome": "withheld; localized derivatives of these black frames are ineligible"
+  },
+  "fp32_mps": {
+    "completed": 0,
+    "stopped": true,
+    "observation": "No completed cell after approximately 163 seconds, with system swap usage around 23 GB. Swap is a system-wide observation.",
+    "recovery": "Moved FP32 inference to CPU, four threads."
+  }
+}

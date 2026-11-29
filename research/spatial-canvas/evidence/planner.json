@@ -1,0 +1,129 @@
+{
+  "upstream": "74732c18f3c252e5512f306d3420f07f648b726b",
+  "geoai_inspect_raster_ms": 132.5944580603391,
+  "raster_metadata": {
+    "driver": "GTiff",
+    "width": 74,
+    "height": 74,
+    "bands": 1,
+    "dtypes": [
+      "float32"
+    ],
+    "crs": "EPSG:2955",
+    "bounds": {
+      "left": 703963.0,
+      "bottom": 5660379.0,
+      "right": 704037.0,
+      "top": 5660453.0
+    },
+    "resolution": {
+      "x": 1.0,
+      "y": 1.0
+    },
+    "nodata": -32767.0,
+    "file_size_mb": 0.0117
+  },
+  "stats": [
+    {
+      "band": 1,
+      "min": 1047.7357177734375,
+      "max": 1051.0963134765625,
+      "mean": 1048.1549072265625,
+      "std": 0.39825934171676636,
+      "valid_pixels": 5456,
+      "total_pixels": 5476
+    }
+  ],
+  "inventory_trees_in_separate_riley_clip": 24,
+  "inventory_source": "research/calgary-fusion/inputs/riley/trees.json; inventory, no inference",
+  "timeouts": [
+    "deadline exceeded; proposal withheld"
+  ],
+  "successful_retry": true,
+  "outputs": [
+    {
+      "existing": [
+        "house:base",
+        "terrain:base"
+      ],
+      "tree_coverage": "unknown at synthetic site"
+    },
+    {
+      "slope_percent": 12.0,
+      "source": "analytic fixture",
+      "confidence": "synthetic"
+    },
+    {
+      "pending_review": true,
+      "commands": [
+        {
+          "type": "CreateObject",
+          "kind": "deck",
+          "role": "proposed",
+          "footprint": [
+            [
+              4.0,
+              -3.0
+            ],
+            [
+              4.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              -3.0
+            ]
+          ],
+          "top_m": 0.8999999999999999,
+          "source": "rule interpreting conceptual deck request",
+          "anchor": "terrain:base"
+        }
+      ],
+      "unknown": [
+        "tree coverage",
+        "structural support"
+      ],
+      "frame": {
+        "horizontal": "site-local east,north in metres",
+        "origin_wgs84": [
+          -114.07,
+          51.05
+        ],
+        "vertical": "synthetic local zero, no physical height tie"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "tool": "DeleteExisting",
+      "status": "rejected",
+      "reason": "1 validation error for Request"
+    },
+    {
+      "tool": "propose_deck",
+      "status": "rejected",
+      "reason": "Proposed footprint crosses site or locked house"
+    },
+    {
+      "tool": "propose_deck",
+      "status": "rejected",
+      "reason": "1 validation error for Request"
+    },
+    {
+      "tool": "query_slope",
+      "status": "rejected",
+      "reason": "No ground support"
+    },
+    {
+      "tool": "list_existing",
+      "status": "rejected",
+      "reason": "1 validation error for Request"
+    }
+  ],
+  "baseline_before": "91a88e97a8f1d7cb29bfa10c23bb6c47f91e133dca303fa49b4b81486c61100b",
+  "baseline_after": "91a88e97a8f1d7cb29bfa10c23bb6c47f91e133dca303fa49b4b81486c61100b"
+}

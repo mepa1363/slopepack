@@ -1,0 +1,363 @@
+{
+  "fixture_sha256": "91a88e97a8f1d7cb29bfa10c23bb6c47f91e133dca303fa49b4b81486c61100b",
+  "rows": [
+    {
+      "site": "flat",
+      "camera": "top",
+      "camera_sha256": "711864852573a9152b3da4d7cdb2f9abb978f5c3129ebc12036cd4c3ceb93014",
+      "revision_sha256": "7d8fc7db5912c1fabd5014cec724005cfc48bb5a0176640902b76c2b3fcb1bab",
+      "render_wall_ms": 433.7712919805199,
+      "mesh_error_m": 3.688200108672764e-07,
+      "pixels_per_object": {
+        "terrain:base": 43174,
+        "house:base": 5986,
+        "deck:proposal": 1344,
+        "path:proposal": 538
+      },
+      "normal_valid": 48510,
+      "mocks": [
+        {
+          "seed": 11,
+          "locked_changed": 0
+        },
+        {
+          "seed": 23,
+          "locked_changed": 0
+        },
+        {
+          "seed": 37,
+          "locked_changed": 0
+        }
+      ]
+    },
+    {
+      "site": "flat",
+      "camera": "oblique",
+      "camera_sha256": "0d78df4a3da2fd2ccba28025b3cd67e1c350eb68275116d1841581200d204cd0",
+      "revision_sha256": "7d8fc7db5912c1fabd5014cec724005cfc48bb5a0176640902b76c2b3fcb1bab",
+      "render_wall_ms": 262.10341695696115,
+      "mesh_error_m": 3.688200108672764e-07,
+      "pixels_per_object": {
+        "terrain:base": 17832,
+        "house:base": 2198,
+        "deck:proposal": 539,
+        "path:proposal": 292
+      },
+      "normal_valid": 18994,
+      "mocks": [
+        {
+          "seed": 11,
+          "locked_changed": 0
+        },
+        {
+          "seed": 23,
+          "locked_changed": 0
+        },
+        {
+          "seed": 37,
+          "locked_changed": 0
+        }
+      ]
+    },
+    {
+      "site": "flat",
+      "camera": "reverse",
+      "camera_sha256": "a5bed7adbe774772346789bfe938a0bde3ff8a4857a4acac55c4892b059f2645",
+      "revision_sha256": "7d8fc7db5912c1fabd5014cec724005cfc48bb5a0176640902b76c2b3fcb1bab",
+      "render_wall_ms": 266.8986669741571,
+      "mesh_error_m": 3.688200108672764e-07,
+      "pixels_per_object": {
+        "terrain:base": 19503,
+        "house:base": 12945,
+        "deck:proposal": 364,
+        "path:proposal": 93
+      },
+      "normal_valid": 30068,
+      "mocks": [
+        {
+          "seed": 11,
+          "locked_changed": 0
+        },
+        {
+          "seed": 23,
+          "locked_changed": 0
+        },
+        {
+          "seed": 37,
+          "locked_changed": 0
+        }
+      ]
+    },
+    {
+      "site": "flat",
+      "camera": "eye",
+      "camera_sha256": "06c0a487f7ed8672beaa4691e26a21d145def71c175649b19e0110099e485dad",
+      "revision_sha256": "7d8fc7db5912c1fabd5014cec724005cfc48bb5a0176640902b76c2b3fcb1bab",
+      "render_wall_ms": 262.99866707995534,
+      "mesh_error_m": 3.688200108672764e-07,
+      "pixels_per_object": {
+        "terrain:base": 38354,
+        "house:base": 6586,
+        "deck:proposal": 2236,
+        "path:proposal": 2782
+      },
+      "normal_valid": 44234,
+      "mocks": [
+        {
+          "seed": 11,
+          "locked_changed": 0
+        },
+        {
+          "seed": 23,
+          "locked_changed": 0
+        },
+        {
+          "seed": 37,
+          "locked_changed": 0
+        }
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "top",
+      "camera_sha256": "711864852573a9152b3da4d7cdb2f9abb978f5c3129ebc12036cd4c3ceb93014",
+      "revision_sha256": "d20210ac7c278d332dd57f42df6fc8ae2c6bdeefc245943f5d554ed33092469a",
+      "render_wall_ms": 293.91791694797575,
+      "mesh_error_m": 3.6925635659938627e-07,
+      "pixels_per_object": {
+        "terrain:base": 43694,
+        "house:base": 6108,
+        "deck:proposal": 1344,
+        "path:proposal": 553
+      },
+      "normal_valid": 49159,
+      "mocks": [
+        {
+          "seed": 11,
+          "locked_changed": 0
+        },
+        {
+          "seed": 23,
+          "locked_changed": 0
+        },
+        {
+          "seed": 37,
+          "locked_changed": 0
+        }
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "oblique",
+      "camera_sha256": "0d78df4a3da2fd2ccba28025b3cd67e1c350eb68275116d1841581200d204cd0",
+      "revision_sha256": "d20210ac7c278d332dd57f42df6fc8ae2c6bdeefc245943f5d554ed33092469a",
+      "render_wall_ms": 263.5802081786096,
+      "mesh_error_m": 3.6925635659938627e-07,
+      "pixels_per_object": {
+        "terrain:base": 15729,
+        "house:base": 2440,
+        "deck:proposal": 539,
+        "path:proposal": 263
+      },
+      "normal_valid": 15627,
+      "mocks": [
+        {
+          "seed": 11,
+          "locked_changed": 0
+        },
+        {
+          "seed": 23,
+          "locked_changed": 0
+        },
+        {
+          "seed": 37,
+          "locked_changed": 0
+        }
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "reverse",
+      "camera_sha256": "a5bed7adbe774772346789bfe938a0bde3ff8a4857a4acac55c4892b059f2645",
+      "revision_sha256": "d20210ac7c278d332dd57f42df6fc8ae2c6bdeefc245943f5d554ed33092469a",
+      "render_wall_ms": 270.0398329179734,
+      "mesh_error_m": 3.6925635659938627e-07,
+      "pixels_per_object": {
+        "terrain:base": 21129,
+        "house:base": 14561,
+        "deck:proposal": 364,
+        "path:proposal": 151
+      },
+      "normal_valid": 34336,
+      "mocks": [
+        {
+          "seed": 11,
+          "locked_changed": 0
+        },
+        {
+          "seed": 23,
+          "locked_changed": 0
+        },
+        {
+          "seed": 37,
+          "locked_changed": 0
+        }
+      ]
+    },
+    {
+      "site": "moderate",
+      "camera": "eye",
+      "camera_sha256": "06c0a487f7ed8672beaa4691e26a21d145def71c175649b19e0110099e485dad",
+      "revision_sha256": "d20210ac7c278d332dd57f42df6fc8ae2c6bdeefc245943f5d554ed33092469a",
+      "render_wall_ms": 262.3224591370672,
+      "mesh_error_m": 3.6925635659938627e-07,
+      "pixels_per_object": {
+        "terrain:base": 35139,
+        "house:base": 7140,
+        "deck:proposal": 2236,
+        "path:proposal": 3612
+      },
+      "normal_valid": 41268,
+      "mocks": [
+        {
+          "seed": 11,
+          "locked_changed": 0
+        },
+        {
+          "seed": 23,
+          "locked_changed": 0
+        },
+        {
+          "seed": 37,
+          "locked_changed": 0
+        }
+      ]
+    },
+    {
+      "site": "steep",
+      "camera": "top",
+      "camera_sha256": "711864852573a9152b3da4d7cdb2f9abb978f5c3129ebc12036cd4c3ceb93014",
+      "revision_sha256": "161bd1e9a478c2e9882399b6f64339183256b7b12815c4020b9311ec5b86496d",
+      "render_wall_ms": 263.4720001369715,
+      "mesh_error_m": 3.6885463679551233e-07,
+      "pixels_per_object": {
+        "terrain:base": 47051,
+        "house:base": 6264,
+        "deck:proposal": 864,
+        "path:proposal": 674
+      },
+      "normal_valid": 52149,
+      "mocks": [
+        {
+          "seed": 11,
+          "locked_changed": 0
+        },
+        {
+          "seed": 23,
+          "locked_changed": 0
+        },
+        {
+          "seed": 37,
+          "locked_changed": 0
+        }
+      ]
+    },
+    {
+      "site": "steep",
+      "camera": "oblique",
+      "camera_sha256": "0d78df4a3da2fd2ccba28025b3cd67e1c350eb68275116d1841581200d204cd0",
+      "revision_sha256": "161bd1e9a478c2e9882399b6f64339183256b7b12815c4020b9311ec5b86496d",
+      "render_wall_ms": 259.9605000577867,
+      "mesh_error_m": 3.6885463679551233e-07,
+      "pixels_per_object": {
+        "terrain:base": 11690,
+        "house:base": 2892,
+        "deck:proposal": 323,
+        "path:proposal": 203
+      },
+      "normal_valid": 8406,
+      "mocks": [
+        {
+          "seed": 11,
+          "locked_changed": 0
+        },
+        {
+          "seed": 23,
+          "locked_changed": 0
+        },
+        {
+          "seed": 37,
+          "locked_changed": 0
+        }
+      ]
+    },
+    {
+      "site": "steep",
+      "camera": "reverse",
+      "camera_sha256": "a5bed7adbe774772346789bfe938a0bde3ff8a4857a4acac55c4892b059f2645",
+      "revision_sha256": "161bd1e9a478c2e9882399b6f64339183256b7b12815c4020b9311ec5b86496d",
+      "render_wall_ms": 263.57137504965067,
+      "mesh_error_m": 3.6885463679551233e-07,
+      "pixels_per_object": {
+        "terrain:base": 24486,
+        "house:base": 16387,
+        "deck:proposal": 202,
+        "path:proposal": 230
+      },
+      "normal_valid": 39572,
+      "mocks": [
+        {
+          "seed": 11,
+          "locked_changed": 0
+        },
+        {
+          "seed": 23,
+          "locked_changed": 0
+        },
+        {
+          "seed": 37,
+          "locked_changed": 0
+        }
+      ]
+    },
+    {
+      "site": "steep",
+      "camera": "eye",
+      "camera_sha256": "06c0a487f7ed8672beaa4691e26a21d145def71c175649b19e0110099e485dad",
+      "revision_sha256": "161bd1e9a478c2e9882399b6f64339183256b7b12815c4020b9311ec5b86496d",
+      "render_wall_ms": 270.76645800843835,
+      "mesh_error_m": 3.6885463679551233e-07,
+      "pixels_per_object": {
+        "terrain:base": 62827,
+        "house:base": 58,
+        "deck:proposal": 1141,
+        "path:proposal": 0
+      },
+      "normal_valid": 57915,
+      "mocks": [
+        {
+          "seed": 11,
+          "locked_changed": 0
+        },
+        {
+          "seed": 23,
+          "locked_changed": 0
+        },
+        {
+          "seed": 37,
+          "locked_changed": 0
+        }
+      ]
+    }
+  ],
+  "conditions": [
+    "geometry prompt stand-in / deterministic",
+    "localized mask / seeded pixel mock"
+  ],
+  "pending": [
+    "photo+prompt",
+    "provider depth/edges",
+    "real image + human review"
+  ],
+  "external_calls": 0
+}
