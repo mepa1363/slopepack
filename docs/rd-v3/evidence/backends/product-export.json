@@ -1,0 +1,123 @@
+{
+  "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+  "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+  "camera": {
+    "id": "eye-se",
+    "eye": [
+      9,
+      -9,
+      2.73
+    ],
+    "target": [
+      1,
+      -1,
+      0.82
+    ],
+    "up": [
+      0,
+      0,
+      1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+  },
+  "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+  },
+  "browser": "158.0.8127.38",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "rows": [
+    {
+      "geometryHash": "30e4f536c192943de53d1d8ef2ae4b7b583a93265f8087ff3267a8fbb3a35bd3",
+      "labels": [
+        "terrain",
+        "building",
+        "deck",
+        "deck",
+        "deck",
+        "deck",
+        "deck",
+        "route",
+        "route",
+        "area",
+        "furniture",
+        "furniture",
+        "furniture",
+        "furniture",
+        "furniture",
+        "furniture"
+      ],
+      "triangles": 3980,
+      "three": "170",
+      "render_ms": 401,
+      "geometry_error_m": 1.9809825877512627e-07,
+      "renderer": "WebKit WebGL",
+      "rgbSha256": "b284d27069834d6da1567be74b2b389fc92b8269227c9075ecab5118e8bad765",
+      "repeat": 1
+    },
+    {
+      "geometryHash": "30e4f536c192943de53d1d8ef2ae4b7b583a93265f8087ff3267a8fbb3a35bd3",
+      "labels": [
+        "terrain",
+        "building",
+        "deck",
+        "deck",
+        "deck",
+        "deck",
+        "deck",
+        "route",
+        "route",
+        "area",
+        "furniture",
+        "furniture",
+        "furniture",
+        "furniture",
+        "furniture",
+        "furniture"
+      ],
+      "triangles": 3980,
+      "three": "170",
+      "render_ms": 401.89999997615814,
+      "geometry_error_m": 1.9809825877512627e-07,
+      "renderer": "WebKit WebGL",
+      "rgbSha256": "b284d27069834d6da1567be74b2b389fc92b8269227c9075ecab5118e8bad765",
+      "repeat": 2
+    },
+    {
+      "geometryHash": "30e4f536c192943de53d1d8ef2ae4b7b583a93265f8087ff3267a8fbb3a35bd3",
+      "labels": [
+        "terrain",
+        "building",
+        "deck",
+        "deck",
+        "deck",
+        "deck",
+        "deck",
+        "route",
+        "route",
+        "area",
+        "furniture",
+        "furniture",
+        "furniture",
+        "furniture",
+        "furniture",
+        "furniture"
+      ],
+      "triangles": 3980,
+      "three": "170",
+      "render_ms": 396.2000000476837,
+      "geometry_error_m": 1.9809825877512627e-07,
+      "renderer": "WebKit WebGL",
+      "rgbSha256": "b284d27069834d6da1567be74b2b389fc92b8269227c9075ecab5118e8bad765",
+      "repeat": 3
+    }
+  ],
+  "sharedGltfSha256": "c56df0c7629353693ae6406e97f0b774855647c1166471d9c41950a9b3414376",
+  "bundleSha256": "a719c0c2c58be65b7f11cad745a669523f8426a7788ca9f6ce4972a826440740",
+  "scope": "Production spatial.js export with native palette and fixed sun. Timing includes four output passes and encoding."
+}

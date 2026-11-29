@@ -1,0 +1,1020 @@
+{
+  "blender": "5.3.0",
+  "cyclesSamples": 16,
+  "seed": 39,
+  "lighting": "shared ENU sunlight and sky texture; Blender world illumination and AgX differ from raster hemisphere/ACES",
+  "rows": [
+    {
+      "site": "flat",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "plan",
+        "eye": [
+          0,
+          0,
+          28
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+      "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+      "geometryHashAtExport": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "883a69c38c8058d7f46920135415eda416e465ae09f40334e3aea00f600383f4",
+      "seconds": 11.077235708013177,
+      "processPeakRssBytesMac": 1122091008,
+      "image": "flat-plan-CYCLES.png",
+      "sha256": "286fea0b0c537e7ded70fd0421fe6487fb98bfdd3b047c5eddb1c6eeb4f85f08"
+    },
+    {
+      "site": "flat",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "orbit",
+        "eye": [
+          19,
+          -23,
+          17
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+      "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+      "geometryHashAtExport": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "7e5cd5779fb0d20b88a1037c8fa56db8ca9f718e85ce7f8ff14373c870569f32",
+      "seconds": 4.665653333067894,
+      "processPeakRssBytesMac": 1302970368,
+      "image": "flat-orbit-CYCLES.png",
+      "sha256": "aa5a237879bc4ba2b65a43100d9b2d57b7ff507e82e300dad1ffeb3be09b4dc6"
+    },
+    {
+      "site": "flat",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "eye-se",
+        "eye": [
+          9,
+          -9,
+          1.65
+        ],
+        "target": [
+          1,
+          -1,
+          0.8
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+      "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+      "geometryHashAtExport": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "f18290fa0910a7ae4e8b1da7b1f0a19fd049cbc54e75738f32887a810a85d334",
+      "seconds": 9.683316166047007,
+      "processPeakRssBytesMac": 1324777472,
+      "image": "flat-eye-se-CYCLES.png",
+      "sha256": "f7a7d4ab1d2f79d17240d2fe4e50a51fc822175d8bd1e395e8c97298e43612a8"
+    },
+    {
+      "site": "flat",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "eye-sw",
+        "eye": [
+          -10,
+          -8,
+          1.65
+        ],
+        "target": [
+          1,
+          -1,
+          0.8
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+      "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+      "geometryHashAtExport": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "3d9176b0d866d6485ad29a4ec5b9d2ed036ba4dd643ef903973a3809bc3657e5",
+      "seconds": 12.473682375159115,
+      "processPeakRssBytesMac": 1330216960,
+      "image": "flat-eye-sw-CYCLES.png",
+      "sha256": "498f528ae01c77522984fb44f85df8e0095953d739e7a66aca5a06eb23fbf67d"
+    },
+    {
+      "site": "flat",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "eye-nw",
+        "eye": [
+          -2,
+          9,
+          1.65
+        ],
+        "target": [
+          1,
+          -1,
+          0.8
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+      "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+      "geometryHashAtExport": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "c1c1e0b8efe6e6a8e666e5927dd77583274ba204a9b6f4cc817e823d2bb7dcbd",
+      "seconds": 12.218736791051924,
+      "processPeakRssBytesMac": 1330216960,
+      "image": "flat-eye-nw-CYCLES.png",
+      "sha256": "d444e19c12dd5305df304b9058b1c3cb474588f1b40086d37eac4a5d03619441"
+    },
+    {
+      "site": "flat",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "eye-ne",
+        "eye": [
+          10,
+          8,
+          1.65
+        ],
+        "target": [
+          1,
+          -1,
+          0.8
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+      "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+      "geometryHashAtExport": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "54200491a678133431b3986253c078389a0e7b943248232da0d29ea839f8af22",
+      "seconds": 33.63600595900789,
+      "processPeakRssBytesMac": 1330216960,
+      "image": "flat-eye-ne-CYCLES.png",
+      "sha256": "7a5225f7e0c7b6d4ea79ae2231019edcb5bc5bdad55beb262df2cbe3c6fa222b"
+    },
+    {
+      "site": "moderate",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "plan",
+        "eye": [
+          0,
+          0,
+          28
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHashAtExport": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "78d4ebff642e390085e2461144d91790d9b8c696358d3106fbf8906b0c072088",
+      "seconds": 7.70461804093793,
+      "processPeakRssBytesMac": 1412186112,
+      "image": "moderate-plan-CYCLES.png",
+      "sha256": "c50bd65621d7e0308a13347dccbb9266aa8a4eeda7c2322cf48f986190c97fbc"
+    },
+    {
+      "site": "moderate",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "orbit",
+        "eye": [
+          19,
+          -23,
+          17
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHashAtExport": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "2b51dd736ca5af40f8af11f3ddf212e2fe3fac66e625d6ac9b30aed2c5887031",
+      "seconds": 5.369367667008191,
+      "processPeakRssBytesMac": 1485520896,
+      "image": "moderate-orbit-CYCLES.png",
+      "sha256": "4683a65c0b90cfef841080886fb0031ab525b6797531e3587de9ee6a73e01212"
+    },
+    {
+      "site": "moderate",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "eye-se",
+        "eye": [
+          9,
+          -9,
+          2.73
+        ],
+        "target": [
+          1,
+          -1,
+          0.82
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHashAtExport": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "b6c819cb54b2250c1a0f9fd691022e8668871a6e5358371242c2b4422f996c84",
+      "seconds": 9.96562808402814,
+      "processPeakRssBytesMac": 1485520896,
+      "image": "moderate-eye-se-CYCLES.png",
+      "sha256": "407e6e21060c50d2287b2df791b5c7c1fd42af4344a47acd2a5ecceccaa07eab"
+    },
+    {
+      "site": "moderate",
+      "engine": "CYCLES",
+      "repeat": 2,
+      "camera": {
+        "id": "eye-se",
+        "eye": [
+          9,
+          -9,
+          2.73
+        ],
+        "target": [
+          1,
+          -1,
+          0.82
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHashAtExport": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "b6c819cb54b2250c1a0f9fd691022e8668871a6e5358371242c2b4422f996c84",
+      "seconds": 9.784720708848909,
+      "processPeakRssBytesMac": 1660944384,
+      "image": "moderate-eye-se-CYCLES-r2.png",
+      "sha256": "91b3473d299c39dbec6b07442f87c6dd7c2d2e2ceff623227c884e69909fcb59"
+    },
+    {
+      "site": "moderate",
+      "engine": "CYCLES",
+      "repeat": 3,
+      "camera": {
+        "id": "eye-se",
+        "eye": [
+          9,
+          -9,
+          2.73
+        ],
+        "target": [
+          1,
+          -1,
+          0.82
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHashAtExport": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "b6c819cb54b2250c1a0f9fd691022e8668871a6e5358371242c2b4422f996c84",
+      "seconds": 10.917922208085656,
+      "processPeakRssBytesMac": 1660944384,
+      "image": "moderate-eye-se-CYCLES-r3.png",
+      "sha256": "9f1070e21d8ee55b507881e8a38196aa0aa67f6ce389405c74a76b57e612d9ec"
+    },
+    {
+      "site": "moderate",
+      "engine": "BLENDER_EEVEE",
+      "repeat": 1,
+      "camera": {
+        "id": "eye-se",
+        "eye": [
+          9,
+          -9,
+          2.73
+        ],
+        "target": [
+          1,
+          -1,
+          0.82
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHashAtExport": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "b6c819cb54b2250c1a0f9fd691022e8668871a6e5358371242c2b4422f996c84",
+      "seconds": 4.491691124858335,
+      "processPeakRssBytesMac": 1660944384,
+      "image": "moderate-eye-se-BLENDER_EEVEE.png",
+      "sha256": "49db6470706f95f67a6d9ee120119c65b1a280dc7de462198496d0900bcf8347"
+    },
+    {
+      "site": "moderate",
+      "engine": "BLENDER_EEVEE",
+      "repeat": 2,
+      "camera": {
+        "id": "eye-se",
+        "eye": [
+          9,
+          -9,
+          2.73
+        ],
+        "target": [
+          1,
+          -1,
+          0.82
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHashAtExport": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "b6c819cb54b2250c1a0f9fd691022e8668871a6e5358371242c2b4422f996c84",
+      "seconds": 2.4572208751924336,
+      "processPeakRssBytesMac": 1660944384,
+      "image": "moderate-eye-se-BLENDER_EEVEE-r2.png",
+      "sha256": "b8088a9fd5556d5aecdc413fad715aad0a63f9cadddfe65a83699854dabb619a"
+    },
+    {
+      "site": "moderate",
+      "engine": "BLENDER_EEVEE",
+      "repeat": 3,
+      "camera": {
+        "id": "eye-se",
+        "eye": [
+          9,
+          -9,
+          2.73
+        ],
+        "target": [
+          1,
+          -1,
+          0.82
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHashAtExport": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "b6c819cb54b2250c1a0f9fd691022e8668871a6e5358371242c2b4422f996c84",
+      "seconds": 2.3303795838728547,
+      "processPeakRssBytesMac": 1660944384,
+      "image": "moderate-eye-se-BLENDER_EEVEE-r3.png",
+      "sha256": "8e56ff7c3b4ed900f421354a57d66950cf82fa178679cf448a5f34a25375cf3f"
+    },
+    {
+      "site": "moderate",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "eye-sw",
+        "eye": [
+          -10,
+          -8,
+          0.44999999999999996
+        ],
+        "target": [
+          1,
+          -1,
+          0.82
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHashAtExport": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "9df2816e0c38cfb27c2a425e8013f5797b3aa2bd3e922d46c60ce8c8e0952e49",
+      "seconds": 11.82985575008206,
+      "processPeakRssBytesMac": 1660944384,
+      "image": "moderate-eye-sw-CYCLES.png",
+      "sha256": "3c8c7033f4896102d58442ca5bb8571bfb64be90fe1f6dcbd3e3245cd1d5319b"
+    },
+    {
+      "site": "moderate",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "eye-nw",
+        "eye": [
+          -2,
+          9,
+          1.41
+        ],
+        "target": [
+          1,
+          -1,
+          0.82
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHashAtExport": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "effd8b32e1b05908e99ae5285adcfd05192459aecfd152343c9b2e13b75e60ba",
+      "seconds": 7.729183708084747,
+      "processPeakRssBytesMac": 1660944384,
+      "image": "moderate-eye-nw-CYCLES.png",
+      "sha256": "6401dfa7a64d7f0ff3ae64b1c79772f7e4edbeff81c995aa531f3620545dd36c"
+    },
+    {
+      "site": "moderate",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "eye-ne",
+        "eye": [
+          10,
+          8,
+          2.8499999999999996
+        ],
+        "target": [
+          1,
+          -1,
+          0.82
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHashAtExport": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "bfb88e280912f328babb3576bbabbd3ce3c8767f8163d525f3c64032e01b82d2",
+      "seconds": 19.05362500017509,
+      "processPeakRssBytesMac": 1826045952,
+      "image": "moderate-eye-ne-CYCLES.png",
+      "sha256": "f1b38fc8d00ad67610eb70de459862bb9238a65bdcf5e6647c697af5dfcad59d"
+    },
+    {
+      "site": "steep",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "plan",
+        "eye": [
+          0,
+          0,
+          28
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          1,
+          0
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+      "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+      "geometryHashAtExport": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "200e1f998a8bdde4cd69413ef5769e46280d896b0ffd34bd6242e4ec8d1e8231",
+      "seconds": 5.235303249908611,
+      "processPeakRssBytesMac": 1826406400,
+      "image": "steep-plan-CYCLES.png",
+      "sha256": "ad2f335501242044ecb5b0eda06018afdff881eb57c161cc38b31e26e2a56c28"
+    },
+    {
+      "site": "steep",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "orbit",
+        "eye": [
+          19,
+          -23,
+          17
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+      "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+      "geometryHashAtExport": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "7ae8b346b48d1089b86da49a0a8041ea3c034c7b30e349a7b45accec883c4f28",
+      "seconds": 3.459314291831106,
+      "processPeakRssBytesMac": 1880326144,
+      "image": "steep-orbit-CYCLES.png",
+      "sha256": "1c9ae73d337b9b5160aa173a1f830fee0b832dc0cd51d55abcf03602d7c9f4a4"
+    },
+    {
+      "site": "steep",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "eye-se",
+        "eye": [
+          9,
+          -9,
+          4.8
+        ],
+        "target": [
+          1,
+          -1,
+          1.0499999999999998
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+      "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+      "geometryHashAtExport": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "4b6e7f56f84d679c44e5f71185bda477471a5d92d2b85d64418ea65927408762",
+      "seconds": 7.243850499857217,
+      "processPeakRssBytesMac": 1901707264,
+      "image": "steep-eye-se-CYCLES.png",
+      "sha256": "2ce082f3f302235217fb95040e69eddc48639e309a5d46918694495c17f09f23"
+    },
+    {
+      "site": "steep",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "eye-sw",
+        "eye": [
+          -10,
+          -8,
+          -1.85
+        ],
+        "target": [
+          1,
+          -1,
+          1.0499999999999998
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+      "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+      "geometryHashAtExport": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "1407520bfe27a449ef301f122f7bec22dabe8e07168c813c11b926906354372b",
+      "seconds": 8.771799959009513,
+      "processPeakRssBytesMac": 1902149632,
+      "image": "steep-eye-sw-CYCLES.png",
+      "sha256": "1d5d4941d33e59554589c58686539df573a520fb8ed58eba188845e1a5a28ae1"
+    },
+    {
+      "site": "steep",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "eye-nw",
+        "eye": [
+          -2,
+          9,
+          0.95
+        ],
+        "target": [
+          1,
+          -1,
+          1.0499999999999998
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+      "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+      "geometryHashAtExport": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "aef9a48ac439054c6b86847f56928a93c154f96284fc9350263c43d70701cf7c",
+      "seconds": 6.265378582989797,
+      "processPeakRssBytesMac": 1902149632,
+      "image": "steep-eye-nw-CYCLES.png",
+      "sha256": "2fbc413d690a82ee225ba57b949727d4a5b908a11ad7b56bc22069f18e5e1f0b"
+    },
+    {
+      "site": "steep",
+      "engine": "CYCLES",
+      "repeat": 1,
+      "camera": {
+        "id": "eye-ne",
+        "eye": [
+          10,
+          8,
+          5.15
+        ],
+        "target": [
+          1,
+          -1,
+          1.0499999999999998
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "viewport": [
+        960,
+        540
+      ],
+      "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+      "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+      "geometryHashAtExport": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+      "restoredSunEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "importedSunDirectionErrorDeg": 0.0,
+      "gltfSha256": "e62a22ececcbe9a071f8f8b9f2be82088a015b7ad9578396060bec3e398a355b",
+      "seconds": 17.734724791022018,
+      "processPeakRssBytesMac": 1902149632,
+      "image": "steep-eye-ne-CYCLES.png",
+      "sha256": "3a93b366ad21c30c9cb465faa3b29f8a5233ee46d7b85b55ee9f5fc48a0519ff"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "observedUtc": "2026-11-29T05:29:45Z",
+  "observedUtc": "2026-11-29T05:47:35Z",
   "repos": [
     {
       "repo": "zz85/slop-cities",
@@ -204,9 +204,9 @@
     },
     {
       "repo": "gkjohnson/three-gpu-pathtracer",
-      "commit": "ac8074755b9867b771912b7099bd299cbad7f29d",
+      "commit": "4f8e81d03c535779926cf1ebbd7001de67f85091",
       "archived": false,
-      "pushedAt": "2026-11-29T05:28:48Z",
+      "pushedAt": "2026-11-29T05:47:08Z",
       "license": "MIT",
       "treeTruncated": false,
       "licenseFiles": [
@@ -453,7 +453,14 @@
       "pushedAt": "2026-11-24T23:24:43Z",
       "license": "Apache-2.0",
       "treeTruncated": false,
-      "licenseFiles": [],
+      "licenseFiles": [
+        "LICENSE-APACHE",
+        "LICENSE-MIT",
+        "crates/kdtree-wasm/LICENSE-APACHE",
+        "crates/kdtree-wasm/LICENSE-MIT",
+        "crates/whitebox-wasm/LICENSE-APACHE",
+        "crates/whitebox-wasm/LICENSE-MIT"
+      ],
       "buildFiles": [
         "Cargo.toml",
         "README.md"

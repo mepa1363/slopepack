@@ -1,0 +1,178 @@
+[
+  {
+    "mode": "webgl-r170",
+    "actualBackend": "WebGL2",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+    "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+    "geometryHash": "30e4f536c192943de53d1d8ef2ae4b7b583a93265f8087ff3267a8fbb3a35bd3",
+    "triangles": 3980,
+    "frameP95Ms": [
+      16.7,
+      16.8,
+      16.7
+    ],
+    "gpuPassMedianMs": [],
+    "durationMs": [
+      2014.9,
+      2015.1,
+      2015
+    ],
+    "usableMs": [
+      234.1,
+      102.7,
+      105.9
+    ]
+  },
+  {
+    "mode": "webgpu",
+    "actualBackend": "WebGPU",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+    "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+    "geometryHash": "30e4f536c192943de53d1d8ef2ae4b7b583a93265f8087ff3267a8fbb3a35bd3",
+    "triangles": 3980,
+    "frameP95Ms": [
+      16.7,
+      16.7,
+      16.8
+    ],
+    "gpuPassMedianMs": [
+      1.966,
+      1.901,
+      1.966
+    ],
+    "durationMs": [
+      2696.8,
+      2015.8,
+      2016.4
+    ],
+    "usableMs": [
+      659.3,
+      202.8,
+      184
+    ]
+  },
+  {
+    "mode": "webgpu-lawn",
+    "actualBackend": "WebGPU",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+    "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+    "geometryHash": "30e4f536c192943de53d1d8ef2ae4b7b583a93265f8087ff3267a8fbb3a35bd3",
+    "triangles": 3980,
+    "frameP95Ms": [
+      16.7,
+      16.7,
+      16.755
+    ],
+    "gpuPassMedianMs": [
+      3.146,
+      3.146,
+      3.146
+    ],
+    "durationMs": [
+      2232.6,
+      2014.9,
+      2014.7
+    ],
+    "usableMs": [
+      192.6,
+      210.3,
+      203.1
+    ]
+  },
+  {
+    "mode": "fallback-lawn",
+    "actualBackend": "WebGL2",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+    "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+    "geometryHash": "30e4f536c192943de53d1d8ef2ae4b7b583a93265f8087ff3267a8fbb3a35bd3",
+    "triangles": 3980,
+    "frameP95Ms": [
+      16.7,
+      16.7,
+      16.8
+    ],
+    "gpuPassMedianMs": [
+      6.392,
+      6.355,
+      6.249
+    ],
+    "durationMs": [
+      2013.9,
+      2014.5,
+      2015.2
+    ],
+    "usableMs": [
+      652.8,
+      261.5,
+      226.8
+    ]
+  },
+  {
+    "mode": "webgpu-r187",
+    "actualBackend": "WebGPU",
+    "viewport": [
+      640,
+      360
+    ],
+    "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+    "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+    "geometryHash": "30e4f536c192943de53d1d8ef2ae4b7b583a93265f8087ff3267a8fbb3a35bd3",
+    "triangles": 3980,
+    "frameP95Ms": [
+      16.8,
+      16.8,
+      16.7
+    ],
+    "gpuPassMedianMs": [],
+    "durationMs": [
+      2649.2,
+      2013.9,
+      2014.4
+    ],
+    "usableMs": [
+      129.3,
+      133,
+      127
+    ]
+  },
+  {
+    "mode": "pathtrace",
+    "actualBackend": "WebGPU",
+    "viewport": [
+      640,
+      360
+    ],
+    "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+    "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+    "geometryHash": "30e4f536c192943de53d1d8ef2ae4b7b583a93265f8087ff3267a8fbb3a35bd3",
+    "triangles": 3980,
+    "frameP95Ms": [],
+    "gpuPassMedianMs": [],
+    "durationMs": [
+      5130.7,
+      1166.7,
+      1102.3
+    ],
+    "usableMs": [
+      236.6,
+      322.2,
+      332.6
+    ]
+  }
+]

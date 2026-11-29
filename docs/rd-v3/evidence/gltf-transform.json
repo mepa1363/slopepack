@@ -1,30 +1,81 @@
 {
-  "sourceSha256": "b818120f27b61e263a9093da00b5b07c55a073cbdf927b4c322861f6e47f96a5",
+  "sourceSha256": "b6c819cb54b2250c1a0f9fd691022e8668871a6e5358371242c2b4422f996c84",
   "package": "@gltf-transform/{core,extensions,functions} 4.5.1",
   "samples": [
     {
-      "rawJsonBytes": 10099403,
-      "baselineGlbBytes": 7572164,
-      "dedupGlbBytes": 7251040,
-      "geometryHash": "2049ca815427a0f7c3cada032b361b3fa0f7d7823f89b750af450eb29a7281de",
-      "packedSha256": "f7f4d7ac3987beab8f3ce46acb7904cabaaa0f0d54917d7b43b4456385c1f492",
-      "roundTripMs": 63.58383300000003
+      "rawJsonBytes": 10099615,
+      "baselineGlbBytes": 7572264,
+      "dedupGlbBytes": 7251140,
+      "geometryHash": "c5b0759548f6bc9011dbc42b896de3b3cf619fd06446690f8d2417299242bed8",
+      "nonMeshMatrixRoundoff": [
+        {
+          "node": 34,
+          "name": "",
+          "maxMatrixElementDelta": 1.1102230246251565e-16
+        },
+        {
+          "node": 35,
+          "name": "",
+          "maxMatrixElementDelta": 1.1102230246251565e-16
+        },
+        {
+          "node": 36,
+          "name": "",
+          "maxMatrixElementDelta": 1.7763568394002505e-15
+        }
+      ],
+      "packedSha256": "409d198e422b260b4dbfb6ec1660b6e2face27e284be87fdab1371201d08b13c",
+      "roundTripMs": 120.04012499999999
     },
     {
-      "rawJsonBytes": 10099403,
-      "baselineGlbBytes": 7572164,
-      "dedupGlbBytes": 7251040,
-      "geometryHash": "2049ca815427a0f7c3cada032b361b3fa0f7d7823f89b750af450eb29a7281de",
-      "packedSha256": "f7f4d7ac3987beab8f3ce46acb7904cabaaa0f0d54917d7b43b4456385c1f492",
-      "roundTripMs": 38.418000000000006
+      "rawJsonBytes": 10099615,
+      "baselineGlbBytes": 7572264,
+      "dedupGlbBytes": 7251140,
+      "geometryHash": "c5b0759548f6bc9011dbc42b896de3b3cf619fd06446690f8d2417299242bed8",
+      "nonMeshMatrixRoundoff": [
+        {
+          "node": 34,
+          "name": "",
+          "maxMatrixElementDelta": 1.1102230246251565e-16
+        },
+        {
+          "node": 35,
+          "name": "",
+          "maxMatrixElementDelta": 1.1102230246251565e-16
+        },
+        {
+          "node": 36,
+          "name": "",
+          "maxMatrixElementDelta": 1.7763568394002505e-15
+        }
+      ],
+      "packedSha256": "409d198e422b260b4dbfb6ec1660b6e2face27e284be87fdab1371201d08b13c",
+      "roundTripMs": 67.169375
     },
     {
-      "rawJsonBytes": 10099403,
-      "baselineGlbBytes": 7572164,
-      "dedupGlbBytes": 7251040,
-      "geometryHash": "2049ca815427a0f7c3cada032b361b3fa0f7d7823f89b750af450eb29a7281de",
-      "packedSha256": "f7f4d7ac3987beab8f3ce46acb7904cabaaa0f0d54917d7b43b4456385c1f492",
-      "roundTripMs": 36.11416700000001
+      "rawJsonBytes": 10099615,
+      "baselineGlbBytes": 7572264,
+      "dedupGlbBytes": 7251140,
+      "geometryHash": "c5b0759548f6bc9011dbc42b896de3b3cf619fd06446690f8d2417299242bed8",
+      "nonMeshMatrixRoundoff": [
+        {
+          "node": 34,
+          "name": "",
+          "maxMatrixElementDelta": 1.1102230246251565e-16
+        },
+        {
+          "node": 35,
+          "name": "",
+          "maxMatrixElementDelta": 1.1102230246251565e-16
+        },
+        {
+          "node": 36,
+          "name": "",
+          "maxMatrixElementDelta": 1.7763568394002505e-15
+        }
+      ],
+      "packedSha256": "409d198e422b260b4dbfb6ec1660b6e2face27e284be87fdab1371201d08b13c",
+      "roundTripMs": 63.77866700000004
     }
   ]
 }
