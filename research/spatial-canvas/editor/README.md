@@ -49,6 +49,18 @@ The following replay opens the archive in Chromium, selects surfaces, sketches a
 uv run --frozen python research/spatial-canvas/editor/property_replay.py "$PRIVATE_LOT/yard.slopepack"
 ```
 
+### Compare two terrain sources and open the yard offline
+
+With a federal workspace and a municipal pack in the same site frame, the following commands compare every original scan point on shared measured triangles and embed the viewer, scan sample and CAD in a local HTML file. Use a fresh private output directory and open its `open-yard.html` from disk. The comparison records source hashes. The offline exporter checks that the comparison belongs to the selected workspace.
+
+```sh
+uv run --frozen --with plyfile --with pillow python research/spatial-canvas/field/compare_terrain.py \
+  "$FEDERAL_PACK" "$MUNICIPAL_PACK" "$SCAN_PLY" "$PLACEMENT_JSON" "$PRIVATE_LOT/yard.slopepack" "$FIELD_DIR"
+node research/spatial-canvas/editor/build_offline.mjs "$PRIVATE_LOT/yard.slopepack" "$FIELD_DIR"
+```
+
+Use separate sheets for landmarks used in registration and independently measured checkpoints held back for field verification. The full scan comparison describes agreement with modeled ground. [Registration sheet](../field/registration-landmarks.csv) · [Independent checkpoint sheet](../field/independent-checkpoints.csv) · [Field session instructions](../../../docs/residential-field-session.md)
+
 ## Reproduce the measurements
 
 Install the repository's locked Python environment with `uv sync --frozen`. Install its Chromium binary with `uv run playwright install chromium`. Run from the editor directory with the map server and preview running. The workflow captures browser video locally with Playwright and needs ffmpeg for the 2× playback encode. The reference-laptop benchmark and inset-board experiment additionally use installed Google Chrome on macOS.

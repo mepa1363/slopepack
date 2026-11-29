@@ -4,9 +4,11 @@ import hashlib
 
 import numpy as np
 import pytest
+from compare_terrain import verify_source_roles
 from prepare_property import check_source_pack, placed_points, prepare
 
 from slopepack.project import Lock
+from slopepack.steps.clip import SOURCE_NAMES
 from slopepack.steps.exports import FILES as DATA_FILES
 
 
@@ -57,3 +59,15 @@ def test_receipt_rejects_swapped_surface_and_cad(tmp_path):
         with pytest.raises(ValueError, match="receipt"):
             check_source_pack(tmp_path)
         (tmp_path / name).write_bytes(b"original")
+
+
+def test_comparison_binds_each_ground_source_to_its_role():
+    federal, municipal = (
+        {"provenance": {"dem": {"measured": {"source": SOURCE_NAMES[key]}}}}
+        for key in ("hrdem", "city20")
+    )
+    verify_source_roles(federal, municipal)
+    with pytest.raises(ValueError, match="city20"):
+        verify_source_roles(federal, federal)
+    with pytest.raises(ValueError, match="hrdem"):
+        verify_source_roles(municipal, federal)

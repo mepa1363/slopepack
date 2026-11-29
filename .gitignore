@@ -11,6 +11,8 @@ node_modules/
 .env.*
 # scans and point clouds
 *.slopepack
+open-yard.html
+terrain-comparison.json
 *.ply
 *.las
 *.laz

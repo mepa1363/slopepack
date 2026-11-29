@@ -26,7 +26,9 @@ with sync_playwright() as runner:
     page.wait_for_timeout(350)
     shift = page.locator("#atlas").bounding_box()
     pts = f.evaluate(
-        """()=>{const s=window.mapStudy;const r=s.map.getCanvas().getBoundingClientRect();return [[0,-3],[4,-3],[4,0],[0,0],[0,-3]].map(p=>{const q=s.map.project(s.toGeo(p));return [q.x+r.x,q.y+r.y]})}"""
+        """()=>{const s=window.mapStudy;const r=s.map.getCanvas().getBoundingClientRect();
+        return [[0,-3],[4,-3],[4,0],[0,0],[0,-3]].map(p=>{
+            const q=s.map.project(s.toGeo(p));return [q.x+r.x,q.y+r.y]})}"""
     )
     drag(page, [(p[0] + shift["x"], p[1] + shift["y"]) for p in pts], steps=10)
     f.locator("#attach").click()

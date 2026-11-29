@@ -1,4 +1,4 @@
-"""Drive real screen events. Run after both Vite servers start, with Python Playwright + Chromium."""
+"""Drive Chromium through both running Vite servers with Python Playwright."""
 
 import json
 import os
@@ -6,6 +6,7 @@ import statistics
 import subprocess
 from pathlib import Path
 
+from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import sync_playwright
 
 OUT = Path(__file__).parent / "evidence"
@@ -125,7 +126,8 @@ def desktop(browser):
     for m in ["points", "splat", "hybrid", "misregistered"]:
         page.locator("#appearance").select_option(m)
         page.wait_for_function(
-            "m=>document.querySelector('#message').textContent.includes(m==='misregistered'?'Showing mesh':m+' appearance')",
+            "m=>document.querySelector('#message').textContent.includes("
+            "m==='misregistered'?'Showing mesh':m+' appearance')",
             arg=m,
             timeout=20000,
         )
@@ -162,7 +164,7 @@ def desktop(browser):
         page.wait_for_timeout(800)
         snap(page, "tldraw")
         tl = True
-    except Exception as e:
+    except PlaywrightError as e:
         tl = str(e)
     video = page.video
     ctx.close()
@@ -206,14 +208,16 @@ def bench(browser):
     load = p.evaluate("canvasLab.readyMs")
     click(p, "[data-camera=top]")
     p.evaluate("canvasLab.resetMetrics()")
-    for i in range(4):
+    for _ in range(4):
         drag(p, fixture_poly(p, [[0, -2], [3, -2], [3, 1], [0, 1], [0, -2]]), steps=14)
         click(p, "[data-convert=deck]")
     assert len(state(p)["objects"]) == 4
     p.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
     observations = p.evaluate("canvasLab.metrics()")
     gpu = p.evaluate(
-        """()=>{const gl=document.querySelector('canvas').getContext('webgl2');const x=gl.getExtension('WEBGL_debug_renderer_info');return x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)}"""
+        """()=>{const gl=document.querySelector('canvas').getContext('webgl2');
+        const x=gl.getExtension('WEBGL_debug_renderer_info');
+        return x?gl.getParameter(x.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)}"""
     )
     p.close()
     frames = observations["intervals"][1:]
@@ -279,7 +283,7 @@ if __name__ == "__main__":
         for name, fn in [("desktop", desktop), ("benchmark", bench), ("touch", touch)]:
             try:
                 results[name] = fn(b)
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - record each independent trial before failing
                 results[name] = {"failure": repr(e)}
                 print(name, repr(e), flush=True)
             (OUT / "journey.json").write_text(json.dumps(results, indent=2) + "\n")

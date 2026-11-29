@@ -113,6 +113,4 @@ for recording in [
     require(
         (RD / (recording + ".webm")).read_bytes()[:4] == b"\x1a\x45\xdf\xa3", "Missing recording"
     )
-print(
-    "Verified 12 reports, renderer and model matrices, recordings and integrity checks."
-)
+print("Verified 12 reports, renderer and model matrices, recordings and integrity checks.")
