@@ -44,6 +44,7 @@ class Viewport {
   visibility: Visibility;
   zoom = 1;
   private generation = 0;
+  private loading = false;
   marker: Point | undefined;
   points: Point[] = [];
   sectionLine: Point[] = [];
@@ -110,8 +111,8 @@ class Viewport {
     replace(this.toolbar, el("div", "segmented", ...views), el("span", "status-fill"),
       this.view === "Plan" ? action("−", () => { this.zoom = Math.max(0.7, this.zoom / 1.35); this.render(); }, "quiet") : null,
       this.view === "Plan" ? action("+", () => { this.zoom = Math.min(5, this.zoom * 1.35); this.render(); }, "quiet") : null,
-      action("Fit", () => { this.zoom = 1; if (this.scene) this.scene.fit(); else this.render(); }, "quiet"),
-      action("North", () => { if (this.scene) this.scene.north(); else this.setView("Plan"); }, "quiet"));
+      action("Fit", () => { if (this.loading) return; this.zoom = 1; if (this.scene) this.scene.fit(); else this.render(); }, "quiet"),
+      action("North", () => { if (this.loading) return; if (this.scene) this.scene.north(); else this.setView("Plan"); }, "quiet"));
     if (this.view === "Plan") {
       const plan = renderPlan({
         site: this.ctx.site, visibility: this.visibility, features: this.features, points: this.points,
@@ -136,6 +137,8 @@ class Viewport {
     const generation = this.generation;
     const unavailable = () => this.canvas.replaceChildren(el("div", "center-empty",
       el("p", "", "3D is unavailable. Use the terrain plan."), action("Open Plan", () => this.setView("Plan"), "primary")));
+    this.loading = true;
+    this.canvas.setAttribute("aria-busy", "true");
     try {
       const { renderScene } = await import("./scene3d");
       if (generation !== this.generation) return;
@@ -143,12 +146,18 @@ class Viewport {
         this.kind === "site" ? null : this.ctx.slot, this.visibility,
         this.marker, point => this.onPick(point, 0),
         store<number[]>(this.prefs + "-camera", []), camera => remember(this.prefs + "-camera", camera));
-    } catch {
+    } catch (error) {
+      console.error("3D scene failed", error);
       if (generation === this.generation) unavailable();
+    } finally {
+      if (generation === this.generation) {
+        this.loading = false;
+        this.canvas.removeAttribute("aria-busy");
+      }
     }
   }
 
-  dispose() { this.generation++; this.scene?.dispose(); this.scene = undefined; }
+  dispose() { this.generation++; this.loading = false; this.scene?.dispose(); this.scene = undefined; }
 }
 
 function area(points: Point[]): number {

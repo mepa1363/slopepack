@@ -114,7 +114,7 @@ def test_text_pairs_meet_wcag_aa(label, fg, bg):
 # --- browser checks ----------------------------------------------------------------------------
 
 
-def _built_site(tmp_path, monkeypatch, runtime, server_context):
+def _built_site(runtime, server_context):
     """Open Studio on the synthetic parcel and build its site model (pointer set-up only)."""
     page = runtime.chromium.launch().new_page(viewport={"width": 1440, "height": 900})
     page.set_default_timeout(20_000)
@@ -143,7 +143,7 @@ def studio(tmp_path, monkeypatch):
     with rasterio.open(tile, "r+") as raster:
         raster.write(raster.read(1) * 0 + 1000.0, 1)
     with _serve(tmp_path / "lots", monkeypatch, tile) as server, sync_playwright() as runtime:
-        page = _built_site(tmp_path, monkeypatch, runtime, server)
+        page = _built_site(runtime, server)
         yield page, server, tmp_path
         page.context.browser.close()
 
@@ -181,8 +181,9 @@ def test_keyboard_only_tabs_options_and_deliver(studio):
     page, _server, tmp_path = studio
     tabs = page.get_by_role("navigation", name="Workspaces")
 
-    # Workspace tabs: reach and operate each one with Tab and Enter only.
-    for name in ["Design"]:
+    # Workspace tabs, Tab and Enter only. Compare is disabled until checks exist, so it is
+    # skipped here; Deliver is covered below. Design comes last to start the option steps.
+    for name in ["Site", "Design", "Capture", "Design"]:
         _press_on(page, tabs.get_by_role("button", name=name, exact=True))
         expect(tabs.get_by_role("button", name=name, exact=True)).to_have_attribute(
             "aria-current", "page"
@@ -201,10 +202,15 @@ def test_keyboard_only_tabs_options_and_deliver(studio):
     _press_on(page, copy)
     expect(copy).to_have_attribute("aria-pressed", "true")
 
-    # Escape cancels a drawing gesture and keeps focus in the page.
+    # Escape cancels the drawing gesture and restores the selection hint.
     _press_on(page, page.get_by_role("button", name="Terrace", exact=True))
+    drawing = page.get_by_text("Enter finishes and Escape cancels.", exact=False)
+    expect(drawing).to_be_visible()
     page.keyboard.press("Escape")
-    assert page.evaluate("document.activeElement !== null")
+    expect(drawing).to_have_count(0)
+    expect(
+        page.get_by_text("Select a feature to edit its vertices and properties.")
+    ).to_be_visible()
 
     # Deliver controls: checkbox with Space, buttons with Enter.
     _press_on(page, tabs.get_by_role("button", name="Deliver", exact=True))
