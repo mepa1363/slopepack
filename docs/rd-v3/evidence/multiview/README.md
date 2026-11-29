@@ -36,4 +36,10 @@ bash research/rd-v3/conditioning/multiview.sh "$multiview_output/run"
 uv run --script research/rd-v3/conditioning/multiview.py "$RD_CONTROLS" "$multiview_output"
 ```
 
+To replay the correspondence calculations and contact sheet directly from the checked-in evidence, use the following command. It verifies each input and generated-frame hash without loading the model or starting a GPU session.
+
+```sh
+uv run --script research/rd-v3/conditioning/multiview.py --archived docs/rd-v3/evidence/multiview/controls docs/rd-v3/evidence/multiview
+```
+
 The comparison verifies the prior input digests and records each projection matrix, geometry and revision identity in the retained controls. The southeast inputs and output are linked through the previous ledger. Files under `controls/` and `run/` retain the three new conditions, the filtered frame, and both available localized images.

@@ -79,6 +79,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("controls", type=Path)
     parser.add_argument("out", type=Path)
+    parser.add_argument(
+        "--archived", action="store_true", help="Read the checked-in control layout"
+    )
     args = parser.parse_args()
     srcs, runs = {}, []
     old = json.loads((PREVIOUS / "results.json").read_text())
@@ -98,6 +101,8 @@ def main():
             if r["camera"] == cam and r["seed"] == 23 and r["explicit_edge_scale"] == 1.0
         ]
         folder = args.controls / "moderate" / cam
+        if args.archived:
+            folder = PREVIOUS if previous else args.controls / cam
         meta = json.loads((folder / "conditioning.json").read_text())
         assert any(p["checksums"] == meta["checksums"] for p in index)
         for name, digest in meta["checksums"].items():
@@ -113,8 +118,8 @@ def main():
             sha(np.repeat(edges[:, :, None], 3, axis=2).tobytes())
             == row["inputs"]["control_rgb_sha256"]
         )
-        if not previous:
-            snapshot = args.out / "controls" / cam
+        snapshot = args.out / "controls" / cam
+        if not previous and snapshot.resolve() != folder.resolve():
             snapshot.mkdir(parents=True, exist_ok=True)
             for file in (
                 "rgb.png",
