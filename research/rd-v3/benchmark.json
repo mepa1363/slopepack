@@ -1,0 +1,1038 @@
+{
+  "schema": 1,
+  "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+  },
+  "sites": {
+    "flat": {
+      "site": {
+        "id": "yard-flat-v1",
+        "slope": 0,
+        "bounds": [
+          -12,
+          -10,
+          12,
+          10
+        ],
+        "frame": {
+          "horizontal": "site-local east,north in metres",
+          "origin_wgs84": [
+            -114.07,
+            51.05
+          ],
+          "vertical": "synthetic local zero, no physical height tie"
+        },
+        "units": "m",
+        "provenance": {
+          "source": "Original analytical controls",
+          "sourceDate": "2026-11-28",
+          "license": "CC0-1.0",
+          "confidence": "synthetic"
+        },
+        "house": {
+          "footprint": [
+            [
+              -10,
+              3
+            ],
+            [
+              -4,
+              3
+            ],
+            [
+              -4,
+              9
+            ],
+            [
+              -10,
+              9
+            ]
+          ],
+          "roof_local_m": 4
+        },
+        "existing": [
+          "terrain",
+          "house"
+        ],
+        "contextWall": {
+          "id": "wall-study",
+          "line": [
+            [
+              -8,
+              -6
+            ],
+            [
+              -4,
+              -6
+            ]
+          ],
+          "heightM": 0.6
+        },
+        "vegetation": [
+          {
+            "id": "tree-a",
+            "east": 8,
+            "north": 5,
+            "heightM": 4.5
+          },
+          {
+            "id": "tree-b",
+            "east": -9,
+            "north": -3,
+            "heightM": 3.8
+          },
+          {
+            "id": "tree-c",
+            "east": 5,
+            "north": 7,
+            "heightM": 3.2
+          }
+        ]
+      },
+      "revision": {
+        "schema": 1,
+        "baselineId": "yard-flat-v1",
+        "id": "benchmark-v1",
+        "objects": [
+          {
+            "id": "deck-1",
+            "kind": "deck",
+            "points": [
+              [
+                0,
+                -3
+              ],
+              [
+                4,
+                -3
+              ],
+              [
+                4,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "material": "cedar",
+            "width": 0.8,
+            "level": 0.9,
+            "locked": false,
+            "source": "sketch",
+            "strokeId": null,
+            "anchor": {
+              "surface": "terrain",
+              "version": "yard-flat-v1",
+              "frame": "ENU",
+              "reference": "level relative to fixture datum"
+            }
+          },
+          {
+            "id": "path-1",
+            "kind": "path",
+            "points": [
+              [
+                4,
+                -2
+              ],
+              [
+                7,
+                -2
+              ],
+              [
+                8,
+                -5
+              ]
+            ],
+            "material": "gravel",
+            "width": 0.8,
+            "level": null,
+            "locked": false,
+            "source": "sketch",
+            "strokeId": null,
+            "anchor": {
+              "surface": "terrain",
+              "version": "yard-flat-v1",
+              "frame": "ENU",
+              "reference": "sample local ground"
+            }
+          },
+          {
+            "id": "patio-1",
+            "kind": "area",
+            "points": [
+              [
+                -7,
+                -4
+              ],
+              [
+                -4,
+                -4
+              ],
+              [
+                -4,
+                -2
+              ],
+              [
+                -7,
+                -2
+              ]
+            ],
+            "material": "stone",
+            "width": 0.8,
+            "level": null,
+            "locked": false,
+            "source": "sketch",
+            "strokeId": null,
+            "anchor": {
+              "surface": "terrain",
+              "version": "yard-flat-v1",
+              "frame": "ENU",
+              "reference": "sample local ground"
+            }
+          },
+          {
+            "id": "bench-1",
+            "kind": "furniture",
+            "points": [
+              [
+                6,
+                1
+              ]
+            ],
+            "material": "cedar",
+            "width": 0.8,
+            "level": null,
+            "locked": false,
+            "source": "sketch",
+            "strokeId": null,
+            "anchor": {
+              "surface": "terrain",
+              "version": "yard-flat-v1",
+              "frame": "ENU",
+              "reference": "sample local ground"
+            }
+          }
+        ]
+      },
+      "cameras": [
+        {
+          "id": "plan",
+          "eye": [
+            0,
+            0,
+            28
+          ],
+          "target": [
+            0,
+            0,
+            0
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "orbit",
+          "eye": [
+            19,
+            -23,
+            17
+          ],
+          "target": [
+            0,
+            0,
+            0
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "eye-se",
+          "eye": [
+            9,
+            -9,
+            1.65
+          ],
+          "target": [
+            1,
+            -1,
+            0.8
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "eye-sw",
+          "eye": [
+            -10,
+            -8,
+            1.65
+          ],
+          "target": [
+            1,
+            -1,
+            0.8
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "eye-nw",
+          "eye": [
+            -2,
+            9,
+            1.65
+          ],
+          "target": [
+            1,
+            -1,
+            0.8
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "eye-ne",
+          "eye": [
+            10,
+            8,
+            1.65
+          ],
+          "target": [
+            1,
+            -1,
+            0.8
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        }
+      ],
+      "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+      "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf"
+    },
+    "moderate": {
+      "site": {
+        "id": "yard-moderate-v1",
+        "slope": 0.12,
+        "bounds": [
+          -12,
+          -10,
+          12,
+          10
+        ],
+        "frame": {
+          "horizontal": "site-local east,north in metres",
+          "origin_wgs84": [
+            -114.07,
+            51.05
+          ],
+          "vertical": "synthetic local zero, no physical height tie"
+        },
+        "units": "m",
+        "provenance": {
+          "source": "Original analytical controls",
+          "sourceDate": "2026-11-28",
+          "license": "CC0-1.0",
+          "confidence": "synthetic"
+        },
+        "house": {
+          "footprint": [
+            [
+              -10,
+              3
+            ],
+            [
+              -4,
+              3
+            ],
+            [
+              -4,
+              9
+            ],
+            [
+              -10,
+              9
+            ]
+          ],
+          "roof_local_m": 4
+        },
+        "existing": [
+          "terrain",
+          "house"
+        ],
+        "contextWall": {
+          "id": "wall-study",
+          "line": [
+            [
+              -8,
+              -6
+            ],
+            [
+              -4,
+              -6
+            ]
+          ],
+          "heightM": 0.6
+        },
+        "vegetation": [
+          {
+            "id": "tree-a",
+            "east": 8,
+            "north": 5,
+            "heightM": 4.5
+          },
+          {
+            "id": "tree-b",
+            "east": -9,
+            "north": -3,
+            "heightM": 3.8
+          },
+          {
+            "id": "tree-c",
+            "east": 5,
+            "north": 7,
+            "heightM": 3.2
+          }
+        ]
+      },
+      "revision": {
+        "schema": 1,
+        "baselineId": "yard-moderate-v1",
+        "id": "benchmark-v1",
+        "objects": [
+          {
+            "id": "deck-1",
+            "kind": "deck",
+            "points": [
+              [
+                0,
+                -3
+              ],
+              [
+                4,
+                -3
+              ],
+              [
+                4,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "material": "cedar",
+            "width": 0.8,
+            "level": 0.9,
+            "locked": false,
+            "source": "sketch",
+            "strokeId": null,
+            "anchor": {
+              "surface": "terrain",
+              "version": "yard-moderate-v1",
+              "frame": "ENU",
+              "reference": "level relative to fixture datum"
+            }
+          },
+          {
+            "id": "path-1",
+            "kind": "path",
+            "points": [
+              [
+                4,
+                -2
+              ],
+              [
+                7,
+                -2
+              ],
+              [
+                8,
+                -5
+              ]
+            ],
+            "material": "gravel",
+            "width": 0.8,
+            "level": null,
+            "locked": false,
+            "source": "sketch",
+            "strokeId": null,
+            "anchor": {
+              "surface": "terrain",
+              "version": "yard-moderate-v1",
+              "frame": "ENU",
+              "reference": "sample local ground"
+            }
+          },
+          {
+            "id": "patio-1",
+            "kind": "area",
+            "points": [
+              [
+                -7,
+                -4
+              ],
+              [
+                -4,
+                -4
+              ],
+              [
+                -4,
+                -2
+              ],
+              [
+                -7,
+                -2
+              ]
+            ],
+            "material": "stone",
+            "width": 0.8,
+            "level": null,
+            "locked": false,
+            "source": "sketch",
+            "strokeId": null,
+            "anchor": {
+              "surface": "terrain",
+              "version": "yard-moderate-v1",
+              "frame": "ENU",
+              "reference": "sample local ground"
+            }
+          },
+          {
+            "id": "bench-1",
+            "kind": "furniture",
+            "points": [
+              [
+                6,
+                1
+              ]
+            ],
+            "material": "cedar",
+            "width": 0.8,
+            "level": null,
+            "locked": false,
+            "source": "sketch",
+            "strokeId": null,
+            "anchor": {
+              "surface": "terrain",
+              "version": "yard-moderate-v1",
+              "frame": "ENU",
+              "reference": "sample local ground"
+            }
+          }
+        ]
+      },
+      "cameras": [
+        {
+          "id": "plan",
+          "eye": [
+            0,
+            0,
+            28
+          ],
+          "target": [
+            0,
+            0,
+            0
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "orbit",
+          "eye": [
+            19,
+            -23,
+            17
+          ],
+          "target": [
+            0,
+            0,
+            0
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "eye-se",
+          "eye": [
+            9,
+            -9,
+            2.73
+          ],
+          "target": [
+            1,
+            -1,
+            0.82
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "eye-sw",
+          "eye": [
+            -10,
+            -8,
+            0.44999999999999996
+          ],
+          "target": [
+            1,
+            -1,
+            0.82
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "eye-nw",
+          "eye": [
+            -2,
+            9,
+            1.41
+          ],
+          "target": [
+            1,
+            -1,
+            0.82
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "eye-ne",
+          "eye": [
+            10,
+            8,
+            2.8499999999999996
+          ],
+          "target": [
+            1,
+            -1,
+            0.82
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        }
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697"
+    },
+    "steep": {
+      "site": {
+        "id": "yard-steep-v1",
+        "slope": 0.35,
+        "bounds": [
+          -12,
+          -10,
+          12,
+          10
+        ],
+        "frame": {
+          "horizontal": "site-local east,north in metres",
+          "origin_wgs84": [
+            -114.07,
+            51.05
+          ],
+          "vertical": "synthetic local zero, no physical height tie"
+        },
+        "units": "m",
+        "provenance": {
+          "source": "Original analytical controls",
+          "sourceDate": "2026-11-28",
+          "license": "CC0-1.0",
+          "confidence": "synthetic"
+        },
+        "house": {
+          "footprint": [
+            [
+              -10,
+              3
+            ],
+            [
+              -4,
+              3
+            ],
+            [
+              -4,
+              9
+            ],
+            [
+              -10,
+              9
+            ]
+          ],
+          "roof_local_m": 4
+        },
+        "existing": [
+          "terrain",
+          "house"
+        ],
+        "contextWall": {
+          "id": "wall-study",
+          "line": [
+            [
+              -8,
+              -6
+            ],
+            [
+              -4,
+              -6
+            ]
+          ],
+          "heightM": 0.6
+        },
+        "vegetation": [
+          {
+            "id": "tree-a",
+            "east": 8,
+            "north": 5,
+            "heightM": 4.5
+          },
+          {
+            "id": "tree-b",
+            "east": -9,
+            "north": -3,
+            "heightM": 3.8
+          },
+          {
+            "id": "tree-c",
+            "east": 5,
+            "north": 7,
+            "heightM": 3.2
+          }
+        ]
+      },
+      "revision": {
+        "schema": 1,
+        "baselineId": "yard-steep-v1",
+        "id": "benchmark-v1",
+        "objects": [
+          {
+            "id": "deck-1",
+            "kind": "deck",
+            "points": [
+              [
+                0,
+                -3
+              ],
+              [
+                4,
+                -3
+              ],
+              [
+                4,
+                0
+              ],
+              [
+                0,
+                0
+              ]
+            ],
+            "material": "cedar",
+            "width": 0.8,
+            "level": 1.7,
+            "locked": false,
+            "source": "sketch",
+            "strokeId": null,
+            "anchor": {
+              "surface": "terrain",
+              "version": "yard-steep-v1",
+              "frame": "ENU",
+              "reference": "level relative to fixture datum"
+            }
+          },
+          {
+            "id": "path-1",
+            "kind": "path",
+            "points": [
+              [
+                4,
+                -2
+              ],
+              [
+                7,
+                -2
+              ],
+              [
+                8,
+                -5
+              ]
+            ],
+            "material": "gravel",
+            "width": 0.8,
+            "level": null,
+            "locked": false,
+            "source": "sketch",
+            "strokeId": null,
+            "anchor": {
+              "surface": "terrain",
+              "version": "yard-steep-v1",
+              "frame": "ENU",
+              "reference": "sample local ground"
+            }
+          },
+          {
+            "id": "patio-1",
+            "kind": "area",
+            "points": [
+              [
+                -7,
+                -4
+              ],
+              [
+                -4,
+                -4
+              ],
+              [
+                -4,
+                -2
+              ],
+              [
+                -7,
+                -2
+              ]
+            ],
+            "material": "stone",
+            "width": 0.8,
+            "level": null,
+            "locked": false,
+            "source": "sketch",
+            "strokeId": null,
+            "anchor": {
+              "surface": "terrain",
+              "version": "yard-steep-v1",
+              "frame": "ENU",
+              "reference": "sample local ground"
+            }
+          },
+          {
+            "id": "bench-1",
+            "kind": "furniture",
+            "points": [
+              [
+                6,
+                1
+              ]
+            ],
+            "material": "cedar",
+            "width": 0.8,
+            "level": null,
+            "locked": false,
+            "source": "sketch",
+            "strokeId": null,
+            "anchor": {
+              "surface": "terrain",
+              "version": "yard-steep-v1",
+              "frame": "ENU",
+              "reference": "sample local ground"
+            }
+          }
+        ]
+      },
+      "cameras": [
+        {
+          "id": "plan",
+          "eye": [
+            0,
+            0,
+            28
+          ],
+          "target": [
+            0,
+            0,
+            0
+          ],
+          "up": [
+            0,
+            1,
+            0
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "orbit",
+          "eye": [
+            19,
+            -23,
+            17
+          ],
+          "target": [
+            0,
+            0,
+            0
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "eye-se",
+          "eye": [
+            9,
+            -9,
+            4.8
+          ],
+          "target": [
+            1,
+            -1,
+            1.0499999999999998
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "eye-sw",
+          "eye": [
+            -10,
+            -8,
+            -1.85
+          ],
+          "target": [
+            1,
+            -1,
+            1.0499999999999998
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "eye-nw",
+          "eye": [
+            -2,
+            9,
+            0.95
+          ],
+          "target": [
+            1,
+            -1,
+            1.0499999999999998
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        {
+          "id": "eye-ne",
+          "eye": [
+            10,
+            8,
+            5.15
+          ],
+          "target": [
+            1,
+            -1,
+            1.0499999999999998
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        }
+      ],
+      "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+      "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a"
+    }
+  }
+}

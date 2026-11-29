@@ -1,0 +1,29 @@
+{
+  "baselineCommit": "b00d5d40af037be71cc14955175bd291913c4416",
+  "productionCodeChangesFromBaseline": false,
+  "provisionedCommand": "uv run --frozen --extra scan pytest -q",
+  "passed": 591,
+  "skipped": 2,
+  "warnings": 1,
+  "seconds": 1137.96,
+  "skipReason": "Two parametrizations of tests/test_render_blender.py require the optional Blender CLI executable. V3 used the bpy wheel in a separate environment.",
+  "priorUnprovisioned": {
+    "passed": 497,
+    "failed": 51,
+    "skipped": 14,
+    "warnings": 1,
+    "seconds": 665.64
+  },
+  "viewerTypecheck": "passed",
+  "viewerBuild": "passed",
+  "spatialBundleBuild": "passed",
+  "unmap": {
+    "repo": "unmap-dev/unmap",
+    "commit": "54b87cf47cf1ccb9893b3e07a7347315bfcb0d50",
+    "package": "packages/elevation",
+    "version": "0.37.2",
+    "testFiles": 2,
+    "passed": 24,
+    "transport": "stubbed"
+  }
+}

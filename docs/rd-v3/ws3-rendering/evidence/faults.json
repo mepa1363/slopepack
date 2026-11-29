@@ -1,0 +1,213 @@
+[
+  {
+    "site": "flat",
+    "fileLoadFailures": [
+      "wood_floor_deck/Diffuse unavailable; base material fallback",
+      "wood_floor_deck/nor_gl unavailable; base material fallback",
+      "wood_floor_deck/arm unavailable; base material fallback",
+      "grass_ground/Diffuse unavailable; base material fallback",
+      "grass_ground/nor_gl unavailable; base material fallback",
+      "grass_ground/arm unavailable; base material fallback",
+      "gravel_floor/Diffuse unavailable; base material fallback",
+      "gravel_floor/nor_gl unavailable; base material fallback",
+      "gravel_floor/arm unavailable; base material fallback",
+      "rectangular_paving/Diffuse unavailable; base material fallback",
+      "rectangular_paving/nor_gl unavailable; base material fallback",
+      "rectangular_paving/arm unavailable; base material fallback"
+    ],
+    "geometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+    "registered": {
+      "maxPixelError": 2.411662016538279e-13,
+      "maxSeamM": 0,
+      "thresholdTexels": 2,
+      "uvErrors": [
+        5.684341886080802e-14,
+        5.684341886080802e-14,
+        5.1237965343830035e-14,
+        4.263256414560601e-14,
+        1.0247593068766007e-13,
+        8.526512829121202e-14,
+        1.797546735911271e-13,
+        2.411662016538279e-13
+      ],
+      "seamErrors": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "mode": "textured synthetic facade"
+    },
+    "rejected": {
+      "maxPixelError": 115.2000000000001,
+      "maxSeamM": 0,
+      "thresholdTexels": 2,
+      "uvErrors": [
+        115.19999999999999,
+        115.19999999999999,
+        115.20000000000002,
+        115.20000000000002,
+        115.2000000000001,
+        115.2000000000001,
+        115.2000000000001,
+        115.2000000000001
+      ],
+      "seamErrors": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "mode": "mesh-only facade"
+    }
+  },
+  {
+    "site": "moderate",
+    "fileLoadFailures": [
+      "wood_floor_deck/Diffuse unavailable; base material fallback",
+      "wood_floor_deck/nor_gl unavailable; base material fallback",
+      "wood_floor_deck/arm unavailable; base material fallback",
+      "grass_ground/Diffuse unavailable; base material fallback",
+      "grass_ground/nor_gl unavailable; base material fallback",
+      "grass_ground/arm unavailable; base material fallback",
+      "gravel_floor/Diffuse unavailable; base material fallback",
+      "gravel_floor/nor_gl unavailable; base material fallback",
+      "gravel_floor/arm unavailable; base material fallback",
+      "rectangular_paving/Diffuse unavailable; base material fallback",
+      "rectangular_paving/nor_gl unavailable; base material fallback",
+      "rectangular_paving/arm unavailable; base material fallback"
+    ],
+    "geometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+    "registered": {
+      "maxPixelError": 5.056167026395997e-06,
+      "maxSeamM": 9.536743172944284e-08,
+      "thresholdTexels": 2,
+      "uvErrors": [
+        7.223095508379629e-07,
+        5.056167026395997e-06,
+        7.223096076813817e-07,
+        5.056166969552578e-06,
+        7.223095792596773e-07,
+        5.056167026395997e-06,
+        7.223095792596923e-07,
+        5.0561669695525805e-06
+      ],
+      "seamErrors": [
+        1.0733604560719812e-08,
+        9.536743172944284e-08,
+        1.0733604560719812e-08,
+        9.536743172944284e-08,
+        1.0733604560719812e-08,
+        9.536743172944284e-08,
+        1.0733604560719812e-08,
+        9.536743172944284e-08
+      ],
+      "mode": "textured synthetic facade"
+    },
+    "rejected": {
+      "maxPixelError": 115.2000000000002,
+      "maxSeamM": 9.536743172944284e-08,
+      "thresholdTexels": 2,
+      "uvErrors": [
+        115.19999999999999,
+        115.20000000000009,
+        115.19999999999997,
+        115.20000000000007,
+        115.2000000000001,
+        115.2000000000002,
+        115.2000000000001,
+        115.2000000000002
+      ],
+      "seamErrors": [
+        1.0733604560719812e-08,
+        9.536743172944284e-08,
+        1.0733604560719812e-08,
+        9.536743172944284e-08,
+        1.0733604560719812e-08,
+        9.536743172944284e-08,
+        1.0733604560719812e-08,
+        9.536743172944284e-08
+      ],
+      "mode": "mesh-only facade"
+    },
+    "fallbackImageSha256": "147a95fdb704cf35ef3a5206814497cd16595c59bc1c0843b20cb13c9078e24c"
+  },
+  {
+    "site": "steep",
+    "fileLoadFailures": [
+      "wood_floor_deck/Diffuse unavailable; base material fallback",
+      "wood_floor_deck/nor_gl unavailable; base material fallback",
+      "wood_floor_deck/arm unavailable; base material fallback",
+      "grass_ground/Diffuse unavailable; base material fallback",
+      "grass_ground/nor_gl unavailable; base material fallback",
+      "grass_ground/arm unavailable; base material fallback",
+      "gravel_floor/Diffuse unavailable; base material fallback",
+      "gravel_floor/nor_gl unavailable; base material fallback",
+      "gravel_floor/arm unavailable; base material fallback",
+      "rectangular_paving/Diffuse unavailable; base material fallback",
+      "rectangular_paving/nor_gl unavailable; base material fallback",
+      "rectangular_paving/arm unavailable; base material fallback"
+    ],
+    "geometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+    "registered": {
+      "maxPixelError": 8.526512829121202e-14,
+      "maxSeamM": 2.3746489885567712e-08,
+      "thresholdTexels": 2,
+      "uvErrors": [
+        5.684341886080802e-14,
+        0,
+        5.684341886080802e-14,
+        5.684341886080802e-14,
+        0,
+        0,
+        0,
+        8.526512829121202e-14
+      ],
+      "seamErrors": [
+        2.3746489885567712e-08,
+        0,
+        2.3746489885567712e-08,
+        0,
+        2.3746489885567712e-08,
+        0,
+        2.3746489885567712e-08,
+        0
+      ],
+      "mode": "textured synthetic facade"
+    },
+    "rejected": {
+      "maxPixelError": 115.20000000000002,
+      "maxSeamM": 2.3746489885567712e-08,
+      "thresholdTexels": 2,
+      "uvErrors": [
+        115.19999999999999,
+        115.19999999999999,
+        115.19999999999997,
+        115.19999999999997,
+        115.20000000000002,
+        115.20000000000002,
+        115.19999999999993,
+        115.20000000000002
+      ],
+      "seamErrors": [
+        2.3746489885567712e-08,
+        0,
+        2.3746489885567712e-08,
+        0,
+        2.3746489885567712e-08,
+        0,
+        2.3746489885567712e-08,
+        0
+      ],
+      "mode": "mesh-only facade"
+    }
+  }
+]

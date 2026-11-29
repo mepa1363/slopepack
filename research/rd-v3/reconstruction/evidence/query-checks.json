@@ -1,0 +1,314 @@
+{
+  "flat": {
+    "samples": [
+      {
+        "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+        "units": "m",
+        "east": 0,
+        "north": 0,
+        "sourceHash": "0064b1c9b9994664b44eede760a7e87f00ce281837b5f15c1193ee4d1c843e6f",
+        "verticalDatum": "synthetic local zero",
+        "origin": null,
+        "status": "synthetic",
+        "upM": -0.0013763373385773526,
+        "gradientENU": [
+          -0.010137735542930805,
+          0.010939570940388312
+        ],
+        "triangle": 2832
+      },
+      {
+        "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+        "units": "m",
+        "east": 4,
+        "north": 0,
+        "sourceHash": "0064b1c9b9994664b44eede760a7e87f00ce281837b5f15c1193ee4d1c843e6f",
+        "verticalDatum": "synthetic local zero",
+        "origin": null,
+        "status": "synthetic",
+        "upM": 0.00847789248099489,
+        "gradientENU": [
+          -0.008050898558722142,
+          -0.00870825677891355
+        ],
+        "triangle": 956
+      },
+      {
+        "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+        "units": "m",
+        "east": 10,
+        "north": -7,
+        "sourceHash": "0064b1c9b9994664b44eede760a7e87f00ce281837b5f15c1193ee4d1c843e6f",
+        "verticalDatum": "synthetic local zero",
+        "origin": null,
+        "status": "unknown",
+        "upM": null,
+        "reason": "No supported ground triangle"
+      },
+      {
+        "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+        "units": "m",
+        "east": 800,
+        "north": 0,
+        "sourceHash": "0064b1c9b9994664b44eede760a7e87f00ce281837b5f15c1193ee4d1c843e6f",
+        "verticalDatum": "synthetic local zero",
+        "origin": null,
+        "status": "unknown",
+        "upM": null,
+        "reason": "No supported ground triangle"
+      }
+    ],
+    "threeQueryBatchMs": [
+      5.791167030110955,
+      0.6686670240014791,
+      0.6505409255623817
+    ],
+    "pointErrorAgainstAnalyticM": [
+      0.0013763373385773526,
+      0.00847789248099489
+    ],
+    "noisySourceWithin1cmAtBothQueries": true
+  },
+  "moderate": {
+    "samples": [
+      {
+        "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+        "units": "m",
+        "east": 0,
+        "north": 0,
+        "sourceHash": "51f129186621a4c81815d7f7aebc31328900fa5f0e8c9863a27ab80456b51e7d",
+        "verticalDatum": "synthetic local zero",
+        "origin": null,
+        "status": "synthetic",
+        "upM": -0.0007990235971731737,
+        "gradientENU": [
+          0.1089695406696106,
+          0.011524272017482184
+        ],
+        "triangle": 2832
+      },
+      {
+        "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+        "units": "m",
+        "east": 4,
+        "north": 0,
+        "sourceHash": "51f129186621a4c81815d7f7aebc31328900fa5f0e8c9863a27ab80456b51e7d",
+        "verticalDatum": "synthetic local zero",
+        "origin": null,
+        "status": "synthetic",
+        "upM": 0.48901322708758066,
+        "gradientENU": [
+          0.11156458462720185,
+          -0.008067627824360496
+        ],
+        "triangle": 956
+      },
+      {
+        "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+        "units": "m",
+        "east": 10,
+        "north": -7,
+        "sourceHash": "51f129186621a4c81815d7f7aebc31328900fa5f0e8c9863a27ab80456b51e7d",
+        "verticalDatum": "synthetic local zero",
+        "origin": null,
+        "status": "unknown",
+        "upM": null,
+        "reason": "No supported ground triangle"
+      },
+      {
+        "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+        "units": "m",
+        "east": 800,
+        "north": 0,
+        "sourceHash": "51f129186621a4c81815d7f7aebc31328900fa5f0e8c9863a27ab80456b51e7d",
+        "verticalDatum": "synthetic local zero",
+        "origin": null,
+        "status": "unknown",
+        "upM": null,
+        "reason": "No supported ground triangle"
+      }
+    ],
+    "threeQueryBatchMs": [
+      2.864917041733861,
+      0.31483289785683155,
+      0.31100003980100155
+    ],
+    "pointErrorAgainstAnalyticM": [
+      0.0007990235971731737,
+      0.009013227087580677
+    ],
+    "noisySourceWithin1cmAtBothQueries": true
+  },
+  "steep": {
+    "samples": [
+      {
+        "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+        "units": "m",
+        "east": 0,
+        "north": 0,
+        "sourceHash": "a0f1cfa8218f26f8af91c46646e310424ee6534c9c5bbc6319f5b5e66d94a181",
+        "verticalDatum": "synthetic local zero",
+        "origin": null,
+        "status": "synthetic",
+        "upM": 0.000307494401117432,
+        "gradientENU": [
+          0.33725848549186455,
+          0.012644949075767067
+        ],
+        "triangle": 2832
+      },
+      {
+        "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+        "units": "m",
+        "east": 4,
+        "north": 0,
+        "sourceHash": "a0f1cfa8218f26f8af91c46646e310424ee6534c9c5bbc6319f5b5e66d94a181",
+        "verticalDatum": "synthetic local zero",
+        "origin": null,
+        "status": "synthetic",
+        "upM": 1.4100393204416986,
+        "gradientENU": [
+          0.34082763508926506,
+          -0.006839921011944197
+        ],
+        "triangle": 956
+      },
+      {
+        "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+        "units": "m",
+        "east": 10,
+        "north": -7,
+        "sourceHash": "a0f1cfa8218f26f8af91c46646e310424ee6534c9c5bbc6319f5b5e66d94a181",
+        "verticalDatum": "synthetic local zero",
+        "origin": null,
+        "status": "unknown",
+        "upM": null,
+        "reason": "No supported ground triangle"
+      },
+      {
+        "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+        "units": "m",
+        "east": 800,
+        "north": 0,
+        "sourceHash": "a0f1cfa8218f26f8af91c46646e310424ee6534c9c5bbc6319f5b5e66d94a181",
+        "verticalDatum": "synthetic local zero",
+        "origin": null,
+        "status": "unknown",
+        "upM": null,
+        "reason": "No supported ground triangle"
+      }
+    ],
+    "threeQueryBatchMs": [
+      2.6822080835700035,
+      0.2938751131296158,
+      0.28962502256035805
+    ],
+    "pointErrorAgainstAnalyticM": [
+      0.000307494401117432,
+      0.01003932044169864
+    ],
+    "noisySourceWithin1cmAtBothQueries": false
+  },
+  "riley": {
+    "samples": [
+      {
+        "siteHash": "04b9fab3764770704ca688eed698370f4b47be4b8b4699e6ed3ea3a29eabb8dc",
+        "units": "m",
+        "east": 0,
+        "north": 0,
+        "sourceHash": "bfc44247dd4c8233f08924a8c91ff1857535a9b57c6857d63a92453b0f7bf754",
+        "verticalDatum": "CGVD2013",
+        "origin": {
+          "e": 704000.0,
+          "n": 5660416.0,
+          "h": 1047.0,
+          "crs": "EPSG:2955",
+          "vdatum": "CGVD2013",
+          "method": "Study centre and floored minimum terrain height"
+        },
+        "status": "DTM reconstruction; field accuracy unverified",
+        "upM": 0.98309326171875,
+        "gradientENU": [
+          0.0113525390625,
+          0.008544921875
+        ],
+        "triangle": 3968
+      },
+      {
+        "siteHash": "04b9fab3764770704ca688eed698370f4b47be4b8b4699e6ed3ea3a29eabb8dc",
+        "units": "m",
+        "east": 75,
+        "north": 1,
+        "sourceHash": "bfc44247dd4c8233f08924a8c91ff1857535a9b57c6857d63a92453b0f7bf754",
+        "verticalDatum": "CGVD2013",
+        "origin": {
+          "e": 704000.0,
+          "n": 5660416.0,
+          "h": 1047.0,
+          "crs": "EPSG:2955",
+          "vdatum": "CGVD2013",
+          "method": "Study centre and floored minimum terrain height"
+        },
+        "status": "unknown",
+        "upM": null,
+        "reason": "No supported ground triangle"
+      }
+    ],
+    "threeQueryBatchMs": [
+      4.198250127956271,
+      0.20179105922579765,
+      0.18754205666482449
+    ]
+  },
+  "nose": {
+    "samples": [
+      {
+        "siteHash": "20e16fdc47644c20cf5815e6588bd3b048eef48b87d10c9f09cb9f5de8924752",
+        "units": "m",
+        "east": 0,
+        "north": 0,
+        "sourceHash": "f8f87522fffa2d1f14f84fe830c15bccb2434936d8354461fa0ae589bb7cd4ae",
+        "verticalDatum": "CGVD2013",
+        "origin": {
+          "e": 701526.0,
+          "n": 5666834.0,
+          "h": 1223.0,
+          "crs": "EPSG:2955",
+          "vdatum": "CGVD2013",
+          "method": "Study centre and floored minimum terrain height"
+        },
+        "status": "DTM reconstruction; field accuracy unverified",
+        "upM": 1.7625732421875,
+        "gradientENU": [
+          0.0267333984375,
+          -0.0391845703125
+        ],
+        "triangle": 1520
+      },
+      {
+        "siteHash": "20e16fdc47644c20cf5815e6588bd3b048eef48b87d10c9f09cb9f5de8924752",
+        "units": "m",
+        "east": 75,
+        "north": 1,
+        "sourceHash": "f8f87522fffa2d1f14f84fe830c15bccb2434936d8354461fa0ae589bb7cd4ae",
+        "verticalDatum": "CGVD2013",
+        "origin": {
+          "e": 701526.0,
+          "n": 5666834.0,
+          "h": 1223.0,
+          "crs": "EPSG:2955",
+          "vdatum": "CGVD2013",
+          "method": "Study centre and floored minimum terrain height"
+        },
+        "status": "unknown",
+        "upM": null,
+        "reason": "No supported ground triangle"
+      }
+    ],
+    "threeQueryBatchMs": [
+      1.676625106483698,
+      0.10029179975390434,
+      0.08895806968212128
+    ]
+  }
+}

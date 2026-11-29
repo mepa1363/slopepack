@@ -1,0 +1,60 @@
+{
+  "browser": "158.0.8127.38",
+  "os": "macOS-27.2.1-arm64-arm-64bit",
+  "fixture": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+  "benchmarkRevision": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+  "result": [
+    {
+      "mode": "plan",
+      "script_elapsed_s": 1.122,
+      "edge_lengths_m": [
+        4.0,
+        3.0,
+        4.0,
+        3.0
+      ],
+      "raw_pointer_count": 34,
+      "raw_anchor_hits": 34,
+      "completion": true
+    },
+    {
+      "mode": "direct-3d",
+      "script_elapsed_s": 0.841,
+      "edge_lengths_m": [
+        4.0,
+        3.0,
+        4.0,
+        3.0
+      ],
+      "raw_pointer_count": 34,
+      "raw_anchor_hits": 34,
+      "completion": true
+    },
+    {
+      "mode": "live-board",
+      "script_elapsed_s": 1.527,
+      "edge_lengths_m": [
+        4.0,
+        3.0,
+        4.0,
+        3.0
+      ],
+      "raw_pointer_count": 34,
+      "raw_anchor_hits": 34,
+      "completion": true
+    },
+    {
+      "mode": "geographic",
+      "script_elapsed_s": 2.146,
+      "edge_lengths_m": [
+        4.0,
+        3.0,
+        4.0,
+        3.0
+      ],
+      "raw_pointer_count": 34,
+      "raw_anchor_hits": 0,
+      "completion": true
+    }
+  ]
+}

@@ -1,0 +1,297 @@
+{
+  "sharedGltfSha256": "c56df0c7629353693ae6406e97f0b774855647c1166471d9c41950a9b3414376",
+  "browser": "158.0.8127.38",
+  "model": "MacBookAir10,1",
+  "os": "27.2.1",
+  "rows": [
+    {
+      "mode": "pathtrace",
+      "threeRevision": "187",
+      "actualBackend": "WebGPU",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3"
+      },
+      "camera": {
+        "id": "eye-se",
+        "eye": [
+          9,
+          -9,
+          2.73
+        ],
+        "target": [
+          1,
+          -1,
+          0.82
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.0005336179295625,
+        -1,
+        0,
+        0,
+        -0.080042689434365,
+        0
+      ],
+      "view": [
+        0.7071067811865476,
+        -0.11770937984891541,
+        0.6972406341397379,
+        0,
+        2.7755575615628914e-17,
+        0.9860471610380345,
+        0.16646620140086243,
+        0,
+        -0.7071067811865475,
+        -0.11770937984891536,
+        0.6972406341397378,
+        0,
+        -9.08995101411847e-16,
+        -0.5731399123533573,
+        -13.004784144339636,
+        1
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHash": "30e4f536c192943de53d1d8ef2ae4b7b583a93265f8087ff3267a8fbb3a35bd3",
+      "triangles": 3980,
+      "viewport": [
+        640,
+        360
+      ],
+      "gpuPassMs": [],
+      "rafIntervalsMs": [],
+      "durationMs": 5130.699999928474,
+      "counts": {
+        "min": 12,
+        "max": 12,
+        "avg": 12,
+        "samplesPerSecond": 2.3462704076644836
+      },
+      "jsHeapBytes": 142682590,
+      "transferBytes": 4896673,
+      "timeOriginToUsableMs": 236.59999990463257,
+      "actualLightEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "image": {
+        "file": "pathtrace.png",
+        "sha256": "5191b062a21ae3eee5825756528a33b5881c408041d82eec077667d71e10b6f8"
+      },
+      "status": "measured",
+      "errors": [],
+      "repeat": 1,
+      "wallSeconds": 5.647899917094037
+    },
+    {
+      "mode": "pathtrace",
+      "threeRevision": "187",
+      "actualBackend": "WebGPU",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3"
+      },
+      "camera": {
+        "id": "eye-se",
+        "eye": [
+          9,
+          -9,
+          2.73
+        ],
+        "target": [
+          1,
+          -1,
+          0.82
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.0005336179295625,
+        -1,
+        0,
+        0,
+        -0.080042689434365,
+        0
+      ],
+      "view": [
+        0.7071067811865476,
+        -0.11770937984891541,
+        0.6972406341397379,
+        0,
+        2.7755575615628914e-17,
+        0.9860471610380345,
+        0.16646620140086243,
+        0,
+        -0.7071067811865475,
+        -0.11770937984891536,
+        0.6972406341397378,
+        0,
+        -9.08995101411847e-16,
+        -0.5731399123533573,
+        -13.004784144339636,
+        1
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHash": "30e4f536c192943de53d1d8ef2ae4b7b583a93265f8087ff3267a8fbb3a35bd3",
+      "triangles": 3980,
+      "viewport": [
+        640,
+        360
+      ],
+      "gpuPassMs": [],
+      "rafIntervalsMs": [],
+      "durationMs": 1166.6999999284744,
+      "counts": {
+        "min": 12,
+        "max": 12,
+        "avg": 12,
+        "samplesPerSecond": 10.431154381301026
+      },
+      "jsHeapBytes": 142613890,
+      "transferBytes": 4896673,
+      "timeOriginToUsableMs": 322.1999999284744,
+      "actualLightEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "status": "measured",
+      "errors": [],
+      "repeat": 2,
+      "wallSeconds": 1.5054617910645902
+    },
+    {
+      "mode": "pathtrace",
+      "threeRevision": "187",
+      "actualBackend": "WebGPU",
+      "adapter": {
+        "vendor": "apple",
+        "architecture": "metal-3"
+      },
+      "camera": {
+        "id": "eye-se",
+        "eye": [
+          9,
+          -9,
+          2.73
+        ],
+        "target": [
+          1,
+          -1,
+          0.82
+        ],
+        "up": [
+          0,
+          0,
+          1
+        ],
+        "fovY": 48,
+        "near": 0.08,
+        "far": 150
+      },
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.0005336179295625,
+        -1,
+        0,
+        0,
+        -0.080042689434365,
+        0
+      ],
+      "view": [
+        0.7071067811865476,
+        -0.11770937984891541,
+        0.6972406341397379,
+        0,
+        2.7755575615628914e-17,
+        0.9860471610380345,
+        0.16646620140086243,
+        0,
+        -0.7071067811865475,
+        -0.11770937984891536,
+        0.6972406341397378,
+        0,
+        -9.08995101411847e-16,
+        -0.5731399123533573,
+        -13.004784144339636,
+        1
+      ],
+      "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+      "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+      "geometryHash": "30e4f536c192943de53d1d8ef2ae4b7b583a93265f8087ff3267a8fbb3a35bd3",
+      "triangles": 3980,
+      "viewport": [
+        640,
+        360
+      ],
+      "gpuPassMs": [],
+      "rafIntervalsMs": [],
+      "durationMs": 1102.2999999523163,
+      "counts": {
+        "min": 12,
+        "max": 12,
+        "avg": 12,
+        "samplesPerSecond": 11.073175232510833
+      },
+      "jsHeapBytes": 142697318,
+      "transferBytes": 4896673,
+      "timeOriginToUsableMs": 332.60000002384186,
+      "actualLightEnu": [
+        0.3810718290317339,
+        -0.3990802673014745,
+        0.8339779381788182
+      ],
+      "status": "measured",
+      "errors": [],
+      "repeat": 3,
+      "wallSeconds": 1.4468097088392824
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"name":"slopepack-rd-v3-renderer-comparison","version":"0.1.0","private":true,"type":"module","dependencies":{"@gltf-transform/core":"4.5.1","@gltf-transform/extensions":"4.5.1","@gltf-transform/functions":"4.5.1","three":"0.187.0","three-gpu-pathtracer":"0.0.28","three-mesh-bvh":"0.9.17","xatlas-web":"0.1.0"},"devDependencies":{"vite":"6.1.0"}}

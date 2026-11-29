@@ -1,0 +1,345 @@
+{
+  "weights_sha256": "ec2df62732614e57411cdcf32a23ffdf28910380d03139ee0f4fcbe91eb8c912",
+  "labels": {
+    "building": [
+      [
+        92,
+        123
+      ],
+      [
+        141,
+        117
+      ],
+      [
+        148,
+        111
+      ],
+      [
+        193,
+        110
+      ],
+      [
+        204,
+        106
+      ],
+      [
+        215,
+        111
+      ],
+      [
+        218,
+        140
+      ],
+      [
+        214,
+        147
+      ],
+      [
+        205,
+        147
+      ],
+      [
+        200,
+        126
+      ],
+      [
+        193,
+        132
+      ],
+      [
+        164,
+        136
+      ],
+      [
+        162,
+        152
+      ],
+      [
+        151,
+        156
+      ],
+      [
+        146,
+        138
+      ],
+      [
+        115,
+        141
+      ],
+      [
+        112,
+        155
+      ],
+      [
+        99,
+        160
+      ],
+      [
+        94,
+        156
+      ]
+    ],
+    "lawn": [
+      [
+        73,
+        170
+      ],
+      [
+        92,
+        178
+      ],
+      [
+        114,
+        175
+      ],
+      [
+        119,
+        191
+      ],
+      [
+        116,
+        205
+      ],
+      [
+        141,
+        204
+      ],
+      [
+        147,
+        209
+      ],
+      [
+        137,
+        213
+      ],
+      [
+        39,
+        216
+      ],
+      [
+        33,
+        214
+      ],
+      [
+        53,
+        199
+      ],
+      [
+        62,
+        190
+      ]
+    ],
+    "path": [
+      [
+        5,
+        217
+      ],
+      [
+        41,
+        196
+      ],
+      [
+        55,
+        186
+      ],
+      [
+        64,
+        169
+      ],
+      [
+        72,
+        168
+      ],
+      [
+        67,
+        185
+      ],
+      [
+        61,
+        195
+      ],
+      [
+        53,
+        201
+      ],
+      [
+        21,
+        219
+      ],
+      [
+        0,
+        233
+      ],
+      [
+        0,
+        223
+      ]
+    ],
+    "canopy": [
+      [
+        168,
+        46
+      ],
+      [
+        176,
+        40
+      ],
+      [
+        190,
+        38
+      ],
+      [
+        201,
+        46
+      ],
+      [
+        207,
+        59
+      ],
+      [
+        203,
+        74
+      ],
+      [
+        193,
+        81
+      ],
+      [
+        177,
+        77
+      ],
+      [
+        168,
+        72
+      ],
+      [
+        163,
+        61
+      ]
+    ]
+  },
+  "points": {
+    "building": [
+      151,
+      129
+    ],
+    "lawn": [
+      88,
+      195
+    ],
+    "path": [
+      45,
+      198
+    ],
+    "canopy": [
+      188,
+      58
+    ]
+  },
+  "weights_load_s": 0.6502263329457492,
+  "encoder_s": 5.3287295831833035,
+  "results": [
+    {
+      "candidate_class": "building",
+      "prompt": "point",
+      "latency_s": 0.05092662503011525,
+      "predicted_iou": 0.7625865936279297,
+      "iou": 0.2643957826439578,
+      "false_positive_pixels": 44,
+      "symmetric_boundary_mean_m": 10.552540494983417,
+      "symmetric_boundary_p95_m": 28.204467579552507
+    },
+    {
+      "candidate_class": "building",
+      "prompt": "box",
+      "latency_s": 0.04499383410438895,
+      "predicted_iou": 0.9090180993080139,
+      "iou": 0.900131406044678,
+      "false_positive_pixels": 150,
+      "symmetric_boundary_mean_m": 0.6059890437587853,
+      "symmetric_boundary_p95_m": 1.8973665961010275,
+      "precision": 0.958041958041958,
+      "recall": 0.9370725034199726
+    },
+    {
+      "candidate_class": "lawn",
+      "prompt": "point",
+      "latency_s": 0.05000316700898111,
+      "predicted_iou": 0.9223238825798035,
+      "iou": 0.5642641129032258,
+      "false_positive_pixels": 1221,
+      "symmetric_boundary_mean_m": 3.111827890405552,
+      "symmetric_boundary_p95_m": 9.400153372429196
+    },
+    {
+      "candidate_class": "lawn",
+      "prompt": "box",
+      "latency_s": 0.03713587485253811,
+      "predicted_iou": 0.9519329071044922,
+      "iou": 0.5799758745476478,
+      "false_positive_pixels": 1398,
+      "symmetric_boundary_mean_m": 2.5834862982827547,
+      "symmetric_boundary_p95_m": 7.6011208012757905,
+      "precision": 0.6322987901104682,
+      "recall": 0.8751365125591555
+    },
+    {
+      "candidate_class": "path",
+      "prompt": "point",
+      "latency_s": 0.03274425002746284,
+      "predicted_iou": 0.833048403263092,
+      "iou": 0.25818452380952384,
+      "false_positive_pixels": 363,
+      "symmetric_boundary_mean_m": 7.261831898311371,
+      "symmetric_boundary_p95_m": 27.106456795383643
+    },
+    {
+      "candidate_class": "path",
+      "prompt": "box",
+      "latency_s": 0.03471854189410806,
+      "predicted_iou": 0.8124871253967285,
+      "iou": 0.25742574257425743,
+      "false_positive_pixels": 231,
+      "symmetric_boundary_mean_m": 3.009015182551288,
+      "symmetric_boundary_p95_m": 8.85889383614004,
+      "precision": 0.574585635359116,
+      "recall": 0.3180428134556575
+    },
+    {
+      "candidate_class": "canopy",
+      "prompt": "point",
+      "latency_s": 0.034563833847641945,
+      "predicted_iou": 0.943152666091919,
+      "iou": 0.6013745704467354,
+      "false_positive_pixels": 38,
+      "symmetric_boundary_mean_m": 2.6498274419661274,
+      "symmetric_boundary_p95_m": 5.677829789221978
+    },
+    {
+      "candidate_class": "canopy",
+      "prompt": "box",
+      "latency_s": 0.029713999945670366,
+      "predicted_iou": 0.945553719997406,
+      "iou": 0.7423435419440746,
+      "false_positive_pixels": 85,
+      "symmetric_boundary_mean_m": 1.4773277403377942,
+      "symmetric_boundary_p95_m": 3.5999999999999996,
+      "precision": 0.9291666666666667,
+      "recall": 0.7868736767819337
+    }
+  ],
+  "automatic": {
+    "grid": 8,
+    "instances": 10,
+    "elapsed_s": 8.272959999972954,
+    "oracle_best_iou": {
+      "building": 0.0047814207650273225,
+      "lawn": 0.01859799713876967,
+      "path": 0.0,
+      "canopy": 0.0
+    }
+  },
+  "deck": "absent / unverifiable in selected crop",
+  "manual_correction_s": null,
+  "reviewer": "agent visual annotation, independent human review pending"
+}

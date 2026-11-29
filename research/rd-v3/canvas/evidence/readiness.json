@@ -1,0 +1,63 @@
+{
+  "browser": "158.0.8127.38",
+  "os": "macOS-27.2.1-arm64-arm-64bit",
+  "fixture": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+  "benchmarkRevision": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+  "result": {
+    "failedInitializationRecoveredAfterReload": true,
+    "delayedTextureBlockedGeneration": true,
+    "failedTextureWarned": true,
+    "fallbackReceipt": {
+      "request": {
+        "schema": 1,
+        "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+        "camera": {
+          "id": "editor-preview",
+          "eye": [
+            19.000000000000004,
+            -23.000000000000004,
+            17
+          ],
+          "target": [
+            0,
+            0,
+            0
+          ],
+          "up": [
+            0,
+            0,
+            1
+          ],
+          "fovY": 48,
+          "near": 0.08,
+          "far": 150
+        },
+        "viewport": [
+          480,
+          304
+        ],
+        "lighting": {
+          "instant": "2026-06-21T12:00:00-06:00",
+          "timezone": "America/Edmonton"
+        },
+        "quality": "L2",
+        "rendererVersion": "slopepack-appearance-v1/three-r178",
+        "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697"
+      },
+      "passes": [
+        {
+          "kind": "rgb",
+          "path": "view.jpg",
+          "sha256": "b7960498becdaf0a83890073e69ed53a42b9134c9ae8df6116be5e637ee45c63"
+        }
+      ],
+      "durationMs": 12.700000047683716,
+      "warnings": [
+        "Mesh-only reference with canonical proposals and approved Poly Haven CC0 materials. Source point clouds and captured splats excluded. Synthetic vegetation; species unknown. The separately shown image filter is a local mock.",
+        "wood_floor_deck/Diffuse unavailable; base material fallback"
+      ]
+    },
+    "invalidPointCloudWithheld": true,
+    "pageErrors": []
+  }
+}

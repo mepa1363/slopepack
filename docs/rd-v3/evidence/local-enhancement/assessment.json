@@ -1,0 +1,123 @@
+{
+  "sampleScope": "one common moderate/eye-se case; 3 seeds paired at control scales 0 and 1; n=0 human raters",
+  "sourceSizes": [
+    384,
+    216
+  ],
+  "thresholdDiagonalFraction": 0.02,
+  "rows": [
+    {
+      "image": "moderate-eye-se-11-0.png",
+      "filtered": true,
+      "lockedPixels": 78316,
+      "lockedPixelsChanged": 78316,
+      "localizedLockedPixelsChanged": null
+    },
+    {
+      "image": "moderate-eye-se-11-1.png",
+      "filtered": true,
+      "lockedPixels": 78316,
+      "lockedPixelsChanged": 78316,
+      "localizedLockedPixelsChanged": null
+    },
+    {
+      "image": "moderate-eye-se-23-0.png",
+      "filtered": false,
+      "lockedPixels": 78316,
+      "lockedPixelsChanged": 78311,
+      "localizedLockedPixelsChanged": 0
+    },
+    {
+      "image": "moderate-eye-se-23-1.png",
+      "filtered": false,
+      "lockedPixels": 78316,
+      "lockedPixelsChanged": 78316,
+      "localizedLockedPixelsChanged": 0
+    },
+    {
+      "image": "moderate-eye-se-37-0.png",
+      "filtered": false,
+      "lockedPixels": 78316,
+      "lockedPixelsChanged": 78316,
+      "localizedLockedPixelsChanged": 0
+    },
+    {
+      "image": "moderate-eye-se-37-1.png",
+      "filtered": false,
+      "lockedPixels": 78316,
+      "lockedPixelsChanged": 78316,
+      "localizedLockedPixelsChanged": 0
+    }
+  ],
+  "seed23Scale1": {
+    "method": "agent visual outline and three roof-line correspondences; approximate pixel annotations",
+    "polygon": [
+      [
+        136,
+        54
+      ],
+      [
+        181,
+        50
+      ],
+      [
+        231,
+        54
+      ],
+      [
+        231,
+        101
+      ],
+      [
+        206,
+        106
+      ],
+      [
+        139,
+        111
+      ]
+    ],
+    "reference": [
+      [
+        136,
+        52
+      ],
+      [
+        182,
+        49
+      ],
+      [
+        231,
+        52
+      ]
+    ],
+    "observed": [
+      [
+        136,
+        54
+      ],
+      [
+        181,
+        50
+      ],
+      [
+        231,
+        54
+      ]
+    ],
+    "landmarkPixelErrors": [
+      2.0,
+      1.4142135623730951,
+      2.0
+    ],
+    "maxDiagonalFraction": 0.004539455922523694,
+    "visibleHouseMaskIoU": 0.9091577785950717,
+    "unresolved": "Six repeated window groups in the reference become two prominent openings. Large rectangular artifacts appear in the sky. Bench, deck and path fidelity cannot be certified.",
+    "annotatedInputs": {
+      "rgb": "ba3cb932cce36c899f06653bdd2a4617c14cfef65b35064fc6cef7d0dcd13a78",
+      "ids": "47faad7891ccf9ca7f269e1e5e61af1697614c90501d9d02ca1cc2bc11156002",
+      "output": "a651948d7974c014741481581eb491227940b64257063a8ed32909db5e90e935"
+    }
+  },
+  "decision": "withhold image enhancement; measured pixel protection from compositing does not validate proposed objects"
+}

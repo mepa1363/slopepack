@@ -1,0 +1,35 @@
+{
+  "sharedGltfSha256": "c56df0c7629353693ae6406e97f0b774855647c1166471d9c41950a9b3414376",
+  "browser": "158.0.8127.38",
+  "model": "MacBookAir10,1",
+  "os": "27.2.1",
+  "rows": [
+    {
+      "status": "failed",
+      "failure": "Page.wait_for_function: Timeout 30000ms exceeded.",
+      "errors": [
+        "Failed to resolve module specifier \"three/examples/jsm/postprocessing/Pass.js\". Relative references must start with either \"/\", \"./\", or \"../\"."
+      ],
+      "repeat": 1,
+      "wallSeconds": 30.1051243331749
+    },
+    {
+      "status": "failed",
+      "failure": "Page.wait_for_function: Timeout 30000ms exceeded.",
+      "errors": [
+        "Failed to resolve module specifier \"three/examples/jsm/postprocessing/Pass.js\". Relative references must start with either \"/\", \"./\", or \"../\"."
+      ],
+      "repeat": 2,
+      "wallSeconds": 30.087294541997835
+    },
+    {
+      "status": "failed",
+      "failure": "Page.wait_for_function: Timeout 30000ms exceeded.",
+      "errors": [
+        "Failed to resolve module specifier \"three/examples/jsm/postprocessing/Pass.js\". Relative references must start with either \"/\", \"./\", or \"../\"."
+      ],
+      "repeat": 3,
+      "wallSeconds": 30.07292391685769
+    }
+  ]
+}

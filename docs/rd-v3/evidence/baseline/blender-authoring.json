@@ -1,0 +1,38 @@
+{
+  "version": "5.3.0",
+  "import_m": 3.692563565993862e-07,
+  "reimport_m": 3.692563565993862e-07,
+  "ids": [
+    "terrain:base",
+    "house:base",
+    "deck:proposal",
+    "path:proposal"
+  ],
+  "dimensions_m": [
+    4.0,
+    3.0,
+    0.0
+  ],
+  "top_levels_m": [
+    0.8999999761581421
+  ],
+  "deck_build_ms": 4.428042098879814,
+  "path_height_error_m": 9.155273437144729e-07,
+  "occluded_points_withheld": true,
+  "offsite_hit": null,
+  "wall_hit": "house:base",
+  "baseline_before": "8e3d3e2509a7dce5068a8c6b1c8da1923806a49050fd41c461b3fc766ee0e0e5",
+  "baseline_after": "8e3d3e2509a7dce5068a8c6b1c8da1923806a49050fd41c461b3fc766ee0e0e5",
+  "invalid_rejection": "Crossed footprint. Raw ink retained.",
+  "rejected_decks": {
+    "negative clearance": "Proposed level falls below the sampled terrain. Raw ink retained.",
+    "enclosed house": "Proposed footprint overlaps the locked house. Raw ink retained.",
+    "stale ground": "Source geometry changed. Reattach the raw ink.",
+    "missing ground for path": "Required source mesh is missing: terrain:base"
+  },
+  "geometry_nodes_path": {
+    "width_m": 0.8000000715255737,
+    "faces": 2,
+    "grade_error_m": 5.722045894052119e-08
+  }
+}

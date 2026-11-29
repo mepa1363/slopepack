@@ -1,0 +1,42 @@
+[
+  {
+    "id": "grass_ground",
+    "baseColor": "#758752",
+    "roughness": 0.91,
+    "metalness": 0,
+    "repeatM": [
+      2.51,
+      2.51
+    ]
+  },
+  {
+    "id": "rectangular_paving",
+    "baseColor": "#b5a28e",
+    "roughness": 0.86,
+    "metalness": 0,
+    "repeatM": [
+      2.0,
+      2.0
+    ]
+  },
+  {
+    "id": "gravel_floor",
+    "baseColor": "#aaa49a",
+    "roughness": 0.96,
+    "metalness": 0,
+    "repeatM": [
+      2.25,
+      2.25
+    ]
+  },
+  {
+    "id": "wood_floor_deck",
+    "baseColor": "#be8a56",
+    "roughness": 0.8,
+    "metalness": 0,
+    "repeatM": [
+      1.8,
+      1.8
+    ]
+  }
+]

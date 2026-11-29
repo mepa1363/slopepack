@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Property view study</title>
+<style>body{font:16px system-ui,sans-serif;margin:2rem auto;max-width:64rem;padding:0 1rem;color:#222f29;background:#f8f8f2}img{width:100%;display:block;border-radius:.5rem}label{display:block;margin:1rem 0}button,select{font:inherit;padding:.45rem .65rem}p{max-width:68ch}button{cursor:pointer}</style></head>
+<body><h1>Property view study</h1><p id="instructions">This local study compares drawings of a synthetic property. Participation is voluntary. Each image receives three scores from 1 (poor) to 5 (excellent). Answers stay in this browser until you download the results. You can leave at any time.</p>
+<button id="start">I agree to participate</button><main hidden><h2 id="progress"></h2><img id="picture" alt="Design view to rate">
+<form><label>How realistic does this view look? <select name="realism" required></select></label>
+<label>How easily can you recognize the house, deck and path? <select name="recognizability" required></select></label>
+<label>How useful is this view for deciding what to change? <select name="usefulness" required></select></label>
+<button>Save and continue</button></form></main><p id="done" aria-live="polite"></p>
+<script type="module">
+const deck=['L1','L2','L3'].flatMap(tier=>['orbit','eye-se'].map(camera=>({tier,camera})));
+const answers=[], session=crypto.randomUUID();
+for(let i=deck.length-1;i>0;i--){
+  const j=Math.floor(crypto.getRandomValues(new Uint32Array(1))[0]/2**32*(i+1));
+  [deck[i],deck[j]]=[deck[j],deck[i]];
+}
+const form=document.querySelector('form'), start=document.querySelector('#start'), main=document.querySelector('main');
+for(const select of form.querySelectorAll('select')) {
+  select.add(new Option('Choose',''));
+  for(let i=1;i<=5;i++)select.add(new Option(i,i));
+}
+function draw(){
+  const item=deck[answers.length];
+  document.querySelector('#progress').textContent='View '+(answers.length+1)+' of '+deck.length;
+  document.querySelector('#picture').src='evidence/images/moderate-'+item.camera+'-'+item.tier+'.jpg';
+  form.reset();
+}
+start.onclick=()=>{start.hidden=true;main.hidden=false;draw()};
+form.onsubmit=event=>{
+  event.preventDefault();
+  answers.push({...deck[answers.length],...Object.fromEntries(new FormData(form))});
+  if(answers.length<deck.length){draw();return;}
+  main.hidden=true;
+  const output=document.querySelector('#done');output.textContent='Study complete. ';
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify({session,consent:true,site:'moderate',answers},null,2)],{type:'application/json'}));
+  link.download='slopepack-rating-'+session+'.json';link.textContent='Download your responses';output.append(link);
+};
+</script></body></html>

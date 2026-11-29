@@ -463,7 +463,8 @@ function apply(site, state, cmd) {
   }
 }
 export class History {
-  constructor(site, log = [], cursor = log.length) {
+  constructor(site, log = [], cursor = log.length, validateSupport = null) {
+    this.validateSupport = validateSupport;
     this.site = Object.freeze({
       ...site,
       existing: Object.freeze([...site.existing]),
@@ -477,10 +478,23 @@ export class History {
     this.state = this.replay(cursor);
     if (cursor < log.length) this.replay(log.length);
   }
+  apply(state, command) {
+    apply(this.site, state, command);
+    if (
+      this.validateSupport &&
+      ["CreateObject", "UpdateObject", "MoveObject", "GradeArea"].includes(
+        command.type,
+      )
+    ) {
+      const id =
+        command.type === "CreateObject" ? command.value.id : command.id;
+      this.validateSupport(state.objects.find((o) => o.id === id));
+    }
+  }
   replay(count) {
     const s = empty(this.site);
     for (const tx of this.log.slice(0, count))
-      for (const cmd of tx.commands) apply(this.site, s, cmd);
+      for (const cmd of tx.commands) this.apply(s, cmd);
     return s;
   }
   commit(commands, actor = "homeowner") {
@@ -495,7 +509,7 @@ export class History {
     };
     check(validTransaction(tx), "Invalid command transaction");
     const next = copy(this.state);
-    for (const cmd of commands) apply(this.site, next, cmd);
+    for (const cmd of commands) this.apply(next, cmd);
     this.log = this.log.slice(0, this.cursor);
     this.log.push(tx);
     this.cursor++;
@@ -515,7 +529,12 @@ export class History {
     if (this.cursor < this.log.length) this.state = this.replay(++this.cursor);
   }
   fork(name) {
-    const other = new History(this.site, this.log.slice(0, this.cursor));
+    const other = new History(
+      this.site,
+      this.log.slice(0, this.cursor),
+      this.cursor,
+      this.validateSupport,
+    );
     other.commit([
       {
         type: "BranchRevision",
@@ -532,11 +551,11 @@ export class History {
       cursor: this.cursor,
     };
   }
-  static load(site, data) {
+  static load(site, data, validateSupport = null) {
     check(
       validLog(data) && data.baselineId === site.id,
       "Unknown schema or stale baseline",
     );
-    return new History(site, data.log, data.cursor);
+    return new History(site, data.log, data.cursor, validateSupport);
   }
 }

@@ -1,0 +1,1070 @@
+[
+  {
+    "site": "flat",
+    "camera": {
+      "eye": [
+        9,
+        -9,
+        1.65
+      ],
+      "target": [
+        1,
+        -1,
+        0.8000000000000002
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "viewMatrix": [
+        0.7071067811865476,
+        -0.052975698893277225,
+        0.7051195468335627,
+        0,
+        -6.938893903907228e-18,
+        0.9971896262263951,
+        0.074918951851066,
+        0,
+        -0.7071067811865476,
+        -0.052975698893277225,
+        0.7051195468335627,
+        0,
+        3.191891195797325e-16,
+        -0.6918003031945619,
+        -12.815768113558388,
+        1
+      ],
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.001067235859125,
+        -1,
+        0,
+        0,
+        -0.16008537886873,
+        0
+      ],
+      "fov": 48,
+      "near": 0.08,
+      "far": 150,
+      "aspect": 1.7777777777777777,
+      "width_px": 384,
+      "height_px": 216
+    },
+    "ids": {
+      "terrain": 1,
+      "house": 2,
+      "deck-1": 3,
+      "path-1": 4,
+      "patio-1": 5,
+      "bench-1": 6,
+      "wall-study": 7
+    },
+    "geometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+    "control_encoding": "visible material-independent object boundary; mask allows proposed objects only",
+    "metric_depth": "positive axial camera-space metres, zero off surface",
+    "dimensions": [
+      384,
+      216
+    ],
+    "originalIdsAreSemanticClasses": true,
+    "foliage": "disabled for common RGB and controls",
+    "checksums": {
+      "rgb.png": "666324065e6340782094a9a352f639669ebda1571c398318eba76cf55da43714",
+      "clay.png": "7c408b2bcb5ab3f297660baaedb8540c9f788ca71836c337e022321fe0d4566c",
+      "edit-mask.png": "f5fe4d09409f29ddd38641c5598148ecab0664b47ba7bdc61cd0db91c9d18fc0",
+      "edges.u8": "afdfc2cd6b2530b528511427e6f36888412135174b03536e42d4215df64726fe",
+      "controls.npz": "405f6034fcab9fad23b7e13ee10b8b7cd2f67e957d9b96e145cc60ec4e0f968d"
+    },
+    "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+    "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf"
+  },
+  {
+    "site": "flat",
+    "camera": {
+      "eye": [
+        -10,
+        -8,
+        1.65
+      ],
+      "target": [
+        1,
+        -1,
+        0.8000000000000002
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "viewMatrix": [
+        0.5368754921931591,
+        0.05488349622454117,
+        -0.8418744013951985,
+        0,
+        1.0408340855860843e-17,
+        0.9978817495371124,
+        0.06505393101690168,
+        0,
+        0.8436614877321076,
+        -0.03492586123379892,
+        0.5357382554333079,
+        0,
+        -1.38053697992527,
+        -0.8182630346204322,
+        -12.811989043596336,
+        1
+      ],
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.001067235859125,
+        -1,
+        0,
+        0,
+        -0.16008537886873,
+        0
+      ],
+      "fov": 48,
+      "near": 0.08,
+      "far": 150,
+      "aspect": 1.7777777777777777,
+      "width_px": 384,
+      "height_px": 216
+    },
+    "ids": {
+      "terrain": 1,
+      "house": 2,
+      "deck-1": 3,
+      "path-1": 4,
+      "patio-1": 5,
+      "bench-1": 6,
+      "wall-study": 7
+    },
+    "geometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+    "control_encoding": "visible material-independent object boundary; mask allows proposed objects only",
+    "metric_depth": "positive axial camera-space metres, zero off surface",
+    "dimensions": [
+      384,
+      216
+    ],
+    "originalIdsAreSemanticClasses": true,
+    "foliage": "disabled for common RGB and controls",
+    "checksums": {
+      "rgb.png": "abf32ec4e2a84dd28949f985de7ae26dc1112d6f2e05e59afeb18aef11708255",
+      "clay.png": "12b28ff85d325507bccf52d2c8f8e9813d1cf9d79bceeaa16333c4ff36c62d03",
+      "edit-mask.png": "9be9dd61b8c2e7a102f816243d00fc833f88fd60bf4a865aeeb73ca79156f541",
+      "edges.u8": "43a71154fa1a2ade0f0697738ac19ba0d60f9c1f414e3f1014d195b66d8f8c05",
+      "controls.npz": "3d03b129839c21039876cab9c90e172d08b4a0366eada3fe484cdf3faf273fe9"
+    },
+    "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+    "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf"
+  },
+  {
+    "site": "flat",
+    "camera": {
+      "eye": [
+        -2,
+        9,
+        1.65
+      ],
+      "target": [
+        1,
+        -1,
+        0.8000000000000002
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "viewMatrix": [
+        -0.9578262852211511,
+        0.023317344236782674,
+        -0.2864002597715178,
+        0,
+        3.4694469519536126e-18,
+        0.9967021654154168,
+        0.08114674026859671,
+        0,
+        0.2873478855663453,
+        0.0777244807892756,
+        -0.954667532571726,
+        0,
+        0.6704783996548053,
+        -0.898403557358392,
+        -9.298700434131755,
+        0.9999999999999998
+      ],
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.001067235859125,
+        -1,
+        0,
+        0,
+        -0.16008537886873,
+        0
+      ],
+      "fov": 48,
+      "near": 0.08,
+      "far": 150,
+      "aspect": 1.7777777777777777,
+      "width_px": 384,
+      "height_px": 216
+    },
+    "ids": {
+      "terrain": 1,
+      "house": 2,
+      "deck-1": 3,
+      "path-1": 4,
+      "patio-1": 5,
+      "bench-1": 6,
+      "wall-study": 7
+    },
+    "geometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+    "control_encoding": "visible material-independent object boundary; mask allows proposed objects only",
+    "metric_depth": "positive axial camera-space metres, zero off surface",
+    "dimensions": [
+      384,
+      216
+    ],
+    "originalIdsAreSemanticClasses": true,
+    "foliage": "disabled for common RGB and controls",
+    "checksums": {
+      "rgb.png": "6b2766758a3e6b1b7022205afb7544950ba3b8471cd3ec65161e96d93909ab79",
+      "clay.png": "2d97900ceff578368b24e6c008d732a7d9f4b586f98a26b0bf98f6f0bebd0162",
+      "edit-mask.png": "e71de44943984618314736c0b10213f5b5d750623b62091a0f1f09a1c976a0cf",
+      "edges.u8": "16cb188115721f5d7ca9f46794ab328e07c7658902980094a55a18518af008b6",
+      "controls.npz": "1277ac7243c406bbdc7eab2838a01a39a1159773df4fb1c4a98b240546716ad3"
+    },
+    "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+    "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf"
+  },
+  {
+    "site": "flat",
+    "camera": {
+      "eye": [
+        10,
+        8,
+        1.65
+      ],
+      "target": [
+        1,
+        -1,
+        0.8000000000000002
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "viewMatrix": [
+        -0.7071067811865475,
+        -0.04711727050521301,
+        0.7055352314520786,
+        0,
+        -6.938893903907225e-18,
+        0.9977774930515706,
+        0.06663388297047407,
+        0,
+        -0.7071067811865474,
+        0.04711727050521302,
+        -0.7055352314520787,
+        0,
+        1.4142135623730947,
+        -0.798221994441257,
+        -12.8095800730387,
+        1
+      ],
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.001067235859125,
+        -1,
+        0,
+        0,
+        -0.16008537886873,
+        0
+      ],
+      "fov": 48,
+      "near": 0.08,
+      "far": 150,
+      "aspect": 1.7777777777777777,
+      "width_px": 384,
+      "height_px": 216
+    },
+    "ids": {
+      "terrain": 1,
+      "house": 2,
+      "deck-1": 3,
+      "path-1": 4,
+      "patio-1": 5,
+      "bench-1": 6,
+      "wall-study": 7
+    },
+    "geometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+    "control_encoding": "visible material-independent object boundary; mask allows proposed objects only",
+    "metric_depth": "positive axial camera-space metres, zero off surface",
+    "dimensions": [
+      384,
+      216
+    ],
+    "originalIdsAreSemanticClasses": true,
+    "foliage": "disabled for common RGB and controls",
+    "checksums": {
+      "rgb.png": "cc1f7f601c0b1d42b9707880de08de02734bb94a9cfe1ef0e71b14c2c4825f1b",
+      "clay.png": "b87d9c147d65374002ade7454bd516aeac3cb768b6d2f79c1e4e2e058f0b8c54",
+      "edit-mask.png": "ad00b5a0b9f8ff2bc540252e609640d27a95aed693dc64764da77c4d54f55bd2",
+      "edges.u8": "2404aa397d54879a2a2efc46bb73766e7ab48c82147bf3603db15c11d0d533b8",
+      "controls.npz": "34c03e4515c675af641d01a6c3fe6b6b1f3af2d59fbdbc1e03b6b7ecd204ec4f"
+    },
+    "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+    "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf"
+  },
+  {
+    "site": "moderate",
+    "camera": {
+      "eye": [
+        9,
+        -9,
+        2.73
+      ],
+      "target": [
+        1,
+        -1,
+        0.8200000000000001
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "viewMatrix": [
+        0.7071067811865476,
+        -0.11770937984891537,
+        0.6972406341397379,
+        0,
+        1.3877787807814457e-17,
+        0.9860471610380345,
+        0.16646620140086238,
+        0,
+        -0.7071067811865475,
+        -0.11770937984891536,
+        0.6972406341397378,
+        0,
+        -1.4432899320127035e-15,
+        -0.5731399123533578,
+        -13.004784144339634,
+        1
+      ],
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.001067235859125,
+        -1,
+        0,
+        0,
+        -0.16008537886873,
+        0
+      ],
+      "fov": 48,
+      "near": 0.08,
+      "far": 150,
+      "aspect": 1.7777777777777777,
+      "width_px": 384,
+      "height_px": 216
+    },
+    "ids": {
+      "terrain": 1,
+      "house": 2,
+      "deck-1": 3,
+      "path-1": 4,
+      "patio-1": 5,
+      "bench-1": 6,
+      "wall-study": 7
+    },
+    "geometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+    "control_encoding": "visible material-independent object boundary; mask allows proposed objects only",
+    "metric_depth": "positive axial camera-space metres, zero off surface",
+    "dimensions": [
+      384,
+      216
+    ],
+    "originalIdsAreSemanticClasses": true,
+    "foliage": "disabled for common RGB and controls",
+    "checksums": {
+      "rgb.png": "6122479395a12cc29aac7fe9b40f1d15cae2bb54f0e69e553ea99c89a4ae529f",
+      "clay.png": "d0b88cf302b1a9994f013ae287d525011b96c7fb1ae84f6bbee94d2a88a8f321",
+      "edit-mask.png": "fbf14b91c01504b389d49f8d585343513ff7288c16fa9028ef6c42228aa4909e",
+      "edges.u8": "46ca11422d26a91d0bd73268ef572ba240e3296d7000270c918e3a6b841c404e",
+      "controls.npz": "47faad7891ccf9ca7f269e1e5e61af1697614c90501d9d02ca1cc2bc11156002"
+    },
+    "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+    "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697"
+  },
+  {
+    "site": "moderate",
+    "camera": {
+      "eye": [
+        -10,
+        -8,
+        0.44999999999999996
+      ],
+      "target": [
+        1,
+        -1,
+        0.8200000000000001
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "viewMatrix": [
+        0.5368754921931592,
+        -0.023931542444575623,
+        -0.8433219949453331,
+        0,
+        1.734723475976807e-18,
+        0.9995975959650747,
+        -0.028366285284524853,
+        0,
+        0.8436614877321075,
+        0.015229163373820848,
+        0.5366594513288483,
+        0,
+        -1.3805369799252671,
+        -0.8109676496206066,
+        -12.713730731706082,
+        0.9999999999999999
+      ],
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.001067235859125,
+        -1,
+        0,
+        0,
+        -0.16008537886873,
+        0
+      ],
+      "fov": 48,
+      "near": 0.08,
+      "far": 150,
+      "aspect": 1.7777777777777777,
+      "width_px": 384,
+      "height_px": 216
+    },
+    "ids": {
+      "terrain": 1,
+      "house": 2,
+      "deck-1": 3,
+      "path-1": 4,
+      "patio-1": 5,
+      "bench-1": 6,
+      "wall-study": 7
+    },
+    "geometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+    "control_encoding": "visible material-independent object boundary; mask allows proposed objects only",
+    "metric_depth": "positive axial camera-space metres, zero off surface",
+    "dimensions": [
+      384,
+      216
+    ],
+    "originalIdsAreSemanticClasses": true,
+    "foliage": "disabled for common RGB and controls",
+    "checksums": {
+      "rgb.png": "86f42e1a4f566fbf1e3e3ba0760910b8ea9df83909d5d00f0c11b0a26fda3e72",
+      "clay.png": "c543f698288117345416bfc91f5f6705375ca4768025ed0b8e8788279eabf1bb",
+      "edit-mask.png": "76d857da493d01181df6c42a77443765d2ec709807cac5c161e52b6246b0a5d3",
+      "edges.u8": "61693b02ec0f3a77d936aa00940c5dee6017551f1a69ee0238782c6887fa897c",
+      "controls.npz": "ada109754ca7841bf19a64085920dcdd125740339fd5dc134b9377ad5a290402"
+    },
+    "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+    "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697"
+  },
+  {
+    "site": "moderate",
+    "camera": {
+      "eye": [
+        -2,
+        9,
+        1.41
+      ],
+      "target": [
+        1,
+        -1,
+        0.8200000000000001
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "viewMatrix": [
+        -0.9578262852211514,
+        0.016212664541900748,
+        -0.2868901477009995,
+        0,
+        -1.734723475976807e-18,
+        0.9984070254616849,
+        0.05642172904786323,
+        0,
+        0.28734788556634544,
+        0.05404221513966917,
+        -0.9563004923366653,
+        0,
+        0.6704783996548062,
+        -0.8889486405601517,
+        -9.260039364389474,
+        1
+      ],
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.001067235859125,
+        -1,
+        0,
+        0,
+        -0.16008537886873,
+        0
+      ],
+      "fov": 48,
+      "near": 0.08,
+      "far": 150,
+      "aspect": 1.7777777777777777,
+      "width_px": 384,
+      "height_px": 216
+    },
+    "ids": {
+      "terrain": 1,
+      "house": 2,
+      "deck-1": 3,
+      "path-1": 4,
+      "patio-1": 5,
+      "bench-1": 6,
+      "wall-study": 7
+    },
+    "geometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+    "control_encoding": "visible material-independent object boundary; mask allows proposed objects only",
+    "metric_depth": "positive axial camera-space metres, zero off surface",
+    "dimensions": [
+      384,
+      216
+    ],
+    "originalIdsAreSemanticClasses": true,
+    "foliage": "disabled for common RGB and controls",
+    "checksums": {
+      "rgb.png": "a1323956fcc1e6539e66beb23a71c21d0a876ffc548c23ff53f1ab2bfd4aea50",
+      "clay.png": "e6a2dea90adcdaee1993ab930585a09211231e6504078abcf5dc822bf31b462c",
+      "edit-mask.png": "da68cd53e65fabf766592cf2ce226675e4844cea5dc2ce04c7d41c8e8cee6989",
+      "edges.u8": "27a758ebba293393f2a7930d912d6b56d8b4ea854006a5fe02c40d4ae43aaa4c",
+      "controls.npz": "1fb008ae0f43510514ae9c99e4c8b7f0ca90d77b030b9472cedac145d93a2db0"
+    },
+    "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+    "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697"
+  },
+  {
+    "site": "moderate",
+    "camera": {
+      "eye": [
+        10,
+        8,
+        2.8499999999999996
+      ],
+      "target": [
+        1,
+        -1,
+        0.8200000000000001
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "viewMatrix": [
+        -0.7071067811865475,
+        -0.11137017508399803,
+        0.6982812356792639,
+        0,
+        0,
+        0.9875187938482586,
+        0.15750121204765613,
+        0,
+        -0.7071067811865476,
+        0.11137017508399802,
+        -0.6982812356792638,
+        0,
+        1.4142135623730943,
+        -0.8097654109555719,
+        -13.017940696562569,
+        1
+      ],
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.001067235859125,
+        -1,
+        0,
+        0,
+        -0.16008537886873,
+        0
+      ],
+      "fov": 48,
+      "near": 0.08,
+      "far": 150,
+      "aspect": 1.7777777777777777,
+      "width_px": 384,
+      "height_px": 216
+    },
+    "ids": {
+      "terrain": 1,
+      "house": 2,
+      "deck-1": 3,
+      "path-1": 4,
+      "patio-1": 5,
+      "bench-1": 6,
+      "wall-study": 7
+    },
+    "geometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+    "control_encoding": "visible material-independent object boundary; mask allows proposed objects only",
+    "metric_depth": "positive axial camera-space metres, zero off surface",
+    "dimensions": [
+      384,
+      216
+    ],
+    "originalIdsAreSemanticClasses": true,
+    "foliage": "disabled for common RGB and controls",
+    "checksums": {
+      "rgb.png": "5c01ab19dd312e73d240562641cbdeefe0e0cf5d56f667d7d0d828ba87a3af8c",
+      "clay.png": "2c524dfa77c71e02f1189d2c46afc0e577f53559d927ad398034367b0e976aae",
+      "edit-mask.png": "ec620495ef44f79fa93782babe0c818b69ef410324dba81817b95b21bbc6ee94",
+      "edges.u8": "4b8454afc6342cfacd4424a3e4d9d1d84fd8edd597df7ba7950993ee5a09a774",
+      "controls.npz": "abf1aace9f7cac85b47059a6b3aa34ea76dfba41c1c006f00ec3c5e639908548"
+    },
+    "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+    "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697"
+  },
+  {
+    "site": "steep",
+    "camera": {
+      "eye": [
+        9,
+        -9,
+        4.8
+      ],
+      "target": [
+        1,
+        -1,
+        1.0499999999999998
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "viewMatrix": [
+        0.7071067811865475,
+        -0.2224726066568971,
+        0.6711973921934482,
+        0,
+        -2.7755575615628914e-17,
+        0.9492164550694279,
+        0.31462377759067883,
+        0,
+        -0.7071067811865477,
+        -0.22247260665689714,
+        0.6711973921934481,
+        0,
+        1.7763568394002505e-15,
+        -0.5517320645091055,
+        -13.591747191917324,
+        1
+      ],
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.001067235859125,
+        -1,
+        0,
+        0,
+        -0.16008537886873,
+        0
+      ],
+      "fov": 48,
+      "near": 0.08,
+      "far": 150,
+      "aspect": 1.7777777777777777,
+      "width_px": 384,
+      "height_px": 216
+    },
+    "ids": {
+      "terrain": 1,
+      "house": 2,
+      "deck-1": 3,
+      "path-1": 4,
+      "patio-1": 5,
+      "bench-1": 6,
+      "wall-study": 7
+    },
+    "geometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+    "control_encoding": "visible material-independent object boundary; mask allows proposed objects only",
+    "metric_depth": "positive axial camera-space metres, zero off surface",
+    "dimensions": [
+      384,
+      216
+    ],
+    "originalIdsAreSemanticClasses": true,
+    "foliage": "disabled for common RGB and controls",
+    "checksums": {
+      "rgb.png": "869e9d57d461c2d1b9850bb0ce3187b6338511a065b55971206180c5973c5bb7",
+      "clay.png": "8e027b5c741ac7b490d57bcc2b48e139e3b262821033f85b538cddad013d97e6",
+      "edit-mask.png": "7d64a819a9fd1166c0d25a6c19241bb2c00465e4c15c050f39121349fb56c54f",
+      "edges.u8": "ba739795f16ec6c534669ec70b168e6862f01f1e90e89529c7c03838793a5d24",
+      "controls.npz": "e4b1ccec57fbfd1b09ab714bb43ff3643ec5024bdfb549866e6c9d434e8d2a20"
+    },
+    "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+    "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a"
+  },
+  {
+    "site": "steep",
+    "camera": {
+      "eye": [
+        -10,
+        -8,
+        -1.85
+      ],
+      "target": [
+        1,
+        -1,
+        1.0499999999999998
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "viewMatrix": [
+        0.5368754921931591,
+        -0.1831709617700154,
+        -0.8235369479547355,
+        0,
+        -2.7755575615628914e-17,
+        0.9761461912508655,
+        -0.21711428627897572,
+        0,
+        0.8436614877321076,
+        0.11656333930819156,
+        0.5240689668802859,
+        0,
+        -1.3805369799252687,
+        -0.9583458783515851,
+        -12.82958264420575,
+        1
+      ],
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.001067235859125,
+        -1,
+        0,
+        0,
+        -0.16008537886873,
+        0
+      ],
+      "fov": 48,
+      "near": 0.08,
+      "far": 150,
+      "aspect": 1.7777777777777777,
+      "width_px": 384,
+      "height_px": 216
+    },
+    "ids": {
+      "terrain": 1,
+      "house": 2,
+      "deck-1": 3,
+      "path-1": 4,
+      "patio-1": 5,
+      "bench-1": 6,
+      "wall-study": 7
+    },
+    "geometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+    "control_encoding": "visible material-independent object boundary; mask allows proposed objects only",
+    "metric_depth": "positive axial camera-space metres, zero off surface",
+    "dimensions": [
+      384,
+      216
+    ],
+    "originalIdsAreSemanticClasses": true,
+    "foliage": "disabled for common RGB and controls",
+    "checksums": {
+      "rgb.png": "8c87180e5e9f0b5538c2a4f11fe77a7c60137dd65313b54da631734004854ec3",
+      "clay.png": "5cf69d571d8fd51b16831cf3af947f093c50da99d14b11e329457c0f8c4adaf2",
+      "edit-mask.png": "68966fa169e95448ff214601a095ce712de905127c365c86a2dbc731748e1e3c",
+      "edges.u8": "00447e5ee303f6d8e823e0e8f0152511333971bfa49e912fdff97f607744df84",
+      "controls.npz": "e7a7e2377ff09a8d5b7136448ce7acc22889e1cb691513ab1a3764e624d3756d"
+    },
+    "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+    "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a"
+  },
+  {
+    "site": "steep",
+    "camera": {
+      "eye": [
+        -2,
+        9,
+        0.95
+      ],
+      "target": [
+        1,
+        -1,
+        1.0499999999999998
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "viewMatrix": [
+        -0.9578262852211514,
+        -0.0027521673346690575,
+        -0.287334705377564,
+        0,
+        4.336808689942018e-19,
+        0.9999541315964258,
+        -0.009577823512585454,
+        0,
+        0.2873478855663454,
+        -0.009173891115563526,
+        -0.9577823512585468,
+        0,
+        0.6704783996548055,
+        -1.0380257797260144,
+        -9.185611639745094,
+        1
+      ],
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.001067235859125,
+        -1,
+        0,
+        0,
+        -0.16008537886873,
+        0
+      ],
+      "fov": 48,
+      "near": 0.08,
+      "far": 150,
+      "aspect": 1.7777777777777777,
+      "width_px": 384,
+      "height_px": 216
+    },
+    "ids": {
+      "terrain": 1,
+      "house": 2,
+      "deck-1": 3,
+      "path-1": 4,
+      "patio-1": 5,
+      "bench-1": 6,
+      "wall-study": 7
+    },
+    "geometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+    "control_encoding": "visible material-independent object boundary; mask allows proposed objects only",
+    "metric_depth": "positive axial camera-space metres, zero off surface",
+    "dimensions": [
+      384,
+      216
+    ],
+    "originalIdsAreSemanticClasses": true,
+    "foliage": "disabled for common RGB and controls",
+    "checksums": {
+      "rgb.png": "5e826e98c44ba8846b5db24bfcfefc5a5f61c775035117a4aa0ce34b4a4a7944",
+      "clay.png": "23f591ee6880279d58076c3f16310c7162c8f03248b6e512276e6e8a232842d7",
+      "edit-mask.png": "bf75fe1852d806cce6ed3cdadcc942f1225b159bd6102c1ad780274276ab77dc",
+      "edges.u8": "ff44cd96bd8934ae133218187b518a7b8dacba1718318af1964a944536f1ed62",
+      "controls.npz": "19cab9b39c2f0eba593697a388df2841623b3a5e0f53b8fe88b30bfcf7939b23"
+    },
+    "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+    "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a"
+  },
+  {
+    "site": "steep",
+    "camera": {
+      "eye": [
+        10,
+        8,
+        5.15
+      ],
+      "target": [
+        1,
+        -1,
+        1.0499999999999998
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "viewMatrix": [
+        -0.7071067811865476,
+        -0.21680682888552053,
+        0.6730488830305008,
+        0,
+        -2.775557561562892e-17,
+        0.9518348585217973,
+        0.306611157825006,
+        0,
+        -0.7071067811865476,
+        0.2168068288855205,
+        -0.6730488830305007,
+        0,
+        1.4142135623730956,
+        -0.9994266014478874,
+        -13.693927357347796,
+        1.0000000000000002
+      ],
+      "projection": [
+        1.2633956853211212,
+        0,
+        0,
+        0,
+        0,
+        2.2460367739042155,
+        0,
+        0,
+        0,
+        0,
+        -1.001067235859125,
+        -1,
+        0,
+        0,
+        -0.16008537886873,
+        0
+      ],
+      "fov": 48,
+      "near": 0.08,
+      "far": 150,
+      "aspect": 1.7777777777777777,
+      "width_px": 384,
+      "height_px": 216
+    },
+    "ids": {
+      "terrain": 1,
+      "house": 2,
+      "deck-1": 3,
+      "path-1": 4,
+      "patio-1": 5,
+      "bench-1": 6,
+      "wall-study": 7
+    },
+    "geometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+    "control_encoding": "visible material-independent object boundary; mask allows proposed objects only",
+    "metric_depth": "positive axial camera-space metres, zero off surface",
+    "dimensions": [
+      384,
+      216
+    ],
+    "originalIdsAreSemanticClasses": true,
+    "foliage": "disabled for common RGB and controls",
+    "checksums": {
+      "rgb.png": "eba5e6af1074e07303aa58aa7766914222ebc90cfabcd652dd12cc586cd0d6bc",
+      "clay.png": "69e25a1ec30931d2908c4a6efe3db0b31831ed0fa3993f856abe5766bb324753",
+      "edit-mask.png": "be15aec5e50a98afdb8504a7134098d28cc9ff918992de79e806be50b5674796",
+      "edges.u8": "f1e874824ed97b069ca4e0d611f2a384deb6d77abe7f952ca37a23990a67134c",
+      "controls.npz": "7f1b671ecdea5d91cb71525e16abecd164c5d1c3c03249dbbe14bb60a274fb64"
+    },
+    "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+    "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a"
+  }
+]

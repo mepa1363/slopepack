@@ -1,0 +1,88 @@
+{
+  "ids": {
+    "terrain": 1,
+    "house": 2,
+    "deck-1": 3,
+    "path-1": 4,
+    "patio-1": 5,
+    "bench-1": 6,
+    "wall-study": 7
+  },
+  "camera": {
+    "eye": [
+      -2,
+      9,
+      1.41
+    ],
+    "target": [
+      1,
+      -1,
+      0.8200000000000001
+    ],
+    "up": [
+      0,
+      0,
+      1
+    ],
+    "viewMatrix": [
+      -0.9578262852211514,
+      0.016212664541900748,
+      -0.2868901477009995,
+      0,
+      -1.734723475976807e-18,
+      0.9984070254616849,
+      0.05642172904786323,
+      0,
+      0.28734788556634544,
+      0.05404221513966917,
+      -0.9563004923366653,
+      0,
+      0.6704783996548062,
+      -0.8889486405601517,
+      -9.260039364389474,
+      1
+    ],
+    "projection": [
+      1.2633956853211212,
+      0,
+      0,
+      0,
+      0,
+      2.2460367739042155,
+      0,
+      0,
+      0,
+      0,
+      -1.001067235859125,
+      -1,
+      0,
+      0,
+      -0.16008537886873,
+      0
+    ],
+    "fov": 48,
+    "near": 0.08,
+    "far": 150,
+    "aspect": 1.7777777777777777,
+    "width_px": 384,
+    "height_px": 216
+  },
+  "geometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "control_encoding": "visible material-independent object boundary; mask allows proposed objects only",
+  "metric_depth": "positive axial camera-space metres, zero off surface",
+  "dimensions": [
+    384,
+    216
+  ],
+  "originalIdsAreSemanticClasses": true,
+  "foliage": "disabled for common RGB and controls",
+  "checksums": {
+    "rgb.png": "a1323956fcc1e6539e66beb23a71c21d0a876ffc548c23ff53f1ab2bfd4aea50",
+    "clay.png": "e6a2dea90adcdaee1993ab930585a09211231e6504078abcf5dc822bf31b462c",
+    "edit-mask.png": "da68cd53e65fabf766592cf2ce226675e4844cea5dc2ce04c7d41c8e8cee6989",
+    "edges.u8": "27a758ebba293393f2a7930d912d6b56d8b4ea854006a5fe02c40d4ae43aaa4c",
+    "controls.npz": "1fb008ae0f43510514ae9c99e4c8b7f0ca90d77b030b9472cedac145d93a2db0"
+  },
+  "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+  "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697"
+}

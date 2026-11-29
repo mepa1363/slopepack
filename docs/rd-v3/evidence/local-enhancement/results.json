@@ -1,0 +1,167 @@
+{
+  "base": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  "base_commit": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+  "model": "lllyasviel/control_v11p_sd15_canny",
+  "model_commit": "115a470d547982438f70198e353a921996e2e819",
+  "precision": "fp32",
+  "device": "cpu",
+  "torch": "2.9.1",
+  "prompt": "Photograph of a Calgary yard with one small house, single rectangular cedar deck, gravel path, patio and one wooden bench. Keep the layout, viewpoint and all objects.",
+  "steps": 15,
+  "strength": 0.65,
+  "guidance_scale": 7.0,
+  "costs_usd": 0,
+  "external_inference_calls": 0,
+  "rows": [
+    {
+      "inputs": {
+        "size": [
+          384,
+          216
+        ],
+        "source_rgb_sha256": "ba3cb932cce36c899f06653bdd2a4617c14cfef65b35064fc6cef7d0dcd13a78",
+        "control_rgb_sha256": "00d130ae0b57084bc14565e409fd9b8d6ec99c5b8e31a9f39fd27cfdc44812e0",
+        "locked_u8_sha256": "d5cd87434a5f4bef09fd24b7c97f80b29284c98904de163e3abaab28c212d9f9",
+        "control_encoding": "visible material-independent object boundary; mask allows proposed objects only"
+      },
+      "site": "moderate",
+      "camera": "eye-se",
+      "seed": 11,
+      "explicit_edge_scale": 0.0,
+      "seconds": 69.76618691603653,
+      "image": "moderate-eye-se-11-0.png",
+      "sha256": "2d04123ffb711f3825bc99b15ab69e24545593f13abef43bf8746584558ff957",
+      "raw_locked_pixels_changed": 78316,
+      "locked_pixels": 78316,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          384,
+          216
+        ],
+        "source_rgb_sha256": "ba3cb932cce36c899f06653bdd2a4617c14cfef65b35064fc6cef7d0dcd13a78",
+        "control_rgb_sha256": "00d130ae0b57084bc14565e409fd9b8d6ec99c5b8e31a9f39fd27cfdc44812e0",
+        "locked_u8_sha256": "d5cd87434a5f4bef09fd24b7c97f80b29284c98904de163e3abaab28c212d9f9",
+        "control_encoding": "visible material-independent object boundary; mask allows proposed objects only"
+      },
+      "site": "moderate",
+      "camera": "eye-se",
+      "seed": 11,
+      "explicit_edge_scale": 1.0,
+      "seconds": 33.79489879193716,
+      "image": "moderate-eye-se-11-1.png",
+      "sha256": "2d04123ffb711f3825bc99b15ab69e24545593f13abef43bf8746584558ff957",
+      "raw_locked_pixels_changed": 78316,
+      "locked_pixels": 78316,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          384,
+          216
+        ],
+        "source_rgb_sha256": "ba3cb932cce36c899f06653bdd2a4617c14cfef65b35064fc6cef7d0dcd13a78",
+        "control_rgb_sha256": "00d130ae0b57084bc14565e409fd9b8d6ec99c5b8e31a9f39fd27cfdc44812e0",
+        "locked_u8_sha256": "d5cd87434a5f4bef09fd24b7c97f80b29284c98904de163e3abaab28c212d9f9",
+        "control_encoding": "visible material-independent object boundary; mask allows proposed objects only"
+      },
+      "site": "moderate",
+      "camera": "eye-se",
+      "seed": 23,
+      "explicit_edge_scale": 0.0,
+      "seconds": 36.809591124998406,
+      "image": "moderate-eye-se-23-0.png",
+      "sha256": "fe6931f8a2ea913d776090d77e299a5431fbf24e72cf54f09627f558fb476744",
+      "raw_locked_pixels_changed": 78311,
+      "locked_pixels": 78316,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          384,
+          216
+        ],
+        "source_rgb_sha256": "ba3cb932cce36c899f06653bdd2a4617c14cfef65b35064fc6cef7d0dcd13a78",
+        "control_rgb_sha256": "00d130ae0b57084bc14565e409fd9b8d6ec99c5b8e31a9f39fd27cfdc44812e0",
+        "locked_u8_sha256": "d5cd87434a5f4bef09fd24b7c97f80b29284c98904de163e3abaab28c212d9f9",
+        "control_encoding": "visible material-independent object boundary; mask allows proposed objects only"
+      },
+      "site": "moderate",
+      "camera": "eye-se",
+      "seed": 23,
+      "explicit_edge_scale": 1.0,
+      "seconds": 42.78719020797871,
+      "image": "moderate-eye-se-23-1.png",
+      "sha256": "a651948d7974c014741481581eb491227940b64257063a8ed32909db5e90e935",
+      "raw_locked_pixels_changed": 78316,
+      "locked_pixels": 78316,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          384,
+          216
+        ],
+        "source_rgb_sha256": "ba3cb932cce36c899f06653bdd2a4617c14cfef65b35064fc6cef7d0dcd13a78",
+        "control_rgb_sha256": "00d130ae0b57084bc14565e409fd9b8d6ec99c5b8e31a9f39fd27cfdc44812e0",
+        "locked_u8_sha256": "d5cd87434a5f4bef09fd24b7c97f80b29284c98904de163e3abaab28c212d9f9",
+        "control_encoding": "visible material-independent object boundary; mask allows proposed objects only"
+      },
+      "site": "moderate",
+      "camera": "eye-se",
+      "seed": 37,
+      "explicit_edge_scale": 0.0,
+      "seconds": 73.24773766612634,
+      "image": "moderate-eye-se-37-0.png",
+      "sha256": "bcbdd24baa5e58db4d8714e6377ff2d35d149d27c8196021fed7a5192c941371",
+      "raw_locked_pixels_changed": 78316,
+      "locked_pixels": 78316,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          384,
+          216
+        ],
+        "source_rgb_sha256": "ba3cb932cce36c899f06653bdd2a4617c14cfef65b35064fc6cef7d0dcd13a78",
+        "control_rgb_sha256": "00d130ae0b57084bc14565e409fd9b8d6ec99c5b8e31a9f39fd27cfdc44812e0",
+        "locked_u8_sha256": "d5cd87434a5f4bef09fd24b7c97f80b29284c98904de163e3abaab28c212d9f9",
+        "control_encoding": "visible material-independent object boundary; mask allows proposed objects only"
+      },
+      "site": "moderate",
+      "camera": "eye-se",
+      "seed": 37,
+      "explicit_edge_scale": 1.0,
+      "seconds": 69.88934450014494,
+      "image": "moderate-eye-se-37-1.png",
+      "sha256": "48276493f2c213c01f4826124fa60b5d3a958bf166e3cdd1a8c7dfe46d1eb98b",
+      "raw_locked_pixels_changed": 78316,
+      "locked_pixels": 78316,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    }
+  ]
+}

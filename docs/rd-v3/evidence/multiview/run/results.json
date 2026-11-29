@@ -1,0 +1,92 @@
+{
+  "base": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  "base_commit": "451f4fe16113bff5a5d2269ed5ad43b0592e9a14",
+  "model": "lllyasviel/control_v11p_sd15_canny",
+  "model_commit": "115a470d547982438f70198e353a921996e2e819",
+  "precision": "fp32",
+  "device": "cpu",
+  "torch": "2.9.1",
+  "prompt": "Photograph of a Calgary yard with one small house, single rectangular cedar deck, gravel path, patio and one wooden bench. Keep the layout, viewpoint and all objects.",
+  "steps": 15,
+  "strength": 0.65,
+  "guidance_scale": 7.0,
+  "costs_usd": 0,
+  "external_inference_calls": 0,
+  "rows": [
+    {
+      "inputs": {
+        "size": [
+          384,
+          216
+        ],
+        "source_rgb_sha256": "e25ce719da752aa3ffc05811ba6976f3532a1c4bc0b2c0b8f33b551b120bc127",
+        "control_rgb_sha256": "b28c46076a3de5a982b19fe436a497cb8ceb36d0c7d6f3327a4fadb3eb01323a",
+        "locked_u8_sha256": "f7976d471608a55e8632ed7327134c9016bd5972a1fa3f865918d3b3c3d943af",
+        "control_encoding": "visible material-independent object boundary; mask allows proposed objects only"
+      },
+      "site": "moderate",
+      "camera": "eye-sw",
+      "seed": 23,
+      "explicit_edge_scale": 1.0,
+      "seconds": 34.984961999813095,
+      "image": "moderate-eye-sw-23-1.png",
+      "sha256": "333e7dd606e094997d431f254754b923ac550f80a6205b01a5be53ed3d94d5f1",
+      "raw_locked_pixels_changed": 80162,
+      "locked_pixels": 80162,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          384,
+          216
+        ],
+        "source_rgb_sha256": "c4063f7cf4bc20a721ec4a803c403df412e712b1180d6fff333b6ad325f0a853",
+        "control_rgb_sha256": "27ac84ad9dba1ef6e99188cf27e11319e595ba3c104093f740df6f3eb229e1db",
+        "locked_u8_sha256": "605f0001a2d74ae601e75e295d3bf7f35bdbf3df5ec5abd915be305744d1a083",
+        "control_encoding": "visible material-independent object boundary; mask allows proposed objects only"
+      },
+      "site": "moderate",
+      "camera": "eye-nw",
+      "seed": 23,
+      "explicit_edge_scale": 1.0,
+      "seconds": 49.40320933400653,
+      "image": "moderate-eye-nw-23-1.png",
+      "sha256": "2d04123ffb711f3825bc99b15ab69e24545593f13abef43bf8746584558ff957",
+      "raw_locked_pixels_changed": 81580,
+      "locked_pixels": 81580,
+      "localized_locked_changed": 0,
+      "filtered": [
+        true
+      ]
+    },
+    {
+      "inputs": {
+        "size": [
+          384,
+          216
+        ],
+        "source_rgb_sha256": "d6d5ead8e1e24e2175bec8725904b57c8d0af1bd200572f7eb7dd8b59e62f9d3",
+        "control_rgb_sha256": "4f261220e10f42e61990a5d74c615a9704588cab4f397ab0a21fa76cfc1020c5",
+        "locked_u8_sha256": "31a777f25c88d5ac377d4a1a7580975cf26225ad9ef6a1a9fac7f0982d6c191d",
+        "control_encoding": "visible material-independent object boundary; mask allows proposed objects only"
+      },
+      "site": "moderate",
+      "camera": "eye-ne",
+      "seed": 23,
+      "explicit_edge_scale": 1.0,
+      "seconds": 46.29432445787825,
+      "image": "moderate-eye-ne-23-1.png",
+      "sha256": "75440da801a199a927030a1765cebd8aef205b8b52200650fccd4cc5bf38c658",
+      "raw_locked_pixels_changed": 81062,
+      "locked_pixels": 81062,
+      "localized_locked_changed": 0,
+      "filtered": [
+        false
+      ]
+    }
+  ]
+}

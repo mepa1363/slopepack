@@ -1,0 +1,442 @@
+{
+  "methods": "Three repeat-level percentiles per site/configuration. JPEG raster comparisons quantify appearance change only.",
+  "renders": 64,
+  "projectionMatrixMaxDifference": 0.0,
+  "meshGeometryHashes": {
+    "flat": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+    "moderate": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+    "steep": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba"
+  },
+  "loopbackUsableMs": [
+    717.97,
+    363.54,
+    352.44,
+    359.67,
+    258.42,
+    246.84,
+    304.15,
+    236.49,
+    247.35
+  ],
+  "timing": [
+    {
+      "site": "flat",
+      "tag": "L1",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.8
+      ],
+      "cpuMedianSubmissionMs": 0.3,
+      "targetPassCount": 3,
+      "drawCalls": 54,
+      "triangles": 10256,
+      "triangleRange": [
+        10256,
+        10256
+      ],
+      "jsHeapRangeMiB": [
+        9.9,
+        11.3
+      ]
+    },
+    {
+      "site": "flat",
+      "tag": "L2",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.7
+      ],
+      "cpuMedianSubmissionMs": 0.4,
+      "targetPassCount": 3,
+      "drawCalls": 28,
+      "triangles": 10268,
+      "triangleRange": [
+        10268,
+        10268
+      ],
+      "jsHeapRangeMiB": [
+        11.9,
+        15.1
+      ]
+    },
+    {
+      "site": "flat",
+      "tag": "L3",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.7
+      ],
+      "cpuMedianSubmissionMs": 0.4,
+      "targetPassCount": 3,
+      "drawCalls": 28,
+      "triangles": 10268,
+      "triangleRange": [
+        10268,
+        10268
+      ],
+      "jsHeapRangeMiB": [
+        11.1,
+        15.3
+      ]
+    },
+    {
+      "site": "moderate",
+      "tag": "L1",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.7
+      ],
+      "cpuMedianSubmissionMs": 0.3,
+      "targetPassCount": 3,
+      "drawCalls": 54,
+      "triangles": 10256,
+      "triangleRange": [
+        10256,
+        10256
+      ],
+      "jsHeapRangeMiB": [
+        11.2,
+        16.2
+      ]
+    },
+    {
+      "site": "moderate",
+      "tag": "L2",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.8
+      ],
+      "cpuMedianSubmissionMs": 0.3,
+      "targetPassCount": 3,
+      "drawCalls": 28,
+      "triangles": 10268,
+      "triangleRange": [
+        10268,
+        10268
+      ],
+      "jsHeapRangeMiB": [
+        13.2,
+        16.5
+      ]
+    },
+    {
+      "site": "moderate",
+      "tag": "L3",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.76
+      ],
+      "cpuMedianSubmissionMs": 0.4,
+      "targetPassCount": 3,
+      "drawCalls": 28,
+      "triangles": 10268,
+      "triangleRange": [
+        10268,
+        10268
+      ],
+      "jsHeapRangeMiB": [
+        12.7,
+        15.8
+      ]
+    },
+    {
+      "site": "moderate",
+      "tag": "no-ao",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.8
+      ],
+      "cpuMedianSubmissionMs": 0.4,
+      "targetPassCount": 3,
+      "drawCalls": 28,
+      "triangles": 10268,
+      "triangleRange": [
+        10268,
+        10268
+      ],
+      "jsHeapRangeMiB": [
+        11.3,
+        14.1
+      ]
+    },
+    {
+      "site": "moderate",
+      "tag": "no-facade",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.77
+      ],
+      "cpuMedianSubmissionMs": 0.4,
+      "targetPassCount": 3,
+      "drawCalls": 28,
+      "triangles": 10268,
+      "triangleRange": [
+        10268,
+        10268
+      ],
+      "jsHeapRangeMiB": [
+        14.1,
+        17.1
+      ]
+    },
+    {
+      "site": "moderate",
+      "tag": "no-foliage",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.8
+      ],
+      "cpuMedianSubmissionMs": 0.3,
+      "targetPassCount": 3,
+      "drawCalls": 23,
+      "triangles": 4004,
+      "triangleRange": [
+        4004,
+        4004
+      ],
+      "jsHeapRangeMiB": [
+        10.6,
+        12.2
+      ]
+    },
+    {
+      "site": "moderate",
+      "tag": "no-ground",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.8
+      ],
+      "cpuMedianSubmissionMs": 0.4,
+      "targetPassCount": 3,
+      "drawCalls": 28,
+      "triangles": 10268,
+      "triangleRange": [
+        10268,
+        10268
+      ],
+      "jsHeapRangeMiB": [
+        10.4,
+        14.5
+      ]
+    },
+    {
+      "site": "moderate",
+      "tag": "no-materialScale",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.76
+      ],
+      "cpuMedianSubmissionMs": 0.4,
+      "targetPassCount": 3,
+      "drawCalls": 28,
+      "triangles": 10268,
+      "triangleRange": [
+        10268,
+        10268
+      ],
+      "jsHeapRangeMiB": [
+        11.1,
+        13.8
+      ]
+    },
+    {
+      "site": "moderate",
+      "tag": "no-shadows",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.8
+      ],
+      "cpuMedianSubmissionMs": 0.2,
+      "targetPassCount": 3,
+      "drawCalls": 28,
+      "triangles": 10268,
+      "triangleRange": [
+        10268,
+        10268
+      ],
+      "jsHeapRangeMiB": [
+        12.7,
+        16.8
+      ]
+    },
+    {
+      "site": "moderate",
+      "tag": "no-tone",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.77
+      ],
+      "cpuMedianSubmissionMs": 0.4,
+      "targetPassCount": 3,
+      "drawCalls": 28,
+      "triangles": 10268,
+      "triangleRange": [
+        10268,
+        10268
+      ],
+      "jsHeapRangeMiB": [
+        12.1,
+        16.9
+      ]
+    },
+    {
+      "site": "moderate",
+      "tag": "wet",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.8
+      ],
+      "cpuMedianSubmissionMs": 0.35,
+      "targetPassCount": 3,
+      "drawCalls": 28,
+      "triangles": 10268,
+      "triangleRange": [
+        10268,
+        10268
+      ],
+      "jsHeapRangeMiB": [
+        13.1,
+        13.9
+      ]
+    },
+    {
+      "site": "steep",
+      "tag": "L1",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.76
+      ],
+      "cpuMedianSubmissionMs": 0.2,
+      "targetPassCount": 3,
+      "drawCalls": 54,
+      "triangles": 10256,
+      "triangleRange": [
+        10256,
+        10256
+      ],
+      "jsHeapRangeMiB": [
+        9.9,
+        11.2
+      ]
+    },
+    {
+      "site": "steep",
+      "tag": "L2",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.77
+      ],
+      "cpuMedianSubmissionMs": 0.4,
+      "targetPassCount": 3,
+      "drawCalls": 28,
+      "triangles": 10268,
+      "triangleRange": [
+        10268,
+        10268
+      ],
+      "jsHeapRangeMiB": [
+        11.9,
+        15.2
+      ]
+    },
+    {
+      "site": "steep",
+      "tag": "L3",
+      "p50Ms": 16.7,
+      "p95RangeMs": [
+        16.7,
+        16.76
+      ],
+      "cpuMedianSubmissionMs": 0.4,
+      "targetPassCount": 3,
+      "drawCalls": 28,
+      "triangles": 10268,
+      "triangleRange": [
+        10268,
+        10268
+      ],
+      "jsHeapRangeMiB": [
+        11.1,
+        15.2
+      ]
+    }
+  ],
+  "imageDifferences": [
+    {
+      "tag": "L1",
+      "meanAbsoluteSRGBDifference": 0.12599817752461068,
+      "fractionPixelsDifferenceAbove8Of255": 0.9931876929012345
+    },
+    {
+      "tag": "L2",
+      "meanAbsoluteSRGBDifference": 0.011235817976882112,
+      "fractionPixelsDifferenceAbove8Of255": 0.10931664737654322
+    },
+    {
+      "tag": "no-materialScale",
+      "meanAbsoluteSRGBDifference": 0.020640736580125878,
+      "fractionPixelsDifferenceAbove8Of255": 0.3124011381172839
+    },
+    {
+      "tag": "no-facade",
+      "meanAbsoluteSRGBDifference": 0.0089438247649883,
+      "fractionPixelsDifferenceAbove8Of255": 0.06082127700617284
+    },
+    {
+      "tag": "no-ground",
+      "meanAbsoluteSRGBDifference": 0.060558577044500926,
+      "fractionPixelsDifferenceAbove8Of255": 0.4452874228395062
+    },
+    {
+      "tag": "no-ao",
+      "meanAbsoluteSRGBDifference": 0.01000631152666828,
+      "fractionPixelsDifferenceAbove8Of255": 0.060658275462962964
+    },
+    {
+      "tag": "no-shadows",
+      "meanAbsoluteSRGBDifference": 0.010690986090938433,
+      "fractionPixelsDifferenceAbove8Of255": 0.10054446373456791
+    },
+    {
+      "tag": "no-tone",
+      "meanAbsoluteSRGBDifference": 0.018234629680061322,
+      "fractionPixelsDifferenceAbove8Of255": 0.43117525077160496
+    },
+    {
+      "tag": "no-foliage",
+      "meanAbsoluteSRGBDifference": 0.031928554678044056,
+      "fractionPixelsDifferenceAbove8Of255": 0.05796248070987654
+    },
+    {
+      "tag": "morning",
+      "meanAbsoluteSRGBDifference": 0.09217287796034052,
+      "fractionPixelsDifferenceAbove8Of255": 0.5895905671296297
+    },
+    {
+      "tag": "evening",
+      "meanAbsoluteSRGBDifference": 0.044984519991124024,
+      "fractionPixelsDifferenceAbove8Of255": 0.5328785686728396
+    },
+    {
+      "tag": "wet",
+      "meanAbsoluteSRGBDifference": 0.07248258026204309,
+      "fractionPixelsDifferenceAbove8Of255": 0.5751210455246913
+    }
+  ]
+}

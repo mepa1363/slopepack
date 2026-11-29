@@ -1,0 +1,49 @@
+{
+  "request": {
+    "schema": 1,
+    "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+    "camera": {
+      "id": "editor-preview",
+      "eye": [
+        19.000000000000004,
+        -23.000000000000004,
+        17
+      ],
+      "target": [
+        0,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        0,
+        1
+      ],
+      "fovY": 48,
+      "near": 0.08,
+      "far": 150
+    },
+    "viewport": [
+      480,
+      352
+    ],
+    "lighting": {
+      "instant": "2026-06-21T19:00:00-06:00",
+      "timezone": "America/Edmonton"
+    },
+    "quality": "L3",
+    "rendererVersion": "slopepack-appearance-v1/three-r178",
+    "revisionHash": "280fc07f2946aee7bb3f63d76075c6468450a6d700fcfa5c558535703884db6d"
+  },
+  "passes": [
+    {
+      "kind": "rgb",
+      "path": "view.jpg",
+      "sha256": "f1918357caef861e7fbba2f720e9e4dcf11e16038338b223d2fb784900409565"
+    }
+  ],
+  "durationMs": 5.599999904632568,
+  "warnings": [
+    "Mesh-only reference with canonical proposals and approved Poly Haven CC0 materials. Source point clouds and captured splats excluded. Synthetic vegetation; species unknown. The separately shown image filter is a local mock."
+  ]
+}

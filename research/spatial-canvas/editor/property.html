@@ -64,6 +64,73 @@
             </button>
             <section id="sketch" hidden></section>
           </section>
+          <section id="concept" hidden>
+            <h2>Deck concept</h2>
+            <label
+              >Open a saved footprint<input
+                id="conceptFile"
+                type="file"
+                accept=".json,application/json"
+            /></label>
+            <label
+              >Open private alternatives<input
+                id="openStudies"
+                type="file"
+                accept=".json,application/json"
+            /></label>
+            <p id="conceptStatus" role="status"></p>
+            <div id="conceptEdits" hidden>
+              <label
+                >Top above highest supporting grid cell (m)<input
+                  id="conceptHeight"
+                  type="number"
+                  min=".01"
+                  max="4"
+                  step=".05"
+                  value=".35"
+              /></label>
+              <label
+                >Material<select id="conceptMaterial">
+                  <option value="cedar">Wood deck</option>
+                  <option value="stone">Stone</option>
+                </select></label
+              >
+              <label
+                >June 21 light<select id="conceptSun">
+                  <option value="08">Morning</option>
+                  <option selected value="12">Noon</option>
+                  <option value="19">Evening</option>
+                </select></label
+              >
+              <div class="placement-actions">
+                <button id="inspectGround">Walk on ground</button
+                ><button id="inspectDeck">Walk on deck</button>
+              </div>
+              <div id="inspectionControls" hidden>
+                <button id="inspectLeft">Turn left</button
+                ><button id="inspectForward">Forward</button>
+                <button id="inspectBack">Back</button
+                ><button id="inspectRight">Turn right</button
+                ><button id="inspectEnd">Exit walk</button>
+              </div>
+              <p id="inspectStatus" role="status"></p>
+              <label
+                >Scan registration<select id="scanCase">
+                  <option value="normal">
+                    Archive placement · provisional
+                  </option>
+                  <option value="shift">Test displaced placement</option>
+                </select></label
+              >
+              <p id="scanCheck" role="status"></p>
+              <label>Design<select id="propertyBranch"></select></label>
+              <div class="placement-actions">
+                <button id="propertyFork">Create alternative</button
+                ><button id="saveStudies">Save alternatives</button>
+              </div>
+              <button id="conceptExport">Save private view and receipt</button>
+            </div>
+          </section>
           <h2>CAD</h2>
           <p class="detail" id="cadinfo"></p>
           <a id="dxf" download="site.dxf">Download site DXF</a>

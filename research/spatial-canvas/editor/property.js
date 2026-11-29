@@ -1,3 +1,5 @@
+import { scanRegistrationCheck } from "./property-inspection.js";
+import { bindPropertyConcept } from "./property-concept.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { unzipSync, strFromU8 } from "three/addons/libs/fflate.module.js";
@@ -162,6 +164,7 @@ function showWorkspace({ pack, terrain, meta, files }) {
   const cloud = scanCloud(files);
   scene.add(surfaces.dtm, surfaces.dsm, cloud);
   const yard = cloud.geometry.boundingSphere;
+  let scanGate = null;
   let camera,
     controls,
     planRadius,
@@ -255,8 +258,12 @@ function showWorkspace({ pack, terrain, meta, files }) {
     ui.draw.setAttribute("aria-pressed", String(enabled));
   }
   function updateLayers() {
-    if (ui.surface.value === "none") ui.scan.checked = true;
-    ui.scan.disabled = ui.surface.value === "none";
+    if (scanGate?.result === "mesh-only") {
+      ui.scan.checked = false;
+      if (ui.surface.value === "none") ui.surface.value = "ground";
+    } else if (ui.surface.value === "none") ui.scan.checked = true;
+    ui.scan.disabled =
+      ui.surface.value === "none" || scanGate?.result === "mesh-only";
     for (const [key, mesh] of Object.entries(surfaces)) {
       mesh.visible = key === ui.surface.value;
       mesh.material.transparent = ui.scan.checked;
@@ -333,6 +340,59 @@ function showWorkspace({ pack, terrain, meta, files }) {
   view("yard");
   const observer = new ResizeObserver(resize);
   observer.observe(ui.stage);
+  if (new URLSearchParams(location.search).get("study") === "v3")
+    bindPropertyConcept({
+      ui,
+      scene,
+      renderer,
+      terrain,
+      meta,
+      pack,
+      render,
+      view,
+      captureReference() {
+        const visible = sketch.group.visible;
+        try {
+          sketch.group.visible = false;
+          render();
+          return renderer.domElement.toDataURL("image/png");
+        } finally {
+          sketch.group.visible = visible;
+          render();
+        }
+      },
+      getCamera: () => ({ camera, target: controls.target }),
+      setCamera(pose, walking = false) {
+        if (!camera?.isPerspectiveCamera || !ui.drawing.hidden) view("yard");
+        if (walking) setDrawing(false);
+        controls.enabled = !walking;
+        const set = (vector, p) => vector.set(p[0], p[2], -p[1]);
+        set(camera.position, pose.eye);
+        set(camera.up, pose.up);
+        set(controls.target, pose.target);
+        camera.fov = pose.fovY;
+        camera.near = pose.near;
+        camera.far = pose.far;
+        camera.lookAt(controls.target);
+        camera.updateProjectionMatrix();
+        render();
+      },
+      heightAt: (e, n) => measuredMeshHeightAt(terrain, e, n),
+      checkScan(shifted) {
+        cloud.updateMatrixWorld(true);
+        const test = cloud.matrixWorld.clone();
+        if (shifted)
+          test.premultiply(new THREE.Matrix4().makeTranslation(0.5, 0, 0));
+        scanGate = scanRegistrationCheck(
+          cloud.geometry.attributes.position,
+          test,
+        );
+        ui.scan.checked = scanGate.result === "display-aligned";
+        updateLayers();
+        return scanGate;
+      },
+      signal: events.signal,
+    });
   return () => {
     events.abort();
     observer.disconnect();

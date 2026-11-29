@@ -1,0 +1,117 @@
+{
+  "browser": "158.0.8127.38",
+  "os": "macOS-27.2.1-arm64-arm-64bit",
+  "fixture": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+  "benchmarkRevision": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+  "result": {
+    "tasks": [
+      {
+        "task": "inspect source confidence",
+        "completed": true,
+        "script_elapsed_s": 0.049
+      },
+      {
+        "task": "draw and confirm deck",
+        "completed": true,
+        "script_elapsed_s": 0.591
+      },
+      {
+        "task": "adjust deck elevation and material",
+        "completed": true,
+        "script_elapsed_s": 0.097
+      },
+      {
+        "task": "mark a tree for preservation",
+        "completed": true,
+        "script_elapsed_s": 0.031
+      },
+      {
+        "task": "draw and confirm path",
+        "completed": true,
+        "script_elapsed_s": 0.312
+      },
+      {
+        "task": "move furniture and undo/redo",
+        "completed": true,
+        "script_elapsed_s": 0.144
+      },
+      {
+        "task": "branch via board",
+        "completed": true,
+        "script_elapsed_s": 0.296
+      },
+      {
+        "task": "reopen original revision",
+        "completed": true,
+        "script_elapsed_s": 0.175
+      }
+    ],
+    "meshReferenceHashes": {
+      "mesh": "c03a1650aeb5488f6fcce8e61e0e05bff9c7154794324fb0633ee8f28c21660b",
+      "points": "c03a1650aeb5488f6fcce8e61e0e05bff9c7154794324fb0633ee8f28c21660b",
+      "splat": "c03a1650aeb5488f6fcce8e61e0e05bff9c7154794324fb0633ee8f28c21660b",
+      "hybrid": "c03a1650aeb5488f6fcce8e61e0e05bff9c7154794324fb0633ee8f28c21660b",
+      "splat-rejected": "c03a1650aeb5488f6fcce8e61e0e05bff9c7154794324fb0633ee8f28c21660b",
+      "misregistered": "c03a1650aeb5488f6fcce8e61e0e05bff9c7154794324fb0633ee8f28c21660b"
+    },
+    "registeredSource": {
+      "sourceHash": "51f129186621a4c81815d7f7aebc31328900fa5f0e8c9863a27ab80456b51e7d",
+      "contentHash": "3229c9c729a1167cf141162ba1d2ce012deb8750ed49a9b9d65376485240f0c5",
+      "count": 3934,
+      "groundResidualRangeM": [
+        -0.010352970361709596,
+        0.011237505674362214
+      ]
+    },
+    "originalHash": "9f9d018c31190bfa3188682addc3e870aef2ce19e2a01d8bcd1b7704e7c42d3d",
+    "branchHash": "73da89596d06af7ae06724348ff5bc0f6a654216b328be901cb25186ea6c1e04",
+    "reloadedHash": "280fc07f2946aee7bb3f63d76075c6468450a6d700fcfa5c558535703884db6d",
+    "walkTrace": [
+      {
+        "e": -0.5,
+        "n": -1.4200000000000002,
+        "z": -0.06,
+        "surface": "terrain"
+      },
+      {
+        "e": -0.5,
+        "n": -1.1,
+        "z": 0.08333333333333326,
+        "surface": "92badf91-2e63-4ab5-a9a4-52e2e6d5fa61-tread-5"
+      },
+      {
+        "e": -0.5,
+        "n": -0.78,
+        "z": 0.22666666666666668,
+        "surface": "92badf91-2e63-4ab5-a9a4-52e2e6d5fa61-tread-4"
+      },
+      {
+        "e": -0.5,
+        "n": -0.46,
+        "z": 0.22666666666666668,
+        "surface": "92badf91-2e63-4ab5-a9a4-52e2e6d5fa61-tread-4"
+      },
+      {
+        "e": -0.5,
+        "n": -0.14,
+        "z": 0.5133333333333334,
+        "surface": "92badf91-2e63-4ab5-a9a4-52e2e6d5fa61-tread-2"
+      },
+      {
+        "e": -0.5,
+        "n": 0.18,
+        "z": 0.6566666666666667,
+        "surface": "92badf91-2e63-4ab5-a9a4-52e2e6d5fa61-tread-1"
+      },
+      {
+        "e": -0.5,
+        "n": 0.5,
+        "z": 0.8,
+        "surface": "92badf91-2e63-4ab5-a9a4-52e2e6d5fa61"
+      }
+    ],
+    "pageErrors": [],
+    "rawStrokeSamples": 34,
+    "cohort": "single scripted proxy; recorded wall-clock includes browser/automation waits"
+  }
+}

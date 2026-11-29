@@ -1,0 +1,65 @@
+{
+  "flat": {
+    "acceptedRegionM2": 469.73551027679446,
+    "actualProjectedSupportM2": 470.99088927070704,
+    "falseAcceptedAreaM2": 0.0,
+    "containsWholeAcceptedRegion": true,
+    "count": 3934,
+    "groundCount": 1984,
+    "sourceHash": "0064b1c9b9994664b44eede760a7e87f00ce281837b5f15c1193ee4d1c843e6f",
+    "registeredHash": "04c0282fe287c813b4f381a136ddeb3b8573bac4eac4cfd793b6208fb6cf1072",
+    "sourceArraysEqual": true,
+    "acceptedChecks": {
+      "8.75,-7": false,
+      "9.85,-8.4": false,
+      "10,-7": false,
+      "-12,0": false,
+      "12,0": false,
+      "0,-10": false,
+      "0,10": false,
+      "0,0": true
+    }
+  },
+  "moderate": {
+    "acceptedRegionM2": 469.73551027679446,
+    "actualProjectedSupportM2": 470.99088927070704,
+    "falseAcceptedAreaM2": 0.0,
+    "containsWholeAcceptedRegion": true,
+    "count": 3934,
+    "groundCount": 1984,
+    "sourceHash": "51f129186621a4c81815d7f7aebc31328900fa5f0e8c9863a27ab80456b51e7d",
+    "registeredHash": "3229c9c729a1167cf141162ba1d2ce012deb8750ed49a9b9d65376485240f0c5",
+    "sourceArraysEqual": true,
+    "acceptedChecks": {
+      "8.75,-7": false,
+      "9.85,-8.4": false,
+      "10,-7": false,
+      "-12,0": false,
+      "12,0": false,
+      "0,-10": false,
+      "0,10": false,
+      "0,0": true
+    }
+  },
+  "steep": {
+    "acceptedRegionM2": 469.73551027679446,
+    "actualProjectedSupportM2": 470.99088927070704,
+    "falseAcceptedAreaM2": 0.0,
+    "containsWholeAcceptedRegion": true,
+    "count": 3934,
+    "groundCount": 1984,
+    "sourceHash": "a0f1cfa8218f26f8af91c46646e310424ee6534c9c5bbc6319f5b5e66d94a181",
+    "registeredHash": "72aaca4eca5d05adac748f66fd648d71b9738e76e07591d52cdcf0a456ad5e6a",
+    "sourceArraysEqual": true,
+    "acceptedChecks": {
+      "8.75,-7": false,
+      "9.85,-8.4": false,
+      "10,-7": false,
+      "-12,0": false,
+      "12,0": false,
+      "0,-10": false,
+      "0,10": false,
+      "0,0": true
+    }
+  }
+}
