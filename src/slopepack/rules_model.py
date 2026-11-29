@@ -1,11 +1,12 @@
 """The Calgary rule pack as a typed model. Every value carries its status and source."""
 
 import math
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, field_validator, model_validator
 
 BUNDLED = Path(__file__).parent / "rules" / "calgary.yaml"
 
@@ -20,6 +21,11 @@ class RuleValue(BaseModel):
     value: float
     status: Literal["confirmed", "default", "placeholder"]
     source: str
+    # The confirmation record: all three, or none. Only the user records a confirmation
+    # (docs/RULES_CONFIRMATION.md); an agent never sets `confirmed`.
+    confirmed_on: date | None = None
+    confirmed_by: str | None = None
+    citation: str | None = None
 
     @field_validator("value")
     @classmethod
@@ -34,6 +40,32 @@ class RuleValue(BaseModel):
         if not v.strip():
             raise ValueError("every rule value needs a source")
         return v
+
+    @model_validator(mode="after")
+    def _confirmation_record(self) -> "RuleValue":
+        record = {
+            "confirmed_on": self.confirmed_on,
+            "confirmed_by": self.confirmed_by,
+            "citation": self.citation,
+        }
+        if self.status != "confirmed":
+            if any(v is not None for v in record.values()):
+                raise ValueError(
+                    f"only a confirmed rule carries a confirmation record (status is {self.status})"
+                )
+            return self
+        missing = [k for k, v in record.items() if v is None]
+        if missing:
+            raise ValueError(
+                "a confirmed rule needs confirmed_on, confirmed_by and citation "
+                f"(missing: {', '.join(missing)})"
+            )
+        if self.confirmed_on > date.today():  # type: ignore[operator]
+            raise ValueError("confirmed_on must not be in the future")
+        for k in ("confirmed_by", "citation"):
+            if not record[k].strip():  # type: ignore[union-attr]
+                raise ValueError(f"{k} must not be blank")
+        return self
 
 
 class RetainingWallRules(BaseModel):
