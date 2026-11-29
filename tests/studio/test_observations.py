@@ -1,18 +1,22 @@
 """Inspect the archived public source pairs through Studio's normal Site workspace."""
 
+import json
 import threading
 from io import BytesIO
 from pathlib import Path
-from shutil import copytree
+from shutil import copyfile
+from unittest.mock import Mock
 from zipfile import ZipFile
 
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
 from slopepack.project import LotPaths, hash_files
+from slopepack.sources.hrdem import HrdemClient, HrdemItem
 from slopepack.steps.clip import clip
 from slopepack.steps.derive import derive
 from slopepack.steps.package import package
+from slopepack.steps.surfaces import acquire_surfaces, read_surfaces
 from slopepack.studio.engine import VIEWER, preview_pack
 from slopepack.studio.server import DIST, make_server
 
@@ -24,7 +28,9 @@ ROADMAP = Path(__file__).resolve().parents[2] / "docs" / "SlopePack-Digital-Twin
     ("park", "paired", "highest"),
     [("riley", 5456, "25.23"), ("nose", 2480, "0.35")],
 )
-def test_site_observation_layers_preserve_plan_and_grade(tmp_path, park, paired, highest):
+def test_site_observation_layers_preserve_plan_and_grade(
+    tmp_path, monkeypatch, park, paired, highest
+):
     if not (DIST / "studio.html").exists():
         pytest.skip("Run npm run build in viewer/ to test Studio.")
     with ZipFile(ROADMAP) as doc:
@@ -35,7 +41,30 @@ def test_site_observation_layers_preserve_plan_and_grade(tmp_path, park, paired,
     lot = LotPaths(fixture / "lot-inputs")
     clip(lot)
     derive(lot)
-    copytree(fixture / "scene" / "observations", lot.root / "observations")
+    # Clipping produces a fresh ground revision on this GDAL build. Replay the
+    # verified native source pair so its receipt binds to that actual revision.
+    scene = fixture / "scene"
+    original = scene / "observations"
+    manifest = json.loads((scene / "scene.json").read_bytes())
+    receipt = read_surfaces(original, manifest["accepted_surface_sha256"])
+    selected = json.loads((lot.work / "dem_sources.json").read_bytes())["selected"]
+    client = Mock(spec=HrdemClient)
+    client.item.return_value = HrdemItem(
+        receipt.project,
+        str(receipt.acquisition),
+        selected["resolution_m"],
+        receipt.source_epsg,
+        str(receipt.dtm_source),
+        str(receipt.dsm_source),
+    )
+
+    def replay_dsm(href, bounds, dest, *, epsg):
+        assert href == str(receipt.dsm_source) and epsg == receipt.source_epsg
+        copyfile(original / "dsm-native.tif", dest)
+
+    monkeypatch.setattr("slopepack.steps.surfaces.download_window", replay_dsm)
+    observed = acquire_surfaces(lot, client, lot.root / "observations")
+    assert observed.hashes["dtm-native.tif"] == receipt.hashes["dtm-native.tif"]
     preview_pack(lot)
     staged = lot.root / ".studio" / "preview-work"
     lot.pack.mkdir(exist_ok=True)
