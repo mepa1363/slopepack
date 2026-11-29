@@ -1,0 +1,47 @@
+{
+  "unanchoredUntilConfirmed": true,
+  "raw": [
+    {
+      "count": 34,
+      "anchored": false
+    }
+  ],
+  "deck": {
+    "id": "f727eb99-7058-42b9-9399-050075c375a5",
+    "kind": "deck",
+    "points": [
+      [
+        -2.0181026740603287,
+        -2.997234115835306
+      ],
+      [
+        2.9832822933423833,
+        -2.9972336484791056
+      ],
+      [
+        2.983279968770414,
+        1.0282487457373608
+      ],
+      [
+        -2.018101101555682,
+        1.0282482783811604
+      ]
+    ],
+    "level": 0.657993875201086,
+    "width": 0.8,
+    "material": "cedar",
+    "locked": false,
+    "source": "geographic footprint · ground confirmed",
+    "strokeId": null,
+    "anchor": {
+      "surface": "terrain",
+      "version": "yard-moderate-v1",
+      "frame": "ENU",
+      "reference": "level relative to fixture datum"
+    },
+    "footprintStrokeId": "48528610-369c-4b0f-96b0-218dcf717718"
+  },
+  "mapAndNativeShareId": true,
+  "undoRedoReloadExact": true,
+  "errors": []
+}

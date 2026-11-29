@@ -1,0 +1,153 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  display: flex;
+  flex-flow: column;
+  height: 100dvh;
+  background: #f5f5ef;
+  color: #21372d;
+  font:
+    14px system-ui,
+    sans-serif;
+}
+header,
+footer {
+  padding: 12px 16px;
+}
+header {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  border-bottom: 1px solid #c3cec0;
+}
+header strong {
+  font-size: 20px;
+}
+header span {
+  color: #526354;
+}
+header div {
+  margin-left: auto;
+}
+main {
+  display: flex;
+  flex: 1;
+  min-height: 170px;
+  overflow: hidden;
+}
+#map,
+#preview {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+#preview {
+  border-left: 1px solid #acb7aa;
+}
+#preview label {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  background: #fbfbf4;
+  padding: 4px 8px;
+  border-radius: 4px;
+}
+#preview canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+footer {
+  border-top: 1px solid #c3cec0;
+}
+.actions,
+header div {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+button,
+select {
+  border: 1px solid #bac6b8;
+  border-radius: 5px;
+  background: #fffef8;
+  color: inherit;
+  font: inherit;
+  font-weight: 550;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#draw,
+#attach:enabled {
+  color: #fff;
+  background: #316149;
+}
+#status {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #4b5b4d;
+}
+.maplibregl-ctrl-attrib {
+  font:
+    10px system-ui,
+    sans-serif;
+}
+.context-card {
+  padding: 3px 7px;
+  background: white;
+  border: 1px solid #c3cec0;
+  border-radius: 4px;
+  font: 12px system-ui;
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  header,
+  footer {
+    padding: 6px;
+  }
+  header {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  header strong {
+    font-size: 16px;
+  }
+  header span {
+    font-size: 11px;
+  }
+  button,
+  select {
+    font-size: 12px;
+    padding: 5px;
+  }
+  #status {
+    font-size: 10px;
+  }
+}
+.context-card {
+  text-transform: capitalize;
+  font-weight: 600;
+  color: #375143;
+  opacity: 0.9;
+}
+
+[hidden] {
+  display: none !important;
+}
+#refine,
+#surfaceResolution {
+  margin-top: 5px;
+}
+#refine input {
+  width: 65px;
+  border: 1px solid #bac6b8;
+  border-radius: 4px;
+  padding: 4px;
+}

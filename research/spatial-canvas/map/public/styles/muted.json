@@ -1,0 +1,9 @@
+{
+  "version":8,"name":"Unmap API contract replay • City of Calgary context",
+  "sources":{"districts":{"type":"geojson","data":"./districts.geojson","attribution":"Contains information licensed under the <a href='https://data.calgary.ca/d/Open-Data-Terms/u45n-7awa'>Open Government Licence – City of Calgary</a>."}},
+  "layers":[
+    {"id":"paper","type":"background","paint":{"background-color":"#eef1ea"}},
+    {"id":"communities","type":"fill","source":"districts","paint":{"fill-color":["match",["get","name"],"EAU CLAIRE","#d1ded3","DOWNTOWN COMMERCIAL CORE","#e3ded1","SUNNYSIDE","#dce1c9","#e1e7dc"]}},
+    {"id":"edges","type":"line","source":"districts","paint":{"line-color":"#aebbad","line-width":1.2}}
+  ]
+}

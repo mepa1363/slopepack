@@ -1,0 +1,25 @@
+{
+  "name": "slopepack-spatial-map-spike",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4178 --strictPort",
+    "build": "vite build",
+    "bench": "node bench.mjs",
+    "bridge": "node bridge.mjs"
+  },
+  "dependencies": {
+    "@geoman-io/maplibre-geoman-free": "0.9.1",
+    "@turf/kinks": "7.3.4",
+    "@unmap/core": "0.37.2",
+    "maplibre-gl": "6.20.0",
+    "maplibre-gl-geo-editor": "0.11.2",
+    "proj4": "2.20.2",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1",
+    "vite": "6.4.1"
+  }
+}
