@@ -1,0 +1,190 @@
+{
+  "nose": {
+    "bbox_2955": [
+      701506.0,
+      5666814.0,
+      701546.0,
+      5666854.0
+    ],
+    "tile_dates": [
+      "https://canelevation-lidar-point-clouds.s3.ca-central-1.amazonaws.com/pointclouds_nuagespoints/NRCAN/Calgary_West_utm11_2020/AB_Calgary2020_20201008_NAD83CSRS_UTM11_1km_E7010_N56660_CLASS.copc.laz"
+    ],
+    "source_count": 135175,
+    "eligible_count": 135175,
+    "ground_returns_per_m2": 41.186875,
+    "classified_counts": {
+      "1": 69274,
+      "2": 65899,
+      "7": 2
+    },
+    "ground_minus_dtm": {
+      "n": 65899,
+      "mean_signed_m": -0.00034413255739497027,
+      "rmse_m": 0.024824566013736372,
+      "median_signed_m": -0.000687640393834954,
+      "p95_abs_m": 0.04916317384106605
+    },
+    "class5_first_minus_dsm": {
+      "n": 0
+    },
+    "class6_first_minus_dsm": {
+      "n": 0
+    },
+    "unclassified_first_1m_inside_dated_roof_minus_dsm": {
+      "n": 0
+    },
+    "ground_section_median_z_m": [
+      1224.3600000000001,
+      1224.3600000000001,
+      1224.3600000000001,
+      1224.3500000000001,
+      1224.41,
+      1224.375,
+      1224.42,
+      1224.41,
+      1224.42,
+      1224.5,
+      1224.48,
+      1224.52,
+      1224.54,
+      1224.565,
+      1224.57,
+      1224.6100000000001,
+      1224.63,
+      1224.64,
+      1224.69,
+      1224.77,
+      1224.77,
+      1224.81,
+      1224.8700000000001,
+      1224.91,
+      1224.89,
+      1224.94,
+      1225.0,
+      1225.1100000000001,
+      1225.1200000000001,
+      1225.2,
+      1225.28,
+      1225.38,
+      1225.43,
+      1225.49,
+      1225.54,
+      1225.6550000000002,
+      1225.71,
+      1225.79,
+      1225.88,
+      1226.01
+    ],
+    "ground_section_populated_fraction": 1.0,
+    "viewer_points": 33794,
+    "viewer_sha256": "ce6c064f71cc5575d74d92f963bb128129a23cf2eb3a428050743e6cacb8b58a",
+    "viewer_crs": "EPSG:4326 (XY), CGVD2013 orthometric metres (unchanged Z)"
+  },
+  "riley": {
+    "bbox_2955": [
+      703968.0,
+      5660384.0,
+      704032.0,
+      5660448.0
+    ],
+    "tile_dates": [
+      "https://canelevation-lidar-point-clouds.s3.ca-central-1.amazonaws.com/pointclouds_nuagespoints/NRCAN/Calgary_West_utm11_2020/AB_Calgary2020_20201007_NAD83CSRS_UTM11_1km_E7030_N56600_CLASS.copc.laz",
+      "https://canelevation-lidar-point-clouds.s3.ca-central-1.amazonaws.com/pointclouds_nuagespoints/NRCAN/Calgary_West_utm11_2020/AB_Calgary2020_20201007_NAD83CSRS_UTM11_1km_E7040_N56600_CLASS.copc.laz"
+    ],
+    "source_count": 352448,
+    "eligible_count": 352448,
+    "ground_returns_per_m2": 32.76708984375,
+    "classified_counts": {
+      "1": 218218,
+      "2": 134214,
+      "18": 16
+    },
+    "ground_minus_dtm": {
+      "n": 134214,
+      "mean_signed_m": 0.0012840849300946359,
+      "rmse_m": 0.019288885744605046,
+      "median_signed_m": 0.0015945971675819237,
+      "p95_abs_m": 0.038614524352703926
+    },
+    "class5_first_minus_dsm": {
+      "n": 0
+    },
+    "class6_first_minus_dsm": {
+      "n": 0
+    },
+    "unclassified_first_1m_inside_dated_roof_minus_dsm": {
+      "n": 13443,
+      "mean_signed_m": -0.9796124609841411,
+      "rmse_m": 2.5660480531262824,
+      "median_signed_m": -0.1569402717441335,
+      "p95_abs_m": 4.87526057422658
+    },
+    "ground_section_median_z_m": [
+      1047.88,
+      1047.8600000000001,
+      1047.849,
+      1047.849,
+      1047.8700000000001,
+      1047.9,
+      1047.94,
+      1047.99,
+      1048.02,
+      1048.059,
+      1048.1100000000001,
+      1048.17,
+      1048.255,
+      1048.309,
+      1048.42,
+      1048.49,
+      1048.505,
+      1048.3600000000001,
+      1048.16,
+      1047.93,
+      1047.92,
+      1047.93,
+      1047.95,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      1047.98,
+      1047.975,
+      1047.96,
+      1047.94,
+      1047.9650000000001,
+      1048.03,
+      1048.049,
+      1048.02,
+      1048.02,
+      1047.9250000000002,
+      1048.02,
+      null,
+      null,
+      1047.95,
+      1047.915,
+      1047.92,
+      1047.91,
+      1047.89,
+      1047.91,
+      1047.91,
+      1047.91,
+      1047.9050000000002
+    ],
+    "ground_section_populated_fraction": 0.671875
+  }
+}

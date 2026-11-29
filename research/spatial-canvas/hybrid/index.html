@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Appearance study · SlopePack</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #eff0e8;
+        color: #172924;
+        font: 15px system-ui;
+      }
+      header,
+      footer {
+        padding: 12px 18px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      h1 {
+        font: 500 24px Georgia;
+        margin: 0;
+      }
+      header {
+        border-bottom: 1px solid #bdc6bd;
+      }
+      button,
+      select,
+      a {
+        font: inherit;
+        color: inherit;
+      }
+      select,
+      button {
+        padding: 6px 10px;
+        background: white;
+        border: 1px solid #a4b4ac;
+        border-radius: 4px;
+      }
+      #view {
+        width: 100%;
+        height: calc(100vh - 140px);
+        min-height: 280px;
+        position: relative;
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+      }
+      footer {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 3px;
+        font-size: 13px;
+      }
+      #status {
+        font-weight: 600;
+      }
+      #nativeControls {
+        display: contents;
+      }
+      #credit {
+        color: #374e45;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Appearance study</h1>
+      <nav>
+        <a href="./">Site</a> · <a href="?study=map5">Map splat</a> ·
+        <a href="?study=lidar">LiDAR</a> ·
+        <a href="?study=review">Mask review</a> ·
+        <a href="?study=park">Captured park</a>
+      </nav>
+      <div id="nativeControls">
+        <select id="mode" aria-label="Representation">
+          <option value="mesh">Metric mesh</option>
+          <option value="points">Source points</option>
+          <option value="splat">Appearance only</option>
+          <option value="hybrid">Hybrid</option>
+          <option value="proposed">Hybrid + design</option>
+          <option value="clipped">Clip path splats</option>
+          <option value="misregistered">Shift registration 45 cm</option>
+          <option value="removal">Preview capture removal</option>
+        </select>
+        <select id="pose" aria-label="Camera">
+          <option>oblique</option>
+          <option>eye</option>
+          <option>top</option>
+          <option>reverse</option>
+        </select>
+      </div>
+    </header>
+    <div id="view"></div>
+    <footer>
+      <div id="status" role="status">Loading fixture…</div>
+      <div id="credit"></div>
+    </footer>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

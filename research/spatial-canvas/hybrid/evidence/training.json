@@ -1,0 +1,14 @@
+{
+  "steps": 450,
+  "wall_s": 11.7,
+  "frame_count": 24,
+  "training_frames": 20,
+  "held_out_psnr_db": {
+    "frame-00": 11.744656786918535,
+    "frame-06": 10.744994869637008,
+    "frame-12": 9.458843315591192,
+    "frame-18": 11.511048138039735
+  },
+  "ply_sha256": "b5686c8eb643e87b3a70d4b89c1f1f2aae310f525dd337f07dc7ea9729b856a5",
+  "splats": 13301
+}
