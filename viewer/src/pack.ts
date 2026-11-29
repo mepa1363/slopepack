@@ -43,6 +43,7 @@ export interface Quantity {
 export interface WallCheck {
   id: string;
   type: string;
+  length_m: Quantity;
   max_height_m: Quantity;
   combined_height_m: Quantity;
   combined_with: string[];
@@ -55,6 +56,7 @@ export interface OptionCheck {
   cut_m3: Quantity;
   fill_m3: Quantity;
   changed_area_m2: Quantity;
+  terraces: { id: string; surface: string; level_m: Quantity; area_m2: Quantity }[];
   inferred_area_m2: Quantity;
   walls: WallCheck[];
   conflicts: { kind: string; a: string; b: string; status: string; overlap_m2: Quantity }[];
@@ -172,7 +174,7 @@ function base64ToBuffer(b64: string): ArrayBuffer {
   return out.buffer;
 }
 
-function inflateGzip(buffer: ArrayBuffer): Promise<ArrayBuffer> {
+export function inflateGzip(buffer: ArrayBuffer): Promise<ArrayBuffer> {
   const stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream("gzip"));
   return new Response(stream).arrayBuffer();
 }

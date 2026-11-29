@@ -1,0 +1,20 @@
+{
+  "reader": "4.2.3-Bel\u00e9m do Par\u00e1",
+  "delivery_id": "de2faea132964cdca7232d4ea04c9a7f",
+  "dxf_native_crs": null,
+  "dxf_sha256": "fbab46f1b25f65463090c448bb38aba205cba6d0275bb82ae8e1b6767f0535fb",
+  "dxf_layer_crs_assigned_from_manifest": "EPSG:2955",
+  "parcel_native_crs": "EPSG:2955",
+  "dxf_wall_coordinates": [
+    [
+      705012.0,
+      5659022.0
+    ],
+    [
+      705012.0,
+      5659030.0
+    ]
+  ],
+  "wall_inside_geopackage_parcel_extent": true,
+  "vertical_datum": "CGVD2013"
+}

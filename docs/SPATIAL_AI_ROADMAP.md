@@ -2,8 +2,8 @@
 
 SlopePack owns the accepted terrain, editable design geometry and engineering
 checks. Renderers and image providers consume revision-bound outputs through
-adapters. The offline Studio v0 and its SolidJS exploration continue to run
-independently. [Master tracker #61](https://github.com/mepa1363/slopepack/issues/61)
+adapters. Integrate operator Studio and design exploration through the same
+accepted scene, validation and publication paths. [Master tracker #61](https://github.com/mepa1363/slopepack/issues/61)
 holds the current scope, dependencies and decisions.
 
 ## A–C evidence
@@ -19,16 +19,27 @@ A. B1 also depends on A2 and A3. C1 can start once A1 and B1 are satisfied. The
 full C3 comparison requires B3 and C2. Live experiments require advance
 authorization for budget, upload consent and evaluation thresholds.
 
-## Productization approval
+## Approved implementation sequence
 
-The founder reviews A–C evidence and explicitly approves productization before
-D–F begin.
+The integrated design brief adopts deterministic visualization for the residential
+milestone. Physical reconstruction, deterministic visualization and structured
+design have their own acceptance gates. Phase C qualifies optional image
+enhancement only. Retain Three.js and optional Blender Cycles.
 
-| Phase | Work |
+| Milestone | Issues and acceptance |
 | --- | --- |
-| [D · Visualization Studio](https://github.com/mepa1363/slopepack/issues/65) | [D1 deterministic preview](https://github.com/mepa1363/slopepack/issues/78) can follow a deterministic-only C4 decision and founder approval. [D2 AI enhancement](https://github.com/mepa1363/slopepack/issues/79) requires a workflow qualified by C4. |
-| [E · Editable design](https://github.com/mepa1363/slopepack/issues/66) | [E1 structured brief and tools](https://github.com/mepa1363/slopepack/issues/80) and [E2 editable alternatives](https://github.com/mepa1363/slopepack/issues/81) preserve validation and user acceptance. |
-| [F · Optimization and trials](https://github.com/mepa1363/slopepack/issues/67) | [F1 deterministic candidate search](https://github.com/mepa1363/slopepack/issues/82) and [F2 contractor trials](https://github.com/mepa1363/slopepack/issues/83) supply evidence for a v1 decision. |
+| M1 · Safe shared geometry | [#97](https://github.com/mepa1363/slopepack/issues/97) reproduces the 6 m² parcel overrun, 1 m² protected overlap and −0.80 m deck clearance in Studio and applicable delivery paths. Show localized failures and export a valid revision. |
+| M2 · Residential digital twin | [#98](https://github.com/mepa1363/slopepack/issues/98), [#99](https://github.com/mepa1363/slopepack/issues/99) and [#100](https://github.com/mepa1363/slopepack/issues/100) supply rights-aware source evidence, stable identity and supported terrain to [#78](https://github.com/mepa1363/slopepack/issues/78). Start [#101](https://github.com/mepa1363/slopepack/issues/101) capture now. Evaluate one consented hillside residence with withheld controls and a frozen feature inventory. The park studies remain source-adapter replay fixtures. |
+| M3 · Professional deterministic views | Use #78 and the [parametric landscape object library #107](https://github.com/mepa1363/slopepack/issues/107) to show existing conditions and one manual alternative with matched cameras, licensed assets and measured geometry. Collect professional review. |
+| M4 · Structured spatial AI | [#80](https://github.com/mepa1363/slopepack/issues/80) and [#81](https://github.com/mepa1363/slopepack/issues/81) use accepted scene identities, supported geometry, bounded object operations and #97. Produce at least two editable, validated alternatives for a real brief or explain the constraints that make it infeasible. |
+| M5 · Integrated Studio | Complete acquisition, inspection and correction, scene acceptance, design authoring, comparison and revision-bound export in #78 and #81. [#83](https://github.com/mepa1363/slopepack/issues/83) covers subsequent contractor trials. |
+
+Review the existing Phase C outputs in [#76](https://github.com/mepa1363/slopepack/issues/76)
+and [#77](https://github.com/mepa1363/slopepack/issues/77). Defer additional paid
+bake-offs, [#79](https://github.com/mepa1363/slopepack/issues/79) image enhancement
+and [#82](https://github.com/mepa1363/slopepack/issues/82) optimization. Treat
+provider spending, dataset purchases and private evidence transfers as separate
+founder decisions.
 
 Use one PR per actionable issue. Record exact commands, results and evidence
 gaps before updating checklists. Keep accepted terrain immutable and engineering

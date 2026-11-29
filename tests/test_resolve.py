@@ -205,6 +205,20 @@ def test_skips_when_unchanged(tmp_path: Path) -> None:
     assert again == first
 
 
+def test_updated_confirmed_candidate_replaces_cached_parcel(tmp_path: Path) -> None:
+    from shapely.geometry import mapping, shape
+
+    lot = _lot(tmp_path)
+    client = _client()
+    hit, row = _load("address_example.json")[0], _load("parcel_at_point.json")[0]
+    original = resolve(lot, client, candidate=(hit, row))
+    refreshed = {**row, "multipolygon": mapping(shape(row["multipolygon"]).buffer(0.00001))}
+    updated = resolve(lot, client, candidate=(hit, refreshed))
+    assert original["parcel"]["cpid"] == updated["parcel"]["cpid"]
+    assert shape(updated["parcel"]["geometry"]).area > shape(original["parcel"]["geometry"]).area
+    assert json.loads((lot.work / "site.json").read_text()) == json.loads(json.dumps(updated))
+
+
 @pytest.mark.parametrize(
     "typed",
     [

@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "id": "de2faea132964cdca7232d4ea04c9a7f",
+  "revision": 10,
+  "generated": "2026-11-28T03:24:53.075168+00:00",
+  "crs": "EPSG:2955",
+  "vertical_datum": "CGVD2013",
+  "surface": "base",
+  "surface_sha256": "2943a3b8942a8c038c13762a958229e8c0cc4417f987ebda9dedbc7465604031",
+  "rules_sha256": "89395484bcd14deac5a9de9b19c412f01a812f0b48a5e4ab53060ad0d1f3961b",
+  "options_sha256": "8f8b1c552e575fc3231d3cb0052f3f60b493e1f9906e50fa1e2ea131cf7fa402",
+  "options": [
+    "A",
+    "B"
+  ],
+  "starting_option": "A",
+  "formats": [
+    "viewer",
+    "pdf",
+    "dxf",
+    "gis"
+  ],
+  "files": [
+    {
+      "path": "data/checks.csv",
+      "sha256": "65ccf708523b5f6e0e790022309f787d5a5299a97a94d54018c1ac251439dec6",
+      "bytes": 10887
+    },
+    {
+      "path": "data/provenance.json",
+      "sha256": "778c67576bc00332119a7e3e052ba0395092d5282a330dbb363f0c3260920bb4",
+      "bytes": 7908
+    },
+    {
+      "path": "data/site.geojson",
+      "sha256": "c7cd399312b64f3d1ea568a3a1551dcd385b5e0ec2815d81ddf3a7f881859ea6",
+      "bytes": 5498
+    },
+    {
+      "path": "data/site.gpkg",
+      "sha256": "4a62baffaf1413cc3efa1cad59ed059224489fbaa9522573bde01214b2876142",
+      "bytes": 110592
+    },
+    {
+      "path": "data/spots.csv",
+      "sha256": "6545e6091cfde8d3ec24ed8828ee06e265736ec3d8788cedf1b22cd92013fb0e",
+      "bytes": 1121
+    },
+    {
+      "path": "index.html",
+      "sha256": "1f24b7d314c7d5f09ee4a37657cb5b8787fa1bc50c3abc9851866a232edca733",
+      "bytes": 283625
+    },
+    {
+      "path": "pack.json",
+      "sha256": "b536e25d0482d709c4f57122153517bcb045477791441876e9a48ffb8d00081c",
+      "bytes": 26817
+    },
+    {
+      "path": "sheet.pdf",
+      "sha256": "fa403b6ada2326029f3ee2f38f9eb64536c7356bf9aab41b28ffa4fb7fa20cfd",
+      "bytes": 170517
+    },
+    {
+      "path": "site.dxf",
+      "sha256": "fbab46f1b25f65463090c448bb38aba205cba6d0275bb82ae8e1b6767f0535fb",
+      "bytes": 71287
+    },
+    {
+      "path": "terrain.bin.gz",
+      "sha256": "cbbec895de12cecae90e6054dca304c6c52f5a29479b1940f1a513cf4133d7c0",
+      "bytes": 495
+    }
+  ],
+  "bytes": 688747,
+  "over_budget": false,
+  "qa_status": "unverified",
+  "preliminary_acknowledged": true
+}

@@ -15,6 +15,8 @@ from slopepack.field_evidence import FieldObservation, append_observation, field
 from slopepack.gdalcli import GdalError
 from slopepack.geodesy import DatumMismatchError
 from slopepack.grids import GridError
+from slopepack.object_identity import FILENAME as IDENTITY_STORE
+from slopepack.object_identity import IdentityReview, identity_snapshot, record_review
 from slopepack.options import OptionsError
 from slopepack.project import LotPaths, ProjectConfig
 from slopepack.rules_model import RulesError
@@ -28,10 +30,12 @@ from slopepack.steps.dem import dem as dem_step
 from slopepack.steps.derive import derive as derive_step
 from slopepack.steps.fuse import fuse as fuse_step
 from slopepack.steps.package import package as package_step
+from slopepack.steps.package import write_scan_workspace
 from slopepack.steps.qa import qa as qa_step
 from slopepack.steps.resolve import resolve as resolve_step
 from slopepack.steps.scene import compile_scene
 from slopepack.steps.surfaces import acquire_surfaces
+from slopepack.writer import coordinated
 
 app = typer.Typer(help="Calgary address to slope-true site pack.", no_args_is_help=True)
 
@@ -86,6 +90,7 @@ def init(
 
 
 @app.command()
+@coordinated
 def resolve(
     lot: LotOpt = Path("."),
     parcel_id: Annotated[str | None, typer.Option(help="City cpid or roll number.")] = None,
@@ -113,6 +118,7 @@ def resolve(
 
 
 @app.command()
+@coordinated
 def dem(
     lot: LotOpt = Path("."),
     source: Annotated[DemSource | None, typer.Option(help="hrdem or city20.")] = None,
@@ -181,6 +187,37 @@ def field(
 
 
 @app.command()
+def identity(
+    lot: LotOpt = Path("."),
+    accepted_scene: Annotated[Path | None, typer.Option(help="Accepted scene.json.")] = None,
+    candidate_scene: Annotated[Path | None, typer.Option(help="Candidate scene.json.")] = None,
+    review: Annotated[Path | None, typer.Option(help="Local identity review JSON.")] = None,
+    parent: Annotated[str | None, typer.Option(help="Expected identity head.")] = None,
+    revision: Annotated[str | None, typer.Option(help="Inspect a historical head.")] = None,
+) -> None:
+    """Inspect or append a local building identity review."""
+    store = LotPaths(lot).root / IDENTITY_STORE
+    try:
+        if review is None and accepted_scene is None and candidate_scene is None and parent is None:
+            typer.echo(json.dumps(identity_snapshot(store, revision=revision), indent=2))
+        elif review is not None and accepted_scene is not None and parent and revision is None:
+            typer.echo(
+                record_review(
+                    store,
+                    accepted_scene,
+                    candidate_scene,
+                    IdentityReview.model_validate_json(review.read_bytes()),
+                    parent,
+                )
+            )
+        else:
+            raise ValueError("an identity review requires --review, --accepted-scene and --parent")
+    except _STEP_ERRORS as error:
+        typer.echo(f"identity failed: {error}", err=True)
+        raise typer.Exit(code=1) from error
+
+
+@app.command()
 def surfaces(
     output: Annotated[
         Path, typer.Option(help="Directory for an immutable federal observation bundle.")
@@ -198,6 +235,7 @@ def surfaces(
 
 
 @app.command()
+@coordinated
 def clip(
     lot: LotOpt = Path("."),
     buffer: Annotated[float | None, typer.Option(help="Buffer around the parcel, m.")] = None,
@@ -217,6 +255,7 @@ def clip(
 
 
 @app.command()
+@coordinated
 def fuse(
     scan: Annotated[Path, typer.Option(help="Metric local scan file.")],
     metadata: Annotated[Path, typer.Option(help="Scan frame, provenance and confirmed controls.")],
@@ -249,6 +288,7 @@ def fuse(
 
 
 @app.command()
+@coordinated
 def derive(
     lot: LotOpt = Path("."),
     interval: Annotated[
@@ -269,6 +309,7 @@ def derive(
 
 
 @app.command()
+@coordinated
 def check(
     lot: LotOpt = Path("."),
     options: Annotated[
@@ -289,6 +330,7 @@ def check(
 
 
 @app.command()
+@coordinated
 def package(
     lot: LotOpt = Path("."),
     viewer_html: Annotated[
@@ -335,6 +377,20 @@ def package(
 
 
 @app.command()
+def scan_workspace(
+    output: Annotated[Path, typer.Option(help="New standalone HTML page.")],
+    lot: LotOpt = Path("."),
+) -> None:
+    """Open a local PLY on a coordinate-aware site pack and place it visually."""
+    try:
+        write_scan_workspace(LotPaths(lot).pack, VIEWER_HTML, output)
+    except _STEP_ERRORS as error:
+        typer.echo(f"scan workspace failed: {error}", err=True)
+        raise typer.Exit(code=1) from error
+    typer.echo(output)
+
+
+@app.command()
 def scene(
     output: Annotated[Path, typer.Option(help="New directory for the portable bundle.")],
     lot: LotOpt = Path("."),
@@ -352,6 +408,9 @@ def scene(
     include_field: Annotated[
         bool, typer.Option(help="Include local field observations in this export.")
     ] = False,
+    include_identity: Annotated[
+        bool, typer.Option(help="Include the local project object identity mapping.")
+    ] = False,
 ) -> None:
     """Export an offline scene manifest and GLB from an accepted lot."""
     try:
@@ -366,6 +425,7 @@ def scene(
             fused=fused,
             observations=observations,
             include_field=include_field,
+            include_identity=include_identity,
         )
     except _STEP_ERRORS as e:
         typer.echo(f"scene failed: {e}", err=True)
@@ -374,6 +434,7 @@ def scene(
 
 
 @app.command()
+@coordinated
 def qa(
     lot: LotOpt = Path("."),
     checkpoints: Annotated[Path | None, typer.Option(help="Measured checkpoints CSV.")] = None,
@@ -421,6 +482,7 @@ IMPLEMENTED = list(Step)
 
 
 @app.command()
+@coordinated
 def run(
     lot: LotOpt = Path("."),
     until: Step = Step.package,
@@ -490,3 +552,20 @@ def run(
                 alignment_scan=scan,
                 alignment_metadata=metadata,
             )
+
+
+@app.command()
+def studio(
+    root: Annotated[Path, typer.Option(help="Local project library location.")] = Path("lots"),
+    port: Annotated[int, typer.Option(min=0, max=65535)] = 8765,
+    open_browser: Annotated[bool, typer.Option("--open/--no-open")] = True,
+) -> None:
+    """Open the local browser Studio."""
+    from slopepack.studio.core import StudioError
+    from slopepack.studio.server import launch
+
+    try:
+        launch(root, port, open_browser)
+    except (StudioError, OSError) as err:
+        typer.echo(f"Studio could not start: {err}", err=True)
+        raise typer.Exit(code=1) from err

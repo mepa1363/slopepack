@@ -16,7 +16,7 @@ WIDTH, HEIGHT = 450, 320
 STYLE = """
 @page { size: letter landscape; margin: .35in }
 * { box-sizing: border-box }
-body { margin: 0; color: #192922; font: 13px system-ui, sans-serif }
+body { margin: 0; color: #192922; font: 13px Arial, sans-serif }
 main { width: 10.3in }
 header { border-bottom: 2px solid #284e3e; padding-bottom: 10px; margin-bottom: 13px }
 h1 { margin: 0; font-size: 26px }
@@ -32,7 +32,7 @@ svg path { fill: none; stroke-linecap: round; stroke-linejoin: round }
 .inferred { stroke-dasharray: 3 3 }
 svg .roof { fill: #e0e8df; stroke: #526d5f; stroke-width: 1.4; fill-rule: evenodd }
 .parcel { stroke: #284e3e; stroke-width: 2 }
-svg text { fill: #192922; font: 11px system-ui, sans-serif }
+svg text { fill: #192922; font: 11px Arial, sans-serif }
 .marker circle { fill: #284e3e; stroke: #fff; stroke-width: 1 }
 .marker text { fill: #fff; font-size: 9px; font-weight: 700; text-anchor: middle }
 .legend { margin: 5px 0 10px; font-size: 11px; color: #47554b }
@@ -87,7 +87,9 @@ def _drainage(drainage: Drainage) -> str:
 
 
 def _wall(wall: WallCheck, missing: int) -> str:
-    permit = {True: "permit needed", False: "no permit", None: "permit unknown"}[wall.permit]
+    permit = {True: "permit review required", False: "below permit screen", None: "permit unknown"}[
+        wall.permit
+    ]
     reason = (
         f'<div class="detail">{escape(wall.reason)}</div>'
         if wall.permit is None and wall.reason
@@ -294,7 +296,8 @@ def sheet_html(pack: Pack) -> str:
     <p class="legend">Parcel boundary · Building roof outline{contour_note}</p>
     <h2>Spot elevations</h2><div class="spots">{spots or "No spot elevations available."}</div>
     </section><section><h2>Terrace options</h2>{_options(pack)}</section></div>
-    <footer><strong>{pack.origin.crs} · Elevations {pack.origin.vdatum} · Not a legal survey
+    <footer><strong>{pack.origin.crs} · Elevations {pack.origin.vdatum} · Preliminary feasibility
+    · Not a legal survey
     </strong>
     <p>Sources and acquisition dates · {_sources(pack)}</p>{_rule_sources(pack)}</footer>
     </main></body></html>"""

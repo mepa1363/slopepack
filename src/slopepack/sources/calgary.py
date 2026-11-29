@@ -56,10 +56,17 @@ class CalgaryClient:
             raise ValueError(f"{dataset}: result truncated at {LIMIT} rows; narrow the query")
         return rows
 
-    def find_address(self, address: str) -> dict[str, Any]:
+    def address_points(self, address: str) -> list[dict[str, Any]]:
         street = address.split(",")[0]  # drop city, province, postal code
         norm = " ".join(street.upper().split()).replace("'", "''")
-        rows = self._get(ADDRESS_DS, f"address='{norm}'")
+        return self._get(ADDRESS_DS, f"address='{norm}'")
+
+    def parcel_by_id(self, parcel_id: str) -> list[dict[str, Any]]:
+        escaped = parcel_id.replace("'", "''")
+        return self._get(PARCEL_DS, f"cpid='{escaped}' OR roll_number='{escaped}'")
+
+    def find_address(self, address: str) -> dict[str, Any]:
+        rows = self.address_points(address)
         if not rows:
             raise AddressNotFoundError(f"no City of Calgary address point matches {address!r}")
         first = shape(rows[0]["point"])

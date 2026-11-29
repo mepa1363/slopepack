@@ -169,6 +169,47 @@ def validate_layout_surface(
     validate_exploration_ground(surface, origin, features, keep, layout.deck_start)
 
 
+def _embed_viewer(html: str, pack_text: str, terrain_bytes: bytes, compact: bool) -> str:
+    # JSON inside <script>: escape what could end the element or the string (JSON.parse
+    # reads \u003c as "<", so the data is unchanged).
+    safe_json = (
+        pack_text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+        .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    )  # fmt: skip
+    if compact:
+        safe_json = base64.b64encode(gzip.compress(pack_text.encode(), mtime=0)).decode()
+    for tag, payload in (
+        ("pack", safe_json),
+        ("terrain", base64.b64encode(terrain_bytes).decode()),
+    ):
+        pat = re.compile(rf'(<script[^>]*id="{tag}"[^>]*>)(.*?)(</script>)', re.S)
+        if not pat.search(html):
+            raise ValueError(f"viewer template has no script slot with id {tag!r}")
+        html = pat.sub(lambda m, p=payload: m.group(1) + p + m.group(3), html, count=1)
+    return html
+
+
+def write_scan_workspace(pack_dir: Path, viewer: Path, output: Path) -> None:
+    """Create a private, offline placement page from an existing site pack."""
+    if output.suffix.lower() != ".html":
+        raise ValueError("scan workspace output must be an HTML file")
+    html = viewer.read_text(encoding="utf-8")
+    if "<body>" not in html or 'id="scan-placement"' not in html:
+        raise ValueError("build the current viewer before generating a scan workspace")
+    pack_text = (pack_dir / "pack.json").read_text(encoding="utf-8")
+    site_pack = Pack.model_validate_json(pack_text)
+    compact = site_pack.heightfield.encoding == "gzip"
+    terrain = (pack_dir / ("terrain.bin.gz" if compact else "terrain.bin")).read_bytes()
+    if not compact:
+        terrain = gzip.compress(terrain, compresslevel=6, mtime=0)
+    html = _embed_viewer(
+        html.replace("<body>", "<body data-scan-workspace>", 1), pack_text, terrain, True
+    )
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("x", encoding="utf-8") as file:
+        file.write(html)
+
+
 def package(
     lot: LotPaths,
     viewer_html: Path | None = None,
@@ -179,6 +220,7 @@ def package(
     alignment_metadata: Path | None = None,
     observations: Path | None = None,
     rules: Path | None = None,
+    lock_path: Path | None = None,
 ) -> dict[str, Any]:
     if (alignment_scan is None) != (alignment_metadata is None):
         raise ValueError("provide --alignment-scan and --alignment-metadata together")
@@ -277,7 +319,7 @@ def package(
     produced = [out_json, out_bin, out_dxf, *data_files] + ([out_html] if viewer_html else [])
     if not no_pdf:
         produced.append(out_pdf)
-    lock = Lock(lot.lock)
+    lock = Lock(lock_path or lot.lock)
     params = {
         "step": STEP,
         "version": STEP_VERSION,
@@ -511,22 +553,7 @@ def package(
     tmp.replace(out_bin)
 
     if html is not None:
-        # JSON inside <script>: escape what could end the element or the string (JSON.parse
-        # reads \u003c as "<", so the data is unchanged).
-        safe_json = (
-            pack_text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
-            .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-        )  # fmt: skip
-        if compact:
-            safe_json = base64.b64encode(gzip.compress(pack_text.encode(), mtime=0)).decode()
-        for tag, payload in (
-            ("pack", safe_json),
-            ("terrain", base64.b64encode(terrain_bytes).decode()),
-        ):
-            pat = re.compile(rf'(<script[^>]*id="{tag}"[^>]*>)(.*?)(</script>)', re.S)
-            if not pat.search(html):
-                raise ValueError(f"{viewer_html} has no script slot with id {tag!r}")
-            html = pat.sub(lambda m, p=payload: m.group(1) + p + m.group(3), html, count=1)
+        html = _embed_viewer(html, pack_text, terrain_bytes, compact)
         atomic_write(out_html, html)
     else:
         notes.append("viewer not built: index.html was omitted")

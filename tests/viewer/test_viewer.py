@@ -431,7 +431,9 @@ def test_options_table_shows_the_checks_json_values(options_page) -> None:
     wall = opt["walls"][0]
     assert wall["id"] in text
     assert page.locator("#opts .badge").count() >= 2  # a permit badge and a drainage badge
-    want = {True: "permit needed", False: "no permit", None: "permit unknown"}[wall["permit"]]
+    want = {True: "permit review required", False: "below permit screen", None: "permit unknown"}[
+        wall["permit"]
+    ]
     assert want in text
 
 
@@ -568,3 +570,105 @@ def test_manual_alignment_exact_seed_and_high_residual_refusal(browser, lot, tmp
             fuse(lot, scan, wrong, initial=seed_path)
     finally:
         page.close()
+
+
+def test_offline_scan_placement_is_a_visual_transform(page_and_lot, tmp_path) -> None:
+    from slopepack.steps.package import write_scan_workspace
+
+    page, lot, errors = page_and_lot
+    requests = []
+    page.on("request", lambda request: requests.append(request.url))
+    page.context.set_offline(True)
+    out = tmp_path / "scan.html"
+    original_pack = (lot.pack / "pack.json").read_bytes()
+    write_scan_workspace(lot.pack, DIST, out)
+    page.goto(out.as_uri())
+    page.wait_for_function("window.__slopepack?.ready")
+    assert page.get_by_role("tab", name="Place scan").get_attribute("aria-selected") == "true"
+    base = page.evaluate("window.__slopepack.elevationAt(0, 0)")
+    origin = page.evaluate("window.__slopepack.origin")
+    file_input = page.get_by_label("Local PLY file")
+    file_input.set_input_files(
+        {
+            "name": "asymmetric.ply",
+            "mimeType": "application/octet-stream",
+            "buffer": (
+                b"ply\nformat ascii 1.0\nelement vertex 4\nproperty float x\nproperty float y\n"
+                b"property float z\nend_header\n0 0 0\n1 0 0\n0 2 0\n0 0 3\n"
+            ),
+        }
+    )
+    sync_api.expect(page.locator("[data-placement-status]")).to_contain_text("4 points")
+    east = page.get_by_label("Easting (m)", exact=True)
+    north = page.get_by_label("Northing (m)", exact=True)
+    height = page.get_by_label("Elevation (m)", exact=True)
+    status = page.locator("[data-comparison-status]")
+    east.fill("705005")
+    east.press("Tab")
+    north.fill("5659030")
+    north.press("Tab")
+    height.fill(str(origin["h"] + 100))
+    height.press("Tab")
+    sync_api.expect(status).to_have_text("0 near · 4 above · 0 below · 0 unclassified")
+    height.fill(str(origin["h"] - 100))
+    height.press("Tab")
+    sync_api.expect(status).to_have_text("0 near · 0 above · 4 below · 0 unclassified")
+    tolerance = page.get_by_label("Near-terrain tolerance (m)")
+    tolerance.fill("10")
+    tolerance.press("Tab")
+    sample = page.evaluate(
+        "window.__slopepack.elevationAt(705005 - window.__slopepack.origin.e, "
+        "5659030 - window.__slopepack.origin.n)"
+    )
+    height.fill(str(sample))
+    height.press("Tab")
+    page.get_by_label("Show only near-terrain points").check()
+    sync_api.expect(status).to_have_text("4 near · 0 above · 0 below · 0 unclassified")
+    east.fill(str(origin["e"] + 500))
+    east.press("Tab")
+    sync_api.expect(status).to_have_text("0 near · 0 above · 0 below · 4 unclassified")
+    page.get_by_role("button", name="Reset", exact=True).click()
+    for label, value in [
+        ("Easting (m)", origin["e"] + 3),
+        ("Northing (m)", origin["n"] - 2),
+        ("Elevation (m)", origin["h"] + 1),
+        ("Heading (°)", 90),
+        ("East-axis tilt (°)", 30),
+        ("North-axis tilt (°)", 15),
+        ("Uniform scale", 1.5),
+    ]:
+        field = page.get_by_role("spinbutton", name=label, exact=True)
+        field.fill(str(value))
+        field.press("Tab")
+    page.get_by_role("button", name="Plan view", exact=True).click()
+    sync_api.expect(page.get_by_role("button", name="Plan view")).to_have_attribute(
+        "aria-pressed", "true"
+    )
+    with page.expect_download() as saved:
+        page.get_by_role("button", name="Save placement").click()
+    draft = json.loads(saved.value.path().read_text())
+    assert draft["kind"] == "visual_scan_placement"
+    assert draft["uniform_scale"] == 1.5
+    assert draft["pivot"] == {
+        "easting": origin["e"] + 3,
+        "northing": origin["n"] - 2,
+        "elevation": origin["h"] + 1,
+    }
+    assert draft["source_pivot"] == [0.5, 1, 0]
+    assert draft["quaternion_three_east_up_south"] == pytest.approx(
+        [0.27059805, -0.65328148, 0.09229596, 0.70105738], abs=1e-6
+    )
+    page.get_by_role("button", name="Reset", exact=True).click()
+    sync_api.expect(page.get_by_label("Uniform scale")).to_have_value("1")
+    page.locator("[data-draft]").set_input_files(saved.value.path())
+    sync_api.expect(page.locator("[data-placement-status]")).to_contain_text("Restored placement")
+    sync_api.expect(page.get_by_label("Uniform scale")).to_have_value("1.5")
+    file_input.set_input_files(
+        {"name": "broken.ply", "mimeType": "application/octet-stream", "buffer": b"broken"}
+    )
+    sync_api.expect(page.locator("[data-placement-status]")).to_contain_text("must contain")
+    sync_api.expect(page.get_by_role("button", name="Save placement")).to_be_disabled()
+    assert page.evaluate("window.__slopepack.elevationAt(0, 0)") == base
+    assert (lot.pack / "pack.json").read_bytes() == original_pack
+    assert not any(url.startswith(("http://", "https://")) for url in requests)
+    assert errors == []

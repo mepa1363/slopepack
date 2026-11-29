@@ -1,11 +1,11 @@
 # Calgary rule pack (SPEC section 6). Every value says where it comes from and how sure we are:
 #   confirmed   checked against the cited City document
-#   default     a working value from the SPEC; its source is still to be cited
+#   default     a working value pending confirmed applicability
 #   placeholder not known yet: checks that depend on it return `unknown`, never a guess
 # Heights and distances are metres, slopes are percent.
 retaining_wall:
-  permit_height_m: {value: 1.2, status: default, source: "SPEC section 6: City permit when retaining 1.2 m or more of soil (document to cite)"}
-  combine_within_m: {value: 1.0, status: default, source: "SPEC section 6: walls and garden boxes within 1 m count together (document to cite)"}
+  permit_height_m: {value: 1.2, status: default, source: "City of Calgary Fences & Retaining Walls, retained soil height screen"}
+  combine_within_m: {value: 1.0, status: default, source: "City of Calgary Fences & Retaining Walls, proximity screen"}
 foundation_drainage:
   zone_m: {value: 2.0, status: placeholder, source: "PLACEHOLDER: confirm with the City lot-grading guidance"}
   min_slope_pct: {value: 5.0, status: placeholder, source: "PLACEHOLDER: confirm with the City lot-grading guidance"}

@@ -200,6 +200,7 @@ class SceneManifest(_Contract):
     version: Literal[1]
     origin: Origin
     field_observations: AssetRef | None = None
+    object_identities: AssetRef | None = None
     surface_observations: AssetRef | None = None
     accepted_surface_sha256: Digest
     design: DesignRevision | None = None
