@@ -28,6 +28,27 @@ npm run build
 npx vite preview --host 127.0.0.1 --port 4179 --strictPort
 ```
 
+## Open a real property
+
+Choose **My property** from the canvas. The workspace opens in a yard view centred on the placed iPhone point cloud. Switch the surface to accepted ground (DEM), original bare earth (DTM) or upper surface (DSM). Hide the scan to see the terrain at full opacity. The observations inspector includes height above the original DTM. **CAD plan** and **Download site DXF** use the original metric drawing from the same property pack.
+
+Prepare a workspace from the original Studio preview directory or locked lot pack, the vertex-coloured PLY and the placement saved from the viewer. Keep the output in the private lot directory. From the repository root run:
+
+```sh
+uv run --frozen --with plyfile --with pillow python research/spatial-canvas/field/prepare_property.py \
+  "$PACK_DIR" "$SCAN_PLY" "$PLACEMENT_JSON" "$PRIVATE_LOT/yard.slopepack"
+```
+
+The preparer verifies the production package output receipt at its original path, and checks the scan SHA-256, project frame, metric DXF units and CAD audit. It preserves the original CAD and samples up to 200,000 coloured points for display. Choose **Open local workspace** to read the archive on your device. For automatic opening, put `SLOPEPACK_PROPERTY_FILE=/absolute/private/path/yard.slopepack` in the editor’s ignored `.env.local` and restart the local server. The production build contains the generic viewer. The scan and location stay in the local archive.
+
+**Draw a deck footprint** activates measured-ground picking on the accepted DEM. Switch to **Plan view**, place the corners, close the outline and save the draft. The draft records projected coordinates, anchor elevations and vertical datum. Reopen it in the same property workspace. The standalone sketch saves independently of the synthetic canvas revision history. Field controls are still needed to confirm scan registration or use it for dimensions.
+
+The following replay opens the archive in Chromium, selects surfaces, sketches a rectangle on measured cells, reopens the saved footprint and compares the downloaded DXF byte-for-byte. It writes screenshots, a WebM recording and a JSON result beside the private archive.
+
+```sh
+uv run --frozen python research/spatial-canvas/editor/property_replay.py "$PRIVATE_LOT/yard.slopepack"
+```
+
 ## Reproduce the measurements
 
 Install the repository's locked Python environment with `uv sync --frozen`. Install its Chromium binary with `uv run playwright install chromium`. Run from the editor directory with the map server and preview running. The workflow captures browser video locally with Playwright and needs ffmpeg for the 2× playback encode. The reference-laptop benchmark and inset-board experiment additionally use installed Google Chrome on macOS.
