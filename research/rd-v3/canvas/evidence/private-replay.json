@@ -13,6 +13,19 @@
     "height_material_adjusted": true,
     "private_render_receipt_checked": true,
     "verified_texture_and_corrupt_texture_fallback": true,
-    "wrong_frame_withheld": true
+    "wrong_frame_withheld": true,
+    "alternative_changed_height_and_material": true,
+    "original_and_alternative_exact_revision_camera_round_trip": true,
+    "reopened_both_branches_in_fresh_page": true,
+    "both_reopened_views_byte_identical": true,
+    "wrong_site_study_preserved_current_design": true,
+    "bounded_ground_and_deck_movement_checked": true,
+    "inspection_draws_accepted_ground_and_exits_on_layer_change": true,
+    "eye_height_m": 1.65,
+    "verified_horizontal_stride_m": 0.24,
+    "morning_evening_same_camera_distinct_images": true,
+    "display_offset_drill_rmse_m": 0.5,
+    "display_offset_check_count": 12,
+    "rejected_scan_withheld_mesh_and_design_preserved": true
   }
 }

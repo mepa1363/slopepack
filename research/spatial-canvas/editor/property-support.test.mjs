@@ -1,5 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import * as THREE from "three";
+import {
+  inspectMove,
+  inspectSupport,
+  inspectionStart,
+  scanRegistrationCheck,
+} from "./property-inspection.js";
 import { groundSupport, readPoints } from "./property-support.js";
 const rect = (x, y, w, h) => [
   [x, y],
@@ -91,4 +98,44 @@ test("positive-area quads at the east and south extent remain supported", () => 
       () => groundSupport(p, largeParcel, ground),
       /terrain coverage/,
     );
+});
+
+test("ground and deck inspection reject partial support, gaps and ledges", () => {
+  const context = {
+    deck: { points: rect(1.5, 1.5, 2, 2), level: 2 },
+    pack,
+    terrain: ground,
+    heightAt: () => 1,
+  };
+  const top = inspectionStart("deck", context);
+  assert.equal(top.z, 2);
+  const base = inspectionStart("ground", context);
+  assert.equal(base.z, 1);
+  const moved = inspectMove(base, 0.24, context);
+  assert.ok(
+    Math.abs(Math.hypot(base.e - moved.e, base.n - moved.n) - 0.24) < 1e-8,
+  );
+  assert.throws(() => inspectMove(top, 1.5, context), /Deck edge/);
+  assert.throws(() => inspectSupport(0.1, 3, context), /parcel/);
+  const missing = structuredClone(ground);
+  missing.status.fill(2);
+  assert.throws(
+    () => inspectMove(top, 0.24, { ...context, terrain: missing }),
+    /inferred terrain/,
+  );
+});
+test("display registration verifies sampled source coordinates without mutating them", () => {
+  const values = new Float32Array(75).map((_, i) => i / 8);
+  const points = new THREE.BufferAttribute(values.slice(), 3);
+  const good = scanRegistrationCheck(points, new THREE.Matrix4());
+  assert.equal(good.result, "display-aligned");
+  assert.equal(good.checks, 12);
+  assert.equal(good.maxM, 0);
+  const shifted = scanRegistrationCheck(
+    points,
+    new THREE.Matrix4().makeTranslation(0.5, 0, 0),
+  );
+  assert.equal(shifted.result, "mesh-only");
+  assert.equal(shifted.rmseM, 0.5);
+  assert.deepEqual(points.array, values);
 });

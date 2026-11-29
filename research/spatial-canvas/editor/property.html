@@ -72,6 +72,12 @@
                 type="file"
                 accept=".json,application/json"
             /></label>
+            <label
+              >Open private alternatives<input
+                id="openStudies"
+                type="file"
+                accept=".json,application/json"
+            /></label>
             <p id="conceptStatus" role="status"></p>
             <div id="conceptEdits" hidden>
               <label
@@ -96,6 +102,32 @@
                   <option value="19">Evening</option>
                 </select></label
               >
+              <div class="placement-actions">
+                <button id="inspectGround">Walk on ground</button
+                ><button id="inspectDeck">Walk on deck</button>
+              </div>
+              <div id="inspectionControls" hidden>
+                <button id="inspectLeft">Turn left</button
+                ><button id="inspectForward">Forward</button>
+                <button id="inspectBack">Back</button
+                ><button id="inspectRight">Turn right</button
+                ><button id="inspectEnd">Exit walk</button>
+              </div>
+              <p id="inspectStatus" role="status"></p>
+              <label
+                >Scan registration<select id="scanCase">
+                  <option value="normal">
+                    Archive placement · provisional
+                  </option>
+                  <option value="shift">Test displaced placement</option>
+                </select></label
+              >
+              <p id="scanCheck" role="status"></p>
+              <label>Design<select id="propertyBranch"></select></label>
+              <div class="placement-actions">
+                <button id="propertyFork">Create alternative</button
+                ><button id="saveStudies">Save alternatives</button>
+              </div>
               <button id="conceptExport">Save private view and receipt</button>
             </div>
           </section>
