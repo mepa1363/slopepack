@@ -57,6 +57,16 @@ assert.notEqual(accepted.originalHash, accepted.branchHash);
 assert.notEqual(accepted.branchHash, accepted.reloadedHash);
 assert.equal(accepted.reloadedHash, saved.request.revisionHash);
 assert.equal(digest(rd + "canvas/evidence/view.jpg"), saved.passes[0].sha256);
+const residential = json(rd + "canvas/evidence/private-replay.json");
+assert.equal(residential.page_errors, 0);
+for (const field of [
+  "private_render_receipt_checked",
+  "both_reopened_views_byte_identical",
+  "bounded_ground_and_deck_movement_checked",
+  "inspection_draws_accepted_ground_and_exits_on_layer_change",
+  "rejected_scan_withheld_mesh_and_design_preserved",
+])
+  assert.equal(residential.deck_concept[field], true);
 const ai = json(docs + "local-enhancement/results.json");
 assert.equal(ai.external_inference_calls, 0);
 assert.equal(ai.rows.length, 6);

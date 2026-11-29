@@ -1,0 +1,27 @@
+id,owner,status,evidence_commit,artifact_relative_to_docs_rd_v3,next_action,blocker_or_remaining_limit
+E0,Shared,pass,f6129db,evidence/baseline/baseline.json,Rerun on a second representative machine,None for local baseline
+E1,WS1,pass,40d29e3,ws1-canvas/README.md,Time first-deck and recovery with novices,Physical novice tasks pending
+E2,WS1/2,pass,40d29e3,../../research/rd-v3/canvas/evidence/modes.json,Qualify real hosted context on a permitted site,Live service and imagery rights
+E3,WS1/3,pass,f6129db,evidence/baseline/blender-authoring.json,Compare optional offline authoring with field needs,Homeowner preference unknown
+E4,WS1,pass,40d29e3,../../research/rd-v3/canvas/evidence/journey.json,Qualify command history on general property packs,General property adapter
+E5,WS3,fail,9103cf6,evidence/multiview/README.md,Withhold image-model output from accepted designs,Missing windows and inconsistent views
+E6,Shared,blocked,60294c4,../../research/rd-v3/canvas/evidence/private-replay.json,Run end-to-end tasks with at least five consenting novices,"Consent, independent survey and physical phone"
+OG-01,WS1,pass,40d29e3,../spatial-canvas-rd/map-context.md,Continue reviewed XY handoff to local surfaces,No verified vertical input from 2D events
+OG-02,WS2,blocked,e9ca7bf,ws2-reconstruction/README.md,Collect independent residential labels and correction times,Consented deck and independent labels
+OG-03,WS2,pass,2be1eff,ws2-reconstruction/README.md,Test independent held-out residential surfaces,Parcel checkpoints and compound CRS viewer support
+OG-04,WS2/3,fail,e9ca7bf,../../research/rd-v3/reconstruction/evidence/park-capture-registration.json,Obtain independent control and known altitude datum,Failed 1.023 m held-out camera RMSE
+OG-05,WS1,deferred,b00d5d4,../spatial-canvas-rd/map-context.md,Reopen if a specific editor capability is missing,No measured benefit to integration
+OG-06,WS2,fail,e9ca7bf,../../research/rd-v3/reconstruction/evidence/whitebox-replay.json,Qualify each terrain operation under explicit support masks,Unmasked no-data and fill behavior
+OG-07,WS2,pass,e9ca7bf,../../research/rd-v3/reconstruction/evidence/geoai-replay.json,Label more trees and verify precision and recall,Independent dated labels
+OG-08,WS2,deferred,b00d5d4,../spatial-canvas-rd/dependency-decision-matrix.md,Reopen on a measurable unmet operator task,No unmet tooling requirement demonstrated
+SC-01,WS3,pass,f6129db,evidence/backends/product-export.json,Budget optional lawn shader on physical mobile,Mobile hardware
+SC-02,WS3,pass,a54afce,ws3-rendering/evidence/ablation.jpg,Use L2 in pilot and compare L3 blind,Human preferences
+SC-03,WS2/3,blocked,e9ca7bf,ws2-reconstruction/README.md,Survey same-epoch tree stems and heights,Held-out residential tree controls
+SC-04,WS2/3,fail,e9ca7bf,../../research/rd-v3/reconstruction/evidence/forks.json,Require explicit retaining faces and checked facade registration,Coarse terrain failed and calibrated facade absent
+SC-05,WS2,fail,e9ca7bf,ws2-reconstruction/sources.md,Use local DTM and masks when coverage permits,Regional relief too coarse for parcel height
+SC-06,WS1/3,pass,40d29e3,../../research/rd-v3/canvas/evidence/homeowner.webm,Qualify real mobile and nonplanar scene collision,Physical device and independently measured obstacles
+SC-07,WS3,pass,39e30d8,evidence/solar.json,Verify shadows against dated field photos,Verified occluder geometry and capture timing
+SC-08,WS3,pass,f6129db,evidence/full-appearance/matched-backends.jpg,Compare higher samples and blind image preferences,Convergence and field reference
+SC-09,WS2/3,fail,40d29e3,../spatial-canvas-rd/hybrid-reconstruction.md,Require successful metric registration and proposal masking,Rejected real capture registration
+SC-10,WS3,fail,9103cf6,evidence/multiview/README.md,Retain deterministic output and reject the tested image recipe,"Locked-feature drift, one filtered view and no human ratings"
+SC-11,WS3,deferred,a54afce,ws3-rendering/README.md,Revisit if seasonal or weather previews become a priority,Lower-priority artistic study

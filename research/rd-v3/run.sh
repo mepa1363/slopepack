@@ -24,6 +24,7 @@ case "${1:-verify}" in
     uv run --no-sync python "$rd/replay_baseline.py"
     ;;
   upstream) uv run --no-sync python "$rd/upstream/new_york.py" ;;
+  film) exec uv run --with pillow==13.0.0 python "$rd/canvas/demo_film.py" ;;
   canvas) shift; exec "$rd/canvas/run.sh" "$@" ;;
   reconstruction)
     exec uv run --no-project --python 3.12 --with-requirements "$rd/reconstruction/requirements.txt" python "$rd/reconstruction/run.py" --forks
@@ -73,5 +74,5 @@ case "${1:-verify}" in
     uv run --with pillow==13.0.0 python "$rd/conditioning/assess.py" "$RD_CONTROLS" "$model_dir/results"
     echo "New model outputs, assessment and input passes at $model_dir/results"
     ;;
-  *) echo 'Choose install, demo, verify, baseline, upstream, canvas, reconstruction, raster, backends, solar, authoring, offline, controls or enhancement.' >&2; exit 2 ;;
+  *) echo 'Choose install, demo, verify, baseline, upstream, canvas, film, reconstruction, raster, backends, solar, authoring, offline, controls or enhancement.' >&2; exit 2 ;;
 esac

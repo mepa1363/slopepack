@@ -59,3 +59,7 @@ research/rd-v3/rendering/upstream.sh
 ```
 
 The capture starts a local Vite development server on port 4274, blocks browser requests outside loopback and writes to the evidence directory. Use `--only timing`, `--only images` or `--only faults` to run one stage. The first two dependency installs and optional upstream test fetches use the network. The rendering run consumes the checked-in, licensed files without API calls. For interactive editing, use the WS1 v3 editor route.
+
+## Cross-renderer follow-up
+
+The matched PBR exports also ran in WebGPU raster, browser path tracing, Eevee and Cycles. A local same-seed model trial at four eye cameras exposed inconsistent facade openings and filtered one view. [Cross-renderer methods and images](../backend-comparison.md) · [Four-camera enhancement check](../evidence/multiview/README.md)

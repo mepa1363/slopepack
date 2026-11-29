@@ -1,5 +1,7 @@
 # Production path and issue-ready backlog
 
+The current pilot follows [the v3 issue-ready implementation backlog](../rd-v3/backlog.md). This page records the v2 comparison.
+
 This recommendation advances a local prototype to a field pilot. No production deployment or new remote issues were created. The existing issue numbers indicate where each acceptance test belongs.
 
 | Phase / work item | Dependencies | Acceptance criteria |
