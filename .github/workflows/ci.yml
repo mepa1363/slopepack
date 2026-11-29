@@ -39,8 +39,9 @@ jobs:
       - run: uv run playwright install --with-deps chromium
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run pytest
+      - run: uv run pytest -rs
         env:
+          SLOPEPACK_STRICT_TESTS: "1"
           STUDIO_EVIDENCE_DIR: ${{ runner.temp }}/studio-evidence
       - uses: actions/upload-artifact@v4
         if: always()

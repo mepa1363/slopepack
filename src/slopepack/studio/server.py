@@ -65,7 +65,6 @@ class DraftRequest(RevisionRequest):
 
 class CheckRequest(RevisionRequest):
     kind: Literal["check"] = "check"
-    outside_reviewed: bool = False
 
 
 class CaptureRequest(RevisionRequest):

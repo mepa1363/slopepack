@@ -115,3 +115,47 @@ def make_plane_lot(lot: LotPaths, a: float, b: float, cxy: float = 0.0) -> None:
     }
     (lot.work / "dem_sources.json").write_text(json.dumps(doc))
     clip(lot)
+
+
+# --- clean-checkout guard -------------------------------------------------------------------
+# CI sets SLOPEPACK_STRICT_TESTS=1: a skipped test then fails, except tests that need an
+# explicitly optional tool (their skip reason contains "optional"). Locally, a missing
+# WhiteboxTools binary or vertical grid is announced in the header instead of failing 90 tests.
+import os  # noqa: E402
+
+
+def _strict() -> bool:
+    return os.environ.get("SLOPEPACK_STRICT_TESTS") == "1"
+
+
+def _missing_tools() -> list[str]:
+    from slopepack import grids, wbt
+
+    missing = []
+    if not wbt.binary_path().exists():
+        missing.append("WhiteboxTools missing: run `uv run python -m slopepack.wbt fetch`")
+    if not all((grids.cache_dir() / n).exists() for n in grids.PINNED_SHA256):
+        missing.append("Vertical grids missing: run `uv run python -m slopepack.grids fetch`")
+    return missing
+
+
+def pytest_report_header(config: pytest.Config) -> list[str]:
+    return [f"slopepack: {m}" for m in _missing_tools()]
+
+
+def pytest_sessionstart(session: pytest.Session) -> None:
+    if _strict() and (missing := _missing_tools()):
+        raise pytest.UsageError("; ".join(missing))
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo):
+    outcome = yield
+    rep = outcome.get_result()
+    if not (_strict() and rep.skipped):
+        return
+    reason = str(rep.longrepr[-1]) if isinstance(rep.longrepr, tuple) else str(rep.longrepr)
+    if "optional" in reason.lower():
+        return
+    rep.outcome = "failed"
+    rep.longrepr = f"Skipped in strict mode (SLOPEPACK_STRICT_TESTS=1): {reason}"
