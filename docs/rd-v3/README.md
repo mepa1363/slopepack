@@ -1,5 +1,7 @@
 # SlopePack spatial canvas R&D v3
 
+> **Status: frozen research, outside the MVP gates.** See [MVP.md](../MVP.md). Do not extend this before MVP Gate 2 (field validation).
+
 **Advance the focused, mesh-based canvas to a field pilot.** A homeowner can draw on a surface, review the proposed deck, adjust it and see the change immediately. Use the tested Three.js/WebGL2 L2 material tier to start. Keep L3 and offline Blender output available for comparison. The editor owns the design revision, so a better renderer can replace the current one without moving the deck or invalidating a measurement. [Architecture decision and alternatives](architecture.md) · [Prioritized implementation backlog](backlog.md)
 
 [Watch the annotated public walkthrough](evidence/canvas-walkthrough.mp4) · [Compare five renderings of the same yard](evidence/full-appearance/matched-backends.jpg)
