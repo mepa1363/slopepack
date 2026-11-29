@@ -1,0 +1,461 @@
+[
+  {
+    "id": "wood_floor_deck/Diffuse",
+    "path": "wood_floor_deck-Diffuse.webp",
+    "source": "https://polyhaven.com/a/wood_floor_deck",
+    "sourceFile": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_diff_1k.jpg",
+    "sourceDate": "2023-03-30",
+    "authors": {
+      "Dimitrios Savva": "All"
+    },
+    "sourceDateMeaning": "publication",
+    "sourceSha256": "1f2c623e87b0ee905f6f4ec8664dd19b4b135207c96e86198ff2919770b47166",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "confidence": "illustrative material sample; site material unverified",
+    "contentHash": "1dad12e7204061617b975c584efce2d2fe3b4e0b79c91202249192cf2ca95e6a",
+    "dimensionsM": [
+      1.8,
+      1.8
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "id": "wood_floor_deck/nor_gl",
+    "path": "wood_floor_deck-nor_gl.webp",
+    "source": "https://polyhaven.com/a/wood_floor_deck",
+    "sourceFile": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_nor_gl_1k.jpg",
+    "sourceDate": "2023-03-30",
+    "authors": {
+      "Dimitrios Savva": "All"
+    },
+    "sourceDateMeaning": "publication",
+    "sourceSha256": "2fa427b9196099c0ff72d1a1ab472e2a79ca2a76906a5c46d134f8a86e086d23",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "confidence": "illustrative material sample; site material unverified",
+    "contentHash": "49f1fcca3b189ff78b28dd76e0b53554cf1ea405578d779014ef2fa68a717666",
+    "dimensionsM": [
+      1.8,
+      1.8
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "id": "wood_floor_deck/arm",
+    "path": "wood_floor_deck-arm.webp",
+    "source": "https://polyhaven.com/a/wood_floor_deck",
+    "sourceFile": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_arm_1k.jpg",
+    "sourceDate": "2023-03-30",
+    "authors": {
+      "Dimitrios Savva": "All"
+    },
+    "sourceDateMeaning": "publication",
+    "sourceSha256": "80a66dacfc5a3fa92b1e0f1ac1af2067bdccf46099a0de7ee2c5a32c4daa1756",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "confidence": "illustrative material sample; site material unverified",
+    "contentHash": "4f0426f9c5685987f681c8dd2d5e20c01cf8743e84aac83919a97063b6f994b6",
+    "dimensionsM": [
+      1.8,
+      1.8
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "id": "grass_ground/Diffuse",
+    "path": "grass_ground-Diffuse.webp",
+    "source": "https://polyhaven.com/a/grass_ground",
+    "sourceFile": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_diff_1k.jpg",
+    "sourceDate": "2026-09-18",
+    "authors": {
+      "Charlotte Baglioni": "All"
+    },
+    "sourceDateMeaning": "publication",
+    "sourceSha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "confidence": "illustrative material sample; site material unverified",
+    "contentHash": "22a1b3d401ff994ad1fb3d705848fb8ba4d79a90c548d03997da79410395f1a9",
+    "dimensionsM": [
+      2.51,
+      2.51
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "id": "grass_ground/nor_gl",
+    "path": "grass_ground-nor_gl.webp",
+    "source": "https://polyhaven.com/a/grass_ground",
+    "sourceFile": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_nor_gl_1k.jpg",
+    "sourceDate": "2026-09-18",
+    "authors": {
+      "Charlotte Baglioni": "All"
+    },
+    "sourceDateMeaning": "publication",
+    "sourceSha256": "7000e2ccd479bb7b66dcdf4faef7b47554324566886314ca620cbf03e274e826",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "confidence": "illustrative material sample; site material unverified",
+    "contentHash": "6a58652ccb3e87042cf1dc1c1ad1e9e8796639a06f13cc7d8077ce24065301e5",
+    "dimensionsM": [
+      2.51,
+      2.51
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "id": "grass_ground/arm",
+    "path": "grass_ground-arm.webp",
+    "source": "https://polyhaven.com/a/grass_ground",
+    "sourceFile": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grass_ground/grass_ground_arm_1k.jpg",
+    "sourceDate": "2026-09-18",
+    "authors": {
+      "Charlotte Baglioni": "All"
+    },
+    "sourceDateMeaning": "publication",
+    "sourceSha256": "b8c13e5972827dda6465fc98bbb8b3a0e67215bf8e864c729072fc9c1cc502ef",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "confidence": "illustrative material sample; site material unverified",
+    "contentHash": "8a41d4d1794c961b11e6018cb5acc25c77ed5fc0b3cdb7615ba6133207893ae7",
+    "dimensionsM": [
+      2.51,
+      2.51
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "id": "gravel_floor/Diffuse",
+    "path": "gravel_floor-Diffuse.webp",
+    "source": "https://polyhaven.com/a/gravel_floor",
+    "sourceFile": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_floor/gravel_floor_diff_1k.jpg",
+    "sourceDate": "2023-05-17",
+    "authors": {
+      "Jenelle van Heerden": "Processing",
+      "Matterfield": "Photography"
+    },
+    "sourceDateMeaning": "publication",
+    "sourceSha256": "4e6ff82988506676cfd8a79ac3e2964af239764c0064d4566040167704c4838d",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "confidence": "illustrative material sample; site material unverified",
+    "contentHash": "7fba5ba9b46006edb7b8481979063d4766df3fed7538acff7fb7c9f9606054e3",
+    "dimensionsM": [
+      2.25,
+      2.25
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "id": "gravel_floor/nor_gl",
+    "path": "gravel_floor-nor_gl.webp",
+    "source": "https://polyhaven.com/a/gravel_floor",
+    "sourceFile": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_floor/gravel_floor_nor_gl_1k.jpg",
+    "sourceDate": "2023-05-17",
+    "authors": {
+      "Jenelle van Heerden": "Processing",
+      "Matterfield": "Photography"
+    },
+    "sourceDateMeaning": "publication",
+    "sourceSha256": "a3544e4aa7612a0bf0ea4890093b60c9f360234855d389bb9d408d29b90a7131",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "confidence": "illustrative material sample; site material unverified",
+    "contentHash": "db35a9d8d78c715100291ef78950d61f0f66c24445e731d43eaf2d37ea0a2910",
+    "dimensionsM": [
+      2.25,
+      2.25
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "id": "gravel_floor/arm",
+    "path": "gravel_floor-arm.webp",
+    "source": "https://polyhaven.com/a/gravel_floor",
+    "sourceFile": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/gravel_floor/gravel_floor_arm_1k.jpg",
+    "sourceDate": "2023-05-17",
+    "authors": {
+      "Jenelle van Heerden": "Processing",
+      "Matterfield": "Photography"
+    },
+    "sourceDateMeaning": "publication",
+    "sourceSha256": "4f0d5b3e41cbf7f527dae5cc061778d173263a03ac0ef0756e89ebdefe232854",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "confidence": "illustrative material sample; site material unverified",
+    "contentHash": "723ae0bb96040864d7039e88250a9f3b1f51a6be8134389108f30137b87015da",
+    "dimensionsM": [
+      2.25,
+      2.25
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "id": "rectangular_paving/Diffuse",
+    "path": "rectangular_paving-Diffuse.webp",
+    "source": "https://polyhaven.com/a/rectangular_paving",
+    "sourceFile": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rectangular_paving/rectangular_paving_diff_1k.jpg",
+    "sourceDate": "2025-05-20",
+    "authors": {
+      "Dimitrios Savva": "All"
+    },
+    "sourceDateMeaning": "publication",
+    "sourceSha256": "23f3da5644a95fbcc1916165c8b03ac74d0836ce4b6f5bf2a28b0266dcdf84c5",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "confidence": "illustrative material sample; site material unverified",
+    "contentHash": "6b7c39314996c0e49ed90788b89226b872ed8de13675789ceaf8777f7b5516d5",
+    "dimensionsM": [
+      2.0,
+      2.0
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "id": "rectangular_paving/nor_gl",
+    "path": "rectangular_paving-nor_gl.webp",
+    "source": "https://polyhaven.com/a/rectangular_paving",
+    "sourceFile": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rectangular_paving/rectangular_paving_nor_gl_1k.jpg",
+    "sourceDate": "2025-05-20",
+    "authors": {
+      "Dimitrios Savva": "All"
+    },
+    "sourceDateMeaning": "publication",
+    "sourceSha256": "0c3a0b827ce1e240ae52f447b773d52d9712730c8b81a6aa323a4df4c84f1108",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "confidence": "illustrative material sample; site material unverified",
+    "contentHash": "107c9e09c7749b0538d10de3c3821dda936a9c7aad6307b7d9adb103f23fb0f5",
+    "dimensionsM": [
+      2.0,
+      2.0
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  {
+    "id": "rectangular_paving/arm",
+    "path": "rectangular_paving-arm.webp",
+    "source": "https://polyhaven.com/a/rectangular_paving",
+    "sourceFile": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rectangular_paving/rectangular_paving_arm_1k.jpg",
+    "sourceDate": "2025-05-20",
+    "authors": {
+      "Dimitrios Savva": "All"
+    },
+    "sourceDateMeaning": "publication",
+    "sourceSha256": "3d08e42a6c743c1c9c0e288cdf662f9462e412225fef0b622f703063d7c49f2c",
+    "license": "CC0-1.0",
+    "terms": "https://polyhaven.com/license",
+    "confidence": "illustrative material sample; site material unverified",
+    "contentHash": "176196fac24dcc08f84c793d00dcbc70cb93eccc3a74a2871dda2cae25469bd7",
+    "dimensionsM": [
+      2.0,
+      2.0
+    ],
+    "transform": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  }
+]

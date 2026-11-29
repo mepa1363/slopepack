@@ -1,0 +1,48 @@
+✔ applyWindows puts a tile layer on the observed records and ignores other formats (2.572541ms)
+✔ measuredEdges maps a strip onto its cleaned edge, mirrored when the cleaned edge runs the other way (0.867708ms)
+✔ layoutWords: every word is an integer <= 65535 except the grid start; unmeasured walls get zeros and all bays open (0.243417ms)
+✔ snapToBay moves a door to the nearest measured bay centre within reach (0.112666ms)
+✔ layoutOpenings lists the windows the shader draws (0.162667ms)
+✔ frame colour is deterministic per building, 60–70% white over 1000 buildings; metric dimensions stay bounded (13.749125ms)
+✔ window divisions follow the BBR era without changing the building frame paint (0.156917ms)
+✔ main material/era codes and observed tones survive the window port; every wall shares one frame style (5.551167ms)
+✔ dark pitched roof albedo is bounded and hue-preserving; flat roofs and metals keep main colours (4.29625ms)
+✔ roof correction uses the generated roof pitch, not a pitched label on a flat concave fallback (3.814583ms)
+✔ occupied window share peaks in the existing evening presets and falls late at night (4.414375ms)
+✔ photo wall positions, masks and UV mapping are unchanged when physical facade details are enabled (11.7795ms)
+✔ decorative geometry is identified as inferred instead of inheriting a measured roof or wall colour (0.204125ms)
+✔ land distance grows from the lake wall, is 0 on water, and caps at LAND.max (25.944542ms)
+✔ the park mask covers the park outside water only (6.678291ms)
+✔ chamfer is exact along axes (0.158834ms)
+route: 45 density steps over 109 samples
+camera samples=109; peak facade reservation=48.0 MiB at (-417, -104); resident=88; largest photo band=186; lowest density=0.354 texels/pixel
+drive 711 m: 1270 loads (1015 replacements) at 1.5 m/s, 975 (725) at 3 m/s; single tier reversals 1 / 0
+route through the loop: 3534 m, 1867 loads (584 replacements), 74 density steps, 0 single tier reversals
+✔ facade texture budget stays bounded while the camera crosses the city, and the photo band is complete (1380.093458ms)
+✔ from the air no atlas is resident: every wall is beyond the photo fade-out (16.437208ms)
+✔ quality follows the on-screen texel density where the photo shows, with hysteresis (0.784ms)
+✔ a byte budget too small for every building at full density lowers the density for all, nearest still first (2.248625ms)
+✔ churn: still camera, the set converges and then starts no load (2313.364334ms)
+✔ churn: jitter camera, the set converges and then starts no load (1827.321083ms)
+✔ churn: arrive camera, the set converges and then starts no load (3283.018917ms)
+✔ churn: driving, loads follow the distance covered (not the time), never oscillate, and stop when the car stops (7101.347959ms)
+✔ churn: the camera route replayed through the loop shows no tier oscillation (2356.435333ms)
+✔ detail overrides: their texture budget is committed, and photo + override textures stay under the combined cap (5.180917ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18889.906959
+✔ a storm rolls in: darker, hazier, wet roads, rain around the camera, lightning with its distance (149.706958ms)
+✔ when it clears the time of day's own light comes back, also when cleared at once (137.816833ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 451.448042

@@ -145,6 +145,10 @@ export function studio(canvas, site) {
     controls.target.copy(toThree(...bookmark.target));
     camera.lookAt(controls.target);
     controls.update();
+    // OrbitControls nudges polar poses off-axis. Exports require the exact
+    // bookmarked camera, including the orthogonal plan view.
+    camera.position.copy(toThree(...bookmark.eye));
+    camera.lookAt(controls.target);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }
@@ -283,8 +287,19 @@ export function studio(canvas, site) {
   }
   let appearance, appearancePromise;
   async function setAppearance(tier = "L2", options = {}) {
-    appearancePromise ??= import("../../rd-v3/rendering/appearance.js").then(({createAppearance}) =>
-      createAppearance({site, renderer, scene, terrain, home, extras, proposals, sun}));
+    appearancePromise ??= import("../../rd-v3/rendering/appearance.js").then(
+      ({ createAppearance }) =>
+        createAppearance({
+          site,
+          renderer,
+          scene,
+          terrain,
+          home,
+          extras,
+          proposals,
+          sun,
+        }),
+    );
     appearance = await appearancePromise;
     appearance.configure(tier, options);
     return appearance.info();
@@ -348,17 +363,35 @@ export function studio(canvas, site) {
     scene,
     camera,
     setAppearance,
-    setAnimationEnabled(enabled) { renderer.setAnimationLoop(enabled ? draw : null); },
+    setAnimationEnabled(enabled) {
+      renderer.setAnimationLoop(enabled ? draw : null);
+    },
     setBookmark,
-    appearanceInfo: () => appearance?.info() ?? {quality:"legacy"},
+    appearanceInfo: () => appearance?.info() ?? { quality: "legacy" },
     // These two roots contain the authoritative displayed baseline and proposals.
     geometryRoots: [source, proposals],
     async exportAppearanceGLTF() {
       const group = new THREE.Group();
-      for(const root of [source, proposals, appearance?.layer, sun, camera]) {
-        if(root?.visible) group.add(root.clone());
+      for (const root of [source, proposals, appearance?.layer, camera]) {
+        if (root?.visible) group.add(root.clone());
       }
-      return new GLTFExporter().parseAsync(group, {binary:false, onlyVisible:true});
+      if (sun.visible) {
+        const light = sun.clone();
+        const target = sun.target.getWorldPosition(new THREE.Vector3());
+        sun.getWorldPosition(light.position);
+        // Three uses a world-space target; KHR_lights_punctual uses local -Z.
+        light.lookAt(target);
+        light.target.position.set(0, 0, -1);
+        light.add(light.target);
+        const emitted = new THREE.Vector3(0, 0, -1).applyQuaternion(light.quaternion);
+        if (emitted.distanceTo(target.sub(light.position).normalize()) > 1e-8)
+          throw new Error("Exported sunlight direction differs from live renderer");
+        group.add(light);
+      }
+      return new GLTFExporter().parseAsync(group, {
+        binary: false,
+        onlyVisible: true,
+      });
     },
     controls,
     hit,
@@ -403,7 +436,8 @@ export function studio(canvas, site) {
     intervals,
     mode(m) {
       source.visible = m !== "splat";
-      extras.visible = m !== "splat" && (!appearance || appearance.info().quality === "L1");
+      extras.visible =
+        m !== "splat" && (!appearance || appearance.info().quality === "L1");
       if (appearance) appearance.layer.visible = m !== "splat";
       proposals.visible = m !== "splat";
       sketch.visible = m !== "splat";

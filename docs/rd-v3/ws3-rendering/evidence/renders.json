@@ -1,0 +1,7644 @@
+[
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "plan",
+    "eye": [
+     0,
+     0,
+     28
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-plan-L1.jpg",
+    "sha256": "3fc39e44f767ffa2af696f560fdce6efd6e3c84943cb8168f3b32d7b6ea038e7"
+   }
+  ],
+  "durationMs": 633.7245830800384,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    0,
+    0,
+    28
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "viewMatrix": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    2.220446049250313e-16,
+    1,
+    0,
+    0,
+    -1,
+    2.220446049250313e-16,
+    0,
+    0,
+    -6.217248937900877e-15,
+    -28,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "plan",
+    "eye": [
+     0,
+     0,
+     28
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-plan-L2.jpg",
+    "sha256": "dfd16835b14d1fef0c03005669e654fd22953ae0d53f0eddd681ad0a7690dc58"
+   }
+  ],
+  "durationMs": 531.2449999619275,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    0,
+    0,
+    28
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "viewMatrix": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    2.220446049250313e-16,
+    1,
+    0,
+    0,
+    -1,
+    2.220446049250313e-16,
+    0,
+    0,
+    -6.217248937900877e-15,
+    -28,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "plan",
+    "eye": [
+     0,
+     0,
+     28
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-plan-L3.jpg",
+    "sha256": "c32997f947be2b909ebb90e27452a7bc51f109ed88d900ccad649f05eb0935d7"
+   }
+  ],
+  "durationMs": 382.53070903010666,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    0,
+    0,
+    28
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "viewMatrix": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    2.220446049250313e-16,
+    1,
+    0,
+    0,
+    -1,
+    2.220446049250313e-16,
+    0,
+    0,
+    -6.217248937900877e-15,
+    -28,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "orbit",
+    "eye": [
+     19,
+     -23,
+     17
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-orbit-L1.jpg",
+    "sha256": "96f3177d6451c052d8217c2eb83783a05b8b9a2136e1a85b8d6369c5332ac2e5"
+   }
+  ],
+  "durationMs": 194.56933299079537,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    19,
+    -23,
+    17
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7709617516270897,
+    -0.31531934551659313,
+    0.5533459025519908,
+    0,
+    5.551115123125784e-17,
+    0.8688365867175483,
+    0.49509896544125476,
+    0,
+    -0.6368814469962913,
+    -0.3817023656253497,
+    0.6698397767734626,
+    0,
+    -8.881784197001254e-16,
+    -7.105427357601003e-15,
+    -34.336569426778794,
+    1.0000000000000002
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "orbit",
+    "eye": [
+     19,
+     -23,
+     17
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-orbit-L2.jpg",
+    "sha256": "9658bebe11f0a2dbfc14d9459cd3c4109e07cce17d0048d3fbbec198806306f5"
+   }
+  ],
+  "durationMs": 264.5778330042958,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    19,
+    -23,
+    17
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7709617516270897,
+    -0.31531934551659313,
+    0.5533459025519908,
+    0,
+    5.551115123125784e-17,
+    0.8688365867175483,
+    0.49509896544125476,
+    0,
+    -0.6368814469962913,
+    -0.3817023656253497,
+    0.6698397767734626,
+    0,
+    -8.881784197001254e-16,
+    -7.105427357601003e-15,
+    -34.336569426778794,
+    1.0000000000000002
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "orbit",
+    "eye": [
+     19,
+     -23,
+     17
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-orbit-L3.jpg",
+    "sha256": "f5df74c2573940bf791fdf9fda51eb5670cbfdd2cb19d1718ade909d5d7a975e"
+   }
+  ],
+  "durationMs": 246.8975828960538,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    19,
+    -23,
+    17
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7709617516270897,
+    -0.31531934551659313,
+    0.5533459025519908,
+    0,
+    5.551115123125784e-17,
+    0.8688365867175483,
+    0.49509896544125476,
+    0,
+    -0.6368814469962913,
+    -0.3817023656253497,
+    0.6698397767734626,
+    0,
+    -8.881784197001254e-16,
+    -7.105427357601003e-15,
+    -34.336569426778794,
+    1.0000000000000002
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     1.65
+    ],
+    "target": [
+     1,
+     -1,
+     0.8
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-eye-se-L1.jpg",
+    "sha256": "16f6e28b0208680d287584b0961d2406a4042adc313057106c25354a7601ec12"
+   }
+  ],
+  "durationMs": 399.37004214152694,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    1.65
+   ],
+   "target": [
+    1,
+    -1,
+    0.8000000000000002
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.052975698893277225,
+    0.7051195468335627,
+    0,
+    -6.938893903907228e-18,
+    0.9971896262263951,
+    0.074918951851066,
+    0,
+    -0.7071067811865476,
+    -0.052975698893277225,
+    0.7051195468335627,
+    0,
+    3.191891195797325e-16,
+    -0.6918003031945619,
+    -12.815768113558388,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     1.65
+    ],
+    "target": [
+     1,
+     -1,
+     0.8
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-eye-se-L2.jpg",
+    "sha256": "ee269b16134ee00562718edfb2ba1acd7ed846167c657a2d75ed6c175dce5741"
+   }
+  ],
+  "durationMs": 641.3928749971092,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    1.65
+   ],
+   "target": [
+    1,
+    -1,
+    0.8000000000000002
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.052975698893277225,
+    0.7051195468335627,
+    0,
+    -6.938893903907228e-18,
+    0.9971896262263951,
+    0.074918951851066,
+    0,
+    -0.7071067811865476,
+    -0.052975698893277225,
+    0.7051195468335627,
+    0,
+    3.191891195797325e-16,
+    -0.6918003031945619,
+    -12.815768113558388,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     1.65
+    ],
+    "target": [
+     1,
+     -1,
+     0.8
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-eye-se-L3.jpg",
+    "sha256": "7ebf05ee4dfa8552c787f2f4d1c4bfec4fc1a7be62d3da7f137db12f54eada14"
+   }
+  ],
+  "durationMs": 675.4237080458552,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    1.65
+   ],
+   "target": [
+    1,
+    -1,
+    0.8000000000000002
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.052975698893277225,
+    0.7051195468335627,
+    0,
+    -6.938893903907228e-18,
+    0.9971896262263951,
+    0.074918951851066,
+    0,
+    -0.7071067811865476,
+    -0.052975698893277225,
+    0.7051195468335627,
+    0,
+    3.191891195797325e-16,
+    -0.6918003031945619,
+    -12.815768113558388,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "eye-sw",
+    "eye": [
+     -10,
+     -8,
+     1.65
+    ],
+    "target": [
+     1,
+     -1,
+     0.8
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-eye-sw-L1.jpg",
+    "sha256": "826501f247a51ceff247deea9b6a751cf8bb1ba155860c50219c6f184a366461"
+   }
+  ],
+  "durationMs": 216.67745802551508,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -10,
+    -8,
+    1.65
+   ],
+   "target": [
+    1,
+    -1,
+    0.8000000000000002
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.5368754921931591,
+    0.05488349622454117,
+    -0.8418744013951985,
+    0,
+    1.0408340855860843e-17,
+    0.9978817495371124,
+    0.06505393101690168,
+    0,
+    0.8436614877321076,
+    -0.03492586123379892,
+    0.5357382554333079,
+    0,
+    -1.38053697992527,
+    -0.8182630346204322,
+    -12.811989043596336,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "eye-sw",
+    "eye": [
+     -10,
+     -8,
+     1.65
+    ],
+    "target": [
+     1,
+     -1,
+     0.8
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-eye-sw-L2.jpg",
+    "sha256": "52f29d2fab83e89b644fbc6bb54f79a2adf327d27326c928dae184fbca790dbc"
+   }
+  ],
+  "durationMs": 711.3801671657711,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -10,
+    -8,
+    1.65
+   ],
+   "target": [
+    1,
+    -1,
+    0.8000000000000002
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.5368754921931591,
+    0.05488349622454117,
+    -0.8418744013951985,
+    0,
+    1.0408340855860843e-17,
+    0.9978817495371124,
+    0.06505393101690168,
+    0,
+    0.8436614877321076,
+    -0.03492586123379892,
+    0.5357382554333079,
+    0,
+    -1.38053697992527,
+    -0.8182630346204322,
+    -12.811989043596336,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "eye-sw",
+    "eye": [
+     -10,
+     -8,
+     1.65
+    ],
+    "target": [
+     1,
+     -1,
+     0.8
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-eye-sw-L3.jpg",
+    "sha256": "2ecff2dde8e82c1366966f20015b40a561e0cc4f958ff67ba4c9ee45b1e3e609"
+   }
+  ],
+  "durationMs": 579.5831670984626,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -10,
+    -8,
+    1.65
+   ],
+   "target": [
+    1,
+    -1,
+    0.8000000000000002
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.5368754921931591,
+    0.05488349622454117,
+    -0.8418744013951985,
+    0,
+    1.0408340855860843e-17,
+    0.9978817495371124,
+    0.06505393101690168,
+    0,
+    0.8436614877321076,
+    -0.03492586123379892,
+    0.5357382554333079,
+    0,
+    -1.38053697992527,
+    -0.8182630346204322,
+    -12.811989043596336,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "eye-nw",
+    "eye": [
+     -2,
+     9,
+     1.65
+    ],
+    "target": [
+     1,
+     -1,
+     0.8
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-eye-nw-L1.jpg",
+    "sha256": "d21eebe17b930712f0152a53176929cc33d7a0dfce1916c7dd724832b678ab46"
+   }
+  ],
+  "durationMs": 220.929249888286,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -2,
+    9,
+    1.65
+   ],
+   "target": [
+    1,
+    -1,
+    0.8000000000000002
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.9578262852211511,
+    0.023317344236782674,
+    -0.2864002597715178,
+    0,
+    3.4694469519536126e-18,
+    0.9967021654154168,
+    0.08114674026859671,
+    0,
+    0.2873478855663453,
+    0.0777244807892756,
+    -0.954667532571726,
+    0,
+    0.6704783996548053,
+    -0.898403557358392,
+    -9.298700434131755,
+    0.9999999999999998
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "eye-nw",
+    "eye": [
+     -2,
+     9,
+     1.65
+    ],
+    "target": [
+     1,
+     -1,
+     0.8
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-eye-nw-L2.jpg",
+    "sha256": "9bfc99a0075fdb8041ab2f98624d660cb8acdb2eeb18831826404df7d3659880"
+   }
+  ],
+  "durationMs": 540.5642080586404,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -2,
+    9,
+    1.65
+   ],
+   "target": [
+    1,
+    -1,
+    0.8000000000000002
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.9578262852211511,
+    0.023317344236782674,
+    -0.2864002597715178,
+    0,
+    3.4694469519536126e-18,
+    0.9967021654154168,
+    0.08114674026859671,
+    0,
+    0.2873478855663453,
+    0.0777244807892756,
+    -0.954667532571726,
+    0,
+    0.6704783996548053,
+    -0.898403557358392,
+    -9.298700434131755,
+    0.9999999999999998
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "eye-nw",
+    "eye": [
+     -2,
+     9,
+     1.65
+    ],
+    "target": [
+     1,
+     -1,
+     0.8
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-eye-nw-L3.jpg",
+    "sha256": "0c9a12ae1cbf75cb39189e5c39a148474882ce8bd00686b21684b2553c64d62f"
+   }
+  ],
+  "durationMs": 530.3991669788957,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -2,
+    9,
+    1.65
+   ],
+   "target": [
+    1,
+    -1,
+    0.8000000000000002
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.9578262852211511,
+    0.023317344236782674,
+    -0.2864002597715178,
+    0,
+    3.4694469519536126e-18,
+    0.9967021654154168,
+    0.08114674026859671,
+    0,
+    0.2873478855663453,
+    0.0777244807892756,
+    -0.954667532571726,
+    0,
+    0.6704783996548053,
+    -0.898403557358392,
+    -9.298700434131755,
+    0.9999999999999998
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "eye-ne",
+    "eye": [
+     10,
+     8,
+     1.65
+    ],
+    "target": [
+     1,
+     -1,
+     0.8
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-eye-ne-L1.jpg",
+    "sha256": "41b0bf0b0bc6322394978a34b7ab8f49697d776b84598ba1f20aec2c2717f860"
+   }
+  ],
+  "durationMs": 419.72158290445805,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    10,
+    8,
+    1.65
+   ],
+   "target": [
+    1,
+    -1,
+    0.8000000000000002
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.7071067811865475,
+    -0.04711727050521301,
+    0.7055352314520786,
+    0,
+    -6.938893903907225e-18,
+    0.9977774930515706,
+    0.06663388297047407,
+    0,
+    -0.7071067811865474,
+    0.04711727050521302,
+    -0.7055352314520787,
+    0,
+    1.4142135623730947,
+    -0.798221994441257,
+    -12.8095800730387,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "eye-ne",
+    "eye": [
+     10,
+     8,
+     1.65
+    ],
+    "target": [
+     1,
+     -1,
+     0.8
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-eye-ne-L2.jpg",
+    "sha256": "23648328908ac3a64700bb96c86c2bc976c05ace0ed0aebe2d5cddd15345ec6c"
+   }
+  ],
+  "durationMs": 707.6367500703782,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    10,
+    8,
+    1.65
+   ],
+   "target": [
+    1,
+    -1,
+    0.8000000000000002
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.7071067811865475,
+    -0.04711727050521301,
+    0.7055352314520786,
+    0,
+    -6.938893903907225e-18,
+    0.9977774930515706,
+    0.06663388297047407,
+    0,
+    -0.7071067811865474,
+    0.04711727050521302,
+    -0.7055352314520787,
+    0,
+    1.4142135623730947,
+    -0.798221994441257,
+    -12.8095800730387,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "3bbdb2533a12478c46b8c9695550acc87f8755ee67b0a4f8411411699f26a041",
+   "revisionHash": "3c1f44e0d56d32c085aeea0b987a4298417971325235ba779d3aedd08f8e39bf",
+   "camera": {
+    "id": "eye-ne",
+    "eye": [
+     10,
+     8,
+     1.65
+    ],
+    "target": [
+     1,
+     -1,
+     0.8
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/flat-eye-ne-L3.jpg",
+    "sha256": "b74a8dc9f3f1b9e896e82ad9a21a41e735c93271fcc759a8f58c784553b55eef"
+   }
+  ],
+  "durationMs": 636.4517500624061,
+  "warnings": [],
+  "site": "flat",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    10,
+    8,
+    1.65
+   ],
+   "target": [
+    1,
+    -1,
+    0.8000000000000002
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.7071067811865475,
+    -0.04711727050521301,
+    0.7055352314520786,
+    0,
+    -6.938893903907225e-18,
+    0.9977774930515706,
+    0.06663388297047407,
+    0,
+    -0.7071067811865474,
+    0.04711727050521302,
+    -0.7055352314520787,
+    0,
+    1.4142135623730947,
+    -0.798221994441257,
+    -12.8095800730387,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "a68751d9292ff85cee4d01aaefdcd1e514224f3259e882c0d44a7b98b9c4a754",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "plan",
+    "eye": [
+     0,
+     0,
+     28
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-plan-L1.jpg",
+    "sha256": "948215961667cda177d5c1e78f133626b4641d7bb8ad2b33d2f4b408c5907c08"
+   }
+  ],
+  "durationMs": 354.7557080164552,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    0,
+    0,
+    28
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "viewMatrix": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    2.220446049250313e-16,
+    1,
+    0,
+    0,
+    -1,
+    2.220446049250313e-16,
+    0,
+    0,
+    -6.217248937900877e-15,
+    -28,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "plan",
+    "eye": [
+     0,
+     0,
+     28
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-plan-L2.jpg",
+    "sha256": "5fc4768694b9c6cde6498efd432cb8c534043ea6f3e597048023b33a59563c01"
+   }
+  ],
+  "durationMs": 496.0545829962939,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    0,
+    0,
+    28
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "viewMatrix": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    2.220446049250313e-16,
+    1,
+    0,
+    0,
+    -1,
+    2.220446049250313e-16,
+    0,
+    0,
+    -6.217248937900877e-15,
+    -28,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "plan",
+    "eye": [
+     0,
+     0,
+     28
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-plan-L3.jpg",
+    "sha256": "c57ff38822214492ef85aa8d740c924a795f83336e8e9babf36eb88cb26d5d15"
+   }
+  ],
+  "durationMs": 488.96374995820224,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    0,
+    0,
+    28
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "viewMatrix": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    2.220446049250313e-16,
+    1,
+    0,
+    0,
+    -1,
+    2.220446049250313e-16,
+    0,
+    0,
+    -6.217248937900877e-15,
+    -28,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "orbit",
+    "eye": [
+     19,
+     -23,
+     17
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-orbit-L1.jpg",
+    "sha256": "6bd916c9551ea3e6594e453471843caaf9605b76586a2e498e50b9178e1f0a2a"
+   }
+  ],
+  "durationMs": 195.7650410477072,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    19,
+    -23,
+    17
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7709617516270897,
+    -0.31531934551659313,
+    0.5533459025519908,
+    0,
+    5.551115123125784e-17,
+    0.8688365867175483,
+    0.49509896544125476,
+    0,
+    -0.6368814469962913,
+    -0.3817023656253497,
+    0.6698397767734626,
+    0,
+    -8.881784197001254e-16,
+    -7.105427357601003e-15,
+    -34.336569426778794,
+    1.0000000000000002
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "orbit",
+    "eye": [
+     19,
+     -23,
+     17
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-orbit-L2.jpg",
+    "sha256": "af58204b0a0edcbf69d1c52e9043b9036bcb61ca4441b22863714849085f7434"
+   }
+  ],
+  "durationMs": 243.45020879991353,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    19,
+    -23,
+    17
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7709617516270897,
+    -0.31531934551659313,
+    0.5533459025519908,
+    0,
+    5.551115123125784e-17,
+    0.8688365867175483,
+    0.49509896544125476,
+    0,
+    -0.6368814469962913,
+    -0.3817023656253497,
+    0.6698397767734626,
+    0,
+    -8.881784197001254e-16,
+    -7.105427357601003e-15,
+    -34.336569426778794,
+    1.0000000000000002
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "orbit",
+    "eye": [
+     19,
+     -23,
+     17
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-orbit-L3.jpg",
+    "sha256": "22cad7ec1dc9c55f8674f5563d6484dff78cc623959b37612d0e03c1459059ee"
+   }
+  ],
+  "durationMs": 254.7037920448929,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    19,
+    -23,
+    17
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7709617516270897,
+    -0.31531934551659313,
+    0.5533459025519908,
+    0,
+    5.551115123125784e-17,
+    0.8688365867175483,
+    0.49509896544125476,
+    0,
+    -0.6368814469962913,
+    -0.3817023656253497,
+    0.6698397767734626,
+    0,
+    -8.881784197001254e-16,
+    -7.105427357601003e-15,
+    -34.336569426778794,
+    1.0000000000000002
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     2.73
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-se-L1.jpg",
+    "sha256": "d8e32d7d2ec03be0ee2ca6441b9bf9b7f836d50d5725c6dd129f7908482f7b15"
+   }
+  ],
+  "durationMs": 264.2344580963254,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    2.73
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.11770937984891537,
+    0.6972406341397379,
+    0,
+    1.3877787807814457e-17,
+    0.9860471610380345,
+    0.16646620140086238,
+    0,
+    -0.7071067811865475,
+    -0.11770937984891536,
+    0.6972406341397378,
+    0,
+    -1.4432899320127035e-15,
+    -0.5731399123533578,
+    -13.004784144339634,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     2.73
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-se-L2.jpg",
+    "sha256": "b53de23d742dee521d59be7a0fd0aaaa1930bf7765e6959b03d20ad821264430"
+   }
+  ],
+  "durationMs": 700.2222079318017,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    2.73
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.11770937984891537,
+    0.6972406341397379,
+    0,
+    1.3877787807814457e-17,
+    0.9860471610380345,
+    0.16646620140086238,
+    0,
+    -0.7071067811865475,
+    -0.11770937984891536,
+    0.6972406341397378,
+    0,
+    -1.4432899320127035e-15,
+    -0.5731399123533578,
+    -13.004784144339634,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     2.73
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-se-L3.jpg",
+    "sha256": "852c7f48f5b5f790747abbbd71e34f5496963f20512958b241ad91bb0e60cebc"
+   }
+  ],
+  "durationMs": 632.2468330617994,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    2.73
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.11770937984891537,
+    0.6972406341397379,
+    0,
+    1.3877787807814457e-17,
+    0.9860471610380345,
+    0.16646620140086238,
+    0,
+    -0.7071067811865475,
+    -0.11770937984891536,
+    0.6972406341397378,
+    0,
+    -1.4432899320127035e-15,
+    -0.5731399123533578,
+    -13.004784144339634,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-sw",
+    "eye": [
+     -10,
+     -8,
+     0.44999999999999996
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-sw-L1.jpg",
+    "sha256": "18e49b3b87aa81846baf6594ccceabb1a7b9fef710488d1444cb23b92127b7e9"
+   }
+  ],
+  "durationMs": 234.65395788662136,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -10,
+    -8,
+    0.44999999999999996
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.5368754921931592,
+    -0.023931542444575623,
+    -0.8433219949453331,
+    0,
+    1.734723475976807e-18,
+    0.9995975959650747,
+    -0.028366285284524853,
+    0,
+    0.8436614877321075,
+    0.015229163373820848,
+    0.5366594513288483,
+    0,
+    -1.3805369799252671,
+    -0.8109676496206066,
+    -12.713730731706082,
+    0.9999999999999999
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-sw",
+    "eye": [
+     -10,
+     -8,
+     0.44999999999999996
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-sw-L2.jpg",
+    "sha256": "4c59cd733b61d91f73f7576c521900cf3a902711cef1f36e05831519a8c27f2f"
+   }
+  ],
+  "durationMs": 683.6454579606652,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -10,
+    -8,
+    0.44999999999999996
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.5368754921931592,
+    -0.023931542444575623,
+    -0.8433219949453331,
+    0,
+    1.734723475976807e-18,
+    0.9995975959650747,
+    -0.028366285284524853,
+    0,
+    0.8436614877321075,
+    0.015229163373820848,
+    0.5366594513288483,
+    0,
+    -1.3805369799252671,
+    -0.8109676496206066,
+    -12.713730731706082,
+    0.9999999999999999
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-sw",
+    "eye": [
+     -10,
+     -8,
+     0.44999999999999996
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-sw-L3.jpg",
+    "sha256": "c77343ebaf016b03c495b42b7c1a91e302af623813322a724479506dd8534dd5"
+   }
+  ],
+  "durationMs": 639.6745841484517,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -10,
+    -8,
+    0.44999999999999996
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.5368754921931592,
+    -0.023931542444575623,
+    -0.8433219949453331,
+    0,
+    1.734723475976807e-18,
+    0.9995975959650747,
+    -0.028366285284524853,
+    0,
+    0.8436614877321075,
+    0.015229163373820848,
+    0.5366594513288483,
+    0,
+    -1.3805369799252671,
+    -0.8109676496206066,
+    -12.713730731706082,
+    0.9999999999999999
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-nw",
+    "eye": [
+     -2,
+     9,
+     1.41
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-nw-L1.jpg",
+    "sha256": "eab4e51dffd795faf6f5ab8922282641a1cf29e9f46fd815d46d1943c0e87363"
+   }
+  ],
+  "durationMs": 177.63041704893112,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -2,
+    9,
+    1.41
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.9578262852211514,
+    0.016212664541900748,
+    -0.2868901477009995,
+    0,
+    -1.734723475976807e-18,
+    0.9984070254616849,
+    0.05642172904786323,
+    0,
+    0.28734788556634544,
+    0.05404221513966917,
+    -0.9563004923366653,
+    0,
+    0.6704783996548062,
+    -0.8889486405601517,
+    -9.260039364389474,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-nw",
+    "eye": [
+     -2,
+     9,
+     1.41
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-nw-L2.jpg",
+    "sha256": "8c931cf0dd86c0f2b1204207b2ee01b67981de879bda4641e23dd877ae38a38a"
+   }
+  ],
+  "durationMs": 535.8783330302685,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -2,
+    9,
+    1.41
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.9578262852211514,
+    0.016212664541900748,
+    -0.2868901477009995,
+    0,
+    -1.734723475976807e-18,
+    0.9984070254616849,
+    0.05642172904786323,
+    0,
+    0.28734788556634544,
+    0.05404221513966917,
+    -0.9563004923366653,
+    0,
+    0.6704783996548062,
+    -0.8889486405601517,
+    -9.260039364389474,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-nw",
+    "eye": [
+     -2,
+     9,
+     1.41
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-nw-L3.jpg",
+    "sha256": "538b625d017c7bd43a97cda8a2f81fc0838e2b8feb4619be881946fe2b52184f"
+   }
+  ],
+  "durationMs": 577.6535829063505,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -2,
+    9,
+    1.41
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.9578262852211514,
+    0.016212664541900748,
+    -0.2868901477009995,
+    0,
+    -1.734723475976807e-18,
+    0.9984070254616849,
+    0.05642172904786323,
+    0,
+    0.28734788556634544,
+    0.05404221513966917,
+    -0.9563004923366653,
+    0,
+    0.6704783996548062,
+    -0.8889486405601517,
+    -9.260039364389474,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-ne",
+    "eye": [
+     10,
+     8,
+     2.8499999999999996
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-ne-L1.jpg",
+    "sha256": "d6b402db6700ce7ea076fca0dbff5512d949a7131dfb9ba5b5989d4f646bb058"
+   }
+  ],
+  "durationMs": 460.12604190036654,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    10,
+    8,
+    2.8499999999999996
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.7071067811865475,
+    -0.11137017508399803,
+    0.6982812356792639,
+    0,
+    0,
+    0.9875187938482586,
+    0.15750121204765613,
+    0,
+    -0.7071067811865476,
+    0.11137017508399802,
+    -0.6982812356792638,
+    0,
+    1.4142135623730943,
+    -0.8097654109555719,
+    -13.017940696562569,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-ne",
+    "eye": [
+     10,
+     8,
+     2.8499999999999996
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-ne-L2.jpg",
+    "sha256": "5ff4ea6e7d8becce352b417551076c1b1152161eb05e339bc7f2779a083ce391"
+   }
+  ],
+  "durationMs": 606.2048338353634,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    10,
+    8,
+    2.8499999999999996
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.7071067811865475,
+    -0.11137017508399803,
+    0.6982812356792639,
+    0,
+    0,
+    0.9875187938482586,
+    0.15750121204765613,
+    0,
+    -0.7071067811865476,
+    0.11137017508399802,
+    -0.6982812356792638,
+    0,
+    1.4142135623730943,
+    -0.8097654109555719,
+    -13.017940696562569,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-ne",
+    "eye": [
+     10,
+     8,
+     2.8499999999999996
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-ne-L3.jpg",
+    "sha256": "b0ef053a60c67e08ca1e96ef93d65398260deb84754be58913d35077db937e93"
+   }
+  ],
+  "durationMs": 841.0499999299645,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    10,
+    8,
+    2.8499999999999996
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.7071067811865475,
+    -0.11137017508399803,
+    0.6982812356792639,
+    0,
+    0,
+    0.9875187938482586,
+    0.15750121204765613,
+    0,
+    -0.7071067811865476,
+    0.11137017508399802,
+    -0.6982812356792638,
+    0,
+    1.4142135623730943,
+    -0.8097654109555719,
+    -13.017940696562569,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     2.73
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-se-no-materialScale.jpg",
+    "sha256": "0b14a81e55ca1b524e73e1146197f37d36dc4a3dc709a8a5a6fb17933588e16f"
+   }
+  ],
+  "durationMs": 1117.1267498284578,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "no-materialScale",
+  "options": {
+   "materialScale": false
+  },
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    2.73
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.11770937984891537,
+    0.6972406341397379,
+    0,
+    1.3877787807814457e-17,
+    0.9860471610380345,
+    0.16646620140086238,
+    0,
+    -0.7071067811865475,
+    -0.11770937984891536,
+    0.6972406341397378,
+    0,
+    -1.4432899320127035e-15,
+    -0.5731399123533578,
+    -13.004784144339634,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     2.73
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-se-no-facade.jpg",
+    "sha256": "14c463022167ada637c144794741c0cbcc9126813bd45955aedce2313d5c0042"
+   }
+  ],
+  "durationMs": 1007.9533748794347,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "no-facade",
+  "options": {
+   "facade": false
+  },
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    2.73
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.11770937984891537,
+    0.6972406341397379,
+    0,
+    1.3877787807814457e-17,
+    0.9860471610380345,
+    0.16646620140086238,
+    0,
+    -0.7071067811865475,
+    -0.11770937984891536,
+    0.6972406341397378,
+    0,
+    -1.4432899320127035e-15,
+    -0.5731399123533578,
+    -13.004784144339634,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     2.73
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-se-no-ground.jpg",
+    "sha256": "294da6765a439b721a71f08fca76603f813aff9216fdbb90017c59bf21ccc066"
+   }
+  ],
+  "durationMs": 459.1766248922795,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "no-ground",
+  "options": {
+   "ground": false
+  },
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    2.73
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.11770937984891537,
+    0.6972406341397379,
+    0,
+    1.3877787807814457e-17,
+    0.9860471610380345,
+    0.16646620140086238,
+    0,
+    -0.7071067811865475,
+    -0.11770937984891536,
+    0.6972406341397378,
+    0,
+    -1.4432899320127035e-15,
+    -0.5731399123533578,
+    -13.004784144339634,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     2.73
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-se-no-ao.jpg",
+    "sha256": "45efb5f1eb92a37e4598da7550901633fe8612292cae0c72b4485886ac09184d"
+   }
+  ],
+  "durationMs": 1787.9023749846965,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "no-ao",
+  "options": {
+   "ao": false
+  },
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    2.73
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.11770937984891537,
+    0.6972406341397379,
+    0,
+    1.3877787807814457e-17,
+    0.9860471610380345,
+    0.16646620140086238,
+    0,
+    -0.7071067811865475,
+    -0.11770937984891536,
+    0.6972406341397378,
+    0,
+    -1.4432899320127035e-15,
+    -0.5731399123533578,
+    -13.004784144339634,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     2.73
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-se-no-shadows.jpg",
+    "sha256": "1bf9a715e25b470df4f64246bb02111f6160587848bfcfedd5b371d891c613dd"
+   }
+  ],
+  "durationMs": 2719.1309581976384,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "no-shadows",
+  "options": {
+   "shadows": false
+  },
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    2.73
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.11770937984891537,
+    0.6972406341397379,
+    0,
+    1.3877787807814457e-17,
+    0.9860471610380345,
+    0.16646620140086238,
+    0,
+    -0.7071067811865475,
+    -0.11770937984891536,
+    0.6972406341397378,
+    0,
+    -1.4432899320127035e-15,
+    -0.5731399123533578,
+    -13.004784144339634,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     2.73
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-se-no-tone.jpg",
+    "sha256": "34eceb3fcfca017e800bdb58bf8a472d46fd814a67c7e40d06a86cda201d1191"
+   }
+  ],
+  "durationMs": 3150.6726660300046,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "no-tone",
+  "options": {
+   "tone": false
+  },
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    2.73
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.11770937984891537,
+    0.6972406341397379,
+    0,
+    1.3877787807814457e-17,
+    0.9860471610380345,
+    0.16646620140086238,
+    0,
+    -0.7071067811865475,
+    -0.11770937984891536,
+    0.6972406341397378,
+    0,
+    -1.4432899320127035e-15,
+    -0.5731399123533578,
+    -13.004784144339634,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     2.73
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-se-no-foliage.jpg",
+    "sha256": "6f64999da9264f8dd217cec46b9627d4f25ef24d3b870ea22213fb692b51b69e"
+   }
+  ],
+  "durationMs": 1262.990083079785,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "no-foliage",
+  "options": {
+   "foliage": false
+  },
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    2.73
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.11770937984891537,
+    0.6972406341397379,
+    0,
+    1.3877787807814457e-17,
+    0.9860471610380345,
+    0.16646620140086238,
+    0,
+    -0.7071067811865475,
+    -0.11770937984891536,
+    0.6972406341397378,
+    0,
+    -1.4432899320127035e-15,
+    -0.5731399123533578,
+    -13.004784144339634,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     2.73
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T07:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-se-morning.jpg",
+    "sha256": "71ffbac1725d7b977576be19e57e4b96aebb7376af81894d8490de2fa10acea0"
+   }
+  ],
+  "durationMs": 775.4963338375092,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "morning",
+  "options": {
+   "lighting": {
+    "instant": "2026-06-21T07:00:00-06:00",
+    "timezone": "America/Edmonton"
+   }
+  },
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    2.73
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.11770937984891537,
+    0.6972406341397379,
+    0,
+    1.3877787807814457e-17,
+    0.9860471610380345,
+    0.16646620140086238,
+    0,
+    -0.7071067811865475,
+    -0.11770937984891536,
+    0.6972406341397378,
+    0,
+    -1.4432899320127035e-15,
+    -0.5731399123533578,
+    -13.004784144339634,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 67.86107331150595,
+   "elevationDeg": 12.34588133909963,
+   "enu": [
+    0.9048524468732223,
+    0.36813879379089576,
+    0.21381271686624903
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     2.73
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T19:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-se-evening.jpg",
+    "sha256": "8ac777d83081aae90fb28bda6f184d54a3f5a7cbcf2bdc8b04ccb6d4b14a6d39"
+   }
+  ],
+  "durationMs": 1156.1850840225816,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "evening",
+  "options": {
+   "lighting": {
+    "instant": "2026-06-21T19:00:00-06:00",
+    "timezone": "America/Edmonton"
+   }
+  },
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    2.73
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.11770937984891537,
+    0.6972406341397379,
+    0,
+    1.3877787807814457e-17,
+    0.9860471610380345,
+    0.16646620140086238,
+    0,
+    -0.7071067811865475,
+    -0.11770937984891536,
+    0.6972406341397378,
+    0,
+    -1.4432899320127035e-15,
+    -0.5731399123533578,
+    -13.004784144339634,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 278.2720132737849,
+   "elevationDeg": 23.89306852542064,
+   "enu": [
+    -0.9047907209825564,
+    0.1315433632334983,
+    0.40503098006582894
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+   "revisionHash": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     2.73
+    ],
+    "target": [
+     1,
+     -1,
+     0.82
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/moderate-eye-se-wet.jpg",
+    "sha256": "69372422fe8ad9aa259fdb60eb234db4f2a899cafc861e4ac3898b668f8ab2a5"
+   }
+  ],
+  "durationMs": 1001.0605829302222,
+  "warnings": [],
+  "site": "moderate",
+  "tag": "wet",
+  "options": {
+   "weather": "wet"
+  },
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    2.73
+   ],
+   "target": [
+    1,
+    -1,
+    0.8200000000000001
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865476,
+    -0.11770937984891537,
+    0.6972406341397379,
+    0,
+    1.3877787807814457e-17,
+    0.9860471610380345,
+    0.16646620140086238,
+    0,
+    -0.7071067811865475,
+    -0.11770937984891536,
+    0.6972406341397378,
+    0,
+    -1.4432899320127035e-15,
+    -0.5731399123533578,
+    -13.004784144339634,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "b874d406aa985420dd3dad41a4a097d8fe7ad09969e3679fa4f5f0210001013a",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "plan",
+    "eye": [
+     0,
+     0,
+     28
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-plan-L1.jpg",
+    "sha256": "7163b57eb92cf527f4c58b22b18f50ea42c5af92d61e557683936ad76a8b4bc3"
+   }
+  ],
+  "durationMs": 438.2481658831239,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    0,
+    0,
+    28
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "viewMatrix": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    2.220446049250313e-16,
+    1,
+    0,
+    0,
+    -1,
+    2.220446049250313e-16,
+    0,
+    0,
+    -6.217248937900877e-15,
+    -28,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "plan",
+    "eye": [
+     0,
+     0,
+     28
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-plan-L2.jpg",
+    "sha256": "890e7d296daf6c0ccba4d378e91617913235d1908ef6ade77869061a31cf7cec"
+   }
+  ],
+  "durationMs": 532.0745829958469,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    0,
+    0,
+    28
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "viewMatrix": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    2.220446049250313e-16,
+    1,
+    0,
+    0,
+    -1,
+    2.220446049250313e-16,
+    0,
+    0,
+    -6.217248937900877e-15,
+    -28,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "plan",
+    "eye": [
+     0,
+     0,
+     28
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-plan-L3.jpg",
+    "sha256": "26b2d6e9ae4ed3d85103c37f694b5022aa408a4deebddec32d1cb814ab598082"
+   }
+  ],
+  "durationMs": 429.5319579541683,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    0,
+    0,
+    28
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    1,
+    0
+   ],
+   "viewMatrix": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    2.220446049250313e-16,
+    1,
+    0,
+    0,
+    -1,
+    2.220446049250313e-16,
+    0,
+    0,
+    -6.217248937900877e-15,
+    -28,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "orbit",
+    "eye": [
+     19,
+     -23,
+     17
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-orbit-L1.jpg",
+    "sha256": "f865cc80c1c350da749add76368b4126bcb7d1e6192b210cff6d8a733b18cd05"
+   }
+  ],
+  "durationMs": 178.16258408129215,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    19,
+    -23,
+    17
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7709617516270897,
+    -0.31531934551659313,
+    0.5533459025519908,
+    0,
+    5.551115123125784e-17,
+    0.8688365867175483,
+    0.49509896544125476,
+    0,
+    -0.6368814469962913,
+    -0.3817023656253497,
+    0.6698397767734626,
+    0,
+    -8.881784197001254e-16,
+    -7.105427357601003e-15,
+    -34.336569426778794,
+    1.0000000000000002
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "orbit",
+    "eye": [
+     19,
+     -23,
+     17
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-orbit-L2.jpg",
+    "sha256": "4bb3e4a7bc6ce5087346d01b6bd60c2d5cea5306ccfd8a0ae9999086b905ad06"
+   }
+  ],
+  "durationMs": 247.46674997732043,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    19,
+    -23,
+    17
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7709617516270897,
+    -0.31531934551659313,
+    0.5533459025519908,
+    0,
+    5.551115123125784e-17,
+    0.8688365867175483,
+    0.49509896544125476,
+    0,
+    -0.6368814469962913,
+    -0.3817023656253497,
+    0.6698397767734626,
+    0,
+    -8.881784197001254e-16,
+    -7.105427357601003e-15,
+    -34.336569426778794,
+    1.0000000000000002
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "orbit",
+    "eye": [
+     19,
+     -23,
+     17
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-orbit-L3.jpg",
+    "sha256": "3082ba115fc2b43b16fb8b22adaaf04488c76c7bdacfcd227a7c8fe2f5c719f1"
+   }
+  ],
+  "durationMs": 308.0902078654617,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    19,
+    -23,
+    17
+   ],
+   "target": [
+    0,
+    -0.0,
+    0
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7709617516270897,
+    -0.31531934551659313,
+    0.5533459025519908,
+    0,
+    5.551115123125784e-17,
+    0.8688365867175483,
+    0.49509896544125476,
+    0,
+    -0.6368814469962913,
+    -0.3817023656253497,
+    0.6698397767734626,
+    0,
+    -8.881784197001254e-16,
+    -7.105427357601003e-15,
+    -34.336569426778794,
+    1.0000000000000002
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     4.8
+    ],
+    "target": [
+     1,
+     -1,
+     1.0499999999999998
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-eye-se-L1.jpg",
+    "sha256": "183d204180a99a25e17a9870f2d9eb55ee29eaf5d302458d652d944c4485ab88"
+   }
+  ],
+  "durationMs": 230.953416088596,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    4.8
+   ],
+   "target": [
+    1,
+    -1,
+    1.0499999999999998
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865475,
+    -0.2224726066568971,
+    0.6711973921934482,
+    0,
+    -2.7755575615628914e-17,
+    0.9492164550694279,
+    0.31462377759067883,
+    0,
+    -0.7071067811865477,
+    -0.22247260665689714,
+    0.6711973921934481,
+    0,
+    1.7763568394002505e-15,
+    -0.5517320645091055,
+    -13.591747191917324,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     4.8
+    ],
+    "target": [
+     1,
+     -1,
+     1.0499999999999998
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-eye-se-L2.jpg",
+    "sha256": "a442c95b808724572355ffa7f321e6823bba9b103d9d33f373cdb6d60acbd84e"
+   }
+  ],
+  "durationMs": 697.9436660185456,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    4.8
+   ],
+   "target": [
+    1,
+    -1,
+    1.0499999999999998
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865475,
+    -0.2224726066568971,
+    0.6711973921934482,
+    0,
+    -2.7755575615628914e-17,
+    0.9492164550694279,
+    0.31462377759067883,
+    0,
+    -0.7071067811865477,
+    -0.22247260665689714,
+    0.6711973921934481,
+    0,
+    1.7763568394002505e-15,
+    -0.5517320645091055,
+    -13.591747191917324,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "eye-se",
+    "eye": [
+     9,
+     -9,
+     4.8
+    ],
+    "target": [
+     1,
+     -1,
+     1.0499999999999998
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-eye-se-L3.jpg",
+    "sha256": "8c20b410e6376c728d027164cc8883b5acd320cd3ad90c136e4c4e7fe5f55414"
+   }
+  ],
+  "durationMs": 722.3180828150362,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    9,
+    -9,
+    4.8
+   ],
+   "target": [
+    1,
+    -1,
+    1.0499999999999998
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.7071067811865475,
+    -0.2224726066568971,
+    0.6711973921934482,
+    0,
+    -2.7755575615628914e-17,
+    0.9492164550694279,
+    0.31462377759067883,
+    0,
+    -0.7071067811865477,
+    -0.22247260665689714,
+    0.6711973921934481,
+    0,
+    1.7763568394002505e-15,
+    -0.5517320645091055,
+    -13.591747191917324,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "eye-sw",
+    "eye": [
+     -10,
+     -8,
+     -1.85
+    ],
+    "target": [
+     1,
+     -1,
+     1.0499999999999998
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-eye-sw-L1.jpg",
+    "sha256": "c8a8b86520cbb4f5fefb85b411eef02bae7c3c464f4b123aa8d3e396180ce8db"
+   }
+  ],
+  "durationMs": 250.6974171847105,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -10,
+    -8,
+    -1.85
+   ],
+   "target": [
+    1,
+    -1,
+    1.0499999999999998
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.5368754921931591,
+    -0.1831709617700154,
+    -0.8235369479547355,
+    0,
+    -2.7755575615628914e-17,
+    0.9761461912508655,
+    -0.21711428627897572,
+    0,
+    0.8436614877321076,
+    0.11656333930819156,
+    0.5240689668802859,
+    0,
+    -1.3805369799252687,
+    -0.9583458783515851,
+    -12.82958264420575,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "eye-sw",
+    "eye": [
+     -10,
+     -8,
+     -1.85
+    ],
+    "target": [
+     1,
+     -1,
+     1.0499999999999998
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-eye-sw-L2.jpg",
+    "sha256": "fa74a483f425f694610232eb24a2d5c60f59847f35a5b00c756481a29d110768"
+   }
+  ],
+  "durationMs": 652.416167082265,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -10,
+    -8,
+    -1.85
+   ],
+   "target": [
+    1,
+    -1,
+    1.0499999999999998
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.5368754921931591,
+    -0.1831709617700154,
+    -0.8235369479547355,
+    0,
+    -2.7755575615628914e-17,
+    0.9761461912508655,
+    -0.21711428627897572,
+    0,
+    0.8436614877321076,
+    0.11656333930819156,
+    0.5240689668802859,
+    0,
+    -1.3805369799252687,
+    -0.9583458783515851,
+    -12.82958264420575,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "eye-sw",
+    "eye": [
+     -10,
+     -8,
+     -1.85
+    ],
+    "target": [
+     1,
+     -1,
+     1.0499999999999998
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-eye-sw-L3.jpg",
+    "sha256": "9534211796a6f299486cee96cf9158f7d8eb768670826c607d5fa2199585292c"
+   }
+  ],
+  "durationMs": 767.3036251217127,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -10,
+    -8,
+    -1.85
+   ],
+   "target": [
+    1,
+    -1,
+    1.0499999999999998
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    0.5368754921931591,
+    -0.1831709617700154,
+    -0.8235369479547355,
+    0,
+    -2.7755575615628914e-17,
+    0.9761461912508655,
+    -0.21711428627897572,
+    0,
+    0.8436614877321076,
+    0.11656333930819156,
+    0.5240689668802859,
+    0,
+    -1.3805369799252687,
+    -0.9583458783515851,
+    -12.82958264420575,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "eye-nw",
+    "eye": [
+     -2,
+     9,
+     0.95
+    ],
+    "target": [
+     1,
+     -1,
+     1.0499999999999998
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-eye-nw-L1.jpg",
+    "sha256": "77fcd7ccb504d81a83390a6597bee4420be3723b9b030949b865c2c21f43b481"
+   }
+  ],
+  "durationMs": 209.42870806902647,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -2,
+    9,
+    0.95
+   ],
+   "target": [
+    1,
+    -1,
+    1.0499999999999998
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.9578262852211514,
+    -0.0027521673346690575,
+    -0.287334705377564,
+    0,
+    4.336808689942018e-19,
+    0.9999541315964258,
+    -0.009577823512585454,
+    0,
+    0.2873478855663454,
+    -0.009173891115563526,
+    -0.9577823512585468,
+    0,
+    0.6704783996548055,
+    -1.0380257797260144,
+    -9.185611639745094,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "eye-nw",
+    "eye": [
+     -2,
+     9,
+     0.95
+    ],
+    "target": [
+     1,
+     -1,
+     1.0499999999999998
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-eye-nw-L2.jpg",
+    "sha256": "65cd31e8189b26f8688919486aae85c9182db850a39fd5f6a051d9ff4874bfc6"
+   }
+  ],
+  "durationMs": 564.0584588982165,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -2,
+    9,
+    0.95
+   ],
+   "target": [
+    1,
+    -1,
+    1.0499999999999998
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.9578262852211514,
+    -0.0027521673346690575,
+    -0.287334705377564,
+    0,
+    4.336808689942018e-19,
+    0.9999541315964258,
+    -0.009577823512585454,
+    0,
+    0.2873478855663454,
+    -0.009173891115563526,
+    -0.9577823512585468,
+    0,
+    0.6704783996548055,
+    -1.0380257797260144,
+    -9.185611639745094,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "eye-nw",
+    "eye": [
+     -2,
+     9,
+     0.95
+    ],
+    "target": [
+     1,
+     -1,
+     1.0499999999999998
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-eye-nw-L3.jpg",
+    "sha256": "3d022933f2d78bb9f857a96114ba58af69a3f4b8af5d0c5fc4e9b86ba08bfa84"
+   }
+  ],
+  "durationMs": 620.7009588833898,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    -2,
+    9,
+    0.95
+   ],
+   "target": [
+    1,
+    -1,
+    1.0499999999999998
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.9578262852211514,
+    -0.0027521673346690575,
+    -0.287334705377564,
+    0,
+    4.336808689942018e-19,
+    0.9999541315964258,
+    -0.009577823512585454,
+    0,
+    0.2873478855663454,
+    -0.009173891115563526,
+    -0.9577823512585468,
+    0,
+    0.6704783996548055,
+    -1.0380257797260144,
+    -9.185611639745094,
+    1
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "eye-ne",
+    "eye": [
+     10,
+     8,
+     5.15
+    ],
+    "target": [
+     1,
+     -1,
+     1.0499999999999998
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L1",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-eye-ne-L1.jpg",
+    "sha256": "7c08918acbce3c292b189651b25071dc52cb3dfb4d59cb4e89cd4a772c10cd05"
+   }
+  ],
+  "durationMs": 476.83270811103284,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L1",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    10,
+    8,
+    5.15
+   ],
+   "target": [
+    1,
+    -1,
+    1.0499999999999998
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.7071067811865476,
+    -0.21680682888552053,
+    0.6730488830305008,
+    0,
+    -2.775557561562892e-17,
+    0.9518348585217973,
+    0.306611157825006,
+    0,
+    -0.7071067811865476,
+    0.2168068288855205,
+    -0.6730488830305007,
+    0,
+    1.4142135623730956,
+    -0.9994266014478874,
+    -13.693927357347796,
+    1.0000000000000002
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "eye-ne",
+    "eye": [
+     10,
+     8,
+     5.15
+    ],
+    "target": [
+     1,
+     -1,
+     1.0499999999999998
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L2",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-eye-ne-L2.jpg",
+    "sha256": "ee66e6ece97c9efd1a50ff3d54f7bc0426225d686a67ed9be35a536de39d80b9"
+   }
+  ],
+  "durationMs": 567.3718331381679,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L2",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    10,
+    8,
+    5.15
+   ],
+   "target": [
+    1,
+    -1,
+    1.0499999999999998
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.7071067811865476,
+    -0.21680682888552053,
+    0.6730488830305008,
+    0,
+    -2.775557561562892e-17,
+    0.9518348585217973,
+    0.306611157825006,
+    0,
+    -0.7071067811865476,
+    0.2168068288855205,
+    -0.6730488830305007,
+    0,
+    1.4142135623730956,
+    -0.9994266014478874,
+    -13.693927357347796,
+    1.0000000000000002
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ },
+ {
+  "request": {
+   "schema": 1,
+   "siteHash": "a2909efa4de2e6eb9131a2b8ad871b0ce1022e7af2888cb4f2ffcc21bfc3d7f2",
+   "revisionHash": "e29f2167f78b6c73ce31ad815332c6d02cac14bcbcac803822f6e44bf973c26a",
+   "camera": {
+    "id": "eye-ne",
+    "eye": [
+     10,
+     8,
+     5.15
+    ],
+    "target": [
+     1,
+     -1,
+     1.0499999999999998
+    ],
+    "up": [
+     0,
+     0,
+     1
+    ],
+    "fovY": 48,
+    "near": 0.08,
+    "far": 150
+   },
+   "viewport": [
+    1920,
+    1080
+   ],
+   "lighting": {
+    "instant": "2026-06-21T12:00:00-06:00",
+    "timezone": "America/Edmonton"
+   },
+   "quality": "L3",
+   "rendererVersion": "slopepack-appearance-v1/three-r178"
+  },
+  "passes": [
+   {
+    "kind": "RGB",
+    "path": "docs/rd-v3/ws3-rendering/evidence/images/steep-eye-ne-L3.jpg",
+    "sha256": "cd781f25a2b593e7d0ab8e0cb8706472369ff7b31b1fc6f937fe7d26d0710e82"
+   }
+  ],
+  "durationMs": 539.2264169640839,
+  "warnings": [],
+  "site": "steep",
+  "tag": "L3",
+  "options": {},
+  "actualCamera": {
+   "eye": [
+    10,
+    8,
+    5.15
+   ],
+   "target": [
+    1,
+    -1,
+    1.0499999999999998
+   ],
+   "up": [
+    0,
+    0,
+    1
+   ],
+   "viewMatrix": [
+    -0.7071067811865476,
+    -0.21680682888552053,
+    0.6730488830305008,
+    0,
+    -2.775557561562892e-17,
+    0.9518348585217973,
+    0.306611157825006,
+    0,
+    -0.7071067811865476,
+    0.2168068288855205,
+    -0.6730488830305007,
+    0,
+    1.4142135623730956,
+    -0.9994266014478874,
+    -13.693927357347796,
+    1.0000000000000002
+   ],
+   "projection": [
+    1.2633956853211212,
+    0,
+    0,
+    0,
+    0,
+    2.2460367739042155,
+    0,
+    0,
+    0,
+    0,
+    -1.001067235859125,
+    -1,
+    0,
+    0,
+    -0.16008537886873,
+    0
+   ],
+   "fov": 48,
+   "near": 0.08,
+   "far": 150,
+   "aspect": 1.7777777777777777,
+   "width_px": 1920,
+   "height_px": 1080
+  },
+  "renderedGeometryHash": "872e2e1d25d0aa468c28d7bbe98a1167d4a2d700cb41d95aa5484c1ea93f99ba",
+  "sun": {
+   "azimuthDeg": 136.32233741408243,
+   "elevationDeg": 56.50956364615662,
+   "enu": [
+    0.3810718290317339,
+    -0.3990802673014745,
+    0.8339779381788182
+   ]
+  }
+ }
+]
