@@ -1,0 +1,632 @@
+{
+  "observedUtc": "2026-11-29T05:29:45Z",
+  "repos": [
+    {
+      "repo": "zz85/slop-cities",
+      "commit": "b7e56cab239910719f2a6cd1517625e1f4526690",
+      "archived": false,
+      "pushedAt": "2026-11-21T08:11:36Z",
+      "license": null,
+      "treeTruncated": false,
+      "licenseFiles": [],
+      "buildFiles": [
+        "README.md"
+      ],
+      "technicalPaths": []
+    },
+    {
+      "repo": "mrdoob/slop-newyork",
+      "commit": "71b7f2cc29b35c3f24cec7e1bc940ef9bc2807f6",
+      "archived": false,
+      "pushedAt": "2026-11-28T18:38:14Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "index.html"
+      ],
+      "technicalPaths": [
+        "PORTING.md",
+        "js/lighting.js"
+      ]
+    },
+    {
+      "repo": "martincollignon/copenhagen-twin",
+      "commit": "c230030b3e96ed1b1a2ed91b212666791552584b",
+      "archived": false,
+      "pushedAt": "2026-11-01T17:54:38Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE",
+        "data/tex-look/ATTRIBUTION.txt",
+        "docs/research/realism/refs/buildings/ATTRIBUTION.md",
+        "docs/research/realism/refs/nature/ATTRIBUTION.md",
+        "docs/research/realism/refs/street/ATTRIBUTION.md"
+      ],
+      "buildFiles": [
+        "README.md",
+        "index.html"
+      ],
+      "technicalPaths": [
+        ".claude/skills/building-case-to-3d/scripts/facade_rectify.py",
+        "docs/facade-layout.md",
+        "docs/qa/facade-main-port.md",
+        "js/facade-layout.js",
+        "js/facade-lod.js",
+        "js/facade-photo-material.js",
+        "js/facade-style.js",
+        "js/lighting.js",
+        "js/terrain-cph.js",
+        "js/tile-streamer.js",
+        "tests/facade-layout.test.mjs",
+        "tests/facade-look.test.mjs",
+        "tests/facade-style.test.mjs",
+        "tests/terrain-cph.test.mjs",
+        "tests/tile-stream.test.mjs",
+        "tools/audit-facade-details.mjs",
+        "tools/check-facade-shaders.mjs",
+        "tools/cloud/roofer/lidar_r2.py",
+        "tools/cph-geodata/facade_layout.py",
+        "tools/cph-geodata/facade_layout_check.py",
+        "tools/cph-geodata/facade_look.py",
+        "tools/cph-geodata/terrain.py",
+        "tools/cph-geodata/tests/test_terrain.py",
+        "tools/cph-geodata/vegetation.py",
+        "tools/cph-geodata/vegetation_cir.py"
+      ]
+    },
+    {
+      "repo": "kinotus/slop-helsinki",
+      "commit": "3a57029d056ac7f1d0eafcb8869e8bcf1528a9bf",
+      "archived": false,
+      "pushedAt": "2026-11-02T16:44:40Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "index.html"
+      ],
+      "technicalPaths": [
+        "js/lighting.js",
+        "js/terrain-drape.js",
+        "js/terrain.js",
+        "tests/terrain.test.mjs",
+        "tools/build-helsinki-terrain.mjs"
+      ]
+    },
+    {
+      "repo": "strapcat/slop-glens-falls",
+      "commit": "91b8405e7e9ff80ede52fa87f11181ff3658b1ba",
+      "archived": false,
+      "pushedAt": "2026-11-22T13:51:22Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "index.html"
+      ],
+      "technicalPaths": [
+        "js/gf-building-terrain.js",
+        "js/gf-facades.js",
+        "js/gf-lidar-heights.js",
+        "js/gf-terrain-data.js",
+        "js/gf-terrain-lod-codec.js",
+        "js/gf-terrain-lod-errors.js",
+        "js/gf-terrain-lod.js",
+        "js/gf-terrain-mesh.js",
+        "js/gf-terrain.js",
+        "js/lighting.js",
+        "tests/gf-lidar-heights.test.mjs",
+        "tests/gf-terrain.test.mjs",
+        "tools/gf/audit-gf-terrain-mesh.mjs",
+        "tools/gf/audit-gf-terrain.mjs",
+        "tools/gf/build-gf-lidar-heights.mjs",
+        "tools/gf/build-gf-terrain.mjs",
+        "tools/gf/data/terrain/DETAIL-BUNDLE-REFERENCE.md",
+        "tools/gf/data/terrain/DETAIL-README.md",
+        "tools/gf/data/terrain/README.md",
+        "tools/gf/data/terrain/REPRODUCE.md",
+        "tools/gf/data/terrain/prepare-topography-inputs.py",
+        "tools/gf/prepare-gf-terrain.mjs",
+        "tools/gf/terrain-masks.mjs"
+      ]
+    },
+    {
+      "repo": "zz85/slop-singapore",
+      "commit": "3b98b6765a658e7da241f11da569abb8b44d2822",
+      "archived": false,
+      "pushedAt": "2026-11-05T12:07:00Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "index.html"
+      ],
+      "technicalPaths": [
+        "js/lighting.js"
+      ]
+    },
+    {
+      "repo": "edwinzhng/slop-calgary",
+      "commit": "4831e7f026f50a91b341e924b86c81c604e20c42",
+      "archived": false,
+      "pushedAt": "2026-11-12T17:21:55Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "index.html",
+        "package.json"
+      ],
+      "technicalPaths": [
+        "app/atmosphere.js",
+        "app/bridge-lighting.js",
+        "app/bridge-surveyed-lighting.js",
+        "app/city-surface-terrain.js",
+        "app/facade-finishes.js",
+        "app/facade-imagery.js",
+        "app/facade-textures.js",
+        "app/facade-visibility.js",
+        "app/island-terrain.js",
+        "app/landmark-lighting.js",
+        "app/neighbourhood-terrain.js",
+        "app/reference-facades.js",
+        "app/render-pipeline.js",
+        "app/surveyed-lighting.js",
+        "app/terrain-polygons.js",
+        "app/vegetation-cells.js",
+        "app/vegetation.js",
+        "test/actor-lighting.test.mjs",
+        "test/atmosphere.test.mjs",
+        "test/facade-finishes.test.mjs",
+        "test/facade-textures.test.mjs",
+        "test/facade-visibility.test.mjs",
+        "test/kensington-facade.test.mjs",
+        "test/landmark-lighting.test.mjs",
+        "test/render-pipeline.test.mjs"
+      ]
+    },
+    {
+      "repo": "gkjohnson/three-gpu-pathtracer",
+      "commit": "ac8074755b9867b771912b7099bd299cbad7f29d",
+      "archived": false,
+      "pushedAt": "2026-11-29T05:28:48Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "package.json"
+      ],
+      "technicalPaths": [
+        "src/webgpu/shadingModels/GLTFShadingModel.js"
+      ]
+    },
+    {
+      "repo": "gkjohnson/three-mesh-bvh",
+      "commit": "92072f8e98ca9756c16530934c5b5391351611c2",
+      "archived": false,
+      "pushedAt": "2026-11-28T18:11:52Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "package.json"
+      ],
+      "technicalPaths": []
+    },
+    {
+      "repo": "donmccurdy/glTF-Transform",
+      "commit": "8e2a94a2616d293c4b503d0fb6a4b42e6ec7c62f",
+      "archived": false,
+      "pushedAt": "2026-10-20T11:41:51Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE.md",
+        "packages/cli/LICENSE.md",
+        "packages/core/LICENSE.md",
+        "packages/docs/src/lib/components/license.svelte",
+        "packages/extensions/LICENSE.md",
+        "packages/functions/LICENSE.md",
+        "packages/test-utils/LICENSE.md",
+        "packages/view/LICENSE.md"
+      ],
+      "buildFiles": [
+        "README.md",
+        "package.json"
+      ],
+      "technicalPaths": [
+        "packages/cli/test/in/acme-gltf-transform.config.js",
+        "packages/core/src/types/gltf.ts"
+      ]
+    },
+    {
+      "repo": "sparkjsdev/spark",
+      "commit": "f94964a712e217b7121ae642299fdac6041e5a12",
+      "archived": false,
+      "pushedAt": "2026-11-19T18:53:54Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "index.html",
+        "package.json"
+      ],
+      "technicalPaths": []
+    },
+    {
+      "repo": "dimforge/rapier",
+      "commit": "475caa3ff4646fd9a796b67d14116256f4962bc7",
+      "archived": false,
+      "pushedAt": "2026-11-01T21:48:29Z",
+      "license": "Apache-2.0",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE",
+        "bindings/bevy_rapier/LICENSE",
+        "bindings/bevy_rapier/ci/LICENSE",
+        "bindings/typescript/LICENSE",
+        "bindings/typescript/builds/prepare_builds/templates/LICENSE",
+        "crates/rapier3d-meshloader/LICENSE",
+        "crates/rapier3d-urdf/LICENSE"
+      ],
+      "buildFiles": [
+        "Cargo.toml",
+        "README.md"
+      ],
+      "technicalPaths": [
+        "bindings/bevy_rapier/src/pipeline/events.rs",
+        "bindings/bevy_rapier/src/pipeline/mod.rs",
+        "bindings/bevy_rapier/src/pipeline/physics_hooks.rs",
+        "bindings/bevy_rapier/src/pipeline/query_filter.rs",
+        "bindings/c/src/pipeline.rs",
+        "bindings/python/rapier-py-3d/src/pipeline.rs",
+        "bindings/python/tests/test_pipeline.py",
+        "bindings/typescript/src.ts/pipeline/debug_render_pipeline.ts",
+        "bindings/typescript/src.ts/pipeline/event_queue.ts",
+        "bindings/typescript/src.ts/pipeline/index.ts",
+        "bindings/typescript/src.ts/pipeline/physics_hooks.ts",
+        "bindings/typescript/src.ts/pipeline/physics_pipeline.ts",
+        "bindings/typescript/src.ts/pipeline/query_pipeline.ts",
+        "bindings/typescript/src.ts/pipeline/serialization_pipeline.ts",
+        "bindings/typescript/src.ts/pipeline/world.ts",
+        "bindings/typescript/src/pipeline/debug_render_pipeline.rs",
+        "bindings/typescript/src/pipeline/event_queue.rs",
+        "bindings/typescript/src/pipeline/mod.rs",
+        "bindings/typescript/src/pipeline/physics_hooks.rs",
+        "bindings/typescript/src/pipeline/physics_pipeline.rs",
+        "bindings/typescript/src/pipeline/serialization_pipeline.rs",
+        "crates/rapier2d/tests/issue_662_collision_pipeline_modified_bodies.rs",
+        "crates/rapier3d/tests/collision_pipeline_moving_bodies.rs",
+        "crates/rapier3d/tests/pipeline_counters.rs",
+        "crates/rapier3d/tests/query_pipeline_subshapes.rs"
+      ]
+    },
+    {
+      "repo": "opengeos/maplibre-gl-geo-editor",
+      "commit": "7d3d6ef249a80587c6207a9ad88ded8105416627",
+      "archived": false,
+      "pushedAt": "2026-11-23T21:19:09Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "index.html",
+        "package.json"
+      ],
+      "technicalPaths": []
+    },
+    {
+      "repo": "opengeos/segment-geospatial",
+      "commit": "b7dd38f55b301fb73dfc57af7072ffa5c763581c",
+      "archived": false,
+      "pushedAt": "2026-11-28T02:22:05Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE",
+        "qgis-samgeo-plugin/LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "pyproject.toml"
+      ],
+      "technicalPaths": []
+    },
+    {
+      "repo": "opengeos/maplibre-gl-lidar",
+      "commit": "80955c44ff8d1ca225f46c4116bdfed874e55f5e",
+      "archived": false,
+      "pushedAt": "2026-11-26T17:38:08Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "index.html",
+        "package.json"
+      ],
+      "technicalPaths": [
+        "src/lib/adapters/LidarLayerAdapter.ts",
+        "src/lib/core/LidarControl.ts",
+        "src/lib/hooks/useLidarState.ts"
+      ]
+    },
+    {
+      "repo": "opengeos/maplibre-gl-splat",
+      "commit": "9ecff49e6f5d35cde4519db09b2f278d0dedf1bc",
+      "archived": false,
+      "pushedAt": "2026-11-26T17:51:48Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "index.html",
+        "package.json"
+      ],
+      "technicalPaths": []
+    },
+    {
+      "repo": "opengeos/GeoLibre",
+      "commit": "43ead4e21409446377667e714932a36efa57ca0b",
+      "archived": false,
+      "pushedAt": "2026-11-29T00:30:28Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE",
+        "apps/geolibre-desktop/src-tauri/vendor/tauri-plugin-dialog/LICENSE.spdx",
+        "apps/geolibre-desktop/src-tauri/vendor/tauri-plugin-geolocation/LICENSE.spdx",
+        "packages/plugins/src/plugins/arcgis-deck/LICENSE",
+        "packages/plugins/src/plugins/vantor/LICENSE",
+        "python/LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "package.json"
+      ],
+      "technicalPaths": [
+        "apps/geolibre-desktop/src/hooks/useTerrainRestore.ts",
+        "apps/geolibre-desktop/src/lib/geoarrow-pipeline.ts",
+        "apps/geolibre-desktop/src/lib/lidar-drop.ts",
+        "apps/geolibre-desktop/src/lib/lidar-export.ts",
+        "apps/geolibre-desktop/src/lib/lidar-style.ts",
+        "apps/geolibre-desktop/src/lib/local-gltf.ts",
+        "apps/geolibre-desktop/src/lib/spaceborne-lidar-handoff.ts",
+        "apps/geolibre-desktop/src/lib/spaceborne-lidar-samples.ts",
+        "apps/geolibre-desktop/src/lib/terrain-exaggeration.ts",
+        "apps/geolibre-desktop/src/lib/terrain-fill.ts",
+        "apps/geolibre-desktop/src/lib/terrain-look.ts",
+        "apps/geolibre-desktop/src/lib/terrain-raster-layer.ts",
+        "apps/geolibre-desktop/src/lib/terrain-visibility-settings.ts",
+        "docs/python-api/spaceborne_lidar.md",
+        "docs/tutorials/terrain-analysis.md",
+        "e2e/lidar-auto-zoom.spec.ts",
+        "e2e/lidar-canvas-stacking.spec.ts",
+        "e2e/lidar-measure-mirror.spec.ts",
+        "packages/core/src/solar-position.ts",
+        "packages/map/src/arcgis-cog-terrain.ts",
+        "packages/map/src/arcgis-engine-terrain.ts",
+        "packages/map/src/map-controller-terrain.ts",
+        "packages/map/src/mapbox-cog-terrain.ts",
+        "packages/map/src/terrain-control.ts",
+        "packages/plugins/src/maplibre-gl-usgs-lidar.d.ts"
+      ]
+    },
+    {
+      "repo": "opengeos/whitebox-wasm",
+      "commit": "74a77eb7a637a4f774ebcb130625b56102d09d55",
+      "archived": false,
+      "pushedAt": "2026-11-24T23:24:43Z",
+      "license": "Apache-2.0",
+      "treeTruncated": false,
+      "licenseFiles": [],
+      "buildFiles": [
+        "Cargo.toml",
+        "README.md"
+      ],
+      "technicalPaths": [
+        "crates/wblidar/README.md",
+        "crates/wblidar/src/copc/hierarchy.rs",
+        "crates/wblidar/src/copc/mod.rs",
+        "crates/wblidar/src/copc/range_io.rs",
+        "crates/wblidar/src/copc/reader.rs",
+        "crates/wblidar/src/copc/writer.rs",
+        "crates/wblidar/src/crs.rs",
+        "crates/wblidar/src/e57/crc.rs",
+        "crates/wblidar/src/e57/mod.rs",
+        "crates/wblidar/src/e57/page.rs",
+        "crates/wblidar/src/e57/reader.rs",
+        "crates/wblidar/src/e57/writer.rs",
+        "crates/wblidar/src/e57/xml.rs",
+        "crates/wblidar/src/error.rs",
+        "crates/wblidar/src/frontend.rs",
+        "crates/wblidar/src/hdf_adapter.rs",
+        "crates/wblidar/src/hdf_products.rs",
+        "crates/wblidar/src/io.rs",
+        "crates/wblidar/src/las/header.rs",
+        "crates/wblidar/src/las/mod.rs",
+        "crates/wblidar/src/las/reader.rs",
+        "crates/wblidar/src/las/vlr.rs",
+        "crates/wblidar/src/las/writer.rs",
+        "crates/wblidar/src/laz/arithmetic_decoder.rs",
+        "crates/wblidar/src/laz/arithmetic_encoder.rs"
+      ]
+    },
+    {
+      "repo": "opengeos/lidar",
+      "commit": "87761bbaccffc1f22258e579a46d698b027da087",
+      "archived": false,
+      "pushedAt": "2026-11-28T18:30:15Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "Makefile",
+        "README.md"
+      ],
+      "technicalPaths": [
+        "lidar/__init__.py",
+        "lidar/cli.py",
+        "lidar/common.py",
+        "lidar/example.py",
+        "lidar/filling.py",
+        "lidar/filtering.py",
+        "lidar/gui.py",
+        "lidar/lidar.py",
+        "lidar/mounts.py",
+        "lidar/slicing.py",
+        "lidar/toolbox/scripts/1_Extract_Sink.py",
+        "lidar/toolbox/scripts/1_Extract_Sink_ArcMap.py",
+        "lidar/toolbox/scripts/2_Delineate_Catchment.py",
+        "lidar/toolbox/scripts/2_Delineate_Catchment_ArcMap.py",
+        "lidar/toolbox/scripts/3_Flow_Path.py",
+        "lidar/toolbox/scripts/3_Flow_Path_ArcMap.py",
+        "lidar/toolbox/scripts/4_Slicing.py",
+        "lidar/toolbox/scripts/5_Catchment_Hierarchy.py",
+        "lidar/toolbox/scripts/6_Simulate Inundation.py",
+        "lidar/toolbox/scripts/7_Play_Animation.py",
+        "tests/test_lidar.py"
+      ]
+    },
+    {
+      "repo": "opengeos/geoai",
+      "commit": "74732c18f3c252e5512f306d3420f07f648b726b",
+      "archived": false,
+      "pushedAt": "2026-11-28T23:36:10Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE",
+        "qgis_plugin/geoai/LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "pyproject.toml"
+      ],
+      "technicalPaths": [
+        "docs/pipeline.md",
+        "geoai/agents/pipeline_tools.py",
+        "geoai/pipeline.py",
+        "tests/test_issue_1013_models_pipeline_agents.py",
+        "tests/test_pipeline.py"
+      ]
+    },
+    {
+      "repo": "opengeos/leafmap",
+      "commit": "867c59b90d246c6aa652d16e98357e377c95aea8",
+      "archived": false,
+      "pushedAt": "2026-11-23T21:36:32Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "pyproject.toml"
+      ],
+      "technicalPaths": []
+    },
+    {
+      "repo": "opengeos/anymap",
+      "commit": "2dfaa31cf8f58af4629c1755e9cd21527b17c2ec",
+      "archived": false,
+      "pushedAt": "2026-11-23T21:17:58Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "pyproject.toml"
+      ],
+      "technicalPaths": []
+    },
+    {
+      "repo": "unmap-dev/sdk-js",
+      "commit": "29a84cabec9f2eec9e78f4b77ce8e824b67bbc37",
+      "archived": false,
+      "pushedAt": "2026-11-26T02:49:23Z",
+      "license": "MIT",
+      "treeTruncated": false,
+      "licenseFiles": [
+        "LICENSE"
+      ],
+      "buildFiles": [
+        "README.md",
+        "package.json",
+        "pnpm-lock.yaml"
+      ],
+      "technicalPaths": []
+    }
+  ],
+  "opengeosRecentlyUpdated": [
+    "opengeos/GeoLibre",
+    "opengeos/RustGIS",
+    "opengeos/geoai",
+    "opengeos/GeoAgent",
+    "opengeos/geospatial-data-catalogs",
+    "opengeos/python-geospatial",
+    "opengeos/Awesome-GEE",
+    "opengeos/leafmap",
+    "opengeos/segment-geospatial",
+    "opengeos/geospatial",
+    "opengeos/rustgis-preview",
+    "opengeos/terrio",
+    "opengeos/whiteboxR",
+    "opengeos/qgis-samgeo-plugin",
+    "opengeos/geoai-skills",
+    "opengeos/lidar-rs",
+    "opengeos/geolibre-rust",
+    "opengeos/opengeos.github.io",
+    "opengeos/geolibre-r",
+    "opengeos/qgis-geemap-plugin",
+    "opengeos/qgis-basemaps",
+    "opengeos/maplibre-gl-splat",
+    "opengeos/maplibre-gl-lidar",
+    "opengeos/qgis-plugins",
+    "opengeos/whitebox-python",
+    "opengeos/streamlit-geospatial",
+    "opengeos/aws-open-data",
+    "opengeos/lidar",
+    "opengeos/GeoAI-Tutorials",
+    "opengeos/opera-rs"
+  ]
+}

@@ -1,0 +1,555 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:slopepack:rd:v3:exchange:1",
+  "description": "Synthetic benchmark exchange profile. Importers require a site-specific baseline with explicit CRS, datum and rights.",
+  "definitions": {
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "confidence": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "source",
+        "sourceDate",
+        "license",
+        "confidence"
+      ],
+      "additionalProperties": false
+    },
+    "SiteModel": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slope": {
+          "type": "number"
+        },
+        "bounds": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "frame": {
+          "type": "object",
+          "properties": {
+            "horizontal": {
+              "type": "string",
+              "minLength": 1
+            },
+            "origin_wgs84": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "vertical": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "horizontal",
+            "origin_wgs84",
+            "vertical"
+          ],
+          "additionalProperties": false
+        },
+        "units": {
+          "const": "m"
+        },
+        "provenance": {
+          "$ref": "#/definitions/provenance"
+        },
+        "house": {
+          "type": "object",
+          "properties": {
+            "footprint": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 3
+            },
+            "roof_local_m": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "footprint",
+            "roof_local_m"
+          ],
+          "additionalProperties": false
+        },
+        "existing": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "contextWall": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "line": {
+              "type": "array",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "heightM": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "required": [
+            "id",
+            "line",
+            "heightM"
+          ],
+          "additionalProperties": false
+        },
+        "vegetation": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "east": {
+                "type": "number"
+              },
+              "north": {
+                "type": "number"
+              },
+              "heightM": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "id",
+              "east",
+              "north",
+              "heightM"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "id",
+        "slope",
+        "bounds",
+        "frame",
+        "units",
+        "provenance",
+        "house",
+        "existing",
+        "contextWall",
+        "vegetation"
+      ],
+      "additionalProperties": false
+    },
+    "DesignRevision": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "baselineId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parent": {
+          "type": "string",
+          "minLength": 1
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:slopepack:spatial-canvas:revision:v1#/definitions/proposal"
+          },
+          "minItems": 0
+        },
+        "strokes": {
+          "type": "array",
+          "items": {
+            "$ref": "urn:slopepack:spatial-canvas:revision:v1#/definitions/stroke"
+          },
+          "minItems": 0
+        },
+        "review": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "class": {
+              "type": "string",
+              "minLength": 1
+            },
+            "status": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "id",
+            "class",
+            "status",
+            "source"
+          ],
+          "additionalProperties": false
+        },
+        "removals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "const": "proposed"
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "schema",
+        "baselineId",
+        "id",
+        "objects"
+      ],
+      "additionalProperties": false
+    },
+    "SceneCommand": {
+      "$ref": "urn:slopepack:spatial-canvas:revision:v1#/definitions/command"
+    },
+    "CameraBookmark": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "eye": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "target": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "up": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "fovY": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 180
+        },
+        "near": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "far": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "eye",
+        "target",
+        "up",
+        "fovY",
+        "near",
+        "far"
+      ],
+      "additionalProperties": false
+    },
+    "MaterialSpec": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseColor": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "roughness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "metalness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "repeatM": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "id",
+        "baseColor",
+        "roughness",
+        "metalness",
+        "repeatM"
+      ],
+      "additionalProperties": false
+    },
+    "AssetManifest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "license": {
+          "type": "string",
+          "minLength": 1
+        },
+        "confidence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contentHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "transform": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 16,
+          "maxItems": 16
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "sourceDate",
+        "license",
+        "confidence",
+        "contentHash",
+        "transform"
+      ],
+      "additionalProperties": false
+    },
+    "RenderRequest": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "siteHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "revisionHash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "camera": {
+          "$ref": "#/definitions/CameraBookmark"
+        },
+        "viewport": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "lighting": {
+          "type": "object",
+          "properties": {
+            "instant": {
+              "type": "string",
+              "pattern": "^.+T.+(Z|[+-][0-9]{2}:[0-9]{2})$"
+            },
+            "timezone": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "instant",
+            "timezone"
+          ],
+          "additionalProperties": false
+        },
+        "quality": {
+          "enum": [
+            "L1",
+            "L2",
+            "L3",
+            "L4"
+          ]
+        },
+        "rendererVersion": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "schema",
+        "siteHash",
+        "revisionHash",
+        "camera",
+        "viewport",
+        "lighting",
+        "quality",
+        "rendererVersion"
+      ],
+      "additionalProperties": false
+    },
+    "RenderResult": {
+      "type": "object",
+      "properties": {
+        "request": {
+          "$ref": "#/definitions/RenderRequest"
+        },
+        "passes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "minLength": 1
+              },
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "kind",
+              "path",
+              "sha256"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "durationMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        }
+      },
+      "required": [
+        "request",
+        "passes",
+        "durationMs",
+        "warnings"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

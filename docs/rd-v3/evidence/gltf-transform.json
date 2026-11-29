@@ -1,0 +1,30 @@
+{
+  "sourceSha256": "b818120f27b61e263a9093da00b5b07c55a073cbdf927b4c322861f6e47f96a5",
+  "package": "@gltf-transform/{core,extensions,functions} 4.5.1",
+  "samples": [
+    {
+      "rawJsonBytes": 10099403,
+      "baselineGlbBytes": 7572164,
+      "dedupGlbBytes": 7251040,
+      "geometryHash": "2049ca815427a0f7c3cada032b361b3fa0f7d7823f89b750af450eb29a7281de",
+      "packedSha256": "f7f4d7ac3987beab8f3ce46acb7904cabaaa0f0d54917d7b43b4456385c1f492",
+      "roundTripMs": 63.58383300000003
+    },
+    {
+      "rawJsonBytes": 10099403,
+      "baselineGlbBytes": 7572164,
+      "dedupGlbBytes": 7251040,
+      "geometryHash": "2049ca815427a0f7c3cada032b361b3fa0f7d7823f89b750af450eb29a7281de",
+      "packedSha256": "f7f4d7ac3987beab8f3ce46acb7904cabaaa0f0d54917d7b43b4456385c1f492",
+      "roundTripMs": 38.418000000000006
+    },
+    {
+      "rawJsonBytes": 10099403,
+      "baselineGlbBytes": 7572164,
+      "dedupGlbBytes": 7251040,
+      "geometryHash": "2049ca815427a0f7c3cada032b361b3fa0f7d7823f89b750af450eb29a7281de",
+      "packedSha256": "f7f4d7ac3987beab8f3ce46acb7904cabaaa0f0d54917d7b43b4456385c1f492",
+      "roundTripMs": 36.11416700000001
+    }
+  ]
+}
