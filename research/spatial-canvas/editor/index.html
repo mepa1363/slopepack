@@ -64,6 +64,40 @@
       <aside>
         <span class="eyebrow">DESIGN REVISION</span>
         <h1 id="revision">Original study</h1>
+        <section hidden id="studyTools" aria-label="Site study">
+          <div class="row">
+            <label>View<select id="bookmark"></select></label
+            ><label
+              >Light<select id="sun">
+                <option value="morning">Morning</option>
+                <option selected value="noon">Noon</option>
+                <option value="evening">Evening</option>
+              </select></label
+            >
+          </div>
+          <div class="row">
+            <label
+              >Rendering<select id="tier">
+                <option>L1</option>
+                <option selected>L2</option>
+                <option>L3</option>
+              </select></label
+            ><button id="walk" aria-pressed="false">Walk</button>
+          </div>
+          <div hidden id="walkControls" class="row" aria-label="Walk controls">
+            <button data-walk="left" aria-label="Turn left">↶</button
+            ><button data-walk="forward" aria-label="Walk forward">↑</button
+            ><button data-walk="back" aria-label="Walk back">↓</button
+            ><button data-walk="right" aria-label="Turn right">↷</button>
+          </div>
+          <p id="styleStatus" role="status" hidden></p>
+          <details id="studySources">
+            <summary>Inspect source confidence</summary>
+            <p id="sourceDetails"></p>
+            <label>Tree to preserve<select id="treeTarget"></select></label
+            ><button id="treeNote">Mark for preservation</button>
+          </details>
+        </section>
         <div class="stack">
           <button id="sketch">Sketch</button
           ><button id="select">Select / drag</button
@@ -90,6 +124,7 @@
             ><button id="resize">Scale 1.1×</button
             ><button id="material">Material</button
             ><button id="duplicate">Duplicate</button
+            ><button hidden id="treads">Add access steps</button
             ><button id="lock">Lock</button><button id="remove">Delete</button>
           </div>
         </div>

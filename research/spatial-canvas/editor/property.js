@@ -1,3 +1,4 @@
+import { bindPropertyConcept } from "./property-concept.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { unzipSync, strFromU8 } from "three/addons/libs/fflate.module.js";
@@ -333,6 +334,19 @@ function showWorkspace({ pack, terrain, meta, files }) {
   view("yard");
   const observer = new ResizeObserver(resize);
   observer.observe(ui.stage);
+  if (new URLSearchParams(location.search).get("study") === "v3")
+    bindPropertyConcept({
+      ui,
+      scene,
+      renderer,
+      terrain,
+      meta,
+      pack,
+      render,
+      view,
+      getCamera: () => ({ camera, target: controls.target }),
+      signal: events.signal,
+    });
   return () => {
     events.abort();
     observer.disconnect();

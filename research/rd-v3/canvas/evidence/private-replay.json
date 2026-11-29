@@ -1,0 +1,18 @@
+{
+  "scope": "actual residential archive, local-only property route",
+  "terrain_switches_rendered": true,
+  "scan_shown": true,
+  "footprint_reopened": true,
+  "datum_and_crs_retained": true,
+  "cad_exact_export": true,
+  "page_errors": 0,
+  "independent_residential_checkpoints": "unavailable",
+  "public_recording": "withheld",
+  "deck_concept": {
+    "reopened_on_actual_ground": true,
+    "height_material_adjusted": true,
+    "private_render_receipt_checked": true,
+    "verified_texture_and_corrupt_texture_fallback": true,
+    "wrong_frame_withheld": true
+  }
+}

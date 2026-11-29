@@ -12,7 +12,7 @@ import numpy as np
 from playwright.sync_api import expect, sync_playwright
 
 
-def replay(workspace, url):
+def replay(workspace, url, study=False):
     out = workspace.parent
     with ZipFile(workspace) as archive:
         meta = json.loads(archive.read("workspace.json"))
@@ -70,7 +70,7 @@ def replay(workspace, url):
             page.screenshot(path=out / name)
             page.wait_for_timeout(1400)  # Hold the selected view in the demo recording.
 
-        page.goto(url.rstrip("/") + "/property.html")
+        page.goto(url.rstrip("/") + "/property.html" + ("?study=v3" if study else ""))
         page.locator("#file").set_input_files(workspace)
         expect(page.locator("#tools")).to_be_visible(timeout=30000)
         expect(page.locator("#status")).to_contain_text(f"{meta['source_points']:,}")
@@ -117,6 +117,71 @@ def replay(workspace, url):
         page.locator("[data-sketch-clear]").click()
         page.locator("[data-sketch-file]").set_input_files(draft)
         expect(page.locator("[data-sketch-status]")).to_contain_text("Approximate plan area")
+        if study:
+            page.locator("#conceptFile").set_input_files(draft)
+            expect(page.locator("#conceptStatus")).to_contain_text("Concept deck")
+            page.locator("#conceptHeight").fill("0.60")
+            page.locator("#conceptHeight").press("Tab")
+            page.locator("#conceptMaterial").select_option("stone")
+            page.locator("#conceptSun").select_option("19")
+            expect(page.locator("#conceptExport")).to_be_enabled()
+            capture("canvas-real-deck.png")
+            with page.expect_download() as image:
+                page.locator("#conceptExport").click()
+            bundle = out / "private-deck-view.zip"
+            image.value.save_as(bundle)
+            with ZipFile(bundle) as saved:
+                receipt = json.loads(saved.read("receipt.json"))
+                result = receipt["renderer"]
+                assert (
+                    result["passes"][0]["sha256"]
+                    == hashlib.sha256(saved.read("view.png")).hexdigest()
+                )
+                assert receipt["site"]["origin"] == pack["origin"]
+                assert receipt["site"]["sourceHashes"] == meta["files"]
+                assert receipt["revision"]["objects"][0]["material"] == "stone"
+                assert result["request"]["lighting"]["instant"].endswith("T19:00:00-06:00")
+                assert np.allclose(receipt["revision"]["objects"][0]["points"], local)
+                sources = (
+                    Path(__file__).resolve().parents[2] / "rd-v3/rendering/assets/sources.json"
+                )
+                texture = next(
+                    record
+                    for record in json.loads(sources.read_text())
+                    if record["id"] == "rectangular_paving/Diffuse"
+                )
+                assert receipt["material"]["contentHash"] == texture["contentHash"]
+                assert receipt["material"]["mode"] == "verified texture"
+            # Delayed/corrupt material data must never be reported as the intended asset.
+            pending = []
+            page.route("**/wood_floor_deck-Diffuse.webp*", lambda route: pending.append(route))
+            page.locator("#conceptMaterial").select_option("cedar")
+            expect(page.locator("#conceptExport")).to_be_disabled()
+            for _ in range(50):
+                if pending:
+                    break
+                page.wait_for_timeout(20)
+            assert pending
+            pending.pop().fulfill(
+                status=200, body=b"wrong texture bytes", content_type="image/webp"
+            )
+            expect(page.locator("#conceptStatus")).to_contain_text("solid color shown")
+            with page.expect_download() as fallback:
+                page.locator("#conceptExport").click()
+            with ZipFile(fallback.value.path()) as fallback_bundle:
+                fallback_result = json.loads(fallback_bundle.read("receipt.json"))
+                assert fallback_result["material"]["contentHash"] is None
+                assert fallback_result["material"]["mode"] == "solid color fallback"
+                assert any(
+                    "solid color fallback" in m for m in fallback_result["renderer"]["warnings"]
+                )
+            # A footprint translated into the wrong site frame must never render.
+            bad = {**doc, "origin": {**doc["origin"], "h": doc["origin"]["h"] + 1}}
+            rejected = Path(temp) / "wrong-frame.json"
+            rejected.write_text(json.dumps(bad))
+            page.locator("#conceptFile").set_input_files(rejected)
+            expect(page.locator("#conceptStatus")).to_contain_text("this property frame")
+            expect(page.locator("#conceptEdits")).to_be_hidden()
         page.locator("#cad").click()
         page.wait_for_function("document.querySelector('#drawing').naturalWidth > 0")
         capture("canvas-cad.png")
@@ -148,6 +213,14 @@ def replay(workspace, url):
         scan_ground_comparison=alignment,
         browser_errors=errors,
     )
+    if study:
+        evidence["real_deck_view"] = {
+            "reopened_on_actual_ground": True,
+            "height_material_adjusted": True,
+            "private_render_receipt_checked": True,
+            "verified_texture_and_corrupt_texture_fallback": True,
+            "wrong_frame_withheld": True,
+        }
     (out / "canvas-verification.json").write_text(json.dumps(evidence, indent=2) + "\n")
     return evidence
 

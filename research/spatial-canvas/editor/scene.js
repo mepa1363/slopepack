@@ -299,7 +299,7 @@ export function studio(canvas, site) {
           proposals,
           sun,
         }),
-    );
+    ).catch(error=>{appearancePromise=null;throw error;});
     appearance = await appearancePromise;
     appearance.configure(tier, options);
     return appearance.info();
@@ -425,7 +425,9 @@ export function studio(canvas, site) {
         for (const [child] of visibility)
           child.visible =
             child.isLight ||
-            [source, extras, proposals, sketch].includes(child);
+            [source, proposals, sketch, appearance?.layer].includes(child) ||
+            (child === extras &&
+              (!appearance || appearance.info().quality === "L1"));
         return thumbnail();
       } finally {
         for (const [child, visible] of visibility) child.visible = visible;

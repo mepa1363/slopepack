@@ -9,15 +9,29 @@ import {
   validateObject,
 } from "./engine.js";
 import { studio } from "./scene.js";
+import {
+  benchmarkFor,
+  installStudy,
+  seedStudy,
+  validatorFor,
+  downloadView,
+} from "./v3-session.js";
 const $ = (id) => document.getElementById(id);
 const site = base(
   new URLSearchParams(location.search).get("site") || "moderate",
 );
-let key = "canvas-rd-v2:" + site.id;
+const v3 = new URLSearchParams(location.search).get("study") === "v3";
+let study;
+const coverageGuard = v3 ? validatorFor(site) : null;
+let key =
+  (v3 ? "canvas-rd-v3:" + benchmarkFor(site).siteHash + ":" : "canvas-rd-v2:") +
+  site.id;
 let storageNotice = "";
 const canvas = $("world"),
   art = studio(canvas, site);
-let histories = new Map([["original", new History(site)]]),
+let histories = new Map([
+    ["original", new History(site, [], 0, coverageGuard)],
+  ]),
   active = "original",
   thumbs = {},
   renders = {},
@@ -40,13 +54,16 @@ const speak = (text) => {
 const label = (k) =>
   k === "original" ? "Original study" : "Alternative " + k.split("-").at(-1);
 const object = () => state().objects.find((o) => o.id === selected);
+function boardThumbnail() {
+  return v3 ? art.geometryThumbnail() : art.thumbnail();
+}
 function save() {
   if (key === null) return;
   try {
     localStorage.setItem(
       key,
       JSON.stringify({
-        schema: 1,
+        schema: v3 ? 2 : 1,
         active,
         records: [...histories].map(([k, h]) => [k, h.json()]),
         thumbs,
@@ -62,15 +79,22 @@ function restore() {
   const stored = JSON.parse(localStorage.getItem(key));
   if (stored) {
     const records = new Map(
-      stored.records.map(([k, d]) => [k, History.load(site, d)]),
+      stored.records.map(([k, d]) => [k, History.load(site, d, coverageGuard)]),
     );
     if (!records.has(stored.active)) throw Error("Unknown active branch");
     histories = records;
     active = stored.active;
-    thumbs = stored.thumbs || {};
-    renders = stored.renders || {};
+    thumbs = !v3 || stored.schema === 2 ? stored.thumbs || {} : {};
+    renders = v3
+      ? Object.fromEntries(
+          Object.entries(stored.renders || {}).filter(
+            ([, r]) => r.referenceProfile === "mesh-v1",
+          ),
+        )
+      : stored.renders || {};
   }
 }
+if (v3) seedStudy(history(), benchmarkFor(site));
 try {
   restore();
 } catch {
@@ -92,6 +116,7 @@ const stamp = () =>
     state().review,
     state().removals,
     state().camera,
+    ...(v3 ? [study?.settings] : []),
   ]);
 const mappedRequests = new Map();
 function mapSync() {
@@ -151,6 +176,10 @@ function refresh() {
   );
   if (!s.objects.length) $("objects").textContent = "No proposals yet.";
   $("edit").hidden = !object();
+  if (v3)
+    $("treads").hidden =
+      object()?.kind !== "deck" ||
+      object().source === "conceptual access tread";
   $("levelwrap").hidden = !["deck", "area"].includes(object()?.kind);
   if (object()) {
     $("level").value = object().level ?? object().gradeLevel ?? "";
@@ -168,7 +197,7 @@ function refresh() {
     const tip = document.createElement("p");
     tip.textContent =
       r.stamp === stamp() &&
-      (!r.appearance || r.appearance === $("appearance").value) &&
+      (r.meshOnly || !r.appearance || r.appearance === $("appearance").value) &&
       (!r.camera ||
         JSON.stringify(r.camera) === JSON.stringify(art.cameraRecord()))
         ? "Current saved view"
@@ -178,9 +207,11 @@ function refresh() {
     for (const [src, title] of [
       [
         r.rgb,
-        r.meshOnly || !r.appearance || r.appearance === "mesh"
-          ? "Geometry"
-          : "Saved appearance view",
+        r.receipt
+          ? "Mesh reference"
+          : r.meshOnly || !r.appearance || r.appearance === "mesh"
+            ? "Geometry"
+            : "Saved appearance view",
       ],
       [r.mock, "Mock enhancement"],
     ]) {
@@ -193,13 +224,20 @@ function refresh() {
       pair.append(fig);
     }
     $("renders").append(tip, pair);
+    if (r.receipt) {
+      const button = document.createElement("button");
+      button.id = "saveView";
+      button.textContent = "Save view and receipt";
+      button.onclick = () => downloadView(r);
+      $("renders").append(button);
+    }
   }
   mapSync();
   save();
 }
 function commit(cmds, actor) {
   try {
-    history().commit(cmds, actor);
+    history().commit(study ? study.prepare(cmds) : cmds, actor);
     refresh();
     return true;
   } catch (e) {
@@ -221,6 +259,7 @@ function cancel() {
   if (mode !== "orbit") art.controls.enabled = false;
 }
 function setMode(next) {
+  if (next !== "walk") study?.exitWalk();
   cancel();
   mode = next;
   art.controls.enabled = next === "orbit";
@@ -238,6 +277,7 @@ function setMode(next) {
 for (const k of ["sketch", "select", "orbit", "bench"])
   $(k).onclick = () => setMode(k);
 function setCam(cam) {
+  if (mode === "walk") setMode("orbit");
   if (commit([{ type: "SetCamera", value: cam }])) {
     art.setCamera(cam);
     refresh();
@@ -321,6 +361,7 @@ $("agent").onclick = () => {
 canvas.addEventListener(
   "pointerdown",
   (e) => {
+    if (mode === "walk") return;
     contacts.add(e.pointerId);
     if (e.pointerType === "touch" && contacts.size > 1) {
       cancel();
@@ -512,6 +553,7 @@ $("duplicate").onclick = () => {
     ]);
 };
 function step(back) {
+  if (mode === "walk") setMode("orbit");
   cancel();
   back ? history().undo() : history().redo();
   art.setCamera(state().camera);
@@ -546,8 +588,9 @@ document.onkeydown = (e) => {
 };
 let panelRequest = 0;
 async function show(next) {
+  if (mode === "walk") setMode("orbit");
   const request = ++panelRequest;
-  if (siteVisible()) thumbs[active] = art.thumbnail();
+  if (siteVisible()) thumbs[active] = boardThumbnail();
   unmount?.();
   unmount = null;
   cancel();
@@ -610,7 +653,7 @@ $("map").onclick = () => show("map");
 $("board").onclick = () => show("board");
 $("embed").onclick = () => {
   if (view === "embedded") {
-    thumbs[active] = art.thumbnail();
+    thumbs[active] = boardThumbnail();
     show("board");
     return;
   }
@@ -623,7 +666,7 @@ $("embed").onclick = () => {
 };
 $("boardEngine").onchange = () => show("board");
 $("branch").onclick = () => {
-  if (siteVisible()) thumbs[active] = art.thumbnail();
+  if (siteVisible()) thumbs[active] = boardThumbnail();
   const parent = active;
   active = "alternative-" + histories.size;
   histories.set(active, histories.get(parent).fork(active));
@@ -633,16 +676,29 @@ $("branch").onclick = () => {
 };
 $("generate").onclick = async () => {
   if (!siteVisible()) return;
+  if (v3 && !study?.canRender) {
+    speak("Wait for the scene materials to finish loading.");
+    return;
+  }
   const dest = active;
+  if (v3) cancel();
+  const started = performance.now();
   const r = {
     rgb: art.geometryThumbnail(),
     meshOnly: true,
+    ...(v3 ? { referenceProfile: "mesh-v1" } : {}),
     stamp: stamp(),
     camera: art.cameraRecord(),
     baselineId: site.id,
     revision: dest,
     appearance: $("appearance").value,
   };
+  if (v3)
+    r.receipt = await study.receipt(
+      r.rgb,
+      r.camera,
+      performance.now() - started,
+    );
   const im = new Image();
   im.src = r.rgb;
   await im.decode();
@@ -750,6 +806,41 @@ $("attach").onclick = () => {
 $("appearance").onchange = async (e) => {
   const m = e.target.value;
   try {
+    if (study) {
+      if (study.pointsReceipt()) (await study.pointLayer()).visible = false;
+      if ($("appearance").value !== m) return;
+      if (["mesh", "points", "misregistered"].includes(m)) {
+        if (appearance) (await appearance).setMode("mesh");
+        if ($("appearance").value !== m) return;
+        art.mode("mesh");
+        let reason = "mesh appearance · canonical source and proposals.";
+        if (m === "points") {
+          const points = await study.pointLayer();
+          if ($("appearance").value !== m) return;
+          points.visible = true;
+          reason =
+            "points appearance · " +
+            study.pointsReceipt().count +
+            " registered WS2 returns; original elevations retained.";
+        } else if (m === "misregistered") {
+          const trial = study.registration.rejected;
+          if (trial.mode !== "mesh-only")
+            throw Error("Rejected-control fixture mismatch.");
+          $("appearance").value = "mesh";
+          reason =
+            "Showing mesh. WS2 shifted returns missed held-out controls by up to " +
+            trial.maxM.toFixed(3) +
+            " m.";
+        }
+        $("evidence").textContent =
+          m === "points"
+            ? "WS2 synthetic returns · teal ground / amber unclassified"
+            : "Synthetic fixture · ground and house locked";
+        refresh();
+        speak(reason);
+        return;
+      }
+    }
     const layers = import.meta.glob("../hybrid/editor-layer.js");
     if (!appearance) {
       const load = Object.values(layers)[0];
@@ -765,7 +856,9 @@ $("appearance").onchange = async (e) => {
     }
     const adapter = await appearance;
     if ($("appearance").value !== m) return;
-    const result = adapter.setMode(m);
+    const result = adapter.setMode(
+      m === "splat-rejected" ? "misregistered" : m,
+    );
     art.mode(result.mode);
     $("appearance").value = result.mode;
     const captured = ["splat", "hybrid"].includes(result.mode);
@@ -774,7 +867,9 @@ $("appearance").onchange = async (e) => {
       : "Synthetic fixture · ground and house locked";
     refresh();
     speak(
-      result.reason ??
+      (m === "splat-rejected"
+        ? "Showing mesh. Legacy splat fixture rejected its own shifted controls."
+        : result.reason) ??
         result.mode + " appearance · measurements use canonical geometry.",
     );
   } catch (err) {
@@ -787,6 +882,17 @@ $("appearance").onchange = async (e) => {
 art.controls.addEventListener("end", () => {
   if (siteVisible() && renders[active]) refresh();
 });
+if (v3)
+  study = installStudy({
+    site,
+    art,
+    state,
+    selected: object,
+    setMode,
+    commit,
+    refresh,
+    speak,
+  });
 art.setCamera(state().camera);
 setMode("sketch");
 refresh();
@@ -795,6 +901,7 @@ requestAnimationFrame(() =>
   requestAnimationFrame(() => {
     window.canvasLab = {
       readyMs: performance.now(),
+      study,
       state: () => structuredClone(state()),
       baseline: site,
       log: () => history().json(),

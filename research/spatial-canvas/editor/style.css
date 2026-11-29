@@ -322,3 +322,24 @@ body[data-view="embedded"] .camstrip {
   isolation: isolate;
   z-index: 0;
 }
+#studyTools {
+  padding-bottom: 10px;
+}
+#studyTools .row {
+  margin: 0 0 5px;
+}
+#studyTools label {
+  margin: 0;
+}
+#studyTools details {
+  padding: 6px 0;
+}
+#studyTools summary {
+  cursor: pointer;
+  font-size: 12px;
+}
+#walkControls button {
+  min-height: 42px;
+  font-size: 20px;
+  touch-action: manipulation;
+}

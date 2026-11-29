@@ -1,0 +1,22 @@
+{
+  "browser": "158.0.8127.38",
+  "os": "macOS-27.2.1-arm64-arm-64bit",
+  "fixture": "d3673d42222a8afae027b6b3c149b734bf06a04f89a44bf4cf7541abeb6d13cc",
+  "benchmarkRevision": "bf6e7c51ecc648d1c591f6e9aba459ea71e30ee6ee3fd8474b69218084b64697",
+  "result": {
+    "emulatedTouch": true,
+    "initial": {
+      "e": 9,
+      "n": -9,
+      "z": 1.08,
+      "surface": "terrain"
+    },
+    "after": {
+      "e": 8.72287187078898,
+      "n": -8.84,
+      "z": 1.0467446244946776,
+      "surface": "terrain"
+    },
+    "geometryPreserved": true
+  }
+}
