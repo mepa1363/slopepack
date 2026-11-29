@@ -15,6 +15,7 @@ from tests.spatial_benchmark import build_benchmark
 BLENDER = os.environ.get("SLOPEPACK_BLENDER")
 
 
+@pytest.mark.optional_tool
 @pytest.mark.skipif(not BLENDER, reason="set SLOPEPACK_BLENDER to the optional executable")
 @pytest.mark.parametrize(
     ("engine", "camera"), [("eevee", "camera:overview"), ("cycles", "camera:eye-level")]

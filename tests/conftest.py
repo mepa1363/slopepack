@@ -115,3 +115,6 @@ def make_plane_lot(lot: LotPaths, a: float, b: float, cxy: float = 0.0) -> None:
     }
     (lot.work / "dem_sources.json").write_text(json.dumps(doc))
     clip(lot)
+
+
+from tests.strict_mode import *  # noqa: E402,F403  (pytest hooks, see strict_mode.py)

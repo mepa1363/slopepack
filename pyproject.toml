@@ -45,4 +45,7 @@ select = ["E", "F", "I", "B", "UP", "BLE", "S110"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["viewer: browser tests of the built viewer (needs npm run build)"]
+markers = [
+    "viewer: browser tests of the built viewer (needs npm run build)",
+    "optional_tool: may skip in strict mode because it needs an optional external tool",
+]

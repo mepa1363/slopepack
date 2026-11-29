@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y gdal-bin libegl1 libgl1
+      - run: sudo apt-get update && sudo apt-get install -y gdal-bin libegl1 libgl1 poppler-utils
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
@@ -39,8 +39,9 @@ jobs:
       - run: uv run playwright install --with-deps chromium
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run pytest
+      - run: uv run pytest -rs
         env:
+          SLOPEPACK_STRICT_TESTS: "1"
           STUDIO_EVIDENCE_DIR: ${{ runner.temp }}/studio-evidence
       - uses: actions/upload-artifact@v4
         if: always()
