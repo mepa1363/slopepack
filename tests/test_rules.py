@@ -1,3 +1,4 @@
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -51,7 +52,11 @@ def test_the_optional_foundation_offset_can_be_added(tmp_path) -> None:
     p = _write(
         tmp_path,
         lambda d: d["foundation_drainage"].update(
-            foundation_offset_m={"value": 0.4, "status": "confirmed", "source": "survey"}
+            foundation_offset_m={
+                "value": 0.4,
+                "status": "default",
+                "source": "contractor estimate",
+            }
         ),
     )
     assert load_rules(p).flat()["foundation_drainage.foundation_offset_m"].value == 0.4
@@ -75,3 +80,58 @@ def test_path_resolution_order(tmp_path) -> None:
     assert resolve_rules_path(str(mine)) == mine  # absolute
     with pytest.raises(RulesError, match="not found"):
         resolve_rules_path("rules/nothing.yaml", tmp_path)
+
+
+RECORD = {"confirmed_on": "2026-11-29", "confirmed_by": "A. Owner", "citation": "LUB s.342(1)"}
+
+
+def _confirm(d: dict, **record: object) -> None:
+    d["retaining_wall"]["permit_height_m"].update(status="confirmed", **record)
+
+
+def test_a_confirmed_rule_without_a_record_is_rejected(tmp_path) -> None:
+    with pytest.raises(RulesError, match="confirmed_on, confirmed_by and citation"):
+        load_rules(_write(tmp_path, lambda d: _confirm(d)))
+
+
+@pytest.mark.parametrize("missing", ["confirmed_on", "confirmed_by", "citation"])
+def test_a_partial_record_is_rejected(tmp_path, missing) -> None:
+    rec = {k: v for k, v in RECORD.items() if k != missing}
+    with pytest.raises(RulesError, match=missing):
+        load_rules(_write(tmp_path, lambda d: _confirm(d, **rec)))
+
+
+@pytest.mark.parametrize("field", ["confirmed_by", "citation"])
+def test_a_blank_record_field_is_rejected(tmp_path, field) -> None:
+    with pytest.raises(RulesError, match="must not be blank"):
+        load_rules(_write(tmp_path, lambda d: _confirm(d, **{**RECORD, field: "  "})))
+
+
+def test_a_confirmed_rule_with_a_full_record_is_accepted(tmp_path) -> None:
+    v = load_rules(_write(tmp_path, lambda d: _confirm(d, **RECORD))).flat()[
+        "retaining_wall.permit_height_m"
+    ]
+    assert v.status == "confirmed"
+    assert (v.confirmed_on, v.confirmed_by, v.citation) == (
+        date(2026, 11, 29),
+        "A. Owner",
+        "LUB s.342(1)",
+    )
+
+
+@pytest.mark.parametrize("status", ["default", "placeholder"])
+def test_default_and_placeholder_rules_cannot_carry_a_confirmation_record(tmp_path, status) -> None:
+    with pytest.raises(RulesError, match="only a confirmed rule"):
+        load_rules(
+            _write(
+                tmp_path,
+                lambda d: d["takeoff"]["base_depth_m"].update(status=status, **RECORD),
+            )
+        )
+
+
+def test_no_rule_in_the_bundled_pack_is_confirmed() -> None:
+    """An agent cannot confirm a legal rule: only the user records that, in a reviewed change."""
+    for name, v in load_rules(BUNDLED).flat().items():
+        assert v.status in ("default", "placeholder"), name
+        assert (v.confirmed_on, v.confirmed_by, v.citation) == (None, None, None), name
