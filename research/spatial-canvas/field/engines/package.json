@@ -1,0 +1,13 @@
+{
+  "name": "spatial-canvas-alternative-probes",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "probe": "node probe.mjs"
+  },
+  "dependencies": {
+    "@babylonjs/core": "9.38.0",
+    "cesium": "1.147.0",
+    "three": "0.170.0"
+  }
+}

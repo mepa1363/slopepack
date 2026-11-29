@@ -41,6 +41,7 @@ const label = (k) =>
   k === "original" ? "Original study" : "Alternative " + k.split("-").at(-1);
 const object = () => state().objects.find((o) => o.id === selected);
 function save() {
+  if (key === null) return;
   try {
     localStorage.setItem(
       key,
@@ -57,7 +58,7 @@ function save() {
     $("evidence").textContent = storageNotice;
   }
 }
-try {
+function restore() {
   const stored = JSON.parse(localStorage.getItem(key));
   if (stored) {
     const records = new Map(
@@ -69,9 +70,19 @@ try {
     thumbs = stored.thumbs || {};
     renders = stored.renders || {};
   }
-} catch (e) {
+}
+try {
+  restore();
+} catch {
   key += ":recovery";
   storageNotice = "Saved design needs review. Working in recovery storage.";
+  try {
+    restore();
+  } catch {
+    key = null;
+    storageNotice =
+      "Saved designs need review. Export this session before closing.";
+  }
   $("evidence").textContent = storageNotice;
 }
 const stamp = () =>
@@ -165,7 +176,12 @@ function refresh() {
     const pair = document.createElement("div");
     pair.className = "imagePair";
     for (const [src, title] of [
-      [r.rgb, "Geometry"],
+      [
+        r.rgb,
+        r.meshOnly || !r.appearance || r.appearance === "mesh"
+          ? "Geometry"
+          : "Saved appearance view",
+      ],
       [r.mock, "Mock enhancement"],
     ]) {
       const fig = document.createElement("figure"),
@@ -619,7 +635,8 @@ $("generate").onclick = async () => {
   if (!siteVisible()) return;
   const dest = active;
   const r = {
-    rgb: art.thumbnail(),
+    rgb: art.geometryThumbnail(),
+    meshOnly: true,
     stamp: stamp(),
     camera: art.cameraRecord(),
     baselineId: site.id,

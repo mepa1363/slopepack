@@ -1,4 +1,5 @@
 import Ajv from "ajv";
+import { BoxGeometry } from "three";
 import revisionSchema from "./revision.schema.json" with { type: "json" };
 const ajv = new Ajv({
   strict: true,
@@ -209,6 +210,8 @@ export function validateObject(site, o) {
       "Deck intersects terrain",
     );
 }
+// Use the same BoxGeometry triangle ordering as the displayed house.
+const unitHouse = new BoxGeometry(1, 1, 1);
 function validHit(site, hit) {
   if (hit === null) return true;
   const {
@@ -230,6 +233,14 @@ function validHit(site, hit) {
     const cell = Math.floor(triangle / 2);
     const u = (x + 12) * 2 - (cell % 48);
     const v = (10 - y) * 2 - Math.floor(cell / 48);
+    const weights =
+      triangle % 2 ? [1 - v, 1 - u, u + v - 1] : [1 - u - v, v, u];
+    if (hit.barycentric?.some((b, i) => Math.abs(b - weights[i]) > 0.004))
+      return false;
+    // Historical samples sometimes stored an approximate up-vector on mild grades.
+    const alignment =
+      (-site.slope * normal[0] + normal[2]) / Math.hypot(site.slope, 1);
+    if (alignment < (hit.barycentric ? 0.9999 : 0.99)) return false;
     const inTriangle =
       u >= -eps &&
       u <= 1 + eps &&
@@ -246,6 +257,31 @@ function validHit(site, hit) {
     );
   }
   const bottom = -10 * site.slope;
+  if (triangle >= 12) return false;
+  const ids = Array.from({ length: 3 }, (_, i) =>
+    unitHouse.index.getX(triangle * 3 + i),
+  );
+  const n = unitHouse.attributes.normal;
+  const first = ids[0];
+  if (
+    normal[0] * n.getX(first) -
+      normal[1] * n.getZ(first) +
+      normal[2] * n.getY(first) <
+    0.9999
+  )
+    return false;
+  if (hit.barycentric) {
+    const attr = unitHouse.attributes.position;
+    const point = [-7, 6, (4 + bottom) / 2];
+    ids.forEach((index, i) => {
+      const w = hit.barycentric[i];
+      point[0] += w * 6 * attr.getX(index);
+      point[1] -= w * 6 * attr.getZ(index);
+      point[2] += w * (4 - bottom) * attr.getY(index);
+    });
+    if (Math.hypot(point[0] - x, point[1] - y, point[2] - z) > eps)
+      return false;
+  }
   const faceOffsets = [x + 4, x + 10, z - 4, z - bottom, y - 3, y - 9];
   return (
     triangle < 12 &&

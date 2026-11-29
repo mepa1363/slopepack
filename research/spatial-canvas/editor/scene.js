@@ -138,7 +138,8 @@ export function studio(canvas, site) {
   const g = (x) => x * site.slope;
   function setCamera(view) {
     const [eye, target, up] = poses[view];
-    camera.position.copy(toThree(...eye));
+    const z = view === "eye" ? Math.max(eye[2], g(eye[0]) + 1.65) : eye[2];
+    camera.position.copy(toThree(eye[0], eye[1], z));
     camera.up.copy(toThree(...up));
     controls.target.copy(toThree(...target));
     camera.lookAt(controls.target);
@@ -350,6 +351,18 @@ export function studio(canvas, site) {
     setCamera,
     previewStroke,
     thumbnail,
+    geometryThumbnail() {
+      const visibility = scene.children.map((child) => [child, child.visible]);
+      try {
+        for (const [child] of visibility)
+          child.visible =
+            child.isLight ||
+            [source, extras, proposals, sketch].includes(child);
+        return thumbnail();
+      } finally {
+        for (const [child, visible] of visibility) child.visible = visible;
+      }
+    },
     exportGLTF,
     latencies,
     intervals,

@@ -163,6 +163,14 @@ test("validate typed commands, real surface hits and the undone redo tail on imp
   };
   assert.throws(() => h.commit([{ type: "AddStroke", value: raw }]));
   hit.enu = [2, 2, 0.24];
+  for (const contradiction of [
+    { barycentric: [0, 0, 1] },
+    { normal: [0, 0, -1] },
+  ]) {
+    const bad = structuredClone(raw);
+    Object.assign(bad.samples[0].hit, contradiction);
+    assert.throws(() => h.commit([{ type: "AddStroke", value: bad }]));
+  }
   h.commit([{ type: "AddStroke", value: raw }]);
   h.undo();
   const serialized = structuredClone(h.json());

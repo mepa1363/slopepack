@@ -1,0 +1,100 @@
+{
+  "supported": {
+    "anchor": {
+      "enu": [
+        1.9999993630877242,
+        -1.4999992066212045,
+        1.8772582787345087
+      ],
+      "mesh": "ground-hrdem",
+      "face": 1603,
+      "barycentric": [
+        7.933787953273708e-07,
+        0.5000006369122756,
+        0.4999985697089291
+      ]
+    },
+    "footprint": [
+      [
+        -6.369122758087542e-07,
+        -2.9999992066212045
+      ],
+      [
+        3.999999363087724,
+        -2.9999992066212045
+      ],
+      [
+        3.999999363087724,
+        7.933787955494154e-07
+      ],
+      [
+        -6.369122758087542e-07,
+        7.933787955494154e-07
+      ]
+    ],
+    "coveredAreaM2": 11.999999999999998,
+    "intersected": 39,
+    "provenance": {
+      "e": 701526,
+      "n": 5666834,
+      "h": 1223,
+      "crs": "EPSG:2955",
+      "vdatum": "CGVD2013",
+      "method": "Study centre and floored minimum terrain height"
+    },
+    "sourceSHA256": "f8f87522fffa2d1f14f84fe830c15bccb2434936d8354461fa0ae589bb7cd4ae",
+    "verifiedOnSite": false,
+    "topCGVD2013M": 1225.4210375442392,
+    "minimumMeshClearanceM": 0.3
+  },
+  "partial": {
+    "anchor": {
+      "enu": [
+        18.99999851317237,
+        1.0000002943217439,
+        2.9059446813114036
+      ],
+      "mesh": "ground-hrdem",
+      "face": 1480,
+      "barycentric": [
+        1.7811493756569874e-06,
+        0.49999970567825613,
+        0.4999985131723682
+      ]
+    },
+    "footprint": [
+      [
+        16.99999851317237,
+        -0.49999970567825613
+      ],
+      [
+        20.99999851317237,
+        -0.49999970567825613
+      ],
+      [
+        20.99999851317237,
+        2.500000294321744
+      ],
+      [
+        16.99999851317237,
+        2.500000294321744
+      ]
+    ],
+    "coveredAreaM2": 7.5000044604828915,
+    "intersected": 23,
+    "provenance": {
+      "e": 701526,
+      "n": 5666834,
+      "h": 1223,
+      "crs": "EPSG:2955",
+      "vdatum": "CGVD2013",
+      "method": "Study centre and floored minimum terrain height"
+    },
+    "sourceSHA256": "f8f87522fffa2d1f14f84fe830c15bccb2434936d8354461fa0ae589bb7cd4ae",
+    "verifiedOnSite": false
+  },
+  "independent_area_m2": 12.0,
+  "independent_top_CGVD2013_m": 1225.4210375442392,
+  "source_triangles": 3042,
+  "source_observation": "DTM mesh; field accuracy unverified"
+}

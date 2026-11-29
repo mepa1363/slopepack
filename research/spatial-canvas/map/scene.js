@@ -106,7 +106,7 @@ export function spatialScene() {
       } else if (['area', 'deck'].includes(o.kind) && o.points.length >= 3) {
         const m = surface(
           o.points,
-          o.kind === 'deck' ? () => o.level ?? o.elevation : (x) => h(x) + 0.025,
+          o.kind === 'deck' ? () => o.level ?? o.elevation : (x) => o.gradeLevel ?? h(x) + 0.025,
           o.kind === 'deck' ? 0xb67f51 : 0x497652,
         );
         m.add(outline(m, o.id === selectedId ? 0xffe19c : 0x6b503c));
