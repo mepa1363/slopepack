@@ -126,8 +126,8 @@ def _check_rows(node: object, path: str = "") -> Iterator[dict[str, Any]]:
         if isinstance(node, WallCheck):
             q = node.combined_height_m if node.combined_with else node.max_height_m
             status = {
-                True: "permit required",
-                False: "permit not required",
+                True: "permit review required",
+                False: "below permit screen",
                 None: "unknown",
             }[node.permit]
             reason = node.reason

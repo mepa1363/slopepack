@@ -60,6 +60,8 @@ class RuleValue(BaseModel):
                 "a confirmed rule needs confirmed_on, confirmed_by and citation "
                 f"(missing: {', '.join(missing)})"
             )
+        if self.confirmed_on > date.today():  # type: ignore[operator]
+            raise ValueError("confirmed_on must not be in the future")
         for k in ("confirmed_by", "citation"):
             if not record[k].strip():  # type: ignore[union-attr]
                 raise ValueError(f"{k} must not be blank")

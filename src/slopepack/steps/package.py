@@ -65,7 +65,7 @@ from slopepack.steps.sheet import write_sheet
 from slopepack.steps.surfaces import read_surfaces
 
 STEP = "package"
-STEP_VERSION = 10
+STEP_VERSION = 11
 ROUND_M = 0.01  # vector coordinates are rounded to a centimetre
 ORIGIN_METHOD = "parcel centroid rounded to 1 m; height = mean measured cell rounded to 1 m"
 FLOAT_RASTERS = {

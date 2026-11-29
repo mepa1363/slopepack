@@ -1,4 +1,5 @@
-from datetime import date
+import json
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -130,8 +131,19 @@ def test_default_and_placeholder_rules_cannot_carry_a_confirmation_record(tmp_pa
         )
 
 
-def test_no_rule_in_the_bundled_pack_is_confirmed() -> None:
-    """An agent cannot confirm a legal rule: only the user records that, in a reviewed change."""
-    for name, v in load_rules(BUNDLED).flat().items():
-        assert v.status in ("default", "placeholder"), name
-        assert (v.confirmed_on, v.confirmed_by, v.citation) == (None, None, None), name
+def test_a_future_confirmation_date_is_rejected(tmp_path) -> None:
+    tomorrow = date.today() + timedelta(days=1)
+    with pytest.raises(RulesError, match="must not be in the future"):
+        load_rules(_write(tmp_path, lambda d: _confirm(d, **{**RECORD, "confirmed_on": tomorrow})))
+
+
+def test_confirmed_rules_match_the_reviewed_allowlist() -> None:
+    """The tripwire: confirming a rule means editing tests/fixtures/confirmed_rules.json too.
+
+    The allowlist is empty until the owner confirms a rule. An agent never edits it.
+    """
+    allowed = json.loads((Path(__file__).parent / "fixtures" / "confirmed_rules.json").read_text())
+    flat = load_rules(BUNDLED).flat()
+    confirmed = sorted(k for k, v in flat.items() if v.status == "confirmed")
+    assert confirmed == sorted(allowed)
+    assert set(allowed) <= set(flat)
