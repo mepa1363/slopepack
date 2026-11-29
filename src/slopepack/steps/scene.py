@@ -19,6 +19,8 @@ from slopepack import design
 from slopepack.checkschema import ChecksDoc
 from slopepack.field_evidence import field_snapshot
 from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
+from slopepack.object_identity import FILENAME as IDENTITY_STORE
+from slopepack.object_identity import identity_snapshot
 from slopepack.observation_schema import FILES as SURFACE_FILES
 from slopepack.options import Options, Terrace, Wall, load_options
 from slopepack.packschema import ExplorationLayout, Origin
@@ -393,6 +395,7 @@ def compile_scene(
     cameras: Path | None = None,
     observations: Path | None = None,
     include_field: bool = False,
+    include_identity: bool = False,
     rules: Path | None = None,
     fused: bool = False,
 ) -> Path:
@@ -532,6 +535,11 @@ def compile_scene(
             snapshot = field_snapshot(lot.root / "field-evidence.sqlite3", scene)
             scene.field_observations = bundle.asset(
                 "observations/field.json", _json_bytes(snapshot)
+            )
+        if include_identity:
+            identities = identity_snapshot(lot.root / IDENTITY_STORE, scene=scene)
+            scene.object_identities = bundle.asset(
+                "observations/identities.json", _json_bytes(identities)
             )
         bundle.asset("scene.json", _json_bytes(scene.model_dump(mode="json", exclude_none=True)))
         if inventory.exists() != (inventory in watched):

@@ -1,8 +1,8 @@
 # slopepack
 
-A command-line pipeline that turns a Calgary residential address into a **slope-true site pack** for landscape, hardscape and retaining-wall contractors. The pack is a 3D browser viewer, a one-page PDF, a georeferenced DXF and the data behind them, and it checks the contractor's terrace options against real terrain.
+A local browser studio and command-line pipeline that turn a Calgary residential address into a **slope-true site pack** for landscape, hardscape and retaining-wall contractors. The pack is a 3D browser viewer, a one-page PDF, a georeferenced DXF and the data behind them, and it checks the contractor's terrace options against real terrain.
 
-Full spec: `docs/SPEC.md`. Read it before starting any issue.
+Engine specification is in `docs/SPEC.md`. Approved Studio scope, screen requirements and acceptance gates are in `docs/STUDIO_V0.md`. Read both before changing Studio.
 
 ## Priorities (in this order)
 

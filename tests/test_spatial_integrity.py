@@ -230,6 +230,10 @@ def test_manual_publishers_refuse_unsupported_cells_inside_a_terrace(lot, tmp_pa
         terraces=[feature(design, option="A", level_m=1000, surface="patio")],
     )
     check(lot)
+    checked = json.loads((lot.work / "checks.json").read_text())
+    (finding,) = checked["options"][0]["publication_findings"]
+    assert finding["status"] == "unknown" and finding["code"] == "unsupported"
+    assert shape(finding["geometry_projected"]).area == pytest.approx(4)
     derive(lot)
     with pytest.raises(ValueError, match="missing or inferred ground"):
         compile_scene(lot, tmp_path / "unsafe", option="A")

@@ -1,4 +1,4 @@
-import type { Pack, Prov, Status, Terrain } from "./pack";
+import type { Pack, Prov, Quantity, Status, Terrain } from "./pack";
 
 export interface Reading {
   h: number; // absolute height, metres (CGVD2013)
@@ -74,7 +74,7 @@ export interface Sample { d: number; h: number | null; sigma: number; status: St
 /** Samples every `step` metres from a to b. Samples off the data are kept (h = null). */
 export function profile(pack: Pack, t: Terrain, a: [number, number], b: [number, number], step = 0.25): Sample[] {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const n = Math.max(1, Math.round(len / step));
+  const n = Math.min(4096, Math.max(1, Math.round(len / step)));
   const out: Sample[] = [];
   for (let i = 0; i <= n; i++) {
     const f = i / n;
@@ -82,4 +82,21 @@ export function profile(pack: Pack, t: Terrain, a: [number, number], b: [number,
     out.push(r ? { d: len * f, h: r.h, sigma: r.sigma, status: r.status } : { d: len * f, h: null, sigma: 0, status: null });
   }
   return out;
+}
+
+/** Render a canonical check at the stated precision, rounding bounds outward. */
+export function quantityText(quantity: Quantity): string {
+  if (quantity.value === null) return "Unknown";
+  const unit = ({ m3: "m³", m2: "m²", pct: "%" } as Record<string, string>)[quantity.unit] ?? quantity.unit;
+  const sigma = quantity.sigma != null && quantity.sigma > 0 ? Number(quantity.sigma.toPrecision(1)) : 0;
+  const digits = sigma ? Math.max(0, Math.min(4, -Math.floor(Math.log10(sigma)))) : quantity.unit === "count" ? 0 : 2;
+  const factor = 10 ** digits;
+  const number = (value: number) => Number(value.toFixed(digits)).toLocaleString(undefined, { maximumFractionDigits: digits });
+  const nominal = number(quantity.value);
+  if (quantity.low !== null && quantity.high !== null) {
+    const low = Math.floor(quantity.low * factor) / factor;
+    const high = Math.ceil(quantity.high * factor) / factor;
+    return `${nominal} ${unit} [${number(low)}–${number(high)}]`;
+  }
+  return `${nominal}${sigma ? ` ± ${number(sigma)}` : ""} ${unit}`.trim();
 }

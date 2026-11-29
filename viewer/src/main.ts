@@ -9,15 +9,17 @@ import {
   type Terrain,
   type WallCheck,
 } from "./pack";
-import { elevationAt, formatHeight, formatValue, profile, readingAt, relativeHeightAt } from "./probe";
+import { elevationAt, formatHeight, formatValue, profile, quantityText, readingAt, relativeHeightAt } from "./probe";
 import { buildOptionGroups, buildScene, toThree } from "./scene";
 import { cutAt, designHeightAt } from "./options";
 import { mountAlignment, type AlignmentPane, type XYZ } from "./alignment";
+import { mountDesignStudies } from "./design-studies";
+import { mountScanPlacement } from "./scan-placement";
 import { mountObservations } from "./observations";
 import { mountExploration } from "./exploration";
 import { buildConceptOverlay, drawingBounds, sampleGround, type View } from "./exploration-geometry";
 
-type Tab = "3d" | "plan" | "section" | "options" | "data" | "alignment" | "explore";
+type Tab = "3d" | "plan" | "section" | "options" | "data" | "alignment" | "explore" | "placement" | "studies";
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
   if (!el) throw new Error(`missing #${id}`);
@@ -85,6 +87,10 @@ async function main(): Promise<void> {
   ortho.up.set(0, 0, -1); // north is up on screen
   ortho.lookAt(built.center.x, 0, built.center.z);
 
+  const studyPerspective = new THREE.PerspectiveCamera(45, 1, 0.1, 5000);
+  const studyOrtho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 2000);
+  studyOrtho.up.set(0, 0, -1);
+
   let exploreView: View = "terrain";
   const exploration = pack.exploration;
   const concept = exploration && buildConceptOverlay(exploration, terrain, built.terrain);
@@ -117,11 +123,14 @@ async function main(): Promise<void> {
   pan.enabled = false;
 
   let tab: Tab = "3d";
+  let placementPlan = false;
+  let studiesPlan = false;
   let queued = false;
   let contextLost = false;
   const activeCamera = (): THREE.Camera => {
     if (tab === "explore") return exploreView === "plan" ? explorePlan : exploreOblique;
-    return tab === "plan" ? ortho : persp;
+    if (tab === "studies") return studiesPlan ? studyOrtho : studyPerspective;
+    return tab === "plan" || (tab === "placement" && placementPlan) ? ortho : persp;
   };
 
   const api: SlopepackApi = {
@@ -175,11 +184,13 @@ async function main(): Promise<void> {
     if (w === 0 || h === 0 || contextLost) return; // hidden tab or lost context: nothing to draw
     const pr = renderer.getPixelRatio();
     if (canvas.width !== Math.floor(w * pr) || canvas.height !== Math.floor(h * pr)) renderer.setSize(w, h, false);
-    persp.aspect = w / h;
-    persp.updateProjectionMatrix();
+    for (const camera of [persp, studyPerspective]) {
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
     const aspect = w / h;
-    for (const camera of [ortho, exploreOblique, explorePlan]) {
-      const half = camera === ortho ? built.radius * 1.15 : exploreRadius;
+    for (const camera of [ortho, studyOrtho, exploreOblique, explorePlan]) {
+      const half = camera === studyOrtho ? 7.4 : camera === ortho ? built.radius * 1.15 : exploreRadius;
       camera.left = -half * Math.max(1, aspect);
       camera.right = -camera.left;
       camera.top = half * Math.max(1, 1 / aspect);
@@ -246,7 +257,7 @@ async function main(): Promise<void> {
 
   const setOption = (o: string | null): void => {
     option = o;
-    for (const [k, g] of optionGroups) g.visible = k === o;
+    for (const [k, g] of optionGroups) g.visible = tab !== "placement" && tab !== "studies" && k === o;
     for (const b of document.querySelectorAll<HTMLButtonElement>("#switch button"))
       b.setAttribute("aria-pressed", String((b.dataset.option ?? "") === (o ?? "")));
     if (tab === "section") secUi.redraw();
@@ -268,20 +279,54 @@ async function main(): Promise<void> {
     layerBox.prepend(sw);
   }
 
+  if (document.body.dataset.client) {
+    orbit.saveState();
+    pan.saveState();
+    const layers = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "Terrain layers";
+    layers.append(summary, ...layerBox.querySelectorAll("label"), legend);
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "client-reset";
+    reset.textContent = "Reset view";
+    reset.addEventListener("click", () => {
+      orbit.reset();
+      pan.reset();
+      render();
+    });
+    layerBox.append(reset, layers);
+  }
+  const clientOption = document.body.dataset.clientOption;
+  if (clientOption && present.some((key) => key === clientOption)) queueMicrotask(() => setOption(clientOption));
+
   // click for elevation (primary pointer only, so lifting a finger after a pinch is not a pick)
   const probe = $("probe");
   const ray = new THREE.Raycaster();
-  let down: [number, number] | null = null;
+  let down: [number, number, number] | null = null;
   canvas.addEventListener("pointerdown", (e) => {
-    down = e.isPrimary ? [e.clientX, e.clientY] : null;
+    down = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY, e.pointerId] : null;
   });
+  canvas.addEventListener("pointermove", (e) => {
+    if (down && e.pointerId === down[2] && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) down = null;
+  });
+  canvas.addEventListener("pointercancel", () => { down = null; });
   canvas.addEventListener("pointerup", (e) => {
+    const start = down;
+    down = null;
     if (tab === "explore") return;
-    if (!e.isPrimary || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    if (!start || e.pointerId !== start[2] || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 5) return;
     const r = canvas.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
     const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
     ray.setFromCamera(ndc, activeCamera());
     const hit = ray.intersectObject(built.terrain)[0];
+    if (tab === "studies" && studies?.pick(ray, hit, studiesPlan)) {
+      built.marker.visible = false;
+      probe.style.display = "none";
+      render();
+      return;
+    }
     if (hit) showReading(hit.point.x, -hit.point.z);
   });
 
@@ -293,7 +338,7 @@ async function main(): Promise<void> {
     built.marker.position.set(x, rd.h - pack.origin.h + 0.2, -y);
     built.marker.visible = true;
     probe.style.display = "block";
-    const cut = option === null ? null : cutAt(pack, terrain, option, x, y);
+    const cut = tab === "placement" || tab === "studies" || option === null ? null : cutAt(pack, terrain, option, x, y);
     let design = "";
     if (cut !== null && option !== null) {
       const dh = designHeightAt(pack, terrain, option, x, y);
@@ -304,10 +349,12 @@ async function main(): Promise<void> {
           : `${cut > 0 ? "cut" : "fill"} ${formatValue(Math.abs(cut), cs, "m")}`;
       design = ` \u00b7 option ${option}: design ${dh.toFixed(2)} m, ${verdict} (${rd.status})`;
     }
+    const coordinates = tab === "placement" || tab === "studies"
+      ? `<small>E ${(pack.origin.e + x).toFixed(2)} · N ${(pack.origin.n + y).toFixed(2)}</small>` : "";
     const slope = rd.slope ? ` · slope ${esc(formatValue(rd.slope.pct, rd.slope.sigma, "%"))} (${esc(rd.slope.status)})` : "";
     probe.innerHTML =
       `<b>${esc(formatHeight(rd.h, rd.sigma))}</b> <span class="muted">${esc(pack.origin.vdatum)}</span>` +
-      `<small>${esc(rd.status)} · ${esc(rd.prov.source)}${rd.prov.project ? ` (${esc(rd.prov.project)})` : ""}, acquired ${esc(rd.prov.acquired)}${slope}${esc(design)}</small>`;
+      `<small>${esc(rd.status)} · ${esc(rd.prov.source)}${rd.prov.project ? ` (${esc(rd.prov.project)})` : ""}, acquired ${esc(rd.prov.acquired)}${slope}${esc(design)}</small>` + coordinates;
     render();
     return true;
   };
@@ -347,34 +394,93 @@ async function main(): Promise<void> {
     api.alignmentScreenOf = alignment.screen;
   }
 
+  const placementPanel = $("scan-placement");
+  const placementTab = document.querySelector<HTMLButtonElement>('[data-tab="placement"]')!;
+  const localHeight = relativeHeightAt(terrain, 0, 0);
+  const placement = document.body.hasAttribute("data-scan-workspace")
+    ? mountScanPlacement(placementPanel, canvas, built.scene, pack.origin, terrain,
+      Number.isFinite(localHeight) ? localHeight : built.center.y, render, plan => {
+        placementPlan = plan;
+        setTab("placement");
+      }, dragging => {
+        orbit.enabled = !dragging && tab === "placement" && !placementPlan;
+        pan.enabled = !dragging && tab === "placement" && placementPlan;
+      })
+    : undefined;
+  placementTab.hidden = !placement;
+
+  const studiesPanel = $("design-studies");
+  const studiesInput = $("design-studies-data").textContent?.trim();
+  const studies = studiesInput
+    ? mountDesignStudies(studiesPanel, studiesInput, built.scene, terrain, pack.origin, render, plan => {
+      studiesPlan = plan;
+      setTab("studies");
+    })
+    : undefined;
+  document.querySelector<HTMLButtonElement>('[data-tab="studies"]')!.hidden = !studies;
+  const studyGround = studies && new THREE.MeshLambertMaterial({ color: 0x9ca388, side: THREE.DoubleSide });
+  let studyOrbit: OrbitControls | undefined;
+  let studyPan: OrbitControls | undefined;
+  if (studies) {
+    const focus = new THREE.Vector3(2.7, -1.7, -15.6);
+    studyPerspective.position.copy(focus).add(new THREE.Vector3(12, 11.5, 12));
+    studyOrtho.position.copy(focus).add(new THREE.Vector3(0, 500, 0));
+    studyOrbit = new OrbitControls(studyPerspective, canvas);
+    studyPan = new OrbitControls(studyOrtho, canvas);
+    studyPan.enableRotate = false;
+    studyPan.mouseButtons.LEFT = THREE.MOUSE.PAN;
+    studyPan.touches.ONE = THREE.TOUCH.PAN;
+    studyPan.screenSpacePanning = true;
+    for (const controls of [studyOrbit, studyPan]) {
+      controls.target.copy(focus);
+      controls.update();
+      controls.enabled = false;
+      controls.addEventListener("change", render);
+    }
+  }
+
   const panels: Record<Tab, HTMLElement | null> = {
     "3d": null, plan: null, section: sec, options: $("opts"), data: $("data"),
-    alignment: alignmentPanel, explore: $("exploration"),
+    alignment: alignmentPanel, explore: $("exploration"), placement: placementPanel, studies: studiesPanel,
   };
   const setTab = (next: Tab): void => {
     tab = next;
     for (const b of document.querySelectorAll<HTMLButtonElement>("nav button"))
       b.setAttribute("aria-selected", String(b.dataset.tab === next));
     for (const [k, el] of Object.entries(panels)) el?.classList.toggle("on", k === next);
-    const gl = next === "3d" || next === "plan";
+    const placing = next === "placement";
+    const studying = next === "studies";
+    const gl = next === "3d" || next === "plan" || placing || studying;
+    canvas.parentElement?.classList.toggle("placing", placing || studying);
+    placement?.activate(placing, activeCamera());
     const exploring = next === "explore";
     canvas.parentElement?.classList.toggle("exploring", exploring);
     canvas.style.display = gl || (exploring && exploreView !== "section") ? "block" : "none";
     if (concept) concept.group.visible = exploring;
-    if (explorationMaterial) built.terrain.material = exploring ? explorationMaterial : slopeMaterial;
+    if (explorationMaterial || studies) {
+      built.terrain.material = studying && studyGround ? studyGround : (exploring && explorationMaterial ? explorationMaterial : slopeMaterial);
+    }
+    if (studies) studies.group.visible = studying;
     for (const [id, , , group] of defs) {
-      if (exploring) group.visible = id === "terrain" || id === "outlines";
+      if (studying) group.visible = id === "terrain" || id === "outlines";
+      else if (exploring) group.visible = id === "terrain" || id === "outlines";
       else group.visible = ($<HTMLInputElement>(`layer-${id}`)).checked;
     }
-    for (const [key, group] of optionGroups) group.visible = !exploring && key === option;
+    for (const [key, group] of optionGroups) group.visible = !exploring && !placing && !studying && key === option;
     built.marker.layers.set(exploring ? 1 : 0);
-    layerBox.style.display = gl ? "flex" : "none";
+    document.getElementById("switch")?.toggleAttribute("hidden", placing);
+    layerBox.style.display = gl && !studying ? "flex" : "none";
     $("north").style.display = gl ? "block" : "none";
     probe.style.display = gl && built.marker.visible ? "block" : "none";
-    orbit.enabled = next === "3d";
-    pan.enabled = next === "plan";
+    orbit.enabled = next === "3d" || (placing && !placementPlan);
+    pan.enabled = next === "plan" || (placing && placementPlan);
+    if (studyOrbit && studyPan) {
+      studyOrbit.enabled = studying && !studiesPlan;
+      studyPan.enabled = studying && studiesPlan;
+    }
     if (next === "section") secUi.redraw();
     if (next === "alignment") alignment?.redraw();
+    if (gl && lastProbe && built.marker.visible) showReading(...lastProbe);
     render();
   };
   for (const b of document.querySelectorAll<HTMLButtonElement>("nav button"))
@@ -395,6 +501,8 @@ async function main(): Promise<void> {
     document.querySelector<HTMLButtonElement>('button[data-tab="explore"]')!.hidden = false;
   }
   window.__slopepack = api;
+  if (studies) setTab("studies");
+  else if (placement) setTab("placement");
   render();
 }
 
@@ -535,6 +643,7 @@ function provRows(pack: Pack): string {
 
 function qty(q: Quantity | null | undefined): string {
   if (!q || q.value === null) return `<span class="muted">unknown${q?.reason ? ` (${esc(q.reason)})` : ""}</span>`;
+  if (document.body.dataset.client) return `${esc(quantityText(q))} <span class="muted">${esc(q.status)}</span>`;
   const dp = q.unit === "count" ? 0 : q.unit === "pct" ? 1 : 2;
   const unit = q.unit === "pct" ? "%" : q.unit === "m2" ? "m\u00b2" : q.unit === "m3" ? "m\u00b3" : q.unit;
   const range = q.low !== null && q.high !== null ? ` <span class="muted">(${q.low.toFixed(dp)} to ${q.high.toFixed(dp)})</span>` : "";
@@ -552,7 +661,7 @@ function optionsHtml(pack: Pack): string {
   const row = (label: string, f: (o: OptionCheck) => string): string =>
     `<tr><td>${esc(label)}</td>${c.options.map((o) => `<td class="num">${f(o)}</td>`).join("")}</tr>`;
   const permit = (w: WallCheck): string =>
-    w.permit === true ? '<span class="badge yes">permit needed</span>' : w.permit === false ? '<span class="badge no">no permit</span>' : '<span class="badge maybe">permit unknown</span>';
+    w.permit === true ? '<span class="badge yes">permit review required</span>' : w.permit === false ? '<span class="badge no">below permit screen</span>' : '<span class="badge maybe">permit unknown</span>';
   const walls = (o: OptionCheck): string =>
     o.walls.length
       ? o.walls.map((w) => `${esc(w.id)}: ${qty(w.combined_height_m)} ${permit(w)}`).join("<br>")

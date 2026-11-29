@@ -9,7 +9,7 @@ resolves, so a number without provenance cannot be written.
 import math
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from slopepack.provenance import Provenance
 from slopepack.rules_model import RuleValue
@@ -116,6 +116,15 @@ class Takeoff(_M):
     backfill_m3: Quantity
 
 
+class PublicationFinding(_M):
+    feature_id: str
+    code: Literal["empty_design", "outside_parcel", "protected", "unsupported"]
+    status: Literal["fail", "unknown"]
+    reason: str
+    geometry_projected: dict | None
+    prov: list[str] = Field(min_length=1)
+
+
 class OptionChecks(_M):
     option: Literal["A", "B", "C"]
     terraces: list[TerraceCheck]
@@ -125,6 +134,7 @@ class OptionChecks(_M):
     inferred_area_m2: Quantity
     walls: list[WallCheck]
     conflicts: list[Conflict]
+    publication_findings: list[PublicationFinding] = Field(default_factory=list)
     drainage: Drainage
     takeoff: Takeoff
 
@@ -139,7 +149,8 @@ class ChecksDoc(_M):
 
     @model_validator(mode="after")
     def _every_prov_key_resolves(self) -> "ChecksDoc":
-        for q in _quantities(self):
+        findings = (finding for option in self.options for finding in option.publication_findings)
+        for q in [*_quantities(self), *findings]:
             for key in q.prov:
                 known = (
                     key[len("rules.") :] in self.rules

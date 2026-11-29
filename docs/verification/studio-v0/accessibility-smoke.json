@@ -1,0 +1,16 @@
+{
+  "delivery_id": "de2faea132964cdca7232d4ea04c9a7f",
+  "first_keyboard_focus": "3D",
+  "keyboard_selected_option": "B",
+  "minimum_tested_client_control_height_px": 44,
+  "viewport_px": [
+    375,
+    812
+  ],
+  "text_contrast_sample_ratio": {
+    "body": 11.91,
+    "muted": 5.94,
+    "primary_button": 9.77,
+    "warning": 7.61
+  }
+}

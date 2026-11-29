@@ -1,0 +1,392 @@
+import { decodeTerrain, inflateGzip, type Pack } from "../pack";
+import { captureWorkspace } from "./capture";
+import { compareWorkspace, deliverWorkspace } from "./evaluate";
+import type { Workspace, WorkspaceContext } from "./context";
+import { designWorkspace, siteWorkspace } from "./workspaces";
+import { candidateMap } from "./spatial";
+import type { Candidate, Checks, Draft, DraftState, Job, Project, Site, Slot } from "./types";
+import type { DesignIssue } from "./types";
+import { action, el, field, input, json, remember, replace, request, select, showError, store } from "./ui";
+import "./studio.css";
+
+const TAB_NAMES = ["Projects", "Site", "Capture", "Design", "Compare", "Deliver"] as const;
+type Tab = typeof TAB_NAMES[number];
+type Lookup = { name: string; term: string; mode: "address" | "parcel" };
+
+class Studio {
+  readonly root = document.querySelector<HTMLElement>("#app")!;
+  readonly body = el("main", "page");
+  readonly header = el("header", "header");
+  readonly nav = el("nav", "tabs");
+  readonly status = el("div", "status");
+  readonly jobPanel = el("section", "job-panel");
+  readonly notification = el("div", "notification");
+  project?: Project;
+  site?: Site;
+  draft?: DraftState;
+  checks?: Checks;
+  projects: Project[] = [];
+  candidates: Record<string, Candidate> = {};
+  candidate?: string;
+  tab: Tab = "Projects";
+  workspace?: Workspace;
+  lookup?: Lookup;
+  currentJob?: Job;
+  busy = false;
+  message = "";
+  selectedFeature?: string;
+  invalid: Record<string, DesignIssue[]> = {};
+
+  constructor() {
+    this.status.setAttribute("role", "status");
+    this.notification.setAttribute("role", "alert");
+    this.nav.setAttribute("aria-label", "Workspaces");
+    this.jobPanel.hidden = this.notification.hidden = true;
+    this.root.append(this.header, this.nav, this.notification, this.body, this.jobPanel, this.status);
+  }
+
+  async init() {
+    this.render();
+    try {
+      this.projects = await json<Project[]>("/projects");
+      const last = store<{ id: string; tab: Tab } | null>("sp-active", null);
+      if (last && this.projects.some(p => p.id === last.id && !p.archived)) {
+        await this.openProject(last.id, last.tab === "Projects" ? undefined : last.tab);
+      } else this.render();
+    } catch (e) { this.report(showError(e)); }
+  }
+
+  get path() { return this.project ? `/projects/${this.project.id}` : ""; }
+  get slot() { return store<Slot | null>(`sp-slot-${this.project?.id}`, null); }
+  set slot(value: Slot | null) { remember(`sp-slot-${this.project?.id}`, value); }
+
+  async refresh() {
+    if (!this.project) return;
+    const path = this.path;
+    const previous = this.project;
+    const project = await json<Project>(path);
+    const [draft, checks] = await Promise.all([
+      json<DraftState>(path + "/draft"), json<Checks>(path + "/checks"),
+    ]);
+    if (project.ready && (!this.site || previous.preview_id !== project.preview_id)) {
+      const prefix = path + "/artifacts/" + (project.preview_id ? project.preview_id + "/" : "");
+      const pack = await json<Pack>(prefix + "pack.json");
+      const compressed = pack.heightfield.encoding === "gzip";
+      const bin = await (await request(prefix + (compressed ? "terrain.bin.gz" : "terrain.bin"))).arrayBuffer();
+      this.site = { pack, terrain: decodeTerrain(pack, compressed ? await inflateGzip(bin) : bin) };
+    }
+    this.project = project;
+    this.draft = draft;
+    this.checks = checks;
+  }
+
+  async openProject(id: string, tab?: Tab) {
+    try {
+      this.report("");
+      this.lookup = undefined;
+      this.candidate = undefined;
+      this.selectedFeature = undefined;
+      this.invalid = {};
+      this.site = undefined;
+      this.project = await json<Project>(`/projects/${id}`);
+      await this.refresh();
+      if (!this.project.ready) {
+        this.lookup = { name: this.project.name, term: this.project.address || this.project.parcel_id || "",
+          mode: this.project.parcel_id && !this.project.address ? "parcel" : "address" };
+      }
+      const jobs = await json<Job[]>(this.path + "/jobs");
+      this.currentJob = jobs[0]?.state === "interrupted" ? jobs[0] : undefined;
+      this.renderJob();
+      this.candidates = await json<Record<string, Candidate>>(this.path + "/resolve");
+      const confirmed = store<string | null>(`sp-candidate-${id}`, null);
+      if (confirmed && this.candidates[confirmed]) this.candidate = confirmed;
+      this.navigate(this.project.ready ? tab ?? "Site" : "Projects");
+    } catch (e) { this.report(showError(e)); }
+  }
+
+  navigate(tab: Tab, selectedFeature?: string) {
+    if (tab !== "Projects" && !this.project?.ready) return;
+    this.tab = tab;
+    this.selectedFeature = selectedFeature;
+    if (this.project) remember("sp-active", { id: this.project.id, tab });
+    this.report("");
+    this.render();
+  }
+
+  report(message: string) {
+    this.message = message;
+    this.notification.hidden = !message;
+    this.notification.replaceChildren(el("span", "", message), action("Dismiss", () => this.report(""), "quiet"));
+  }
+
+  renderStatus() {
+    const project = this.project;
+    replace(this.status, el("span", "status-light"), el("span", "", this.busy ? "Working locally" : project ? "Saved locally" : "Local workspace"),
+      el("span", "status-fill"), this.site ? el("span", "", "EPSG:2955 · CGVD2013 · metres") : null,
+      project ? el("span", "status-rev", `Revision ${project.revision}`) : null);
+  }
+
+  render() {
+    this.workspace?.dispose?.();
+    this.workspace = undefined;
+    const project = this.project;
+    replace(this.header,
+      action("slopepack.", () => this.navigate("Projects"), "brand"),
+      el("span", "app-name", "Studio"),
+      project ? el("span", "header-project", project.name) : null,
+      el("span", "status-fill"),
+      project?.ready ? action("Deliver", () => this.navigate("Deliver"), "primary") : null,
+    );
+    const compareReady = Boolean(this.checks?.document?.options.length);
+    this.nav.replaceChildren(...TAB_NAMES.map(tab => {
+      const disabled = tab !== "Projects" && (!project?.ready || (tab === "Compare" && !compareReady));
+      const button = action(tab, () => this.navigate(tab), this.tab === tab ? "active" : "", disabled);
+      button.setAttribute("aria-current", this.tab === tab ? "page" : "false");
+      if (disabled) {
+        button.title = tab === "Compare" && project?.ready ? "Recalculate at least one alternative first." : "Build an accepted site model first.";
+        return el("span", "disabled-tab", button, el("span", "visually-hidden", button.title));
+      }
+      return button;
+    }));
+    this.renderStatus();
+    if (this.tab === "Projects" || !project || !this.site || !this.draft || !this.checks) {
+      this.body.replaceChildren(this.library());
+      return;
+    }
+    const ctx: WorkspaceContext = {
+      project, site: this.site, draft: this.draft, checks: this.checks, slot: this.slot,
+      option: slot => { this.slot = slot; },
+      run: (path, data, method) => this.run(path, data, method),
+      save: (draft, action) => this.save(draft, action), report: text => this.report(text),
+      open: (tab, feature) => this.navigate(tab, feature), feature: this.selectedFeature, invalid: this.invalid,
+    };
+    const factory = { Site: siteWorkspace, Capture: captureWorkspace, Design: designWorkspace,
+      Compare: compareWorkspace, Deliver: deliverWorkspace }[this.tab];
+    this.workspace = factory(ctx);
+    this.body.replaceChildren(this.workspace.node);
+  }
+
+  async save(draft: Draft | null, action = "edit"): Promise<boolean> {
+    if (!this.project || this.busy) return false;
+    try {
+      this.report("");
+      replace(this.status, el("span", "", "Saving…"));
+      this.draft = await json<DraftState>(this.path + "/draft", "PUT", {
+        draft, action, expected_revision: this.project.revision,
+        source_options_sha: this.draft?.source_options_sha ?? null,
+      });
+      this.project.revision = this.draft.revision;
+      this.invalid = {};
+      this.checks = await json<Checks>(this.path + "/checks");
+      this.renderStatus();
+      return true;
+    } catch (e) {
+      replace(this.status, el("span", "", "Save failed · Retry the edit"));
+      this.report(showError(e));
+      return false;
+    }
+  }
+
+  async run(path: string, payload: object, method = "POST"): Promise<boolean> {
+    if (this.busy || !this.project) return false;
+    this.busy = true;
+    this.report("");
+    this.renderStatus();
+    try {
+      const request = { ...payload, expected_revision: this.project.revision };
+      const body = path === "/jobs" ? { job: request } : request;
+      let job = await json<Job>(this.path + path, method, body);
+      while (["queued", "running", "cancel_requested"].includes(job.state)) {
+        this.currentJob = job;
+        this.renderJob();
+        await new Promise(resolve => setTimeout(resolve, 350));
+        job = await json<Job>(`/jobs/${job.id}`);
+      }
+      this.currentJob = job;
+      this.renderJob();
+      if (job.state !== "succeeded") {
+        if (job.error?.issues?.length) {
+          this.invalid = {};
+          for (const issue of job.error.issues) (this.invalid[issue.feature_id] ??= []).push(issue);
+          if (this.tab === "Design") this.render();
+        }
+        this.report(job.error?.message ?? `Job ${job.state}. The last accepted result remains available.`);
+        return false;
+      }
+      if (job.kind === "validate" || job.kind === "check") this.invalid = {};
+      await this.refresh();
+      this.projects = await json<Project[]>("/projects");
+      if (job.kind === "resolve") this.candidates = await json<Record<string, Candidate>>(this.path + "/resolve");
+      if (job.kind === "build" && this.tab === "Projects") {
+        this.lookup = undefined;
+        this.navigate("Site");
+      } else this.render();
+      return true;
+    } catch (e) { this.report(showError(e)); return false; }
+    finally { this.busy = false; this.renderStatus(); }
+  }
+
+  renderJob() {
+    const job = this.currentJob;
+    if (!job) { this.jobPanel.hidden = true; return; }
+    this.jobPanel.hidden = false;
+    const running = ["running", "queued", "cancel_requested"].includes(job.state);
+    const elapsed = job.started ? Math.max(0, Math.round((Date.parse(job.finished ?? new Date().toISOString()) - Date.parse(job.started)) / 1000)) : 0;
+    replace(this.jobPanel,
+      el("div", "job-title", el("strong", "", job.step ?? "Queued"), el("span", "muted", `${job.state.replaceAll("_", " ")} · ${elapsed} s`)),
+      el("div", "job-steps", ...job.steps.map(step => el("span", "step", `${step.name} · ${step.state}`))),
+      job.error ? el("div", "job-error", job.error.message) : null,
+      running ? action(job.state === "cancel_requested" ? "Cancelling…" : "Cancel job", () => {
+        void json<Job>(`/jobs/${job.id}/cancel`, "POST").catch(e => this.report(showError(e)));
+      }, "", job.state === "cancel_requested") : action("Close job status", () => {
+        this.currentJob = undefined;
+        this.renderJob();
+      }, "quiet"),
+    );
+  }
+
+  library(): HTMLElement {
+    const page = el("div", "library");
+    const list = el("div", "project-list");
+    const search = input("", "search", "Filter by name or address");
+    search.setAttribute("aria-label", "Search projects");
+    const archived = toggleLocal("Show archived");
+    const update = () => {
+      const query = search.value.toLowerCase();
+      const rows = this.projects.filter(p => (!p.archived || archived.control.checked) &&
+        `${p.name} ${p.address}`.toLowerCase().includes(query));
+      list.replaceChildren(...rows.map(project => el("article", "project-row",
+        el("div", "project-symbol", "▱"), el("div", "project-text", el("h3", "", project.name),
+          el("p", "muted", [project.address || project.parcel_id || "Calgary",
+            project.option_count ? `${project.option_count} alternative(s)` : ""].filter(Boolean).join(" · "))),
+        el("span", `badge ${project.ready ? "healthy" : ""}`, project.ready ? "Site ready" : "Setup required"),
+        action("Open", () => { if (!this.busy) void this.openProject(project.id); }, "", !!project.archived),
+        action(project.archived ? "Restore" : "Archive", async () => {
+          if (this.busy || !window.confirm(project.archived ? "Restore this project to the library?"
+            : "Archive this project? Its local files and deliveries remain available when restored.")) return;
+          try {
+            const updated = await json<Project>(`/projects/${project.id}/archive`, "PUT",
+              { archived: !project.archived, expected_revision: project.revision });
+            this.projects = this.projects.map(existing => existing.id === updated.id ? updated : existing);
+            if (this.project?.id === updated.id) {
+              if (updated.archived) { this.project = undefined; this.site = undefined; }
+              else this.project = updated;
+            }
+            this.render();
+          } catch (e) { this.report(showError(e)); }
+        }, "quiet"),
+      )));
+      if (!rows.length) list.append(el("p", "empty", query ? "No projects match this filter." : "Your project library is empty."));
+    };
+    search.addEventListener("input", update);
+    archived.control.addEventListener("change", update);
+    update();
+    page.append(el("div", "page-heading", el("div", "", el("h1", "", "Projects"),
+      el("p", "muted", "Calgary site models, alternatives and delivery packs")),
+      action("New project", () => {
+        if (this.busy) return;
+        this.project = undefined;
+        this.site = undefined;
+        this.candidates = {};
+        this.candidate = undefined;
+        this.lookup = { name: "", term: "", mode: "address" };
+        this.render();
+      }, "primary")));
+    if (this.lookup) page.append(this.createPanel(this.lookup));
+    page.append(el("section", "library-list", el("div", "row-heading", el("h2", "", "Project library"), archived.label, search), list));
+    return page;
+  }
+
+  createPanel(values: Lookup): HTMLElement {
+    const name = input(values.name, "text", "Optional");
+    const mode = select([["address", "Street address"], ["parcel", "Parcel ID or roll number"]], values.mode);
+    const term = input(values.term, "text", "Calgary street address or parcel ID");
+    const form = el("form", "form-grid", field("Project name", name), field("Find by", mode),
+      field("Address or parcel ID", term));
+    term.required = true;
+    const find = el("button", "primary", "Find parcels");
+    find.type = "submit";
+    form.append(find);
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (this.busy || !form.reportValidity()) return;
+      const lookup = { name: name.value.trim(), term: term.value.trim(), mode: mode.value as Lookup["mode"] };
+      this.lookup = lookup;
+      if (!lookup.term) return;
+      this.candidates = {};
+      this.candidate = undefined;
+      this.render();
+      try {
+        const payload = lookup.mode === "address" ? { address: lookup.term } : { parcel_id: lookup.term };
+        if (!this.project) {
+          this.project = await json<Project>("/projects", "POST", { ...payload, name: lookup.name || null });
+          this.projects = await json<Project[]>("/projects");
+          remember("sp-active", { id: this.project.id, tab: "Projects" });
+        }
+        await this.run("/resolve", payload);
+      } catch (e) { this.report(showError(e)); }
+    });
+    const panel = el("section", "create-panel", el("div", "row-heading",
+      el("h2", "", this.project ? "Confirm the project parcel" : "Create a project"),
+      action("Close", () => { this.lookup = undefined; this.render(); }, "quiet")), form);
+    const entries = Object.entries(this.candidates);
+    if (!entries.length) return panel;
+    const picks = el("fieldset", "candidate-list", el("legend", "", "Matching parcels"));
+    for (const [id, candidate] of entries) {
+      const radio = input(id, "radio");
+      radio.name = "candidate";
+      radio.checked = this.candidate === id;
+      radio.addEventListener("change", () => {
+        this.candidate = id;
+        remember(`sp-candidate-${this.project?.id}`, id);
+        this.render();
+      });
+      picks.append(el("label", "candidate", radio, el("span", "", candidate.parcel.address ?? "Calgary parcel",
+        el("small", "", candidate.parcel.roll_number ?? candidate.parcel.cpid ?? ""))));
+    }
+    panel.append(picks);
+    const selected = this.candidate ? this.candidates[this.candidate] : undefined;
+    if (!selected) return panel;
+    const cover = selected.terrain.filter(row => row.coverage >= 1);
+    const terrain = select([["", "Select a terrain source"], ...cover.map(row => [
+      row.id, `${row.id} · ${row.resolution_m} m · ${row.acquired}`,
+    ] as [string, string])], cover.length === 1 ? cover[0].id : undefined);
+    const dem = input("", "file");
+    dem.accept = ".asc";
+    const projection = input("", "file");
+    projection.accept = ".prj";
+    const datum = input("", "text", "From delivery notes, e.g. CGVD28");
+    const confirm = toggleLocal("I confirmed the City grid uses EPSG:3776 and the declared vertical datum.");
+    const options = el("details", "upload-details", el("summary", "", "Use a purchased City 20 cm DEM"),
+      field("City ASCII grid", dem), field("Matching City projection file", projection),
+      field("Declared vertical datum", datum), confirm.label);
+    const details = el("div", "coverage", field("NRCan HRDEM terrain project", terrain),
+      ...selected.terrain.map(row => el("p", "muted", `${row.id} · ${(row.coverage * 100).toFixed(1)}% coverage`)),
+      el("small", "muted", selected.coverage_error ?? selected.licence), options);
+    details.append(action("Build site model", async () => {
+      try {
+        const file = dem.files?.[0];
+        const prj = projection.files?.[0];
+        if (file && (!datum.value.trim() || !confirm.control.checked || !prj)) {
+          this.report("Add the matching City projection file and confirm the declared datum."); return;
+        }
+        if (!file && !terrain.value) { this.report("Select terrain with complete coverage or upload a City grid."); return; }
+        const upload = file ? await (await request(this.path + "/uploads", "POST", undefined, file, "dem")).json() as { id: string } : null;
+        const projectionUpload = prj ? await (await request(this.path + "/uploads", "POST", undefined, prj, "projection")).json() as { id: string } : null;
+        await this.run("/jobs", { kind: "build", candidate_id: this.candidate,
+          terrain_id: file ? null : terrain.value, dem_upload: upload?.id, projection_upload: projectionUpload?.id,
+          vertical_datum: file ? datum.value.trim() : null });
+      } catch (e) { this.report(showError(e)); }
+    }, "primary"));
+    panel.append(el("div", "candidate-preview", candidateMap(selected.parcel.geometry,
+      selected.footprints.map(f => f.geometry)), details));
+    return panel;
+  }
+}
+
+function toggleLocal(label: string) {
+  const control = input("", "checkbox");
+  return { control, label: el("label", "toggle", control, el("span", "", label)) };
+}
+
+void new Studio().init();

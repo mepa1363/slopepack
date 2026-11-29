@@ -1,0 +1,548 @@
+import type { Point, Pack } from "../pack";
+import { mountObservations } from "../observations";
+import { formatHeight, readingAt } from "../probe";
+import type { Workspace, WorkspaceContext } from "./context";
+import { defaultLayers, designPack, layers, localPoint, probeCard, projectedPoint, renderPlan,
+  renderScene, rings, section, type Visibility } from "./spatial";
+import type { Draft, Feature, Kind, Slot } from "./types";
+import { action, el, field, input, remember, replace, select, store, toggle } from "./ui";
+
+type View = "3D" | "Plan" | "Section";
+type Measurement = "Distance" | "Area" | "Height difference" | "Section";
+type Annotation = { name: string; kind: Measurement; points: Point[] };
+const FORMATS: Record<Kind, string[]> = {
+  terrace: ["lawn", "patio", "bed"], wall: ["block", "boulder", "timber"], keep: ["house", "deck", "tree", "other"],
+};
+const SLOTS: Slot[] = ["A", "B", "C"];
+const uuid = () => crypto.randomUUID().replaceAll("-", "");
+
+function heading(title: string, detail: string, ...actions: Node[]): HTMLElement {
+  return el("div", "workspace-heading", el("div", "", el("h1", "", title), el("p", "muted", detail)), ...actions);
+}
+
+function spatialLayout(title: string, detail: string, left: HTMLElement, viewport: HTMLElement,
+                       inspector: HTMLElement, headerDetails: HTMLElement[] = [], actions: HTMLElement[] = []): HTMLElement {
+  const grid = el("div", "spatial-grid", left, viewport, inspector);
+  const button = action("Show tools", () => {
+    const open = grid.dataset.toolsOpen !== "true";
+    grid.dataset.toolsOpen = String(open);
+    button.textContent = open ? "Hide tools" : "Show tools";
+    button.setAttribute("aria-expanded", String(open));
+  }, "compact-tools");
+  left.id = "workspace-tools";
+  button.setAttribute("aria-controls", left.id);
+  button.setAttribute("aria-expanded", "false");
+  return el("div", "workspace", heading(title, detail, ...actions, button), ...headerDetails, grid);
+}
+
+class Viewport {
+  readonly element = el("section", "viewport");
+  readonly toolbar = el("div", "viewport-toolbar");
+  readonly canvas = el("div", "viewport-canvas");
+  readonly prefs: string;
+  view: View;
+  visibility: Visibility;
+  zoom = 1;
+  marker: Point | undefined;
+  points: Point[] = [];
+  sectionLine: Point[] = [];
+  scene?: ReturnType<typeof renderScene>;
+  overlay?: ReturnType<typeof renderPlan>["overlay"];
+  readonly pack: Pack;
+  onPick: (point: Point, tolerance: number) => void = () => undefined;
+  onSelect?: (id: string) => void;
+  onMove?: (index: number, point: Point, tolerance: number) => void;
+
+  constructor(readonly ctx: WorkspaceContext, readonly kind: "site" | "design", pack: Pack,
+              readonly features: Feature[] = [], readonly selected?: string) {
+    this.prefs = `sp-${kind}-${ctx.project.id}`;
+    this.pack = pack;
+    this.view = store<View>(this.prefs + "-view", kind === "site" ? "3D" : "Plan");
+    this.visibility = store(this.prefs + "-layers", defaultLayers);
+    const marker = store<Point | null>(`sp-probe-${ctx.project.id}`, null);
+    if (marker) this.marker = localPoint(marker, pack.origin);
+    const savedSection = store<Point[]>(`sp-section-${ctx.project.id}`, []);
+    this.sectionLine = savedSection.map(p => localPoint(p, pack.origin));
+    this.element.append(this.toolbar, this.canvas);
+  }
+
+  setView(view: View) {
+    this.view = view;
+    remember(this.prefs + "-view", view);
+    this.render();
+  }
+
+  layerPanel() {
+    return el("div", "layer-options", ...layers.map(([key, name]) => toggle(name, this.visibility[key], visible => {
+      this.visibility[key] = visible;
+      remember(this.prefs + "-layers", this.visibility);
+      this.render();
+    })));
+  }
+
+  mark(point: Point) {
+    this.marker = point;
+    remember(`sp-probe-${this.ctx.project.id}`, projectedPoint(point, this.pack.origin));
+    this.overlay?.(this.points, this.marker);
+  }
+
+  setPoints(points: Point[]) {
+    this.points = points;
+    this.overlay?.(this.points, this.marker);
+  }
+
+  defineSection(points: Point[]) {
+    this.sectionLine = points;
+    remember(`sp-section-${this.ctx.project.id}`, points.map(p => projectedPoint(p, this.pack.origin)));
+    this.setView("Section");
+  }
+
+  render() {
+    this.dispose();
+    this.canvas.replaceChildren();
+    this.overlay = undefined;
+    const views = (["3D", "Plan", "Section"] as View[]).map(view => {
+      const button = action(view, () => this.setView(view), this.view === view ? "selected-view" : "");
+      button.setAttribute("aria-pressed", String(view === this.view));
+      return button;
+    });
+    replace(this.toolbar, el("div", "segmented", ...views), el("span", "status-fill"),
+      this.view === "Plan" ? action("−", () => { this.zoom = Math.max(0.7, this.zoom / 1.35); this.render(); }, "quiet") : null,
+      this.view === "Plan" ? action("+", () => { this.zoom = Math.min(5, this.zoom * 1.35); this.render(); }, "quiet") : null,
+      action("Fit", () => { this.zoom = 1; if (this.scene) this.scene.fit(); else this.render(); }, "quiet"),
+      action("North", () => { if (this.scene) this.scene.north(); else this.setView("Plan"); }, "quiet"));
+    if (this.view === "Plan") {
+      const plan = renderPlan({
+        site: this.ctx.site, visibility: this.visibility, features: this.features, points: this.points,
+        marker: this.marker, zoom: this.zoom, selected: this.selected, invalid: this.ctx.invalid,
+        checkedTerraces: this.kind === "design" && this.ctx.checks.status === "current"
+          ? Object.fromEntries((this.pack.options?.find(o => o.option === this.ctx.slot)?.terraces ?? [])
+            .map(t => [this.ctx.checks.feature_map?.[t.id] ?? t.id, t.polygons]))
+          : undefined,
+        onPick: this.onPick, onSelect: this.onSelect, onMove: this.onMove,
+      });
+      this.canvas.append(plan.map);
+      this.overlay = plan.overlay;
+    } else if (this.view === "Section") {
+      this.canvas.append(this.sectionLine.length >= 2 ? section(this.ctx.site,
+        this.sectionLine[0], this.sectionLine[1], this.kind === "design" ? this.pack : undefined, this.ctx.slot)
+        : el("div", "center-empty", el("h3", "", "No section line"), el("p", "muted",
+          "Choose Draw section and select two points on the plan.")));
+    } else {
+      try {
+        this.scene = renderScene(this.canvas, this.ctx.site, this.pack,
+          this.kind === "site" ? null : this.ctx.slot, this.visibility,
+          this.marker, point => this.onPick(point, 0),
+          store<number[]>(this.prefs + "-camera", []), camera => remember(this.prefs + "-camera", camera));
+      } catch {
+        this.canvas.replaceChildren(el("div", "center-empty", el("p", "", "3D is unavailable. Use the terrain plan."),
+          action("Open Plan", () => this.setView("Plan"), "primary")));
+      }
+    }
+  }
+
+  dispose() { this.scene?.dispose(); this.scene = undefined; }
+}
+
+function area(points: Point[]): number {
+  if (points.length < 3) return 0;
+  const [e, n] = points[0];
+  return Math.abs(points.reduce((sum, [x, y], i) => {
+    const [xx, yy] = points[(i + 1) % points.length];
+    return sum + (x - e) * (yy - n) - (xx - e) * (y - n);
+  }, 0)) / 2;
+}
+
+function annotationValue(ctx: WorkspaceContext, annotation: Annotation): string {
+  const { points, kind } = annotation;
+  if (kind === "Area") return `${area(points).toFixed(2)} m² · uncertainty unknown (user-drawn points)`;
+  const [a, b] = points;
+  if (kind === "Height difference") {
+    const readings = [a, b].map(p => readingAt(ctx.site.pack, ctx.site.terrain, ...localPoint(p, ctx.site.pack.origin)));
+    if (!readings[0] || !readings[1]) return "Unknown · both points need terrain coverage";
+    return `${formatHeight(readings[1].h - readings[0].h, readings[0].sigma + readings[1].sigma)} · conservative sum of endpoint σ`;
+  }
+  return `${Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(2)} m in plan · point uncertainty unknown`;
+}
+
+function sectionEntry(callback: (points: Point[]) => void, ctx: WorkspaceContext) {
+  const values = el("textarea");
+  values.rows = 3;
+  values.placeholder = "Easting Northing, one point per line";
+  return el("details", "numeric-section", el("summary", "", "Enter section endpoints"),
+    field("Projected endpoints (EPSG:2955)", values), action("Plot section", () => {
+      const projected = parsePoints(values.value);
+      if (projected?.length !== 2) { ctx.report("Enter two valid EPSG:2955 points."); return; }
+      const distance = Math.hypot(projected[0][0] - projected[1][0], projected[0][1] - projected[1][1]);
+      if (!(distance > 0 && distance <= 10_000)) {
+        ctx.report("Enter distinct section endpoints within 10 km of each other."); return;
+      }
+      callback(projected);
+    }));
+}
+
+function parsePoints(value: string): Point[] | null {
+  const lines = value.trim().split(/\n+/).map(row => row.trim().split(/[ ,;]+/).map(Number));
+  if (lines.some(p => p.length !== 2 || p.some(v => !Number.isFinite(v))
+    || p[0] < 100000 || p[0] > 1000000 || p[1] < 0 || p[1] > 10000000)) return null;
+  return lines as Point[];
+}
+
+export function siteWorkspace(ctx: WorkspaceContext): Workspace {
+  const { pack, terrain } = ctx.site;
+  const viewport = new Viewport(ctx, "site", pack);
+  const boundary = pack.provenance.parcel?.all;
+  const boundaryLabel = boundary?.status === "designed" ? "Analysis window" : "Site boundary";
+  const left = el("aside", "rail left", el("h2", "", "Layers"), viewport.layerPanel(),
+    el("div", "legend", el("span", "swatch measured"), "Measured ground",
+      el("span", "swatch inferred"), "Inferred ground", el("span", "swatch outline"), boundaryLabel),
+    el("p", "muted small", "Building outlines are roof footprints. Flow shows modeled terrain flow."));
+  const inspector = el("aside", "rail inspector");
+  const observations = el("details", "source-observations",
+    el("summary", "", "Federal surface observations"));
+  if (pack.observations && terrain.observations) {
+    const content = el("div");
+    mountObservations(content, pack, terrain, { showHeading: false });
+    observations.append(content);
+  } else {
+    observations.append(el("p", "muted small", ctx.project.surface === "fused"
+      ? "Paired federal observations are tied to the base surface. Activate base terrain to inspect them."
+      : "No paired federal observations included in this preview."));
+  }
+  const notice = el("p", "tool-note muted");
+  let tool: Measurement | null = null;
+  const name = input("", "text", "Optional measurement name");
+  const shelf = `sp-annotations-${ctx.project.id}`;
+  let annotations = store<Annotation[]>(shelf, []);
+  const projected = (p: Point) => projectedPoint(p, pack.origin);
+  const toLocal = (p: Point) => localPoint(p, pack.origin);
+  const annotationsList = el("div", "annotations-list");
+  const saveAnnotation = (kind: Measurement, points: Point[]) => {
+    annotations = [...annotations, { name: name.value.trim() || kind, kind, points }];
+    remember(shelf, annotations);
+    name.value = "";
+    renderAnnotations();
+    notice.textContent = annotationValue(ctx, annotations.at(-1)!);
+  };
+  const renderAnnotations = () => {
+    annotationsList.replaceChildren(...annotations.map(item => el("div", "annotation-row",
+      action(item.name, () => {
+        if (item.kind === "Section") viewport.defineSection(item.points.map(toLocal));
+        else { viewport.setPoints(item.points.map(toLocal)); viewport.setView("Plan"); }
+        notice.textContent = annotationValue(ctx, item);
+      }, "quiet"), el("small", "muted", annotationValue(ctx, item)))));
+  };
+  renderAnnotations();
+  const controls = el("div", "tool-buttons");
+  const selectTool = (next: Measurement | null) => {
+    tool = next;
+    viewport.setPoints([]);
+    notice.textContent = next ? next === "Area"
+      ? "Click three or more vertices, then finish the area."
+      : "Choose a start and end point on the plan." : "Select a point to inspect elevation and slope.";
+    if (tool) viewport.setView("Plan");
+    for (const b of controls.querySelectorAll("button")) b.setAttribute("aria-pressed",
+      String(b.dataset.tool === (tool ?? "probe")));
+  };
+  for (const [label, next] of [["Probe", null], ["Measure distance", "Distance"], ["Measure area", "Area"],
+    ["Elevation difference", "Height difference"], ["Draw section", "Section"]] as [string, Measurement | null][]) {
+    const b = action(label, () => selectTool(next));
+    b.dataset.tool = next ?? "probe";
+    controls.append(b);
+  }
+  const commitSection = (points: Point[]) => {
+    saveAnnotation("Section", points);
+    viewport.defineSection(points.map(toLocal));
+    selectTool(null);
+  };
+  viewport.onPick = point => {
+    viewport.mark(point);
+    renderInspector();
+    if (!tool) return;
+    viewport.setPoints([...viewport.points, point]);
+    if (tool === "Area" || viewport.points.length < 2) return;
+    const points = viewport.points.map(projected);
+    if (tool === "Section") commitSection(points);
+    else { const kind = tool; selectTool(null); saveAnnotation(kind, points); viewport.setPoints(points.map(toLocal)); }
+  };
+  const sourceList = el("div", "evidence-list");
+  for (const [status, prov] of Object.entries(pack.provenance.dem ?? {})) {
+    sourceList.append(el("article", "evidence", el("span", "eyebrow", status),
+      el("strong", "", prov.source), el("span", "muted", `Acquired ${prov.acquired}`),
+      el("span", "", prov.sigma_v_m == null ? "Vertical sigma unknown" : `Vertical σ ${Number(prov.sigma_v_m.toPrecision(1))} m · ${prov.sigma_from}`)));
+  }
+  let min = Infinity, max = -Infinity, inferred = 0, valid = 0;
+  for (let i = 0; i < terrain.z.length; i++) {
+    if (!terrain.status[i] || !Number.isFinite(terrain.z[i])) continue;
+    min = Math.min(min, terrain.z[i]); max = Math.max(max, terrain.z[i]);
+    inferred += Number(terrain.status[i] === 2); valid++;
+  }
+  const renderInspector = () => {
+    replace(inspector, el("h2", "", viewport.marker ? "Point inspector" : "Site summary"),
+      viewport.marker ? probeCard(ctx.site, viewport.marker) : el("section", "evidence",
+        el("strong", "hero-value", valid ? `${(min + pack.origin.h).toFixed(1)}–${(max + pack.origin.h).toFixed(1)} m` : "Unknown"),
+        el("p", "muted", "Range of supported terrain cells including the buffer · CGVD2013"),
+        el("p", "", valid ? `${(inferred / valid * 100).toFixed(1)}% of supported cells are inferred` : "No supported cells"),
+        el("p", "", `${pack.layers.parcel.polygons.reduce((sum, polygon) => sum + area(polygon[0]) -
+          polygon.slice(1).reduce((holes, ring) => holes + area(ring), 0), 0).toFixed(0)} m² · ${boundary?.source ?? boundaryLabel}`)),
+      el("h3", "", "Surface evidence"), sourceList, observations,
+      ctx.project.dls?.reason ? el("p", "warning small", `DLS unknown · ${ctx.project.dls.reason}`) : null);
+  };
+  renderInspector();
+  selectTool(null);
+  viewport.render();
+  left.append(el("h2", "", "Measure"), controls,
+    field("Annotation name", name), notice, action("Finish area", () => {
+      if (tool !== "Area" || viewport.points.length < 3) { ctx.report("Add at least three plan vertices."); return; }
+      const polygon = viewport.points.map(projected);
+      selectTool(null);
+      saveAnnotation("Area", polygon);
+      viewport.setPoints([...polygon, polygon[0]].map(toLocal));
+    }), sectionEntry(commitSection, ctx), annotationsList);
+  return { node: spatialLayout("Site", `${ctx.project.surface === "fused" ? "Accepted fused" : "Base"} terrain · ${terrain.cell} m cells`,
+    left, viewport.element, inspector, [], [action("Refresh base terrain", () => {
+      if (ctx.project.surface === "fused" &&
+          !window.confirm("Refresh the base terrain and make it the active surface?")) return;
+      void ctx.run("/jobs", { kind: "build" });
+    })]), dispose: () => viewport.dispose() };
+}
+
+function capital(value: string): string { return value[0].toUpperCase() + value.slice(1); }
+function mutablePoints(feature: Feature): Point[] | null {
+  const g = feature.geometry_projected;
+  if (g.type === "LineString") return g.coordinates;
+  if (g.type === "Polygon" && g.coordinates.length === 1) return g.coordinates[0].slice(0, -1);
+  return null;
+}
+function changePoints(feature: Feature, points: Point[]): Feature {
+  return { ...feature, geometry_projected: feature.kind === "wall" ? { type: "LineString", coordinates: points }
+    : { type: "Polygon", coordinates: [[...points, points[0]]] } };
+}
+
+export function designWorkspace(ctx: WorkspaceContext): Workspace {
+  const { draft } = ctx.draft;
+  const slot = ctx.slot && draft.options[ctx.slot] ? ctx.slot : null;
+  const pref = `sp-design-selection-${ctx.project.id}`;
+  const selectedId = ctx.feature ?? store<string | null>(pref, null);
+  const visible = draft.features.filter(f => f.kind === "keep" || f.option === slot);
+  const selected = visible.find(f => f.id === selectedId);
+  const pack = ctx.checks.status === "current" ? ctx.site.pack : designPack(ctx.site, visible, slot);
+  const viewport = new Viewport(ctx, "design", pack, visible, selected?.id);
+  const origin = ctx.site.pack.origin;
+  const project = (p: Point) => projectedPoint(p, origin);
+  const local = (p: Point) => localPoint(p, origin);
+  const inspector = el("aside", "rail inspector");
+  const hint = el("p", "tool-note muted", "Select an alternative or add a new one.");
+  let tool: Kind | "section" | null = null;
+  const material = select<string>([["lawn", "Lawn"]]);
+  const grade = input("", "number");
+  grade.step = "any";
+  const levelSeed = el("small", "muted");
+  const coords = el("textarea");
+  coords.rows = 5;
+  coords.placeholder = "705002.125 5659022.250";
+  const snap = toggle("Snap to parcel and terrace edges", store(`${pref}-snap`, true),
+    value => remember(`${pref}-snap`, value));
+  const snapEnabled = () => snap.querySelector("input")!.checked;
+  const activeHint = (text: string) => { hint.textContent = text; };
+  const update = async (value: Draft, id: string | null = null) => {
+    remember(pref, id);
+    if (!await ctx.save(value)) return;
+    ctx.open("Design", id ?? undefined);
+  };
+  const choose = (next: Slot | null) => { ctx.option(next); remember(pref, null); ctx.open("Design"); };
+  const candidate = SLOTS.find(s => !(s in draft.options));
+  const name = input(slot ? draft.options[slot] ?? "" : "", "text", "Alternative name");
+  const newAlternative = async (copy: boolean) => {
+    if (!candidate) return;
+    const next = structuredClone(draft);
+    next.options[candidate] = copy && slot ? `${draft.options[slot]} copy` : `Option ${candidate}`;
+    if (copy) next.features.push(...next.features.filter(f => f.option === slot)
+      .map(f => ({ ...f, id: uuid(), option: candidate })));
+    ctx.option(candidate);
+    await update(next);
+  };
+  const options = el("div", "option-bar", action("Existing", () => choose(null), !slot ? "active-option" : ""),
+    ...SLOTS.filter(s => draft.options[s]).map(s => action(draft.options[s]!, () => choose(s), s === slot ? "active-option" : "")),
+    el("span", "status-fill"), action("New alternative", () => { void newAlternative(false); }, "", !candidate),
+    action("Duplicate", () => { void newAlternative(true); }, "", !candidate || !slot));
+  const editOption = el("div", "option-edit",
+    slot ? field("Alternative name", name) : null, slot ? action("Rename", () => {
+      if (!name.value.trim()) { ctx.report("Enter a name for this alternative."); return; }
+      void update({ ...draft, options: { ...draft.options, [slot]: name.value.trim() } });
+    }) : null, slot ? action("Delete alternative", () => {
+      if (!window.confirm("Delete this alternative and its geometry? You can undo this edit.")) return;
+      const next = structuredClone(draft);
+      delete next.options[slot];
+      next.features = next.features.filter(f => f.option !== slot);
+      ctx.option(null);
+      void update(next);
+    }, "quiet danger") : null);
+  const history = (which: "undo" | "redo") => {
+    void ctx.save(null, which).then(saved => { if (saved) ctx.open("Design"); });
+  };
+  const tools = el("div", "tool-buttons", action("Select", () => start(null)));
+  const left = el("aside", "rail left", el("h2", "", "Drawing tools"), tools, snap, hint,
+    el("div", "history", action("Undo", () => history("undo"), "", !ctx.draft.can_undo),
+      action("Redo", () => history("redo"), "", !ctx.draft.can_redo)), el("h2", "", "Features"));
+  for (const kind of ["terrace", "wall", "keep", "section"] as const) {
+    tools.append(action(kind === "section" ? "Draw section" : capital(kind), () => start(kind),
+      "", !slot && (kind === "wall" || kind === "terrace")));
+  }
+  for (let i = 0; i < visible.length; i++) {
+    const f = visible[i];
+    left.append(action(`${capital(f.kind)} ${i + 1} · ${capital(f.material)}${ctx.invalid[f.id] ? " · Review" : ""}`, () => chooseFeature(f.id),
+      `feature-select ${selected?.id === f.id ? "selected-view" : ""} ${ctx.invalid[f.id] ? "danger" : ""}`));
+  }
+  const recalc = () => { void ctx.run("/jobs", { kind: "check" }); };
+
+  function chooseFeature(id: string) { remember(pref, id); ctx.open("Design", id); }
+  function selectMaterial(kind: Kind, selected?: string) {
+    material.replaceChildren(...FORMATS[kind].map(value => {
+      const option = el("option", "", capital(value)); option.value = value; return option;
+    }));
+    if (selected) material.value = selected;
+  }
+  function inspectorForm() {
+    const kind = tool && tool !== "section" ? tool : selected?.kind;
+    const editing = tool ? undefined : selected;
+    if (!kind) {
+      replace(inspector, el("h2", "", "Design inspector"),
+        el("p", "muted", "Select a feature or choose a drawing tool."),
+        el("p", "muted small", "Preview elevations use the accepted surface and draft terrace levels."));
+    } else {
+      selectMaterial(kind, editing?.material);
+      grade.value = editing?.level_m != null ? String(editing.level_m) : "";
+      levelSeed.textContent = "";
+      coords.value = (editing ? mutablePoints(editing) ?? [] : []).map(p => p.join(" ")).join("\n");
+      const seed = action("Seed level from probe", () => {
+        const point = viewport.marker ?? (viewport.points.length ? viewport.points[0] : undefined);
+        const reading = point ? readingAt(ctx.site.pack, ctx.site.terrain, ...point) : null;
+        if (!reading) { ctx.report("Probe a supported terrain point in Site or Plan first."); return; }
+        grade.value = String(reading.h);
+        levelSeed.textContent = `${formatHeight(reading.h, reading.sigma)} · ${reading.status} · ${reading.prov.source}`;
+      });
+      replace(inspector, el("h2", "", editing ? `Edit ${kind}` : `Draw ${kind}`),
+        ...(editing ? (ctx.invalid[editing.id] ?? []).map(issue => el("p", "warning", issue.message)) : []),
+        field(kind === "terrace" ? "Surface" : "Type", material),
+        kind === "terrace" ? field("Finished level (CGVD2013 m)", grade) : null,
+        kind === "terrace" ? seed : null, kind === "terrace" ? levelSeed : null,
+        kind === "wall" ? el("p", "muted small", "Retained height is derived during recalculation.") : null,
+        field("Projected vertices (EPSG:2955)", coords),
+        el("p", "muted small", "One easting and northing per line. Add or remove lines to edit vertices."),
+        action(editing ? "Apply edit" : "Finish drawing", finish, "primary"),
+        editing ? action("Delete feature", deleteFeature, "danger") : action("Cancel drawing", () => start(null), "quiet"));
+    }
+    inspector.append(el("div", "recalc-card", el("h3", "", "Feasibility"),
+      el("p", `badge ${ctx.checks.status === "current" ? "healthy" : ""}`,
+        ctx.checks.status === "current" ? `Current · revision ${ctx.checks.revision}`
+          : ctx.checks.status === "stale" ? "Checks stale" : "Checks pending"),
+      action("Import existing options file", () => {
+        if (window.confirm("Import the saved GeoPackage as this draft? You can undo this edit.")) {
+          void ctx.save(null, "import").then(saved => { if (saved) ctx.open("Design"); });
+        }
+      }, "quiet", !ctx.draft.source_options_sha),
+      el("div", "button-row", action("Validate geometry", () => {
+        void ctx.run("/validate-design", { kind: "check" });
+      }), action("Recalculate checks", recalc, "primary"))), sectionEntry(points => {
+        viewport.defineSection(points.map(local));
+      }, ctx));
+  }
+
+  function start(kind: typeof tool) {
+    tool = kind;
+    viewport.onSelect = kind ? undefined : chooseFeature;
+    viewport.onMove = kind ? undefined : moveVertex;
+    viewport.setPoints([]);
+    activeHint(kind === "section" ? "Choose two points for the section."
+      : kind ? "Click vertices in the plan, or enter EPSG:2955 coordinates. Enter finishes and Escape cancels."
+        : "Select a feature to edit its vertices and properties.");
+    inspectorForm();
+    if (kind) viewport.setView("Plan");
+    else viewport.render();
+  }
+
+  function nearest(point: Point, tolerance: number, exclude?: string): Point {
+    if (!snapEnabled()) return point;
+    const paths = [...originRings(), ...visible.filter(f => f.kind === "terrace" && f.id !== exclude)
+      .flatMap(f => rings(f.geometry_projected).map(line => line.map(local)))];
+    let best = point, distance = tolerance;
+    for (const ring of paths) for (let i = 1; i < ring.length; i++) {
+      const a = ring[i - 1], b = ring[i];
+      const x = b[0] - a[0], y = b[1] - a[1];
+      const t = Math.min(1, Math.max(0, ((point[0] - a[0]) * x + (point[1] - a[1]) * y) / (x*x + y*y || 1)));
+      const p: Point = [a[0] + t * x, a[1] + t * y];
+      const next = Math.hypot(point[0] - p[0], point[1] - p[1]);
+      if (next < distance) { best = p; distance = next; }
+    }
+    return best;
+  }
+  function originRings() { return ctx.site.pack.layers.parcel.polygons.flat(); }
+
+  function moveVertex(index: number, point: Point, tolerance: number) {
+    if (!selected) return;
+    const points = mutablePoints(selected);
+    if (!points) return;
+    points[index] = project(nearest(point, tolerance, selected.id));
+    void update({ ...draft, features: draft.features.map(f => f.id === selected.id
+      ? changePoints(selected, points) : f) }, selected.id);
+  }
+  function deleteFeature() {
+    if (selected && window.confirm("Delete this feature? You can undo this edit.")) {
+      void update({ ...draft, features: draft.features.filter(f => f.id !== selected.id) });
+    }
+  }
+  function finish() {
+    const kind = tool && tool !== "section" ? tool : selected?.kind;
+    if (!kind || tool === "section") return;
+    const points = parsePoints(coords.value);
+    if (!points || points.length < (kind === "wall" ? 2 : 3)) {
+      ctx.report(kind === "wall" ? "At least two projected vertices are required." : "At least three projected vertices are required.");
+      return;
+    }
+    const level = kind === "terrace" ? grade.valueAsNumber : null;
+    if (level !== null && !Number.isFinite(level)) { ctx.report("Enter a finished level in CGVD2013 metres."); return; }
+    const editing = !tool ? selected : undefined;
+    const feature = changePoints({
+      id: editing?.id ?? uuid(), option: kind === "keep" ? null : slot, material: material.value,
+      kind, level_m: level, geometry_projected: { type: "LineString", coordinates: [] },
+    }, points);
+    const features = editing ? draft.features.map(f => f.id === editing.id ? feature : f) : [...draft.features, feature];
+    void update({ ...draft, features }, feature.id);
+  }
+  viewport.onPick = (point, tolerance) => {
+    if (!tool) {
+      viewport.mark(point);
+      const reading = readingAt(ctx.site.pack, ctx.site.terrain, ...point);
+      activeHint(reading ? `Probe ${formatHeight(reading.h, reading.sigma)} · ${reading.status}` : "Probe coverage unknown");
+      return;
+    }
+    const next = tool === "section" ? point : nearest(point, tolerance);
+    const points = [...viewport.points, next];
+    viewport.setPoints(points);
+    if (tool === "section") {
+      if (points.length === 2) { viewport.defineSection(points); tool = null; inspectorForm(); }
+      return;
+    }
+    coords.value = points.map(p => project(p).join(" ")).join("\n");
+    activeHint(`${points.length} points${next !== point ? " · snapped to edge" : ""}`);
+  };
+  viewport.onSelect = chooseFeature;
+  viewport.onMove = moveVertex;
+  inspectorForm();
+  viewport.render();
+  const keys = (event: KeyboardEvent) => {
+    if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (event.key === "Escape" && tool) start(null);
+    if (event.key === "Enter" && tool && !(event.target instanceof HTMLButtonElement)) finish();
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+      event.preventDefault(); history(event.shiftKey ? "redo" : "undo");
+    }
+    if (event.key === "Delete" && selected) deleteFeature();
+  };
+  document.addEventListener("keydown", keys);
+  return { node: spatialLayout("Design", "Draw projected geometry and set finished grades",
+    left, viewport.element, inspector, [options, editOption]), dispose: () => {
+    document.removeEventListener("keydown", keys); viewport.dispose();
+  } };
+}

@@ -43,11 +43,16 @@ def resolve(
     client: CalgaryClient,
     today: date | None = None,
     township: TownshipClient | None = None,
+    *,
+    candidate: tuple[dict, dict] | None = None,
 ) -> dict[str, Any]:
     today = today or date.today()
     out = lot.work / "site.json"
     lock = Lock(lot.lock)
-    fp = fingerprint([lot.project_yaml], {"step": STEP, "dls": township is not None}, root=lot.root)
+    params = {"step": STEP, "dls": township is not None}
+    if candidate is not None:
+        params["candidate"] = candidate
+    fp = fingerprint([lot.project_yaml], params, root=lot.root)
     if not lock.is_stale(STEP, fp, [out]):
         return json.loads(out.read_text())
     lock.invalidate(STEP)
@@ -56,15 +61,22 @@ def resolve(
     provenance: dict[str, Any] = {}
     site: dict[str, Any] = {"name": cfg.name, "crs": WORKING_CRS, "provenance": provenance}
 
-    hit = client.find_address(cfg.address)
+    if candidate is None:
+        hit = client.find_address(cfg.address)
+        row = pick_parcel(
+            client.parcels_at(float(hit["longitude"]), float(hit["latitude"])), cfg.parcel_id
+        )
+    else:
+        hit, row = candidate
     lon, lat = (float(hit["longitude"]), float(hit["latitude"]))
-    row = pick_parcel(client.parcels_at(lon, lat), cfg.parcel_id)
     point = transform_geometry(
         shape({"type": "Point", "coordinates": [lon, lat]}), NAD83_CSRS_GEOGRAPHIC
     )
     site["address"] = {"matched": hit["address"], "geometry": mapping(point)}
     provenance["address"] = _prov(
-        "City of Calgary Parcel Address (9zvu-p8uz)", "exact address match", today.isoformat()
+        hit.get("source", "City of Calgary Parcel Address (9zvu-p8uz)"),
+        hit.get("method", "exact address match"),
+        today.isoformat(),
     )
 
     parcel_ll = shape(row["multipolygon"])
