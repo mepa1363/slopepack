@@ -1,4 +1,4 @@
-;async (camera) => {
+async (camera) => {
   const THREE = await import("three")
   const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js")
   const model = (await new GLTFLoader().loadAsync("yard.gltf")).scene
