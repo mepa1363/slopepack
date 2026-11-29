@@ -1,9 +1,9 @@
 {
-  "base_build_seconds": 4.36,
-  "base_cached_refresh_seconds": 0.82,
-  "plan_probe_to_second_animation_frame_ms": 18.7,
-  "client_emulated_first_render_ms": 109.3,
-  "client_emulated_synchronized_render_ms": 3.94,
+  "base_build_seconds": 3.52,
+  "base_cached_refresh_seconds": 0.83,
+  "plan_probe_to_second_animation_frame_ms": 19.8,
+  "client_emulated_first_render_ms": 97.4,
+  "client_emulated_synchronized_render_ms": 3.23,
   "chromium": "159.0.8154.6",
-  "pack_bytes": 688747
+  "pack_bytes": 719696
 }
