@@ -1,13 +1,14 @@
 import * as THREE from "three";
-import type { Point, Terrain } from "./pack";
+import type { Pack, Point, Terrain } from "./pack";
 import { measuredMeshHeightAt, toThree } from "./scene";
+import { mountDeckSketch } from "./deck-sketch";
 
 type GardenMark = [number, number, number, number];
-type Study = "existing" | "deck" | "garden";
+type Study = "existing" | "deck" | "garden" | "sketch";
 
 interface StudyData {
   scan: string;
-  deck: { corners: [Point, Point, Point, Point]; height: number };
+  deck: { corners: [Point, Point, Point, Point]; height: number; fromMap?: boolean };
   garden: {
     path: GardenMark[];
     gravel: GardenMark;
@@ -156,7 +157,7 @@ function contextCloud(encoded: string): THREE.Points {
 }
 
 export function mountDesignStudies(
-  host: HTMLElement, input: string, scene: THREE.Scene, terrain: Terrain,
+  host: HTMLElement, input: string, scene: THREE.Scene, terrain: Terrain, origin: Pack["origin"],
   render: () => void, switchView: (plan: boolean) => void,
 ) {
   const data = JSON.parse(input) as StudyData;
@@ -173,6 +174,7 @@ export function mountDesignStudies(
       <button type="button" data-study="existing">Existing</button>
       <button type="button" data-study="deck">North deck</button>
       <button type="button" data-study="garden">Stone garden</button>
+      <button type="button" data-study="sketch">Draw deck</button>
     </div>
     <div class="placement-actions" aria-label="View">
       <button type="button" data-study-view="3d" aria-pressed="true">3D view</button>
@@ -180,17 +182,26 @@ export function mountDesignStudies(
     </div>
     <label class="placement-check"><input type="checkbox" data-study-scan checked>Show captured scan</label>
     <div data-study-notes aria-live="polite"></div>
+    <div data-study-sketch hidden></div>
   `;
   const scan = host.querySelector<HTMLInputElement>("[data-study-scan]")!;
   const notes = host.querySelector<HTMLElement>("[data-study-notes]")!;
+  const sketchPanel = host.querySelector<HTMLElement>("[data-study-sketch]")!;
+  const sketch = mountDeckSketch(sketchPanel, terrain, origin, render);
+  container.add(sketch.group);
   const copies: Record<Study, string> = {
     existing: "<h3>Existing slope and stone</h3><p>The fence-aligned scan shows the boulders and the north and east fence runs. Blue marks the mapped parcel. Red marks the roof outline.</p>",
-    deck: "<h3>Level timber deck</h3><p>The deck starts at the interpreted boulder zone and stops just inside the north and east fences. The trial platform spans the boulder zone.</p><p>Captured points extend through the west side at this illustrative deck level. Check those points and confirm access from the house before choosing a level or detailing support.</p>",
+    deck: data.deck.fromMap
+      ? "<h3>Deck from your map markup</h3><p>The trial footprint follows the red outline approximately. Verify the fence, stone clearance and access on site.</p>"
+      : "<h3>Level timber deck</h3><p>The trial platform spans the interpreted boulder zone near the north and east fences.</p><p>Captured points extend through the west side at this illustrative deck level. Check those points and confirm access from the house before choosing a level or detailing support.</p>",
     garden: "<h3>Japanese-inspired stone garden</h3><p>Keep the existing boulders as the focal point. A stepping-stone route leads to a small gravel clearing, with evergreen mounds, grasses and one sculptural evergreen.</p><p>Planting positions are illustrative. Check sunlight and footing along the slope before fixing the route or choosing plants.</p>",
+    sketch: "",
   };
   const select = (value: Study) => {
     deck.visible = value === "deck";
     garden.visible = value === "garden";
+    sketch.group.visible = value === "sketch";
+    sketchPanel.hidden = !sketch.group.visible;
     notes.innerHTML = copies[value];
     for (const item of host.querySelectorAll<HTMLButtonElement>("[data-study]"))
       item.setAttribute("aria-pressed", String(item.dataset.study === value));
@@ -210,5 +221,18 @@ export function mountDesignStudies(
     render();
   });
   select("existing");
-  return container;
+  function pick(ray: THREE.Raycaster, ground: THREE.Intersection | undefined, plan: boolean): boolean {
+    if (!sketch.group.visible) return false;
+    let point = ground?.point;
+    if (!plan && context.visible) {
+      ray.params.Points = { threshold: 0.075 };
+      const hit = ray.intersectObject(context).find(candidate => candidate.index !== undefined);
+      if (hit?.index !== undefined && (!ground || hit.distance <= ground.distance + 0.05)) {
+        point = new THREE.Vector3().fromBufferAttribute(context.geometry.getAttribute("position"), hit.index);
+      }
+    }
+    sketch.pick(point);
+    return true;
+  }
+  return { group: container, pick };
 }

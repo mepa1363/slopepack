@@ -303,17 +303,30 @@ async function main(): Promise<void> {
   // click for elevation (primary pointer only, so lifting a finger after a pinch is not a pick)
   const probe = $("probe");
   const ray = new THREE.Raycaster();
-  let down: [number, number] | null = null;
+  let down: [number, number, number] | null = null;
   canvas.addEventListener("pointerdown", (e) => {
-    down = e.isPrimary ? [e.clientX, e.clientY] : null;
+    down = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY, e.pointerId] : null;
   });
+  canvas.addEventListener("pointermove", (e) => {
+    if (down && e.pointerId === down[2] && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) down = null;
+  });
+  canvas.addEventListener("pointercancel", () => { down = null; });
   canvas.addEventListener("pointerup", (e) => {
+    const start = down;
+    down = null;
     if (tab === "explore") return;
-    if (!e.isPrimary || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+    if (!start || e.pointerId !== start[2] || Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 5) return;
     const r = canvas.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
     const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
     ray.setFromCamera(ndc, activeCamera());
     const hit = ray.intersectObject(built.terrain)[0];
+    if (tab === "studies" && studies?.pick(ray, hit, studiesPlan)) {
+      built.marker.visible = false;
+      probe.style.display = "none";
+      render();
+      return;
+    }
     if (hit) showReading(hit.point.x, -hit.point.z);
   });
 
@@ -399,7 +412,7 @@ async function main(): Promise<void> {
   const studiesPanel = $("design-studies");
   const studiesInput = $("design-studies-data").textContent?.trim();
   const studies = studiesInput
-    ? mountDesignStudies(studiesPanel, studiesInput, built.scene, terrain, render, plan => {
+    ? mountDesignStudies(studiesPanel, studiesInput, built.scene, terrain, pack.origin, render, plan => {
       studiesPlan = plan;
       setTab("studies");
     })
@@ -415,6 +428,8 @@ async function main(): Promise<void> {
     studyOrbit = new OrbitControls(studyPerspective, canvas);
     studyPan = new OrbitControls(studyOrtho, canvas);
     studyPan.enableRotate = false;
+    studyPan.mouseButtons.LEFT = THREE.MOUSE.PAN;
+    studyPan.touches.ONE = THREE.TOUCH.PAN;
     studyPan.screenSpacePanning = true;
     for (const controls of [studyOrbit, studyPan]) {
       controls.target.copy(focus);
@@ -445,7 +460,7 @@ async function main(): Promise<void> {
     if (explorationMaterial || studies) {
       built.terrain.material = studying && studyGround ? studyGround : (exploring && explorationMaterial ? explorationMaterial : slopeMaterial);
     }
-    if (studies) studies.visible = studying;
+    if (studies) studies.group.visible = studying;
     for (const [id, , , group] of defs) {
       if (studying) group.visible = id === "terrain" || id === "outlines";
       else if (exploring) group.visible = id === "terrain" || id === "outlines";
