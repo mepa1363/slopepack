@@ -81,7 +81,7 @@ def _is_current(
 ) -> bool:
     """A pack is current only while the inputs it was built from are unchanged.
 
-    Manifests written before `check_fingerprint` existed cannot be verified, so they are
+    Manifests written before `check_fingerprint` existed cannot be confirmed as current, so they are
     listed but never reported as current.
     """
     if "check_fingerprint" not in manifest or surface is None:
