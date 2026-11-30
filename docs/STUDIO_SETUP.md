@@ -19,10 +19,22 @@ On Linux, install the Chromium OS libraries with `uv run playwright install --wi
 
 On macOS, open **SlopePack Studio.command** in Finder after setup. The operator launch command on either supported platform is `uv run slopepack studio`. The launcher opens the browser on `127.0.0.1:8765`. Keep the launcher running while Studio is open. Use `--root` for a different local library or `--port` if 8765 is occupied. The project's view preferences are tied to the browser origin, so use the same port to restore them after a restart.
 
+Studio guides you through four steps: **Site**, **Design**, **Compare** and **Deliver**. One primary button at the top right always names the next action: **New project**, **Finish setup**, **Prepare for Studio**, **Start a design**, **Run checks**, **Create client pack** or **Download client pack**. Use the step tabs to go back to any earlier step.
+
 1. Select **New project** and search by a Calgary street address or parcel identifier. Review the boundary, roof footprint and coverage, then confirm the candidate and terrain project.
-2. Use **Site** for the terrain probe, evidence, measurements and sections. Saved annotations stay in this browser profile. Use **Capture** when you have optional scan or independent QA evidence. Use the original City `.asc` and matching `.prj` together for a purchased DEM. Confirm the vertical datum from the delivery notes.
-3. In **Design**, create an alternative, draw terraces and enter absolute CGVD2013 grades. Draw walls along terrace edges and use Keep for protected areas. The inspector accepts projected coordinates as an alternative to pointer input. Use **Recalculate checks** after committing draft edits.
-4. Review quantities, ranges and rule evidence in **Compare**. Select the alternatives and formats under **Deliver**, acknowledge the preliminary limitations, and generate and download the ZIP. Deselect all alternatives for an existing-conditions delivery. Open the generated client viewer and the PDF before sharing.
+2. **Site.** Use the terrain probe, evidence, measurements and sections. Saved annotations stay in this browser profile.
+3. **Design.** Create an alternative, draw terraces and enter absolute CGVD2013 grades. Draw walls along terrace edges and use Keep for protected areas. The inspector accepts projected coordinates as an alternative to pointer input. Use **Run checks** after committing draft edits.
+4. **Compare** and **Deliver.** Review quantities, ranges and rule evidence in **Compare**. Under **Deliver**, select the alternatives and formats, acknowledge the preliminary limitations, then generate and download the ZIP. Deselect all alternatives for an existing-conditions delivery. Open the generated client viewer and the PDF before sharing.
+
+Optional terrain work lives under the **Advanced** menu in the header, not in the step tabs. **Improve terrain (scan, checkpoints, City DEM)** opens the former Capture screen for a phone scan, independent checkpoints or a purchased DEM. Use the original City `.asc` and matching `.prj` together and confirm the vertical datum from the delivery notes. **Rebuild terrain from source** reruns the site build. **Load options file edited in QGIS** imports a saved options GeoPackage as the draft and is disabled when there is none. **Prepare for Studio** appears when a project needs it (see below).
+
+### Reconnect screen
+
+Studio talks to the launcher with a private, per-launch session. If the page has no valid session, for example after the launcher restarted or you opened `127.0.0.1:8765` in a new tab, Studio shows **Reconnect to Studio** instead of an empty library. Your projects are safe on this computer. Open **SlopePack Studio.command** again, or use the URL that `uv run slopepack studio --no-open` prints, to continue. The screen **Studio isn't running** means the launcher itself cannot be reached. Start it again and reload.
+
+### Projects built with the command line
+
+Studio lists any folder under the library that has a `project.yaml`. A lot built only with the command line is marked **Made with the command line** and shows **Prepare for Studio**. Select it to run the `adopt` job. It makes no network call and changes no source data. It requires a current accepted clip, derives surfaces if needed, builds the site preview and records the accepted-surface fingerprint that delivery needs. Without it, delivery fails with `stale_surface`. It never runs by itself. Adopting resets scan alignment, fused-surface state and QA results, and leaves checks unconfirmed until you run them. If the clip is missing or stale, the lot is unchanged and Studio asks you to rebuild the terrain. See [ADR 0020](adr/0020-adopt-cli-lots.md).
 
 Store a verified federal observation bundle under the lot’s `observations/` folder to retain the paired DTM, DSM and height difference when Studio regenerates its preview. The CLI can build this local bundle with `slopepack surfaces --lot LOT --output LOT/observations` on a compatible HRDEM lot.
 

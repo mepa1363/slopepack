@@ -1,6 +1,6 @@
 # SlopePack Studio v0
 ## Product, UX & implementation specification
-**Agent handoff · 27 November 2026 · Revision 1**
+**Agent handoff · 27 November 2026 · Revision 2 (30 November 2026)**
 
 **Mission:** Turn a Calgary property address into a defensible site model, visually editable landscape alternatives, and a client-ready feasibility pack — without using a terminal or QGIS in the normal workflow.
 
@@ -59,7 +59,7 @@ Users can skip capture, return to any earlier stage and reopen the project after
 ```text
 +--------------------------------------------------------------------------+
 | slopepack. / Hillside residence       Saved   [Recalculate] [Deliver]   |
-| Projects | Site | Capture | Design | Compare | Deliver                   |
+| Projects | Site | Design | Compare | Deliver        [Advanced]       |
 +-----------+-------------------------------------------+------------------+
 | Context   |  3D / Plan / Section     [Fit] [North]     | Inspector        |
 | layers or |                                           | Selected item    |
@@ -73,6 +73,14 @@ Users can skip capture, return to any earlier stage and reopen the project after
 **Layout:** At desktop widths around 1440 px, reserve about 220–260 px for the left rail and 280–340 px for the inspector; canvas flexes. Header 56 px, workspace tabs 44 px, toolbar 40 px, bottom status ~28 px. Use collapsible rails on smaller screens and a resizable section drawer; no fixed-size viewport assumptions. At 1024 px collapse one rail by default. Phone authoring is not required; read-only delivery must work at 375 px.
 
 **Navigation:** Projects opens library; Site is the first workspace after a build. Capture, Design, Compare and Deliver are direct tabs; Compare is disabled with an explanation when there are no checked alternatives. A single checked option may be inspected without comparison. Show readiness, not fake percentages. Active project, active option, layer visibility and camera/selection persist locally as UI preferences; selected object survives view switches where possible.
+
+**Revision 2 (30 November 2026), owner-approved deviation from the original section 2.** The workspace now follows a guided flow instead of six peer tabs.
+- **Steps:** The tabs are Site, Design, Compare and Deliver. Projects is reached from the brand and **All projects**. Capture is no longer a tab.
+- **Capture moved to Advanced:** Capture and QA is reached from an **Advanced** menu in the header as **Improve terrain (scan, checkpoints, City DEM)**. The same menu holds **Rebuild terrain from source**, **Load options file edited in QGIS** and, when needed, **Prepare for Studio**. This deviates from the original rule that Capture is a direct tab. The S03 content, gates and acceptance criteria are unchanged. Scan-refined terrain still cannot be shared.
+- **One next action:** A single primary button names the next step (New project, Finish setup, Prepare for Studio, Start a design, Run checks, Create client pack, Download client pack). Compare and Deliver keep their disabled-with-reason behavior.
+- **Reconnect:** A missing or lost launcher session shows **Reconnect to Studio**. It is never shown as an empty library.
+- **Command-line lots:** They show **Prepare for Studio** ([ADR 0020](adr/0020-adopt-cli-lots.md)). Compare, Deliver and Improve terrain collapse secondary detail behind counted sections.
+- Accuracy, provenance, datum and status rules are unchanged. Only navigation and wording changed.
 
 **Spatial controls:** 3D orbit, pan, zoom, reset/fit and north indicator; plan is orthographic north-up; section uses a user-drawn line and chainage/elevation axes. Shared selection, option and probe are synchronized across views. Do not exaggerate vertical scale by default; if enabled, label multiplier and keep all calculations true-scale. Scale bars must be derived from camera/plan scale, not decorative. Prefer event-driven render and reuse WebGL resources.
 
