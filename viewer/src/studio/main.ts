@@ -4,20 +4,23 @@ import { compareWorkspace, deliverWorkspace } from "./evaluate";
 import type { Workspace, WorkspaceContext } from "./context";
 import { designWorkspace, siteWorkspace } from "./workspaces";
 import { candidateMap } from "./spatial";
-import type { Candidate, Checks, Draft, DraftState, Job, Project, Site, Slot } from "./types";
+import { hiddenInHeader, latestDelivery, nextAction, recovery, type NextAction, type Place, type Recovery,
+  type StepName } from "./flow";
+import type { Candidate, Checks, Delivery, Draft, DraftState, Job, Project, Site, Slot } from "./types";
 import type { DesignIssue } from "./types";
-import { StudioRequestError, action, el, field, input, json, remember, replace, request, select, showError, store } from "./ui";
+import { StudioRequestError, action, chip, el, field, formAction, input, json, remember, replace, request, select, showError,
+  statusChip, store } from "./ui";
 import "./studio.css";
 
-const TAB_NAMES = ["Projects", "Site", "Capture", "Design", "Compare", "Deliver"] as const;
-type Tab = typeof TAB_NAMES[number];
+const STEPS: StepName[] = ["Site", "Design", "Compare", "Deliver"];
+type Tab = Place;
 type Lookup = { name: string; term: string; mode: "address" | "parcel" };
 
 class Studio {
   readonly root = document.querySelector<HTMLElement>("#app")!;
   readonly body = el("main", "page");
   readonly header = el("header", "header");
-  readonly nav = el("nav", "tabs");
+  readonly nav = el("nav", "steps");
   readonly status = el("div", "status");
   readonly jobPanel = el("section", "job-panel");
   readonly notification = el("div", "notification");
@@ -26,6 +29,7 @@ class Studio {
   draft?: DraftState;
   checks?: Checks;
   projects: Project[] = [];
+  deliveries: Delivery[] = [];
   candidates: Record<string, Candidate> = {};
   candidate?: string;
   tab: Tab = "Projects";
@@ -46,6 +50,11 @@ class Studio {
     this.jobPanel.hidden = this.notification.hidden = true;
     this.root.append(this.header, this.nav, this.notification, this.body, this.jobPanel, this.status);
     window.addEventListener("studio:disconnected", () => this.disconnect("session"));
+    document.addEventListener("click", event => {
+      for (const menu of this.header.querySelectorAll<HTMLDetailsElement>("details.advanced-menu")) {
+        if (!(event.target instanceof Node) || !menu.contains(event.target)) menu.open = false;
+      }
+    });
   }
 
   disconnect(kind: "session" | "offline") {
@@ -85,8 +94,8 @@ class Studio {
     const path = this.path;
     const previous = this.project;
     const project = await json<Project>(path);
-    const [draft, checks] = await Promise.all([
-      json<DraftState>(path + "/draft"), json<Checks>(path + "/checks"),
+    const [draft, checks, deliveries] = await Promise.all([
+      json<DraftState>(path + "/draft"), json<Checks>(path + "/checks"), json<Delivery[]>(path + "/deliveries"),
     ]);
     if (project.ready && (!this.site || previous.preview_id !== project.preview_id)) {
       const prefix = path + "/artifacts/" + (project.preview_id ? project.preview_id + "/" : "");
@@ -98,6 +107,7 @@ class Studio {
     this.project = project;
     this.draft = draft;
     this.checks = checks;
+    this.deliveries = deliveries;
   }
 
   async openProject(id: string, tab?: Tab) {
@@ -108,6 +118,7 @@ class Studio {
       this.selectedFeature = undefined;
       this.invalid = {};
       this.site = undefined;
+      this.deliveries = [];
       this.project = await json<Project>(`/projects/${id}`);
       await this.refresh();
       if (!this.project.ready) {
@@ -133,11 +144,127 @@ class Studio {
     this.render();
   }
 
-  report(message: string) {
+  report(message: string, fix?: Recovery | null) {
     if (this.connection) message = "";
     this.message = message;
     this.notification.hidden = !message;
-    this.notification.replaceChildren(el("span", "", message), action("Dismiss", () => this.report(""), "quiet"));
+    replace(this.notification, el("span", "", message),
+      fix ? action(fix.label, () => void this.recover(fix), "primary") : null,
+      action("Dismiss", () => this.report(""), "quiet"));
+  }
+
+  async recover(fix: Recovery) {
+    switch (fix.kind) {
+      case "check": await this.run("/jobs", { kind: "check" }); break;
+      case "base-surface": await this.run("/active-surface", { surface: "base" }, "PUT"); break;
+      case "open-capture": this.navigate("Capture"); break;
+      case "adopt": await this.adopt(); break;
+      case "rebuild": await this.rebuild(); break;
+      case "show-issue": this.navigate("Design", fix.feature); break;
+    }
+  }
+
+  async rebuild() {
+    if (this.project?.surface === "fused" && !window.confirm("Rebuild the terrain from source and make it the active surface?")) return;
+    await this.run("/jobs", { kind: "build" });
+  }
+
+  flow() {
+    return { project: this.project, draft: this.draft, checks: this.checks, deliveries: this.deliveries };
+  }
+
+  async perform(next: NextAction) {
+    switch (next.kind) {
+      case "new": case "setup": this.navigate("Projects"); break;
+      case "start": this.navigate("Design"); break;
+      case "pack": this.navigate("Deliver"); break;
+      case "adopt": await this.adopt(); break;
+      case "check": await this.run("/jobs", { kind: "check" }); break;
+      case "download": await this.downloadLatest(); break;
+    }
+  }
+
+  async downloadLatest() {
+    const delivery = this.project && latestDelivery(this.project, this.deliveries);
+    if (!delivery) return;
+    try {
+      const blob = await (await request(`${this.path}/deliveries/${delivery.id}/pack.zip`)).blob();
+      const url = URL.createObjectURL(blob);
+      const link = el("a");
+      link.href = url;
+      link.download = "slopepack-delivery.zip";
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    } catch (e) { this.fail(e); }
+  }
+
+  nextStepButton(next: NextAction): HTMLButtonElement {
+    const button = action(next.label, () => void this.perform(next), "primary");
+    button.dataset.nextStep = "";
+    return button;
+  }
+
+  /** The step label with a status line. The line describes the button, so the button's name stays short. */
+  stepStatus(step: StepName): HTMLElement {
+    const project = this.project;
+    const checks = this.checks;
+    switch (step) {
+      case "Site": return project?.needs_adopt ? chip("warn", "! Needs preparing") : chip("ok", "✓ Terrain ready");
+      case "Design": {
+        const count = Object.keys(this.draft?.draft.options ?? {}).length;
+        return chip("neutral", count ? `${count} option${count === 1 ? "" : "s"}` : "– No design yet");
+      }
+      case "Compare": return !checks || checks.status === "missing" ? statusChip("missing")
+        : statusChip(checks.status, checks.revision);
+      case "Deliver": {
+        if (project && latestDelivery(project, this.deliveries)) return chip("ok", `✓ Pack ready · revision ${project.revision}`);
+        return this.deliveries.length ? chip("warn", "! Pack out of date") : chip("neutral", "– No pack yet");
+      }
+    }
+  }
+
+  advancedMenu(project: Project): HTMLElement {
+    const menu = el("details", "advanced-menu", el("summary", "", "Advanced"));
+    const item = (label: string, run: () => void, disabled = false) =>
+      action(label, () => { menu.open = false; run(); }, "menu-item", disabled);
+    const items = el("div", "advanced-items",
+      item("Improve terrain (scan, checkpoints, City DEM)", () => this.navigate("Capture")),
+      item("Rebuild terrain from source", () => { void this.rebuild(); }),
+      item("Load options file edited in QGIS", () => {
+        if (!window.confirm("Import the saved GeoPackage as this draft? You can undo this edit.")) return;
+        void this.save(null, "import").then(saved => { if (saved) this.navigate("Design"); });
+      }, !this.draft?.source_options_sha));
+    if (project.needs_adopt) items.append(item("Prepare for Studio", () => { void this.adopt(); }));
+    menu.append(items);
+    menu.addEventListener("keydown", event => {
+      if (event.key !== "Escape" || !menu.open) return;
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    });
+    return menu;
+  }
+
+  renderHeader() {
+    const project = this.connection ? undefined : this.project;
+    const next = this.connection || this.loadFailed ? undefined : nextAction(this.flow());
+    replace(this.header,
+      action("slopepack.", () => this.navigate("Projects"), "brand"),
+      el("span", "app-name", "Studio"),
+      project ? action("All projects", () => this.navigate("Projects"), "all-projects") : null,
+      project ? el("span", "header-project", project.name) : null,
+      el("span", "status-fill"),
+      project?.ready ? this.advancedMenu(project) : null,
+      next && !hiddenInHeader(next, this.tab) ? this.nextStepButton(next) : null);
+  }
+
+  /** When the header hides its next step, the screen's own form button carries `data-next-step` instead. */
+  markNextStep() {
+    if (this.connection || this.loadFailed) return;
+    const next = nextAction(this.flow());
+    if (!hiddenInHeader(next, this.tab)) return;
+    const form = this.body.querySelector(`[data-form-action="${next.kind}"]`);
+    if (form) form.setAttribute("data-next-step", "");
+    else this.header.append(this.nextStepButton(next));
   }
 
   renderStatus() {
@@ -152,15 +279,7 @@ class Studio {
     this.workspace?.dispose?.();
     this.workspace = undefined;
     const project = this.connection ? undefined : this.project;
-    replace(this.header,
-      action("slopepack.", () => this.navigate("Projects"), "brand"),
-      el("span", "app-name", "Studio"),
-      project ? el("span", "header-project", project.name) : null,
-      el("span", "status-fill"),
-      project?.ready && project.needs_adopt
-        ? action("Prepare for Studio", () => void this.adopt(), "primary")
-        : project?.ready ? action("Deliver", () => this.navigate("Deliver"), "primary") : null,
-    );
+    this.renderHeader();
     if (this.connection) {
       this.nav.replaceChildren();
       replace(this.status, el("span", "status-light"), el("span", "", "Not connected"));
@@ -169,20 +288,25 @@ class Studio {
       return;
     }
     const compareReady = Boolean(this.checks?.document?.options.length);
-    this.nav.replaceChildren(...TAB_NAMES.map(tab => {
-      const disabled = tab !== "Projects" && (!project?.ready || (tab === "Compare" && !compareReady));
-      const button = action(tab, () => this.navigate(tab), this.tab === tab ? "active" : "", disabled);
-      button.setAttribute("aria-current", this.tab === tab ? "page" : "false");
+    this.nav.replaceChildren(...STEPS.map(step => {
+      const disabled = !project?.ready || (step === "Compare" && !compareReady);
+      const button = action(step, () => this.navigate(step), this.tab === step ? "active" : "", disabled);
+      button.setAttribute("aria-current", this.tab === step ? "page" : "false");
+      const status = this.stepStatus(step);
+      status.id = `step-status-${step.toLowerCase()}`;
+      status.classList.add("step-status");
+      button.setAttribute("aria-describedby", status.id);
       if (disabled) {
-        button.title = tab === "Compare" && project?.ready ? "Recalculate at least one alternative first." : "Build an accepted site model first.";
-        return el("span", "disabled-tab", button, el("span", "visually-hidden", button.title));
+        button.title = step === "Compare" && project?.ready ? "Run checks on at least one option first." : "Build an accepted site model first.";
+        return el("div", "nav-step", el("span", "disabled-tab", button, el("span", "visually-hidden", button.title)), status);
       }
-      return button;
+      return el("div", "nav-step", button, status);
     }));
     this.renderStatus();
     if (this.tab === "Projects" || !project || !this.site || !this.draft || !this.checks) {
       this.body.replaceChildren(this.library());
       if (this.loadFailed) this.focusHeading();
+      this.markNextStep();
       return;
     }
     const ctx: WorkspaceContext = {
@@ -196,6 +320,7 @@ class Studio {
       Compare: compareWorkspace, Deliver: deliverWorkspace }[this.tab];
     this.workspace = factory(ctx);
     this.body.replaceChildren(this.workspace.node);
+    this.markNextStep();
   }
 
   async adopt() {
@@ -223,7 +348,7 @@ class Studio {
       return true;
     } catch (e) {
       replace(this.status, el("span", "", "Save failed · Retry the edit"));
-      this.report(showError(e));
+      this.fail(e);
       return false;
     }
   }
@@ -251,7 +376,8 @@ class Studio {
           for (const issue of job.error.issues) (this.invalid[issue.feature_id] ??= []).push(issue);
           if (this.tab === "Design") this.render();
         }
-        this.report(job.error?.message ?? `Job ${job.state}. The last accepted result remains available.`);
+        this.report(job.error?.message ?? `Job ${job.state}. The last accepted result remains available.`,
+          recovery(job.error?.code ?? "", { needsAdopt: Boolean(this.project.needs_adopt), issueFeature: job.error?.issues?.[0]?.feature_id }));
         return false;
       }
       if (job.kind === "validate" || job.kind === "check") this.invalid = {};
@@ -278,7 +404,10 @@ class Studio {
 
   fail(error: unknown) {
     if (error instanceof StudioRequestError && error.code === "offline") this.disconnect("offline");
-    else this.report(showError(error));
+    else {
+      const code = error instanceof StudioRequestError ? error.code : "";
+      this.report(showError(error), recovery(code, { needsAdopt: Boolean(this.project?.needs_adopt) }));
+    }
   }
 
   reconnect(): HTMLElement {
@@ -362,7 +491,7 @@ class Studio {
     update();
     page.append(el("div", "page-heading", el("div", "", el("h1", "", "Projects"),
       el("p", "muted", "Calgary site models, alternatives and delivery packs")),
-      action("New project", () => {
+      formAction(action("New project", () => {
         if (this.busy) return;
         this.project = undefined;
         this.site = undefined;
@@ -370,7 +499,7 @@ class Studio {
         this.candidate = undefined;
         this.lookup = { name: "", term: "", mode: "address" };
         this.render();
-      }, "primary")));
+      }, "primary"), "new")));
     if (this.lookup) page.append(this.createPanel(this.lookup));
     page.append(el("section", "library-list", el("div", "row-heading", el("h2", "", "Project library"), archived.label, search), list));
     return page;
@@ -385,6 +514,7 @@ class Studio {
     term.required = true;
     const find = el("button", "primary", "Find parcels");
     find.type = "submit";
+    if (!this.candidate) formAction(find, "setup");
     form.append(find);
     form.addEventListener("submit", async event => {
       event.preventDefault();
@@ -442,7 +572,7 @@ class Studio {
     const details = el("div", "coverage", field("NRCan HRDEM terrain project", terrain),
       ...selected.terrain.map(row => el("p", "muted", `${row.id} · ${(row.coverage * 100).toFixed(1)}% coverage`)),
       el("small", "muted", selected.coverage_error ?? selected.licence), options);
-    details.append(action("Build site model", async () => {
+    details.append(formAction(action("Build site model", async () => {
       try {
         const file = dem.files?.[0];
         const prj = projection.files?.[0];
@@ -456,7 +586,7 @@ class Studio {
           terrain_id: file ? null : terrain.value, dem_upload: upload?.id, projection_upload: projectionUpload?.id,
           vertical_datum: file ? datum.value.trim() : null });
       } catch (e) { this.report(showError(e)); }
-    }, "primary"));
+    }, "primary"), "setup"));
     panel.append(el("div", "candidate-preview", candidateMap(selected.parcel.geometry,
       selected.footprints.map(f => f.geometry)), details));
     return panel;

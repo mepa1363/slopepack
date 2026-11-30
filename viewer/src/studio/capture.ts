@@ -158,7 +158,8 @@ export function captureWorkspace(ctx: WorkspaceContext): Workspace {
       surfaceView, summary("Base QA", data.qa_base), summary("Fused QA", data.qa_fused ?? fit?.qa ?? null));
   }).catch(e => { if (!disposed) ctx.report(showError(e)); });
   return { node: el("div", "review-page", el("div", "page-heading", el("div", "",
-    el("h1", "", "Capture"), el("p", "muted", "Refine the site with private inputs and independent evidence"))),
+    el("h1", "", "Improve terrain (optional)"),
+    el("p", "muted", "For operators with a metric scan, survey checkpoints or a purchased City DEM. Skip this for a normal project."))),
     el("div", "capture-grid", scan, qa, panel), dem),
     dispose: () => { disposed = true; if (previewUrl) URL.revokeObjectURL(previewUrl); } };
 }
