@@ -1,14 +1,15 @@
 {
   "version": 1,
-  "id": "0384f9cd7aca4e0090a3475ae9b04a7d",
+  "id": "cc3beea2cbd64ceb8365d4084da1a2d7",
   "revision": 10,
-  "generated": "2026-11-29T21:11:25.934396+00:00",
+  "generated": "2026-11-30T21:36:50.756771+00:00",
   "crs": "EPSG:2955",
   "vertical_datum": "CGVD2013",
   "surface": "base",
-  "surface_sha256": "e644e238867db2b95a566fa693c0accc9fb5fc03b4895d08132a0d05aadbf4d9",
-  "rules_sha256": "f53b37f42b36820a1edc1aca2cb980f8c868aa7d889e2c1ef9f62f484e7c30c9",
-  "options_sha256": "c50b42cb89f3d9548d33344ef2729907e9b7c8ded7c234fafc4230663f12cdc5",
+  "surface_sha256": "cab80969b36478b8a54b328d26972d7ab2ad0c26ad978a7ce40054941a5093d6",
+  "rules_sha256": "b8a096b2320ffd9b0ef0156d2a9c0cf9181e2284428620e1ff19f9a22da2ff26",
+  "options_sha256": "d833c863b168a30fe7f0527d7da729f0c6a7fdb335aae2edac6ce0eef370f959",
+  "check_fingerprint": "6f1a1a1bd009d48d04108e898a338dae4c8ac35e839c3aa0f5aa620bf966ebfe",
   "options": [
     "A",
     "B"
@@ -28,7 +29,7 @@
     },
     {
       "path": "data/provenance.json",
-      "sha256": "6e965a52eddefe47240afdd30936409229a0a83f913f974a1492df2c40a25906",
+      "sha256": "f51dad2ff439d2a3e6b1766d8607f86462d73f2ba936b90d5151bde91c222566",
       "bytes": 8356
     },
     {
@@ -38,7 +39,7 @@
     },
     {
       "path": "data/site.gpkg",
-      "sha256": "e21d81f39e3a9e78fbc330cdc5e7623932f4312e3e43363f9d2905ec8f4bb9de",
+      "sha256": "5e5be115e942759cfa968dbb6ab8ae54f28e958df2fcb65471ef3398609a512c",
       "bytes": 110592
     },
     {
@@ -48,22 +49,22 @@
     },
     {
       "path": "index.html",
-      "sha256": "292a742b46faf3a26d7017d1b4f1aa52b120a8a84cd43529a408f72990139749",
+      "sha256": "580d960fed94b552235df885195077049f1673024e1dc9c1d436221f3546cae3",
       "bytes": 312911
     },
     {
       "path": "pack.json",
-      "sha256": "83ba1e42107600d6a2e0cc6feabf99c2897d2a7bc33ab9bfb0d0b82c4251b4bf",
+      "sha256": "81545ead30d752bcfeb3cb6fcdd34a958bdb5f6bfd91c78fc0f622eec8247914",
       "bytes": 27551
     },
     {
       "path": "sheet.pdf",
-      "sha256": "3891dce68399164d29e00a4773278d7ef0e8d8550278b5f7f75bf334c32d4bcd",
-      "bytes": 170898
+      "sha256": "ed17b1f10c890452bc7ec4ca8ac5fade443d8a69433490f8019027a4ef62baa5",
+      "bytes": 170797
     },
     {
       "path": "site.dxf",
-      "sha256": "2c1a672022b09854d04b2427859bbcb72f3d52adb877e57bcecf282c1b515f6b",
+      "sha256": "013e94c9491792e498dcf6076383cef88c6ab7df31df5c1d23a2f32f0ff735c5",
       "bytes": 71375
     },
     {
@@ -72,7 +73,7 @@
       "bytes": 495
     }
   ],
-  "bytes": 719696,
+  "bytes": 719595,
   "over_budget": false,
   "qa_status": "unverified",
   "preliminary_acknowledged": true,

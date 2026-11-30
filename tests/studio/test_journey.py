@@ -304,6 +304,7 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         _advanced(page, "Improve terrain")
         expect(page.get_by_role("heading", name="Improve terrain (optional)")).to_be_visible()
         expect(page.get_by_text("No fitted candidate is available.")).to_be_visible()
+        _shot(page, "improve-terrain-1440")
         _shot(page, "capture-unverified-1440")
         _open(page, "Add a phone scan")
         page.get_by_role("button", name="Fit scan").click()
