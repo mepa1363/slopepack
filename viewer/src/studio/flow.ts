@@ -5,7 +5,7 @@ import type { Checks, Delivery, DraftState, Project } from "./types";
 export type StepName = "Site" | "Design" | "Compare" | "Deliver";
 export type Place = StepName | "Projects" | "Capture";
 
-export type NextKind = "new" | "setup" | "adopt" | "start" | "check" | "pack" | "download";
+export type NextKind = "new" | "setup" | "adopt" | "start" | "check" | "standard" | "pack" | "download";
 export interface NextAction {
   kind: NextKind;
   label: string;
@@ -19,7 +19,8 @@ export interface FlowState {
   project?: Project;
   draft?: DraftState;
   checks?: Checks;
-  deliveries?: Delivery[];
+  /** null when the delivery list could not be read. */
+  deliveries?: Delivery[] | null;
 }
 
 const ACTIONS: Record<NextKind, NextAction> = {
@@ -28,6 +29,7 @@ const ACTIONS: Record<NextKind, NextAction> = {
   adopt: { kind: "adopt", label: "Prepare for Studio", target: null, needsForm: false },
   start: { kind: "start", label: "Start a design", target: "Design", needsForm: true },
   check: { kind: "check", label: "Run checks", target: null, needsForm: false },
+  standard: { kind: "standard", label: "Use standard terrain", target: null, needsForm: false },
   pack: { kind: "pack", label: "Create client pack", target: "Deliver", needsForm: true },
   download: { kind: "download", label: "Download client pack", target: null, needsForm: false },
 };
@@ -37,16 +39,19 @@ export function nextAction(state: FlowState): NextAction {
   if (!project) return ACTIONS.new;
   if (!project.ready) return ACTIONS.setup;
   if (project.needs_adopt) return ACTIONS.adopt;
+  // Scan-refined terrain cannot be shared, so the guided path is back to standard terrain.
+  // This comes before the design rules so the primary action is never a control that is disabled downstream.
+  if (project.surface === "fused") return ACTIONS.standard;
   const designed = project.option_count > 0 || Object.keys(draft?.draft.options ?? {}).length > 0;
   if (!designed) return ACTIONS.start;
   if (checks?.status !== "current") return ACTIONS.check;
-  if (!deliveries?.some(delivery => delivery.revision === project.revision)) return ACTIONS.pack;
+  if (!deliveries?.some(delivery => delivery.current)) return ACTIONS.pack;
   return ACTIONS.download;
 }
 
-/** The newest delivery for the project revision, which "Download client pack" fetches. */
-export function latestDelivery(project: Project, deliveries: Delivery[]): Delivery | undefined {
-  return deliveries.filter(delivery => delivery.revision === project.revision)
+/** The newest current delivery, which "Download client pack" fetches. */
+export function latestDelivery(deliveries: Delivery[]): Delivery | undefined {
+  return deliveries.filter(delivery => delivery.current)
     .sort((a, b) => Date.parse(b.generated) - Date.parse(a.generated))[0];
 }
 

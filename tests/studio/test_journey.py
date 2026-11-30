@@ -282,6 +282,12 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         preview = page.get_by_role("button", name="Preview delivery", exact=True)
         expect(preview).to_be_visible(timeout=120_000)
         expect(_next_step(page)).to_have_text("Download client pack")
+        page.set_viewport_size({"width": 1024, "height": 768})
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        assert page.evaluate(
+            "(h => h.scrollWidth <= h.clientWidth)(document.querySelector('header.header'))"
+        )
+        page.set_viewport_size({"width": 1440, "height": 900})
         preview.click()
         expect(page.get_by_title("Client delivery preview")).to_be_visible()
         frame = page.frame_locator('iframe[title="Client delivery preview"]')
@@ -390,6 +396,13 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         existing = next(folder for folder in delivery.parent.iterdir() if folder != delivery)
         assert json.loads((existing / "pack.json").read_text())["checks"] is None
         assert json.loads((delivery / "manifest.json").read_text()) == manifest
+        # The existing-only pack was made at stale checks. Running checks makes it out of date.
+        expect(_next_step(page)).to_have_text("Run checks")
+        _next_step(page).click()
+        expect(page.locator("#step-status-compare")).to_contain_text("Up to date", timeout=90_000)
+        # On Deliver the pack form's own button carries the next step.
+        expect(_next_step(page)).to_have_attribute("data-form-action", "pack")
+        expect(page.locator("#step-status-deliver")).to_contain_text("Pack out of date")
         _tab(page, "Site")
         warm_started = monotonic()
         _advanced(page, "Rebuild terrain from source")
@@ -455,8 +468,14 @@ def test_studio_browser_source_failures_and_city_datum(tmp_path, monkeypatch):
         page.get_by_role("radio", name=ADDRESS + " 000000002").check()
         expect(page.get_by_text("no HRDEM coverage", exact=False)).to_be_visible()
         _shot(page, "projects-ambiguous-coverage-1440")
+        expect(_next_step(page)).to_have_text("Build site model")
         page.get_by_role("button", name="Build site model").click()
         expect(page.get_by_role("alert")).to_contain_text("Select terrain with complete coverage")
+        page.get_by_role("button", name="Close", exact=True).click()
+        expect(_next_step(page)).to_have_text("Finish setup")
+        _next_step(page).click()
+        expect(page.get_by_role("radio", name=ADDRESS + " 000000002")).to_be_checked()
+        expect(_next_step(page)).to_have_text("Build site model")
         page.get_by_text("Use a purchased City 20 cm DEM", exact=True).click()
         page.get_by_label("City ASCII grid").set_input_files(str(city_tile))
         page.get_by_label("Matching City projection file").set_input_files(
@@ -534,6 +553,9 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         expect(
             page.get_by_role("alert").get_by_role("button", name="Show in Design")
         ).to_be_visible()
+        page.get_by_role("alert").get_by_role("button", name="Show in Design").click()
+        expect(page.get_by_role("heading", name="Edit terrace", exact=True)).to_be_visible()
+        expect(page.get_by_role("alert")).to_be_hidden()
         (lot,) = root.iterdir()
         assert not (lot / "options.gpkg").exists()
 
@@ -605,4 +627,14 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         assert 0 < overlay.evaluate("(path) => path.getBBox().height") < 2.8
         _shot(page, "issue-97-unsupported-patio-plan")
         assert set((lot / ".studio" / "deliveries").iterdir()) == {delivery}
+        # Nothing from this project leaks into a new one.
+        page.get_by_role("button", name="All projects", exact=True).click()
+        page.get_by_role("button", name="New project").click()
+        steps = page.get_by_role("navigation", name="Workspaces")
+        expect(steps).to_contain_text("Not built yet")
+        for leaked in ("Terrain ready", "option", "Pack ready", "Up to date"):
+            expect(steps).not_to_contain_text(leaked)
+        expect(_next_step(page)).to_have_text("Find parcels")
+        page.get_by_role("button", name="Close", exact=True).click()
+        expect(_next_step(page)).to_have_text("New project")
         browser.close()

@@ -22,7 +22,7 @@ export function compareWorkspace(ctx: WorkspaceContext): Workspace {
     el("div", "page-heading", el("div", "", el("h1", "", "Compare alternatives"),
       el("p", "muted", "Feasibility screening and bank-volume estimates"))));
   if (!data) {
-    node.append(el("p", "empty", "Recalculate a valid design to compare current quantities."));
+    node.append(el("p", "empty", "Run checks on a valid design to compare current quantities."));
     return { node };
   }
   const name = (slot: Slot) => comparison.names?.[slot] ?? `Option ${slot}`;
@@ -62,11 +62,11 @@ export function compareWorkspace(ctx: WorkspaceContext): Workspace {
       el("div", "", "Maximum retained height ", quantity(w.max_height_m, data!)),
       w.combined_with.length ? el("div", "", `Combined with ${w.combined_with.join(", ")} `,
         quantity(w.combined_height_m, data!)) : null,
-      el("p", "muted", w.permit === null ? statusChip("unknown", w.reason ?? "Preliminary rule screen")
+      el("p", "muted", w.permit === null ? statusChip("unknown", w.reason ?? "no reason recorded")
         : w.permit ? statusChip("review") : "Below screening threshold", w.permit === null ? null : ` · ${w.reason ?? "Preliminary rule screen"}`),
       action("Inspect " + w.id, () => openFinding(o.option as Slot, w.id), "quiet")))) : "No proposed walls"));
   row("Foundation drainage", opts.map(o => el("div", "finding",
-    engineChip(o.drainage.status, o.drainage.reason ?? "Preliminary transect screen"),
+    engineChip(o.drainage.status, o.drainage.reason ?? "no reason recorded"),
     o.drainage.status === "unknown" ? null : el("p", "muted", o.drainage.reason ?? "Preliminary transect screen"),
     o.drainage.min_fall_pct ? el("div", "", "Sample minimum fall ", quantity(o.drainage.min_fall_pct, data!)) : null,
     el("p", "muted small", "Individual transect locations are unavailable in the checks document."))));
@@ -166,7 +166,7 @@ export function deliverWorkspace(ctx: WorkspaceContext): Workspace {
   }).catch(e => { if (!disposed) ctx.report(showError(e)); });
   const panel = el("aside", "delivery-settings", el("h2", "", "Export settings"),
     current ? el("p", "", statusChip("current", ctx.checks.revision)) :
-      el("p", "warning", "Existing conditions only. Recalculate to include alternatives."),
+      el("p", "warning", "Existing conditions only. Run checks to include alternatives."),
     ctx.project.surface === "fused" ? el("p", "warning", "Activate base terrain before sharing. Scan-derived deliveries are disabled.") : null,
     ...[...selections.values()].map(({ box }) => box),
     field("Starting alternative", starting), field("Contractor", contractor), field("Client note", note),

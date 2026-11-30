@@ -442,7 +442,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
         field(kind === "terrace" ? "Surface" : "Type", material),
         kind === "terrace" ? field("Finished level (CGVD2013 m)", grade) : null,
         kind === "terrace" ? seed : null, kind === "terrace" ? levelSeed : null,
-        kind === "wall" ? el("p", "muted small", "Retained height is derived during recalculation.") : null,
+        kind === "wall" ? el("p", "muted small", "Retained height is derived when you run checks.") : null,
         field("Projected vertices (EPSG:2955)", coords),
         el("p", "muted small", "One easting and northing per line. Add or remove lines to edit vertices."),
         action(editing ? "Apply edit" : "Finish drawing", finish, "primary"),

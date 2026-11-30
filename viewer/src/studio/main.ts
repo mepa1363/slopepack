@@ -29,7 +29,8 @@ class Studio {
   draft?: DraftState;
   checks?: Checks;
   projects: Project[] = [];
-  deliveries: Delivery[] = [];
+  /** null when the delivery list could not be read; only the Deliver step reports that. */
+  deliveries: Delivery[] | null = [];
   candidates: Record<string, Candidate> = {};
   candidate?: string;
   tab: Tab = "Projects";
@@ -89,13 +90,27 @@ class Studio {
   get slot() { return store<Slot | null>(`sp-slot-${this.project?.id}`, null); }
   set slot(value: Slot | null) { remember(`sp-slot-${this.project?.id}`, value); }
 
+  /** Forget everything about the open project so no option count or pack state leaks into the next one. */
+  clearProject() {
+    this.project = undefined;
+    this.site = undefined;
+    this.draft = undefined;
+    this.checks = undefined;
+    this.deliveries = [];
+  }
+
   async refresh() {
     if (!this.project) return;
     const path = this.path;
     const previous = this.project;
     const project = await json<Project>(path);
     const [draft, checks, deliveries] = await Promise.all([
-      json<DraftState>(path + "/draft"), json<Checks>(path + "/checks"), json<Delivery[]>(path + "/deliveries"),
+      json<DraftState>(path + "/draft"), json<Checks>(path + "/checks"),
+      json<Delivery[]>(path + "/deliveries").catch((e: unknown) => {
+        // An unreadable manifest must not block opening the project. The Deliver step shows "Pack status unknown".
+        if (e instanceof StudioRequestError && (e.code === "session" || e.code === "offline")) throw e;
+        return null;
+      }),
     ]);
     if (project.ready && (!this.site || previous.preview_id !== project.preview_id)) {
       const prefix = path + "/artifacts/" + (project.preview_id ? project.preview_id + "/" : "");
@@ -117,8 +132,7 @@ class Studio {
       this.candidate = undefined;
       this.selectedFeature = undefined;
       this.invalid = {};
-      this.site = undefined;
-      this.deliveries = [];
+      this.clearProject();
       this.project = await json<Project>(`/projects/${id}`);
       await this.refresh();
       if (!this.project.ready) {
@@ -173,9 +187,21 @@ class Studio {
     return { project: this.project, draft: this.draft, checks: this.checks, deliveries: this.deliveries };
   }
 
+  /** Open the create form for the project that still needs setup. */
+  reopenLookup() {
+    const project = this.project;
+    if (project && !project.ready) {
+      this.lookup = { name: project.name, term: project.address || project.parcel_id || "",
+        mode: project.parcel_id && !project.address ? "parcel" : "address" };
+    }
+    this.navigate("Projects");
+  }
+
   async perform(next: NextAction) {
     switch (next.kind) {
-      case "new": case "setup": this.navigate("Projects"); break;
+      case "new": this.navigate("Projects"); break;
+      case "setup": this.reopenLookup(); break;
+      case "standard": await this.run("/active-surface", { surface: "base" }, "PUT"); break;
       case "start": this.navigate("Design"); break;
       case "pack": this.navigate("Deliver"); break;
       case "adopt": await this.adopt(); break;
@@ -185,7 +211,7 @@ class Studio {
   }
 
   async downloadLatest() {
-    const delivery = this.project && latestDelivery(this.project, this.deliveries);
+    const delivery = latestDelivery(this.deliveries ?? []);
     if (!delivery) return;
     try {
       const blob = await (await request(`${this.path}/deliveries/${delivery.id}/pack.zip`)).blob();
@@ -209,7 +235,8 @@ class Studio {
     const project = this.project;
     const checks = this.checks;
     switch (step) {
-      case "Site": return project?.needs_adopt ? chip("warn", "! Needs preparing") : chip("ok", "✓ Terrain ready");
+      case "Site": return !project?.ready ? chip("neutral", "– Not built yet")
+        : project.needs_adopt ? chip("warn", "! Needs preparing") : chip("ok", "✓ Terrain ready");
       case "Design": {
         const count = Object.keys(this.draft?.draft.options ?? {}).length;
         return chip("neutral", count ? `${count} option${count === 1 ? "" : "s"}` : "– No design yet");
@@ -217,8 +244,12 @@ class Studio {
       case "Compare": return !checks || checks.status === "missing" ? statusChip("missing")
         : statusChip(checks.status, checks.revision);
       case "Deliver": {
-        if (project && latestDelivery(project, this.deliveries)) return chip("ok", `✓ Pack ready · revision ${project.revision}`);
-        return this.deliveries.length ? chip("warn", "! Pack out of date") : chip("neutral", "– No pack yet");
+        if (!this.deliveries) return chip("neutral", "– Pack status unknown");
+        const latest = latestDelivery(this.deliveries);
+        if (!project || !latest) return this.deliveries.length ? chip("warn", "! Pack out of date") : chip("neutral", "– No pack yet");
+        const flags = [latest.qa_status === "failed" ? "QA failed" : "", latest.over_budget ? "over size budget" : ""].filter(Boolean);
+        return flags.length ? chip("warn", `! Pack ready · revision ${project.revision} · ${flags.join(" · ")}`)
+          : chip("ok", `✓ Pack ready · revision ${project.revision}`);
       }
     }
   }
@@ -477,7 +508,7 @@ class Studio {
               { archived: !project.archived, expected_revision: project.revision });
             this.projects = this.projects.map(existing => existing.id === updated.id ? updated : existing);
             if (this.project?.id === updated.id) {
-              if (updated.archived) { this.project = undefined; this.site = undefined; }
+              if (updated.archived) this.clearProject();
               else this.project = updated;
             }
             this.render();
@@ -489,17 +520,18 @@ class Studio {
     search.addEventListener("input", update);
     archived.control.addEventListener("change", update);
     update();
+    const newProject = action("New project", () => {
+      if (this.busy) return;
+      this.clearProject();
+      this.candidates = {};
+      this.candidate = undefined;
+      this.lookup = { name: "", term: "", mode: "address" };
+      this.render();
+    }, "primary");
+    // While the create form is open its own button leads, so the heading's button is not marked.
+    if (!this.lookup) formAction(newProject, "new");
     page.append(el("div", "page-heading", el("div", "", el("h1", "", "Projects"),
-      el("p", "muted", "Calgary site models, alternatives and delivery packs")),
-      formAction(action("New project", () => {
-        if (this.busy) return;
-        this.project = undefined;
-        this.site = undefined;
-        this.candidates = {};
-        this.candidate = undefined;
-        this.lookup = { name: "", term: "", mode: "address" };
-        this.render();
-      }, "primary"), "new")));
+      el("p", "muted", "Calgary site models, alternatives and delivery packs")), newProject));
     if (this.lookup) page.append(this.createPanel(this.lookup));
     page.append(el("section", "library-list", el("div", "row-heading", el("h2", "", "Project library"), archived.label, search), list));
     return page;
@@ -514,7 +546,7 @@ class Studio {
     term.required = true;
     const find = el("button", "primary", "Find parcels");
     find.type = "submit";
-    if (!this.candidate) formAction(find, "setup");
+    if (!this.candidate) formAction(find, this.project ? "setup" : "new");
     form.append(find);
     form.addEventListener("submit", async event => {
       event.preventDefault();

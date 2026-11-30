@@ -72,8 +72,16 @@ def test_next_step_and_advanced_menu_prepare_command_line_lot(cli_library):
             expect(
                 menu.get_by_role("button", name="Load options file edited in QGIS")
             ).to_be_disabled()
+            page.keyboard.press("Tab")
             page.keyboard.press("Escape")
             expect(menu).to_be_hidden()
+            expect(page.locator(".advanced-menu > summary")).to_be_focused()
+            page.set_viewport_size({"width": 1024, "height": 768})
+            assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+            assert page.evaluate(
+                "(h => h.scrollWidth <= h.clientWidth)(document.querySelector('header.header'))"
+            )
+            page.set_viewport_size({"width": 1440, "height": 900})
             step.click()
             expect(page.get_by_text("Revision 1")).to_be_visible()
             expect(page.locator("[data-next-step]")).to_have_text("Start a design")

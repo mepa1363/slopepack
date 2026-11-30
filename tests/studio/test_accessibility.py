@@ -211,10 +211,16 @@ def test_keyboard_only_tabs_options_and_deliver(studio):
 
     # The Advanced menu opens with Enter and its items are reachable with Tab.
     _press_on(page, page.locator(".advanced-menu > summary"))
+    menu = page.locator(".advanced-menu")
+    expect(menu).to_have_attribute("open", "")
+    page.keyboard.press("Escape")
+    expect(menu).not_to_have_attribute("open", "")
+    expect(page.locator(".advanced-menu > summary")).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(menu).to_have_attribute("open", "")
     improve = page.get_by_role("button", name="Improve terrain", exact=False)
     _press_on(page, improve)
     expect(page.get_by_role("heading", name="Improve terrain (optional)")).to_be_visible()
-    expect(page.locator(".advanced-menu")).not_to_have_attribute("open", "")
     _press_on(page, tabs.get_by_role("button", name="Design", exact=True))
     expect(tabs.get_by_role("button", name="Design", exact=True)).to_have_attribute(
         "aria-current", "page"
