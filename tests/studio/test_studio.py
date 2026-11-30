@@ -436,3 +436,41 @@ def test_adopt_refuses_wrong_revision(cli_library):
     with pytest.raises(StudioError) as caught:
         engine.adopt(cli, None, expected=5)
     assert caught.value.code == "stale_revision"
+
+
+def test_delivery_current_flag_follows_checks_surface_and_revision(cli_library):
+    projects, cli = cli_library
+    adopted = _run_job(projects, cli, "adopt", partial(engine.adopt, cli, expected=0))
+    assert adopted["state"] == "succeeded", adopted.get("error")
+    assert delivery.deliveries(cli) == []
+    made = _run_job(projects, cli, "package", _deliver(cli, 1))
+    assert made["state"] == "succeeded", made.get("error")
+    (item,) = delivery.deliveries(cli)
+    assert item["current"] is True
+    assert "current" not in json.loads(
+        (delivery.studio_dir(cli) / "deliveries" / item["id"] / "manifest.json").read_text()
+    )
+    assert "check_fingerprint" in item
+
+    base = engine.state(cli)
+    engine.save_state(cli, {**base, "check_fingerprint": "changed-rules-or-geometry"})
+    assert delivery.deliveries(cli)[0]["current"] is False
+    engine.save_state(cli, base)
+    assert delivery.deliveries(cli)[0]["current"] is True
+    engine.save_state(cli, {**base, "revision": base["revision"] + 1})
+    assert delivery.deliveries(cli)[0]["current"] is False
+    engine.save_state(cli, base)
+
+
+def test_legacy_manifest_without_check_fingerprint_is_listed_but_not_current(cli_library):
+    projects, cli = cli_library
+    _run_job(projects, cli, "adopt", partial(engine.adopt, cli, expected=0))
+    _run_job(projects, cli, "package", _deliver(cli, 1))
+    (item,) = delivery.deliveries(cli)
+    path = delivery.studio_dir(cli) / "deliveries" / item["id"] / "manifest.json"
+    manifest = json.loads(path.read_text())
+    del manifest["check_fingerprint"]
+    path.write_text(json.dumps(manifest))
+    (legacy,) = delivery.deliveries(cli)
+    assert legacy["id"] == item["id"]
+    assert legacy["current"] is False

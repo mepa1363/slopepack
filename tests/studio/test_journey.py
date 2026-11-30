@@ -93,6 +93,19 @@ def _tab(page, name):
     ).click()
 
 
+def _advanced(page, label):
+    """Open the header's Advanced menu and choose an item."""
+    page.locator(".advanced-menu > summary").click()
+    page.get_by_role("button", name=label).click()
+
+
+def _next_step(page):
+    """The single primary next action; exactly one element carries data-next-step."""
+    step = page.locator("[data-next-step]")
+    expect(step).to_have_count(1)
+    return step
+
+
 def _click_projected(page, x, y):
     screen = page.locator(".plan-map").evaluate(
         """(map, [x, y]) => {
@@ -156,6 +169,9 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         build_seconds = monotonic() - build_started
         expect(page.get_by_text("DLS unknown", exact=False)).to_be_visible()
         expect(page.locator("canvas.three-map")).to_be_visible()
+        expect(_next_step(page)).to_have_text("Start a design")
+        expect(page.get_by_role("button", name="Rebuild terrain from source")).to_be_hidden()
+        expect(page.get_by_role("button", name="Refresh base terrain")).to_have_count(0)
         page.get_by_role("button", name="Close job status").click()
         _shot(page, "site-3d-1440")
         page.get_by_role("button", name="Plan", exact=True).click()
@@ -191,9 +207,12 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         expect(page.get_by_text("horizontal length 20.00 m", exact=False)).to_be_visible()
         _shot(page, "site-section-1440")
 
-        _tab(page, "Design")
-        page.get_by_role("button", name="New alternative").click()
+        page.get_by_role("button", name="Start a design").click()
+        expect(page.get_by_role("heading", name="Design", exact=True)).to_be_visible()
+        expect(_next_step(page)).to_have_text("New alternative")
+        _next_step(page).click()
         expect(page.get_by_role("button", name="Option A", exact=True)).to_be_visible()
+        expect(_next_step(page)).to_have_text("Run checks")
         # The pointer-created polygon tests the visual gesture. Replace its coordinates with
         # exact design coordinates before checking analytic engine quantities.
         low = [(705002, 5659024), (705012, 5659024), (705012, 5659032), (705002, 5659032)]
@@ -223,37 +242,52 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         _shot(page, "design-plan-1024")
         page.set_viewport_size({"width": 1440, "height": 900})
-        page.get_by_role("button", name="Recalculate checks").click()
-        expect(page.get_by_text("Current · revision", exact=False)).to_be_visible(timeout=90_000)
+        _next_step(page).click()
+        expect(page.locator("main").get_by_text("Up to date · revision")).to_be_visible(
+            timeout=90_000
+        )
+        expect(_next_step(page)).to_have_text("Create client pack")
         _tab(page, "Compare")
+        expect(page.get_by_role("button", name="Run checks")).to_have_count(0)
+        expect(page.locator("main").get_by_text("Up to date · revision")).to_be_visible()
         expect(page.get_by_role("heading", name="Compare alternatives")).to_be_visible()
         expect(page.get_by_role("row", name="Cut (bank)", exact=False)).to_contain_text(
             "40 m³ [14–66]"
         )
         expect(page.get_by_role("row", name="Fill (bank)", exact=False)).to_contain_text("80 m³")
         expect(page.get_by_role("row", name="Foundation drainage", exact=False)).to_contain_text(
-            "unknown"
+            "Unknown"
         )
         _shot(page, "compare-unknown-1440")
         page.get_by_role("button", name="Inspect A-1", exact=True).click()
         expect(page.get_by_role("heading", name="Edit wall", exact=True)).to_be_visible()
 
-        _tab(page, "Capture")
+        _advanced(page, "Improve terrain")
+        expect(page.get_by_role("heading", name="Improve terrain (optional)")).to_be_visible()
         expect(page.get_by_text("No fitted candidate is available.")).to_be_visible()
         _shot(page, "capture-unverified-1440")
         page.get_by_role("button", name="Fit scan").click()
         expect(page.get_by_role("alert")).to_contain_text("metric scan")
         _shot(page, "capture-missing-input-1440")
 
-        _tab(page, "Deliver")
+        _next_step(page).click()
+        expect(page.get_by_role("heading", name="Deliver", exact=True)).to_be_visible()
+        expect(_next_step(page)).to_have_text("Generate pack")
         page.get_by_label(
             "I acknowledge unresolved checks and the preliminary limitations."
         ).check()
         page.get_by_label("Contractor").fill("Synthetic contractor")
         page.get_by_label("Client note").fill("Review the two terrace concepts.")
-        page.get_by_role("button", name="Generate pack").click()
+        _next_step(page).click()
         preview = page.get_by_role("button", name="Preview delivery", exact=True)
         expect(preview).to_be_visible(timeout=120_000)
+        expect(_next_step(page)).to_have_text("Download client pack")
+        page.set_viewport_size({"width": 1024, "height": 768})
+        assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+        assert page.evaluate(
+            "(h => h.scrollWidth <= h.clientWidth)(document.querySelector('header.header'))"
+        )
+        page.set_viewport_size({"width": 1440, "height": 900})
         preview.click()
         expect(page.get_by_title("Client delivery preview")).to_be_visible()
         frame = page.frame_locator('iframe[title="Client delivery preview"]')
@@ -265,6 +299,9 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         with page.expect_download() as download:
             page.get_by_role("button", name="Download ZIP").click()
         assert download.value.failure() is None
+        with page.expect_download() as header_download:
+            _next_step(page).click()
+        assert header_download.value.failure() is None
 
         (lot,) = list((tmp_path / "lots").iterdir())
         (delivery,) = list((lot / ".studio" / "deliveries").iterdir())
@@ -319,7 +356,7 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         assert mobile.get_by_text("Scan Alignment", exact=True).count() == 0
         assert not mobile_errors
         _shot(mobile, "client-375")
-        _tab(page, "Capture")
+        _advanced(page, "Improve terrain")
         checks = tmp_path / "five-checkpoints.csv"
         checks.write_text(
             "id,x,y,height_m,vertical_datum\n"
@@ -349,7 +386,8 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
             timeout=30_000
         )
         _tab(page, "Compare")
-        expect(page.get_by_text("Stale checks", exact=False)).to_be_visible()
+        expect(page.locator("main").get_by_text("Out of date")).to_be_visible()
+        expect(_next_step(page)).to_have_text("Run checks")
         _shot(page, "compare-stale-1440")
         _tab(page, "Deliver")
         expect(page.get_by_text("Existing conditions only.", exact=False)).to_be_visible()
@@ -358,9 +396,16 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         existing = next(folder for folder in delivery.parent.iterdir() if folder != delivery)
         assert json.loads((existing / "pack.json").read_text())["checks"] is None
         assert json.loads((delivery / "manifest.json").read_text()) == manifest
+        # The existing-only pack was made at stale checks. Running checks makes it out of date.
+        expect(_next_step(page)).to_have_text("Run checks")
+        _next_step(page).click()
+        expect(page.locator("#step-status-compare")).to_contain_text("Up to date", timeout=90_000)
+        # On Deliver the pack form's own button carries the next step.
+        expect(_next_step(page)).to_have_attribute("data-form-action", "pack")
+        expect(page.locator("#step-status-deliver")).to_contain_text("Pack out of date")
         _tab(page, "Site")
         warm_started = monotonic()
-        page.get_by_role("button", name="Refresh base terrain").click()
+        _advanced(page, "Rebuild terrain from source")
         expect(page.locator(".status")).to_contain_text("Revision 12", timeout=60_000)
         warm_seconds = monotonic() - warm_started
         expect(page.get_by_text("Acquire DEM · cached")).to_be_visible()
@@ -423,8 +468,14 @@ def test_studio_browser_source_failures_and_city_datum(tmp_path, monkeypatch):
         page.get_by_role("radio", name=ADDRESS + " 000000002").check()
         expect(page.get_by_text("no HRDEM coverage", exact=False)).to_be_visible()
         _shot(page, "projects-ambiguous-coverage-1440")
+        expect(_next_step(page)).to_have_text("Build site model")
         page.get_by_role("button", name="Build site model").click()
         expect(page.get_by_role("alert")).to_contain_text("Select terrain with complete coverage")
+        page.get_by_role("button", name="Close", exact=True).click()
+        expect(_next_step(page)).to_have_text("Finish setup")
+        _next_step(page).click()
+        expect(page.get_by_role("radio", name=ADDRESS + " 000000002")).to_be_checked()
+        expect(_next_step(page)).to_have_text("Build site model")
         page.get_by_text("Use a purchased City 20 cm DEM", exact=True).click()
         page.get_by_label("City ASCII grid").set_input_files(str(city_tile))
         page.get_by_label("Matching City projection file").set_input_files(
@@ -495,10 +546,16 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         assert overlay.evaluate("(path) => path.getBBox().width") == pytest.approx(1, abs=1e-7)
         assert overlay.evaluate("(path) => path.getBBox().height") == pytest.approx(6, abs=1e-7)
         _shot(page, "issue-97-rejected-patio-plan")
-        page.get_by_role("button", name="Recalculate checks").click()
+        _next_step(page).click()
         expect(page.get_by_role("alert")).to_contain_text(
             "Move the flagged geometry inside the parcel.", timeout=30_000
         )
+        expect(
+            page.get_by_role("alert").get_by_role("button", name="Show in Design")
+        ).to_be_visible()
+        page.get_by_role("alert").get_by_role("button", name="Show in Design").click()
+        expect(page.get_by_role("heading", name="Edit terrace", exact=True)).to_be_visible()
+        expect(page.get_by_role("alert")).to_be_hidden()
         (lot,) = root.iterdir()
         assert not (lot / "options.gpkg").exists()
 
@@ -508,14 +565,16 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         )
         page.get_by_role("button", name="Apply edit").click()
         expect(overlay).to_have_count(0)
-        page.get_by_role("button", name="Recalculate checks").click()
-        expect(page.get_by_text("Current · revision", exact=False)).to_be_visible(timeout=90_000)
+        page.get_by_role("button", name="Run checks").click()
+        expect(page.locator("main").get_by_text("Up to date · revision")).to_be_visible(
+            timeout=90_000
+        )
         _shot(page, "issue-97-accepted-patio-plan")
         _tab(page, "Deliver")
         page.get_by_label(
             "I acknowledge unresolved checks and the preliminary limitations."
         ).check()
-        page.get_by_role("button", name="Generate pack").click()
+        _next_step(page).click()
         expect(page.get_by_role("button", name="Preview delivery", exact=True)).to_be_visible(
             timeout=120_000
         )
@@ -528,7 +587,7 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
             "704999.25 5659022\n705001.25 5659022\n705001.25 5659028\n704999.25 5659028"
         )
         page.get_by_role("button", name="Apply edit").click()
-        expect(page.get_by_text("Checks stale", exact=True)).to_be_visible()
+        expect(page.locator("main").get_by_text("Out of date")).to_be_visible()
         _form_feature(
             page,
             "Keep",
@@ -539,8 +598,10 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
                 (704999.25, 5659028),
             ],
         )
-        page.get_by_role("button", name="Recalculate checks").click()
-        expect(page.get_by_text("Current · revision", exact=False)).to_be_visible(timeout=90_000)
+        page.get_by_role("button", name="Run checks").click()
+        expect(page.locator("main").get_by_text("Up to date · revision")).to_be_visible(
+            timeout=90_000
+        )
         plan_terrace = page.locator(".plan-map .feature.terrace")
         assert plan_terrace.evaluate("(path) => path.getBBox().width") == pytest.approx(0.90)
         page.get_by_role("button", name="Keep", exact=True).first.click()
@@ -557,7 +618,7 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
             "705011 5659021.2\n705013 5659021.2\n705013 5659024\n705011 5659024"
         )
         page.get_by_role("button", name="Apply edit").click()
-        page.get_by_role("button", name="Recalculate checks").click()
+        page.get_by_role("button", name="Run checks").click()
         expect(page.get_by_role("alert")).to_contain_text(
             "Review missing or inferred ground under the design.", timeout=30_000
         )
@@ -566,4 +627,14 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         assert 0 < overlay.evaluate("(path) => path.getBBox().height") < 2.8
         _shot(page, "issue-97-unsupported-patio-plan")
         assert set((lot / ".studio" / "deliveries").iterdir()) == {delivery}
+        # Nothing from this project leaks into a new one.
+        page.get_by_role("button", name="All projects", exact=True).click()
+        page.get_by_role("button", name="New project").click()
+        steps = page.get_by_role("navigation", name="Workspaces")
+        expect(steps).to_contain_text("Not built yet")
+        for leaked in ("Terrain ready", "option", "Pack ready", "Up to date"):
+            expect(steps).not_to_contain_text(leaked)
+        expect(_next_step(page)).to_have_text("Find parcels")
+        page.get_by_role("button", name="Close", exact=True).click()
+        expect(_next_step(page)).to_have_text("New project")
         browser.close()

@@ -5,7 +5,7 @@ import type { Workspace, WorkspaceContext } from "./context";
 import { defaultLayers, designPack, layers, localPoint, probeCard, projectedPoint, renderPlan,
   rings, section, type Visibility } from "./spatial";
 import type { Draft, Feature, Kind, Slot } from "./types";
-import { action, el, field, input, remember, replace, select, store, toggle } from "./ui";
+import { action, el, field, formAction, input, remember, replace, select, statusChip, store, toggle } from "./ui";
 
 type View = "3D" | "Plan" | "Section";
 type Measurement = "Distance" | "Area" | "Height difference" | "Section";
@@ -316,11 +316,7 @@ export function siteWorkspace(ctx: WorkspaceContext): Workspace {
       viewport.setPoints([...polygon, polygon[0]].map(toLocal));
     }), sectionEntry(commitSection, ctx), annotationsList);
   return { node: spatialLayout("Site", `${ctx.project.surface === "fused" ? "Accepted fused" : "Base"} terrain · ${terrain.cell} m cells`,
-    left, viewport.element, inspector, [], [action("Refresh base terrain", () => {
-      if (ctx.project.surface === "fused" &&
-          !window.confirm("Refresh the base terrain and make it the active surface?")) return;
-      void ctx.run("/jobs", { kind: "build" });
-    })]), dispose: () => viewport.dispose() };
+    left, viewport.element, inspector), dispose: () => viewport.dispose() };
 }
 
 function capital(value: string): string { return value[0].toUpperCase() + value.slice(1); }
@@ -385,7 +381,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   };
   const options = el("div", "option-bar", choice("Existing", !slot, () => choose(null)),
     ...SLOTS.filter(s => draft.options[s]).map(s => choice(draft.options[s]!, s === slot, () => choose(s))),
-    el("span", "status-fill"), action("New alternative", () => { void newAlternative(false); }, "", !candidate),
+    el("span", "status-fill"), formAction(action("New alternative", () => { void newAlternative(false); }, "", !candidate), "start"),
     action("Duplicate", () => { void newAlternative(true); }, "", !candidate || !slot));
   const editOption = el("div", "option-edit",
     slot ? field("Alternative name", name) : null, slot ? action("Rename", () => {
@@ -415,8 +411,6 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     left.append(action(`${capital(f.kind)} ${i + 1} · ${capital(f.material)}${ctx.invalid[f.id] ? " · Review" : ""}`, () => chooseFeature(f.id),
       `feature-select ${selected?.id === f.id ? "selected-view" : ""} ${ctx.invalid[f.id] ? "danger" : ""}`));
   }
-  const recalc = () => { void ctx.run("/jobs", { kind: "check" }); };
-
   function chooseFeature(id: string) { remember(pref, id); ctx.open("Design", id); }
   function selectMaterial(kind: Kind, selected?: string) {
     material.replaceChildren(...FORMATS[kind].map(value => {
@@ -448,24 +442,18 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
         field(kind === "terrace" ? "Surface" : "Type", material),
         kind === "terrace" ? field("Finished level (CGVD2013 m)", grade) : null,
         kind === "terrace" ? seed : null, kind === "terrace" ? levelSeed : null,
-        kind === "wall" ? el("p", "muted small", "Retained height is derived during recalculation.") : null,
+        kind === "wall" ? el("p", "muted small", "Retained height is derived when you run checks.") : null,
         field("Projected vertices (EPSG:2955)", coords),
         el("p", "muted small", "One easting and northing per line. Add or remove lines to edit vertices."),
         action(editing ? "Apply edit" : "Finish drawing", finish, "primary"),
         editing ? action("Delete feature", deleteFeature, "danger") : action("Cancel drawing", () => start(null), "quiet"));
     }
     inspector.append(el("div", "recalc-card", el("h3", "", "Feasibility"),
-      el("p", `badge ${ctx.checks.status === "current" ? "healthy" : ""}`,
-        ctx.checks.status === "current" ? `Current · revision ${ctx.checks.revision}`
-          : ctx.checks.status === "stale" ? "Checks stale" : "Checks pending"),
-      action("Import existing options file", () => {
-        if (window.confirm("Import the saved GeoPackage as this draft? You can undo this edit.")) {
-          void ctx.save(null, "import").then(saved => { if (saved) ctx.open("Design"); });
-        }
-      }, "quiet", !ctx.draft.source_options_sha),
+      ctx.checks.status === "current" ? statusChip("current", ctx.checks.revision)
+        : statusChip(ctx.checks.status, ctx.checks.status === "stale" ? ctx.checks.revision : undefined),
       el("div", "button-row", action("Validate geometry", () => {
         void ctx.run("/validate-design", { kind: "check" });
-      }), action("Recalculate checks", recalc, "primary"))), sectionEntry(points => {
+      }))), sectionEntry(points => {
         viewport.defineSection(points.map(local));
       }, ctx));
   }

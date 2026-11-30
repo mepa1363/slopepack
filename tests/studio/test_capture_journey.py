@@ -12,7 +12,7 @@ import rasterio
 from playwright.sync_api import expect, sync_playwright
 from shapely.geometry import box, mapping
 from tests.conftest import make_plane_lot
-from tests.studio.test_journey import _shot, _tab
+from tests.studio.test_journey import _advanced, _shot, _tab
 
 from slopepack.project import LotPaths
 from slopepack.steps.derive import derive
@@ -106,7 +106,7 @@ def test_private_alignment_and_surface_acceptance(lot, tmp_path):
             page.on("pageerror", lambda err: errors.append(str(err)))
             page.goto(f"{server.origin}/#session={server.session}")
             page.get_by_role("button", name="Open", exact=True).click()
-            _tab(page, "Capture")
+            _advanced(page, "Improve terrain")
             page.get_by_label("Scan metadata and confirmed controls").set_input_files(str(invalid))
             expect(page.get_by_role("alert")).to_contain_text("units")
             page.get_by_label("Local scan", exact=True).set_input_files(str(scan))
@@ -141,11 +141,15 @@ def test_private_alignment_and_surface_acceptance(lot, tmp_path):
             _shot(page, "capture-fused-mask-1440")
             page.get_by_role("button", name="Accept fused surface").click()
             expect(page.get_by_text("Accepted fused surface active")).to_be_visible(timeout=150_000)
+            step = page.locator("[data-next-step]")
+            expect(step).to_have_count(1)
+            expect(step).to_have_text("Use standard terrain")
+            expect(step).to_be_enabled()
             _tab(page, "Site")
             expect(page.get_by_text("Accepted fused terrain · 0.1 m cells")).to_be_visible()
             _tab(page, "Deliver")
             expect(page.get_by_role("button", name="Generate pack")).to_be_disabled()
-            _tab(page, "Capture")
+            _advanced(page, "Improve terrain")
             page.get_by_role("button", name="Keep base", exact=True).click()
             expect(page.get_by_text("Base surface active")).to_be_visible(timeout=90_000)
             assert _digest(base) == base_hash

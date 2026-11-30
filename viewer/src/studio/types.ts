@@ -88,4 +88,6 @@ export type Surfaces = {
 export type Delivery = {
   id: string; revision: number; generated: string; options: Slot[];
   formats: string[]; bytes: number; over_budget: boolean; qa_status: string;
+  /** Server-computed: built from the current surface, checks and revision. */
+  current: boolean;
 };

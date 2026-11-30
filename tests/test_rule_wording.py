@@ -174,6 +174,9 @@ def test_viewer_and_studio_sources_never_claim_compliance(path) -> None:
 
 
 def test_studio_labels_stay_preliminary() -> None:
-    text = (ROOT / "viewer/src/studio/evaluate.ts").read_text()
+    # The wall permit label lives in the shared status chip (ui.ts); the rest is in evaluate.ts.
+    text = "".join(
+        (ROOT / f"viewer/src/studio/{name}.ts").read_text() for name in ("evaluate", "ui")
+    )
     for phrase in ("Review required", "Below screening threshold", "Preliminary"):
         assert phrase in text

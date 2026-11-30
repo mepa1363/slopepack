@@ -2,7 +2,7 @@ import type { ChecksDoc, Quantity } from "../pack";
 import { quantityText } from "../probe";
 import type { Workspace, WorkspaceContext } from "./context";
 import type { Delivery, Slot } from "./types";
-import { action, el, field, input, json, request, select, showError, toggle } from "./ui";
+import { action, el, engineChip, field, formAction, input, json, request, select, showError, statusChip, toggle } from "./ui";
 
 function quantity(q: Quantity, document: ChecksDoc): HTMLElement {
   return el("details", "quantity", el("summary", "", quantityText(q)), el("div", "quantity-info",
@@ -20,10 +20,9 @@ export function compareWorkspace(ctx: WorkspaceContext): Workspace {
   const data = comparison.document;
   const node = el("div", "review-page",
     el("div", "page-heading", el("div", "", el("h1", "", "Compare alternatives"),
-      el("p", "muted", "Feasibility screening and bank-volume estimates")),
-    action("Recalculate", () => { void ctx.run("/jobs", { kind: "check" }); }, "primary")));
+      el("p", "muted", "Feasibility screening and bank-volume estimates"))));
   if (!data) {
-    node.append(el("p", "empty", "Recalculate a valid design to compare current quantities."));
+    node.append(el("p", "empty", "Run checks on a valid design to compare current quantities."));
     return { node };
   }
   const name = (slot: Slot) => comparison.names?.[slot] ?? `Option ${slot}`;
@@ -36,8 +35,9 @@ export function compareWorkspace(ctx: WorkspaceContext): Workspace {
     ctx.open("Design", feature);
   };
   node.append(el("div", comparison.status === "current" ? "info-callout" : "warning",
-    comparison.status === "current" ? `Current checks · revision ${comparison.revision}`
-      : `Stale checks · previous revision ${comparison.revision}. Recalculate for current results.`));
+    comparison.status === "current" ? statusChip("current", comparison.revision)
+      : statusChip("stale", comparison.revision),
+    comparison.status === "current" ? null : " Showing the previous results. Run checks for current results."));
   const opts = data.options;
   const table = el("table", "comparison");
   const head = el("thead", "", el("tr", "", el("th", "", "Metric"),
@@ -62,14 +62,16 @@ export function compareWorkspace(ctx: WorkspaceContext): Workspace {
       el("div", "", "Maximum retained height ", quantity(w.max_height_m, data!)),
       w.combined_with.length ? el("div", "", `Combined with ${w.combined_with.join(", ")} `,
         quantity(w.combined_height_m, data!)) : null,
-      el("p", "muted", `${w.permit === null ? "Unknown" : w.permit ? "Review required" : "Below screening threshold"} · ${w.reason ?? "Preliminary rule screen"}`),
+      el("p", "muted", w.permit === null ? statusChip("unknown", w.reason ?? "no reason recorded")
+        : w.permit ? statusChip("review") : "Below screening threshold", w.permit === null ? null : ` · ${w.reason ?? "Preliminary rule screen"}`),
       action("Inspect " + w.id, () => openFinding(o.option as Slot, w.id), "quiet")))) : "No proposed walls"));
   row("Foundation drainage", opts.map(o => el("div", "finding",
-    el("strong", "", o.drainage.status), el("p", "muted", o.drainage.reason ?? "Preliminary transect screen"),
+    engineChip(o.drainage.status, o.drainage.reason ?? "no reason recorded"),
+    o.drainage.status === "unknown" ? null : el("p", "muted", o.drainage.reason ?? "Preliminary transect screen"),
     o.drainage.min_fall_pct ? el("div", "", "Sample minimum fall ", quantity(o.drainage.min_fall_pct, data!)) : null,
     el("p", "muted small", "Individual transect locations are unavailable in the checks document."))));
   row("Geometry conflicts", opts.map(o => o.conflicts.length ? el("div", "cell-stack", ...o.conflicts.map(f =>
-    el("div", "finding", `${f.status} · ${f.kind.replaceAll("_", " ")}`,
+    el("div", "finding", engineChip(f.status), ` ${f.kind.replaceAll("_", " ")} `,
       quantity(f.overlap_m2, data!), action("Inspect " + f.a, () => openFinding(o.option as Slot, f.a), "quiet"))))
     : "No conflicts reported by this check"));
   row("Material takeoff", opts.map(o => el("div", "cell-stack",
@@ -163,18 +165,18 @@ export function deliverWorkspace(ctx: WorkspaceContext): Workspace {
     if (!items.length) list.append(el("p", "muted", "No deliveries generated."));
   }).catch(e => { if (!disposed) ctx.report(showError(e)); });
   const panel = el("aside", "delivery-settings", el("h2", "", "Export settings"),
-    current ? el("p", "muted", `Current checks · revision ${ctx.checks.revision}`) :
-      el("p", "warning", "Existing conditions only. Recalculate to include alternatives."),
+    current ? el("p", "", statusChip("current", ctx.checks.revision)) :
+      el("p", "warning", "Existing conditions only. Run checks to include alternatives."),
     ctx.project.surface === "fused" ? el("p", "warning", "Activate base terrain before sharing. Scan-derived deliveries are disabled.") : null,
     ...[...selections.values()].map(({ box }) => box),
     field("Starting alternative", starting), field("Contractor", contractor), field("Client note", note),
     el("fieldset", "format-list", el("legend", "", "Formats"), ...formatInputs.map(({ box }) => box)),
     evidenceNote, acknowledgement,
-    action("Generate pack", () => {
+    formAction(action("Generate pack", () => {
       void ctx.run("/deliveries", { options: chosen(), starting_option: starting.value || null,
         formats: formatInputs.filter(i => i.box.querySelector("input")!.checked).map(i => i.format),
         contractor: contractor.value, note: note.value, acknowledged: acknowledgement.querySelector("input")!.checked });
-    }, "primary", ctx.project.surface === "fused"));
+    }, "primary", ctx.project.surface === "fused"), "pack"));
   return { node: el("div", "review-page",
     el("div", "page-heading", el("div", "", el("h1", "", "Deliver"),
       el("p", "muted", "Prepare a local client pack from an accepted revision"))),
