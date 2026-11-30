@@ -8,15 +8,15 @@ Each gate is a separate verdict. Passing one never implies the next.
 
 - On a fresh clone, `ruff check`, `ruff format --check`, `tsc` and `pytest` pass in CI with `SLOPEPACK_STRICT_TESTS=1`: 0 failures, and no skips other than `optional_tool` tests.
 - T01–T11 pass on a recorded main commit. The T12 measurement harness runs and its results are recorded.
-- Every Studio JavaScript chunk is under 500 kB. The portable pack is at most 2 MB on the synthetic lot.
+- Every Studio JavaScript chunk is under 500 kB, except the three.js vendor chunk (about 526 kB), which is a recorded review decision: the owner accepted it on 2026-11-29. It has a hard 540 kB ceiling in `tests/viewer/test_bundle_size.py`. The portable pack is at most 2 MB on the synthetic lot.
 - No MVP code path imports a frozen R&D module (see below).
 - `docs/verification/STUDIO_V0_REPORT.md` names the verified commit SHA.
 
 ## Gate 2 · Field-validated (needs your fieldwork)
 
-- At least three consented Calgary lots (simple slope, steep or terraced, obstructed or uncertain) are built end to end. Data vintage and consent are recorded privately.
+- **Decision (2026-11-29, owner):** the internal MVP needs **one** lot: the owner's own property. It is built end to end, with data vintage recorded privately. Full Studio v0 still calls for three lots (simple slope, steep or terraced, obstructed or uncertain); until then, field claims are limited to that single lot.
 - Residuals against independent checkpoints are reported per lot.
-- At least one lot has five or more held-out scan-measured checkpoints with p95 absolute residual of 0.10 m or less. If not, scan accuracy is labelled **unverified**.
+- That lot has five or more held-out scan-measured checkpoints with p95 absolute residual of 0.10 m or less. If not, scan accuracy is labelled **unverified**.
 - T12 budgets are measured on a real laptop and a real phone ([runbook](PERFORMANCE_RUNBOOK.md) once merged).
 - Procedure: [FIELD_VALIDATION.md](FIELD_VALIDATION.md).
 

@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "id": "de2faea132964cdca7232d4ea04c9a7f",
+  "id": "0384f9cd7aca4e0090a3475ae9b04a7d",
   "revision": 10,
-  "generated": "2026-11-28T03:24:53.075168+00:00",
+  "generated": "2026-11-29T21:11:25.934396+00:00",
   "crs": "EPSG:2955",
   "vertical_datum": "CGVD2013",
   "surface": "base",
-  "surface_sha256": "2943a3b8942a8c038c13762a958229e8c0cc4417f987ebda9dedbc7465604031",
-  "rules_sha256": "89395484bcd14deac5a9de9b19c412f01a812f0b48a5e4ab53060ad0d1f3961b",
-  "options_sha256": "8f8b1c552e575fc3231d3cb0052f3f60b493e1f9906e50fa1e2ea131cf7fa402",
+  "surface_sha256": "e644e238867db2b95a566fa693c0accc9fb5fc03b4895d08132a0d05aadbf4d9",
+  "rules_sha256": "f53b37f42b36820a1edc1aca2cb980f8c868aa7d889e2c1ef9f62f484e7c30c9",
+  "options_sha256": "c50b42cb89f3d9548d33344ef2729907e9b7c8ded7c234fafc4230663f12cdc5",
   "options": [
     "A",
     "B"
@@ -23,22 +23,22 @@
   "files": [
     {
       "path": "data/checks.csv",
-      "sha256": "65ccf708523b5f6e0e790022309f787d5a5299a97a94d54018c1ac251439dec6",
-      "bytes": 10887
+      "sha256": "2dcce528b9f2832c748ca147c1fa67098135ee5d358cf7304134d864528eb548",
+      "bytes": 10903
     },
     {
       "path": "data/provenance.json",
-      "sha256": "778c67576bc00332119a7e3e052ba0395092d5282a330dbb363f0c3260920bb4",
-      "bytes": 7908
+      "sha256": "6e965a52eddefe47240afdd30936409229a0a83f913f974a1492df2c40a25906",
+      "bytes": 8356
     },
     {
       "path": "data/site.geojson",
-      "sha256": "c7cd399312b64f3d1ea568a3a1551dcd385b5e0ec2815d81ddf3a7f881859ea6",
-      "bytes": 5498
+      "sha256": "f710b668f54faeb85a77b993c9f3e334032858b398cff7bf62871cd72b5dac23",
+      "bytes": 5494
     },
     {
       "path": "data/site.gpkg",
-      "sha256": "4a62baffaf1413cc3efa1cad59ed059224489fbaa9522573bde01214b2876142",
+      "sha256": "e21d81f39e3a9e78fbc330cdc5e7623932f4312e3e43363f9d2905ec8f4bb9de",
       "bytes": 110592
     },
     {
@@ -48,23 +48,23 @@
     },
     {
       "path": "index.html",
-      "sha256": "1f24b7d314c7d5f09ee4a37657cb5b8787fa1bc50c3abc9851866a232edca733",
-      "bytes": 283625
+      "sha256": "292a742b46faf3a26d7017d1b4f1aa52b120a8a84cd43529a408f72990139749",
+      "bytes": 312911
     },
     {
       "path": "pack.json",
-      "sha256": "b536e25d0482d709c4f57122153517bcb045477791441876e9a48ffb8d00081c",
-      "bytes": 26817
+      "sha256": "83ba1e42107600d6a2e0cc6feabf99c2897d2a7bc33ab9bfb0d0b82c4251b4bf",
+      "bytes": 27551
     },
     {
       "path": "sheet.pdf",
-      "sha256": "fa403b6ada2326029f3ee2f38f9eb64536c7356bf9aab41b28ffa4fb7fa20cfd",
-      "bytes": 170517
+      "sha256": "3891dce68399164d29e00a4773278d7ef0e8d8550278b5f7f75bf334c32d4bcd",
+      "bytes": 170898
     },
     {
       "path": "site.dxf",
-      "sha256": "fbab46f1b25f65463090c448bb38aba205cba6d0275bb82ae8e1b6767f0535fb",
-      "bytes": 71287
+      "sha256": "2c1a672022b09854d04b2427859bbcb72f3d52adb877e57bcecf282c1b515f6b",
+      "bytes": 71375
     },
     {
       "path": "terrain.bin.gz",
@@ -72,8 +72,9 @@
       "bytes": 495
     }
   ],
-  "bytes": 688747,
+  "bytes": 719696,
   "over_budget": false,
   "qa_status": "unverified",
-  "preliminary_acknowledged": true
+  "preliminary_acknowledged": true,
+  "federal_surface_observations_included": false
 }
