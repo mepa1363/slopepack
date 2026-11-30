@@ -174,6 +174,8 @@ class Projects:
             "surface": "base",
             **{k: v for k, v in state.items() if k not in {"draft", "undo", "redo"}},
             "ready": bool(state.get("preview_id") or (lot.pack / "index.html").is_file()),
+            # A lot built with the command line has a pack but no Studio preview yet.
+            "needs_adopt": not state.get("preview_id") and (lot.pack / "index.html").is_file(),
         }
 
 
@@ -253,7 +255,7 @@ class Cancelled(Exception):
 
 
 JobType = Literal[
-    "resolve", "build", "check", "package", "fuse", "qa", "activate", "validate", "align"
+    "resolve", "build", "adopt", "check", "package", "fuse", "qa", "activate", "validate", "align"
 ]
 JobTask = Callable[["Job"], dict]
 

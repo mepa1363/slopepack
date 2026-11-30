@@ -1,5 +1,6 @@
 """Same-origin HTTP service for locally launched Studio."""
 
+import errno
 import hmac
 import json
 import mimetypes
@@ -67,6 +68,10 @@ class CheckRequest(RevisionRequest):
     kind: Literal["check"] = "check"
 
 
+class AdoptRequest(RevisionRequest):
+    kind: Literal["adopt"]
+
+
 class CaptureRequest(RevisionRequest):
     kind: Literal["fuse", "align"]
     scan: Identifier
@@ -104,7 +109,7 @@ class DeliveryRequest(RevisionRequest):
     acknowledged: bool = False
 
 
-JobRequest = BuildRequest | CheckRequest | CaptureRequest | QARequest
+JobRequest = BuildRequest | CheckRequest | AdoptRequest | CaptureRequest | QARequest
 
 
 class JobBody(Request):
@@ -112,6 +117,8 @@ class JobBody(Request):
 
 
 class StudioServer(ThreadingHTTPServer):
+    jobs: Jobs | None = None  # Unset when binding the port fails, so closing stays safe.
+
     def __init__(self, root: Path, port: int, dist: Path = DIST):
         super().__init__(("127.0.0.1", port), Handler)
         self.projects = Projects(root)
@@ -122,7 +129,8 @@ class StudioServer(ThreadingHTTPServer):
 
     def server_close(self) -> None:
         super().server_close()
-        self.jobs.pool.shutdown()
+        if self.jobs:
+            self.jobs.pool.shutdown()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -177,9 +185,18 @@ class Handler(BaseHTTPRequestHandler):
     def _authorized(self) -> None:
         session = self.headers.get("X-Studio-Session", "").encode()
         if not hmac.compare_digest(session, self.server.session.encode()):
-            raise StudioError("session", "Open Studio from its local launcher.", status=403)
+            raise StudioError(
+                "session",
+                "This Studio page isn't connected to the running launcher. "
+                "Open Studio again from the launcher.",
+                status=403,
+            )
         if self.command != "GET" and self.headers.get("Origin") != self.server.origin:
-            raise StudioError("origin", "Use the local Studio origin to make changes.", status=403)
+            raise StudioError(
+                "origin",
+                "Changes are accepted only from the Studio page the launcher opened.",
+                status=403,
+            )
 
     def _start(self, lot, kind, action) -> None:
         self._json(self.server.jobs.start(lot, kind, action).read(), HTTPStatus.ACCEPTED)
@@ -328,6 +345,8 @@ class Handler(BaseHTTPRequestHandler):
                     lot,
                     expected=expected,
                 )
+            case AdoptRequest():
+                task = partial(engine.adopt, lot, expected=expected)
             case CaptureRequest():
                 scan = capture.upload(lot, "scan", req.scan)
                 metadata = capture.upload(lot, "metadata", req.metadata)
@@ -366,7 +385,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def _route(self) -> None:
         if self.headers.get("Host") != self.server.origin.removeprefix("http://"):
-            raise StudioError("host", "Open the launcher address on loopback.", status=403)
+            raise StudioError(
+                "host", "Open Studio at the 127.0.0.1 address the launcher opened.", status=403
+            )
         path = urlsplit(self.path).path
         method = self.command
         projects = self.server.projects
@@ -458,7 +479,17 @@ def launch(root: Path, port: int, open_browser: bool) -> None:
         raise StudioError(
             "setup", "Studio is missing its browser build. Run npm run build in viewer/."
         )
-    with make_server(root, port) as server:
+    try:
+        server = make_server(root, port)
+    except OSError as err:
+        if err.errno != errno.EADDRINUSE:
+            raise
+        raise StudioError(
+            "port_in_use",
+            f"Port {port} is in use, probably by another Studio launcher. "
+            "Close that window and open Studio again, or use --port.",
+        ) from err
+    with server:
         url = f"{server.origin}/#session={server.session}"
         if open_browser:
             webbrowser.open(url)

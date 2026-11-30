@@ -1,12 +1,14 @@
 """Exact-answer safety and persistence tests for the local Studio service."""
 
 import threading
+from functools import partial
 
 import httpx
 import pytest
 
 from slopepack.project import LotPaths, ProjectConfig
-from slopepack.studio.core import Cancelled, Projects, Transaction
+from slopepack.studio import delivery, engine
+from slopepack.studio.core import Cancelled, Jobs, Projects, Transaction
 from slopepack.studio.server import make_server
 
 
@@ -44,17 +46,31 @@ def test_loopback_session_origin_and_safe_paths(tmp_path):
             origin = f"http://127.0.0.1:{server.server_port}"
             headers = {"X-Studio-Session": server.session}
             with httpx.Client(base_url=origin, trust_env=False) as client:
-                assert client.get("/api/v1/projects").status_code == 403
+                denied = client.get("/api/v1/projects")
+                assert denied.status_code == 403
+                assert denied.json() == {
+                    "code": "session",
+                    "message": "This Studio page isn't connected to the running launcher. "
+                    "Open Studio again from the launcher.",
+                    "retryable": False,
+                }
                 assert client.get("/api/v1/projects", headers=headers).json() == []
+                wrong_host = client.get(
+                    "/api/v1/projects", headers={**headers, "Host": "evil.test"}
+                )
+                assert wrong_host.status_code == 403
+                assert wrong_host.json()["code"] == "host"
                 assert (
-                    client.get(
-                        "/api/v1/projects", headers={**headers, "Host": "evil.test"}
-                    ).status_code
-                    == 403
+                    wrong_host.json()["message"]
+                    == "Open Studio at the 127.0.0.1 address the launcher opened."
                 )
                 data = {"address": "123 Synthetic Avenue SW"}
+                no_origin = client.post("/api/v1/projects", headers=headers, json=data)
+                assert no_origin.status_code == 403
+                assert no_origin.json()["code"] == "origin"
                 assert (
-                    client.post("/api/v1/projects", headers=headers, json=data).status_code == 403
+                    no_origin.json()["message"]
+                    == "Changes are accepted only from the Studio page the launcher opened."
                 )
                 headers["Origin"] = origin
                 response = client.post("/api/v1/projects", headers=headers, json=data)
@@ -242,3 +258,102 @@ def test_paired_city_projection_accepts_real_format_and_rejects_wrong_crs(tmp_pa
     wrong = CRS.from_epsg(4326).to_wkt().encode()
     with pytest.raises(StudioError, match="EPSG:3776"):
         store_upload(lot, "projection", name, len(wrong), BytesIO(wrong))
+
+
+def test_launch_reports_port_in_use(tmp_path, monkeypatch):
+    import socket
+
+    from slopepack.studio import server
+    from slopepack.studio.core import StudioError
+
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "studio.html").write_text("<!doctype html>")
+    monkeypatch.setattr(server, "DIST", dist)
+    with socket.socket() as busy:
+        busy.bind(("127.0.0.1", 0))
+        busy.listen()
+        port = busy.getsockname()[1]
+        with pytest.raises(StudioError) as caught:
+            server.launch(tmp_path / "lots", port, open_browser=False)
+    assert caught.value.code == "port_in_use"
+    assert str(caught.value) == (
+        f"Port {port} is in use, probably by another Studio launcher. "
+        "Close that window and open Studio again, or use --port."
+    )
+
+
+# --- Prepare for Studio (adopt a command-line lot) ---------------------------------------------
+
+
+def _run_job(projects, lot, kind, task):
+    jobs = Jobs(projects)
+    job = jobs.start(lot, kind, task)
+    jobs.pool.shutdown()
+    return job.read()
+
+
+def _deliver(lot, expected):
+    return partial(
+        delivery.generate,
+        lot,
+        expected=expected,
+        slots=[],
+        formats=["dxf"],
+        selected=None,
+        contractor="",
+        note="",
+        acknowledged=False,
+    )
+
+
+def test_cli_lot_needs_adopt_and_adopt_runs_offline(cli_library, monkeypatch):
+    projects, cli = cli_library
+    (described,) = projects.list()
+    assert described["needs_adopt"] is True
+    assert described["ready"] is True
+    assert described["revision"] == 0
+
+    failed = _run_job(projects, cli, "package", _deliver(cli, 0))
+    assert failed["state"] == "failed"
+    assert failed["error"]["code"] == "stale_surface"
+
+    def offline(*_args, **_kwargs):
+        raise AssertionError("adopt must not use the network")
+
+    monkeypatch.setattr(engine, "CalgaryClient", offline)
+    monkeypatch.setattr(engine, "HrdemClient", offline)
+    monkeypatch.setattr(httpx.Client, "send", offline)
+    adopted = _run_job(projects, cli, "adopt", partial(engine.adopt, cli, expected=0))
+    assert adopted["state"] == "succeeded", adopted.get("error")
+    assert [step["name"] for step in adopted["steps"]] == [
+        "Derive terrain",
+        "Prepare site viewer",
+    ]
+
+    current = engine.state(cli)
+    assert current["revision"] == 1
+    assert current["surface"] == "base"
+    assert current["preview_id"] == adopted["result"]["preview_id"]
+    assert current["surface_fingerprint"] == engine.accepted_surface(cli, False)
+    (after,) = projects.list()
+    assert after["needs_adopt"] is False
+
+    delivered = _run_job(projects, cli, "package", _deliver(cli, 1))
+    assert delivered["state"] == "succeeded", delivered.get("error")
+    assert delivered["result"]["formats"] == ["dxf"]
+
+
+def test_adopt_refuses_stale_clip_and_wrong_revision(cli_library):
+    from slopepack.studio.core import StudioError
+
+    projects, cli = cli_library
+    (cli.work / "dem.tif").write_bytes(b"tampered")
+    stale = _run_job(projects, cli, "adopt", partial(engine.adopt, cli, expected=0))
+    assert stale["state"] == "failed"
+    assert stale["error"]["code"] == "stale_clip"
+    assert "Run slopepack clip" in stale["error"]["message"]
+    assert engine.state(cli) == {}
+    with pytest.raises(StudioError) as caught:
+        engine.adopt(cli, None, expected=5)
+    assert caught.value.code == "stale_revision"

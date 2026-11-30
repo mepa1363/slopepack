@@ -90,6 +90,10 @@ legend { padding: 0 4px; font-weight: 650; }
 .project-symbol { color: var(--forest); background: var(--soft); width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center; font-size: 23px; border-radius: var(--radius); }
 .badge { display: inline-block; align-self: start; width: fit-content; max-width: 100%; border-radius: 5px; color: #614826; background: #f5eddb; padding: 4px 8px; font-size: 12px; font-weight: 650; }
 .badge.healthy { background: #e6f1e8; color: #2c573d; }
+.reconnect { max-width: 640px; margin: 48px auto; padding: 24px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
+.reconnect h1 { margin-top: 0; }
+.reconnect ol { padding-left: 20px; }
+.reconnect li { margin-bottom: 8px; }
 .empty, .center-empty { color: var(--muted); }
 .empty { padding: 18px; background: var(--soft); border-radius: var(--radius); }
 .center-empty { width: 100%; height: 100%; min-height: 220px; text-align: center; display: grid; align-content: center; justify-items: center; gap: 5px; padding: 16px; }

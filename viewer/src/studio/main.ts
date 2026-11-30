@@ -6,7 +6,7 @@ import { designWorkspace, siteWorkspace } from "./workspaces";
 import { candidateMap } from "./spatial";
 import type { Candidate, Checks, Draft, DraftState, Job, Project, Site, Slot } from "./types";
 import type { DesignIssue } from "./types";
-import { action, el, field, input, json, remember, replace, request, select, showError, store } from "./ui";
+import { StudioRequestError, action, el, field, input, json, remember, replace, request, select, showError, store } from "./ui";
 import "./studio.css";
 
 const TAB_NAMES = ["Projects", "Site", "Capture", "Design", "Compare", "Deliver"] as const;
@@ -33,6 +33,8 @@ class Studio {
   lookup?: Lookup;
   currentJob?: Job;
   busy = false;
+  loadFailed = false;
+  connection?: "session" | "offline";
   message = "";
   selectedFeature?: string;
   invalid: Record<string, DesignIssue[]> = {};
@@ -43,9 +45,19 @@ class Studio {
     this.nav.setAttribute("aria-label", "Workspaces");
     this.jobPanel.hidden = this.notification.hidden = true;
     this.root.append(this.header, this.nav, this.notification, this.body, this.jobPanel, this.status);
+    window.addEventListener("studio:disconnected", () => this.disconnect("session"));
+  }
+
+  disconnect(kind: "session" | "offline") {
+    this.connection = kind;
+    this.report("");
+    this.render();
   }
 
   async init() {
+    this.connection = undefined;
+    this.loadFailed = false;
+    this.report("");
     this.render();
     try {
       this.projects = await json<Project[]>("/projects");
@@ -53,7 +65,13 @@ class Studio {
       if (last && this.projects.some(p => p.id === last.id && !p.archived)) {
         await this.openProject(last.id, last.tab === "Projects" ? undefined : last.tab);
       } else this.render();
-    } catch (e) { this.report(showError(e)); }
+    } catch (e) {
+      if (e instanceof StudioRequestError && (e.code === "session" || e.code === "offline")) this.disconnect(e.code);
+      else {
+        this.loadFailed = true;
+        this.render();
+      }
+    }
   }
 
   get path() { return this.project ? `/projects/${this.project.id}` : ""; }
@@ -114,6 +132,7 @@ class Studio {
   }
 
   report(message: string) {
+    if (this.connection) message = "";
     this.message = message;
     this.notification.hidden = !message;
     this.notification.replaceChildren(el("span", "", message), action("Dismiss", () => this.report(""), "quiet"));
@@ -129,14 +148,22 @@ class Studio {
   render() {
     this.workspace?.dispose?.();
     this.workspace = undefined;
-    const project = this.project;
+    const project = this.connection ? undefined : this.project;
     replace(this.header,
       action("slopepack.", () => this.navigate("Projects"), "brand"),
       el("span", "app-name", "Studio"),
       project ? el("span", "header-project", project.name) : null,
       el("span", "status-fill"),
-      project?.ready ? action("Deliver", () => this.navigate("Deliver"), "primary") : null,
+      project?.ready && project.needs_adopt
+        ? action("Prepare for Studio", () => void this.adopt(), "primary")
+        : project?.ready ? action("Deliver", () => this.navigate("Deliver"), "primary") : null,
     );
+    if (this.connection) {
+      this.nav.replaceChildren();
+      replace(this.status, el("span", "status-light"), el("span", "", "Not connected"));
+      this.body.replaceChildren(this.reconnect());
+      return;
+    }
     const compareReady = Boolean(this.checks?.document?.options.length);
     this.nav.replaceChildren(...TAB_NAMES.map(tab => {
       const disabled = tab !== "Projects" && (!project?.ready || (tab === "Compare" && !compareReady));
@@ -164,6 +191,15 @@ class Studio {
       Compare: compareWorkspace, Deliver: deliverWorkspace }[this.tab];
     this.workspace = factory(ctx);
     this.body.replaceChildren(this.workspace.node);
+  }
+
+  async adopt() {
+    await this.run("/jobs", { kind: "adopt" });
+  }
+
+  async prepare(id: string) {
+    await this.openProject(id);
+    if (this.project?.id === id && this.project.needs_adopt) await this.adopt();
   }
 
   async save(draft: Draft | null, action = "edit"): Promise<boolean> {
@@ -222,8 +258,26 @@ class Studio {
         this.navigate("Site");
       } else this.render();
       return true;
-    } catch (e) { this.report(showError(e)); return false; }
+    } catch (e) { this.fail(e); return false; }
     finally { this.busy = false; this.renderStatus(); }
+  }
+
+  fail(error: unknown) {
+    if (error instanceof StudioRequestError && error.code === "offline") this.disconnect("offline");
+    else this.report(showError(error));
+  }
+
+  reconnect(): HTMLElement {
+    const offline = this.connection === "offline";
+    return el("section", "reconnect",
+      el("h1", "", offline ? "Studio isn't running" : "Reconnect to Studio"),
+      el("p", "", offline
+        ? "This page can't reach the Studio launcher. It may have been closed. Your projects are safe on this computer."
+        : "For privacy, each Studio page only works with the launcher that opened it. This page came from an old link or a new tab, or the launcher was restarted. Your projects are safe on this computer."),
+      el("ol", "",
+        el("li", "", "Open ", el("strong", "", "SlopePack Studio.command"), " (or run ", el("code", "", "uv run slopepack studio"),
+          "). If a launcher window is already open, close it first."),
+        el("li", "", "Use the tab it opens and close this one.")));
   }
 
   renderJob() {
@@ -247,6 +301,13 @@ class Studio {
 
   library(): HTMLElement {
     const page = el("div", "library");
+    if (this.loadFailed) {
+      page.append(el("section", "reconnect",
+        el("h1", "", "Studio couldn't load your projects."),
+        el("p", "", "Your projects are safe on this computer. Try again, or restart the launcher if this keeps happening."),
+        action("Try again", () => void this.init(), "primary")));
+      return page;
+    }
     const list = el("div", "project-list");
     const search = input("", "search", "Filter by name or address");
     search.setAttribute("aria-label", "Search projects");
@@ -259,7 +320,11 @@ class Studio {
         el("div", "project-symbol", "▱"), el("div", "project-text", el("h3", "", project.name),
           el("p", "muted", [project.address || project.parcel_id || "Calgary",
             project.option_count ? `${project.option_count} alternative(s)` : ""].filter(Boolean).join(" · "))),
+        project.needs_adopt ? el("span", "badge", "Made with the command line") : null,
         el("span", `badge ${project.ready ? "healthy" : ""}`, project.ready ? "Site ready" : "Setup required"),
+        project.needs_adopt ? action("Prepare for Studio", () => {
+          if (!this.busy) void this.prepare(project.id);
+        }, "primary") : null,
         action("Open", () => { if (!this.busy) void this.openProject(project.id); }, "", !!project.archived),
         action(project.archived ? "Restore" : "Archive", async () => {
           if (this.busy || !window.confirm(project.archived ? "Restore this project to the library?"
