@@ -270,7 +270,11 @@ def _select(
         cfg.dem.file = None
         cfg.dem.vertical_datum = None
     if cfg.dem.file and not Path(cfg.dem.file).resolve().is_relative_to(lot.root):
-        raise StudioError("dem_path", "Upload the local DEM in Studio before rebuilding this lot.")
+        raise StudioError(
+            "dem_path",
+            "This project's DEM file is outside the Studio library, so Studio can't rebuild "
+            "from it. Open Capture and upload the same .asc and .prj files.",
+        )
     if cfg != ProjectConfig.load(lot.project_yaml):
         cfg.save(lot.project_yaml)
     if candidate is None and not cfg.address:
@@ -353,3 +357,44 @@ def build(
             },
         )
     return {"preview_id": preview_id, "dls": site["dls"]}
+
+
+def adopt(lot: LotPaths, job: Job, expected: int) -> dict:
+    """Make a command-line lot a Studio project without any network access."""
+    trusted(lot)
+    current = require_revision(lot, expected)
+    with engine_errors():
+        try:
+            require_accepted_clip(lot, surface_inputs(lot, False))
+        except (ValueError, OSError, KeyError) as err:
+            raise StudioError(
+                "stale_clip",
+                "This project's clipped terrain is missing or out of date. "
+                "Run slopepack clip, or rebuild terrain in Studio, then try again.",
+            ) from err
+    with engine_errors(), Transaction(lot) as txn:
+        job.step("Derive terrain", lambda: derive(lot))
+        if (lot.root / "options.gpkg").exists():
+            from slopepack.steps.check import check
+            from slopepack.studio.design import rules_file
+
+            job.step("Refresh engine checks", lambda: check(lot, rules_path=rules_file(lot)))
+        job.step("Prepare site viewer", lambda: preview_pack(lot))
+        preview_id = save_preview(lot)
+        dls = json.loads((lot.work / "site.json").read_text()).get("dls")
+        txn.publish(
+            job,
+            {
+                **current,
+                "surface": "base",
+                "revision": expected + 1,
+                "preview_id": preview_id,
+                "surface_fingerprint": accepted_surface(lot, False),
+                "dls": dls,
+                "candidate_fit": None,
+                "alignment_id": None,
+                "qa_base": None,
+                "qa_fused": None,
+            },
+        )
+    return {"preview_id": preview_id, "dls": dls}

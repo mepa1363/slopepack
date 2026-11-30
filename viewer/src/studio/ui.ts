@@ -73,6 +73,18 @@ if (session) {
   history.replaceState(null, "", location.pathname);
 }
 
+export class StudioRequestError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly status = 0,
+    readonly retryable = false,
+  ) {
+    super(message);
+    this.name = "StudioRequestError";
+  }
+}
+
 export async function request(path: string, method = "GET", data?: unknown, file?: File, role?: string): Promise<Response> {
   const headers: Record<string, string> = { "X-Studio-Session": sessionStorage.getItem("slopepack-session") ?? "" };
   if (data !== undefined) headers["Content-Type"] = "application/json";
@@ -80,12 +92,24 @@ export async function request(path: string, method = "GET", data?: unknown, file
     headers["X-Studio-File-Name"] = file.name;
     headers["X-Studio-File-Role"] = role;
   }
-  const response = await fetch("/api/v1" + path, {
-    headers, method, body: file ?? (data === undefined ? undefined : JSON.stringify(data)),
-  });
+  let response: Response;
+  try {
+    response = await fetch("/api/v1" + path, {
+      headers, method, body: file ?? (data === undefined ? undefined : JSON.stringify(data)),
+    });
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    throw new StudioRequestError("offline", "Studio can't reach its launcher. It may have been closed.");
+  }
   if (!response.ok) {
-    const result = await response.json() as { message: string; issues?: { field: string; message: string }[] };
-    throw new Error([result.message, ...(result.issues ?? []).map(i => `${i.field} – ${i.message}`)].join(" "));
+    let result: { code?: string; message?: string; retryable?: boolean; issues?: { field: string; message: string }[] } = {};
+    try { result = await response.json(); }
+    catch { result = { message: `Studio returned an unexpected response (${response.status}).` }; }
+    const message = [result.message ?? "Studio could not complete this action.",
+      ...(result.issues ?? []).map(i => `${i.field} – ${i.message}`)].join(" ");
+    const code = result.code ?? "unknown";
+    if (code === "session") window.dispatchEvent(new Event("studio:disconnected"));
+    throw new StudioRequestError(code, message, response.status, result.retryable ?? false);
   }
   return response;
 }

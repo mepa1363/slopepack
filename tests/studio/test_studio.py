@@ -1,12 +1,15 @@
 """Exact-answer safety and persistence tests for the local Studio service."""
 
+import json
 import threading
+from functools import partial
 
 import httpx
 import pytest
 
 from slopepack.project import LotPaths, ProjectConfig
-from slopepack.studio.core import Cancelled, Projects, Transaction
+from slopepack.studio import delivery, engine
+from slopepack.studio.core import Cancelled, Jobs, Projects, Transaction
 from slopepack.studio.server import make_server
 
 
@@ -44,17 +47,31 @@ def test_loopback_session_origin_and_safe_paths(tmp_path):
             origin = f"http://127.0.0.1:{server.server_port}"
             headers = {"X-Studio-Session": server.session}
             with httpx.Client(base_url=origin, trust_env=False) as client:
-                assert client.get("/api/v1/projects").status_code == 403
+                denied = client.get("/api/v1/projects")
+                assert denied.status_code == 403
+                assert denied.json() == {
+                    "code": "session",
+                    "message": "This Studio page isn't connected to the running launcher. "
+                    "Open Studio again from the launcher.",
+                    "retryable": False,
+                }
                 assert client.get("/api/v1/projects", headers=headers).json() == []
+                wrong_host = client.get(
+                    "/api/v1/projects", headers={**headers, "Host": "evil.test"}
+                )
+                assert wrong_host.status_code == 403
+                assert wrong_host.json()["code"] == "host"
                 assert (
-                    client.get(
-                        "/api/v1/projects", headers={**headers, "Host": "evil.test"}
-                    ).status_code
-                    == 403
+                    wrong_host.json()["message"]
+                    == "Open Studio at the 127.0.0.1 address the launcher opened."
                 )
                 data = {"address": "123 Synthetic Avenue SW"}
+                no_origin = client.post("/api/v1/projects", headers=headers, json=data)
+                assert no_origin.status_code == 403
+                assert no_origin.json()["code"] == "origin"
                 assert (
-                    client.post("/api/v1/projects", headers=headers, json=data).status_code == 403
+                    no_origin.json()["message"]
+                    == "Changes are accepted only from the Studio page the launcher opened."
                 )
                 headers["Origin"] = origin
                 response = client.post("/api/v1/projects", headers=headers, json=data)
@@ -242,3 +259,180 @@ def test_paired_city_projection_accepts_real_format_and_rejects_wrong_crs(tmp_pa
     wrong = CRS.from_epsg(4326).to_wkt().encode()
     with pytest.raises(StudioError, match="EPSG:3776"):
         store_upload(lot, "projection", name, len(wrong), BytesIO(wrong))
+
+
+def test_launch_reports_port_in_use(tmp_path, monkeypatch):
+    import socket
+
+    from slopepack.studio import server
+    from slopepack.studio.core import StudioError
+
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    (dist / "studio.html").write_text("<!doctype html>")
+    monkeypatch.setattr(server, "DIST", dist)
+    with socket.socket() as busy:
+        busy.bind(("127.0.0.1", 0))
+        busy.listen()
+        port = busy.getsockname()[1]
+        with pytest.raises(StudioError) as caught:
+            server.launch(tmp_path / "lots", port, open_browser=False)
+    assert caught.value.code == "port_in_use"
+    assert str(caught.value) == (
+        f"Port {port} is in use, probably by another Studio launcher. "
+        "Close that window and open Studio again, or use --port."
+    )
+
+
+# --- Prepare for Studio (adopt a command-line lot) ---------------------------------------------
+
+
+def _run_job(projects, lot, kind, task):
+    jobs = Jobs(projects)
+    job = jobs.start(lot, kind, task)
+    jobs.pool.shutdown()
+    return job.read()
+
+
+def _deliver(lot, expected):
+    return partial(
+        delivery.generate,
+        lot,
+        expected=expected,
+        slots=[],
+        formats=["dxf"],
+        selected=None,
+        contractor="",
+        note="",
+        acknowledged=False,
+    )
+
+
+def test_cli_lot_needs_adopt_and_adopt_runs_offline(cli_library, monkeypatch):
+    projects, cli = cli_library
+    (described,) = projects.list()
+    assert described["needs_adopt"] is True
+    assert described["ready"] is True
+    assert described["revision"] == 0
+
+    failed = _run_job(projects, cli, "package", _deliver(cli, 0))
+    assert failed["state"] == "failed"
+    assert failed["error"]["code"] == "stale_surface"
+
+    def offline(*_args, **_kwargs):
+        raise AssertionError("adopt must not use the network")
+
+    monkeypatch.setattr(engine, "CalgaryClient", offline)
+    monkeypatch.setattr(engine, "HrdemClient", offline)
+    monkeypatch.setattr(httpx.Client, "send", offline)
+    adopted = _run_job(projects, cli, "adopt", partial(engine.adopt, cli, expected=0))
+    assert adopted["state"] == "succeeded", adopted.get("error")
+    assert [step["name"] for step in adopted["steps"]] == [
+        "Derive terrain",
+        "Prepare site viewer",
+    ]
+
+    current = engine.state(cli)
+    assert current["revision"] == 1
+    assert current["surface"] == "base"
+    assert current["preview_id"] == adopted["result"]["preview_id"]
+    assert current["surface_fingerprint"] == engine.accepted_surface(cli, False)
+    unknown = {"status": "unknown", "reason": "fixture has no Township Canada key"}
+    assert current["dls"] == unknown
+    assert adopted["result"]["dls"] == unknown
+    (after,) = projects.list()
+    assert after["needs_adopt"] is False
+
+    delivered = _run_job(projects, cli, "package", _deliver(cli, 1))
+    assert delivered["state"] == "succeeded", delivered.get("error")
+    assert delivered["result"]["formats"] == ["dxf"]
+
+
+def _tamper_dem(lot):
+    (lot.work / "dem.tif").write_bytes(b"tampered")
+
+
+def _delete_raw_dem(lot):
+    sources = json.loads((lot.work / "dem_sources.json").read_text())
+    (lot.root / sources["selected"]["raw_file"]).unlink()
+
+
+def _malformed_sources(lot):
+    (lot.work / "dem_sources.json").write_text("{not json")
+
+
+def _no_selected_source(lot):
+    (lot.work / "dem_sources.json").write_text("{}")
+
+
+def _change_datum(lot):
+    path = lot.work / "dem_sources.json"
+    sources = json.loads(path.read_text())
+    sources["vertical_datum"] = "CGVD28"
+    path.write_text(json.dumps(sources))
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [_tamper_dem, _delete_raw_dem, _malformed_sources, _no_selected_source, _change_datum],
+)
+def test_adopt_refuses_stale_clip(cli_library, damage):
+    projects, cli = cli_library
+    damage(cli)
+    stale = _run_job(projects, cli, "adopt", partial(engine.adopt, cli, expected=0))
+    assert stale["state"] == "failed"
+    assert stale["error"]["code"] == "stale_clip"
+    assert "Run slopepack clip" in stale["error"]["message"]
+    assert engine.state(cli) == {}
+
+
+def test_adopt_refreshes_engine_checks_and_keeps_them_unconfirmed(cli_library):
+    from shapely.geometry import box
+    from tests.synthetic import feature, write_options
+
+    from slopepack.studio.design import checks
+
+    projects, cli = cli_library
+    write_options(
+        cli.root / "options.gpkg",
+        terraces=[
+            feature(
+                box(705001, 5659022, 705012, 5659030), option="A", level_m=1000.1, surface="lawn"
+            )
+        ],
+    )
+    adopted = _run_job(projects, cli, "adopt", partial(engine.adopt, cli, expected=0))
+    assert adopted["state"] == "succeeded", adopted.get("error")
+    assert [step["name"] for step in adopted["steps"]] == [
+        "Derive terrain",
+        "Refresh engine checks",
+        "Prepare site viewer",
+    ]
+    assert checks(cli)["status"] == "missing"
+    refused = _run_job(
+        projects,
+        cli,
+        "package",
+        partial(
+            delivery.generate,
+            cli,
+            expected=1,
+            slots=["A"],
+            formats=["dxf"],
+            selected=None,
+            contractor="",
+            note="",
+            acknowledged=True,
+        ),
+    )
+    assert refused["state"] == "failed"
+    assert refused["error"]["code"] == "stale_checks"
+
+
+def test_adopt_refuses_wrong_revision(cli_library):
+    from slopepack.studio.core import StudioError
+
+    _projects, cli = cli_library
+    with pytest.raises(StudioError) as caught:
+        engine.adopt(cli, None, expected=5)
+    assert caught.value.code == "stale_revision"

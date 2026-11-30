@@ -39,6 +39,7 @@ export interface Project {
   created: string;
   revision: number;
   ready: boolean;
+  needs_adopt?: boolean;
   option_count: number;
   archived?: boolean;
   preview_id?: string;
