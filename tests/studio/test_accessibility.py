@@ -84,8 +84,28 @@ PAIRS = [
     ),
     ("brand", (".brand", "color"), (".header", "background")),
     ("app name", (".app-name", "color"), (".header", "background")),
-    ("active workspace tab", (".tabs button.active", "color"), (".tabs", "background")),
-    ("workspace tab", ("button", "color"), (".tabs", "background")),
+    ("active workspace tab", (".steps button.active", "color"), (".steps", "background")),
+    ("workspace tab", ("button", "color"), (".steps", "background")),
+    ("all projects link", (".all-projects", "color"), (".header", "background")),
+    (
+        "advanced menu button",
+        (".advanced-menu > summary", "color"),
+        (".advanced-menu > summary", "background"),
+    ),
+    (
+        "advanced menu item",
+        ("button", "color"),
+        (".advanced-items button.menu-item", "background"),
+    ),
+    (
+        "advanced menu item hover",
+        ("button", "color"),
+        (".advanced-items button.menu-item:not(:disabled):hover", "background"),
+    ),
+    ("up to date chip", (".chip-ok", "color"), (".chip-ok", "background")),
+    ("out of date chip", (".chip-warn", "color"), (".chip-warn", "background")),
+    ("failure chip", (".chip-bad", "color"), (".chip-bad", "background")),
+    ("unknown chip", (".chip-neutral", "color"), (".chip-neutral", "background")),
     ("status bar", (".status", "color"), (".status", "background")),
     ("muted text on page", (".muted", "color"), (":root", "background")),
     ("muted text on card", (".muted", "color"), (".library-list", "background")),
@@ -183,14 +203,27 @@ def test_keyboard_only_tabs_options_and_deliver(studio):
 
     # Workspace tabs, Tab and Enter only. Compare is disabled until checks exist, so it is
     # skipped here; Deliver is covered below. Design comes last to start the option steps.
-    for name in ["Site", "Design", "Capture", "Design"]:
+    for name in ["Site", "Design"]:
         _press_on(page, tabs.get_by_role("button", name=name, exact=True))
         expect(tabs.get_by_role("button", name=name, exact=True)).to_have_attribute(
             "aria-current", "page"
         )
 
+    # The Advanced menu opens with Enter and its items are reachable with Tab.
+    _press_on(page, page.locator(".advanced-menu > summary"))
+    improve = page.get_by_role("button", name="Improve terrain", exact=False)
+    _press_on(page, improve)
+    expect(page.get_by_role("heading", name="Improve terrain (optional)")).to_be_visible()
+    expect(page.locator(".advanced-menu")).not_to_have_attribute("open", "")
+    _press_on(page, tabs.get_by_role("button", name="Design", exact=True))
+    expect(tabs.get_by_role("button", name="Design", exact=True)).to_have_attribute(
+        "aria-current", "page"
+    )
+
     # Option switcher: create, duplicate and choose options without a pointer.
-    _press_on(page, page.get_by_role("button", name="New alternative"))
+    new_option = page.get_by_role("button", name="New alternative")
+    expect(new_option).to_have_attribute("data-next-step", "")
+    _press_on(page, new_option)
     expect(page.get_by_role("button", name="Option A", exact=True)).to_be_visible()
     _press_on(page, page.get_by_role("button", name="Duplicate"), "Space")
     copy = page.get_by_role("button", name="Option A copy", exact=True)
@@ -249,6 +282,19 @@ def test_keyboard_only_tabs_options_and_deliver(studio):
         MIN_CLIENT_CONTROL_PX,
     )
     assert small == [], f"client controls under {MIN_CLIENT_CONTROL_PX} px: {small}"
+
+
+def test_no_horizontal_scroll_at_1024_and_one_next_step(studio):
+    page, _server, _tmp = studio
+    page.set_viewport_size({"width": 1024, "height": 768})
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    page.locator(".advanced-menu > summary").click()
+    expect(page.locator(".advanced-items")).to_be_visible()
+    box = page.locator(".advanced-items").bounding_box()
+    assert box is not None and box["x"] >= 0 and box["x"] + box["width"] <= 1024
+    assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
+    expect(page.locator("[data-next-step]")).to_have_count(1)
+    expect(page.locator("[data-next-step]")).to_have_text("Start a design")
 
 
 def test_webgl_context_loss_shows_text_fallback_and_recovers(studio):
