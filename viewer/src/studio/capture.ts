@@ -26,7 +26,7 @@ export function captureWorkspace(ctx: WorkspaceContext): Workspace {
         [43, 112, 128, 255], [191, 135, 66, 255]];
       data.values.forEach((code, index) => image.data.set(palette[code] ?? palette[0], 4 * index));
       painter.putImageData(image, 0, 0);
-      const names = ["Outside", "Base measured", "Base inferred", "Scan measured", "Feathered blend"];
+      const names = ["Outside", "Standard terrain measured", "Standard terrain estimated (not measured)", "Scan measured", "Feathered blend"];
       surfaceView.replaceChildren(canvas, el("p", "muted small",
         `Source grid ${data.cell_m} m · display samples every ${data.stride} cell(s)`),
         ...data.classes.map(c => el("details", "mask-class", el("summary", "", `${names[c.code]} · ${c.cells} cells`),
@@ -60,7 +60,7 @@ export function captureWorkspace(ctx: WorkspaceContext): Workspace {
 
   const gps = input("", "text", "Optional latitude,longitude");
   const datum = input("", "text", "Required for a reference GeoTIFF");
-  const surface = select([["base", "Base terrain"], ["fused", "Supported fused candidate"]], "base");
+  const surface = select([["base", "Standard terrain"], ["fused", "Scan-refined candidate"]], "base");
   const role = select([["checkpoints", "Checkpoint or relative tape CSV"], ["reference", "Reference GeoTIFF"]], "checkpoints");
   const measured = toggle("Record measured-ground sigma from this independent evidence", false);
   const inferred = toggle("Record inferred-ground sigma from this independent evidence", false);
@@ -92,7 +92,7 @@ export function captureWorkspace(ctx: WorkspaceContext): Workspace {
     } catch (e) { ctx.report(showError(e)); }
   };
 
-  const scan = el("section", "capture-card", el("h2", "", "Scan and alignment"),
+  const scan = el("div", "capture-body",
     el("p", "muted", "Use a metric, gravity-aligned scan. Scan fitting solves translation and heading."),
     uploadInput("scan", "Local scan", formats), uploadInput("metadata", "Scan metadata and confirmed controls", ".json"),
     metadataEditor(ctx, async file => {
@@ -109,7 +109,7 @@ export function captureWorkspace(ctx: WorkspaceContext): Workspace {
     el("p", "muted small", "In the preview, choose Alignment and pick three or more spread-out pairs. Save the initial fit and upload it below."),
     uploadInput("initial", "Manual alignment seed", ".json"),
     action("Fit scan", () => startFit("fuse"), "primary"), preview);
-  const qa = el("section", "capture-card", el("h2", "", "Independent QA"),
+  const qa = el("div", "capture-body",
     field("QA target", surface), field("Reference type", role),
     uploadInput("checkpoints", "Checkpoints CSV", ".csv"),
     uploadInput("anchors", "Surveyed anchor JSON for relative tapes", ".json"),
@@ -124,10 +124,10 @@ export function captureWorkspace(ctx: WorkspaceContext): Workspace {
         vertical_datum: role.value === "reference" ? datum.value.trim() || null : null,
         anchors: role.value === "checkpoints" ? ids.anchors ?? null : null, calibrate });
     }, "primary"));
-  const dem = el("section", "capture-card", el("h2", "", "Replace the base with a City grid"),
+  const dem = el("div", "capture-body",
     uploadInput("dem", "Purchased City 20 cm ASCII grid", ".asc"),
     uploadInput("projection", "Matching City projection file", ".prj"), field("Declared vertical datum", demDatum),
-    demConfirmed, action("Rebuild base terrain", () => {
+    demConfirmed, action("Rebuild standard terrain", () => {
       if (!ids.dem || !ids.projection || !demDatum.value.trim() || !demConfirmed.querySelector("input")!.checked) {
         ctx.report("Upload the City grid and confirm its CRS and vertical datum."); return;
       }
@@ -143,23 +143,32 @@ export function captureWorkspace(ctx: WorkspaceContext): Workspace {
   void json<Surfaces>(root + "/surfaces").then(data => {
     if (disposed) return;
     const fit = data.candidate_fit;
-    replace(panel, el("h2", "", "Surface inspector"),
-      el("p", "badge healthy", ctx.project.surface === "fused" ? "Accepted fused surface active" : "Base surface active"),
+    replace(panel, el("h2", "", "Terrain in use"),
+      el("p", "badge healthy", ctx.project.surface === "fused" ? "Using scan-refined terrain" : "Using standard terrain"),
       fit ? el("section", "evidence", el("strong", "", `Registration · ${fit.status}`),
         el("p", "", `RMS ${fit.registration_rms_m == null ? "unknown" : fit.registration_rms_m.toFixed(3) + " m"} · ${fit.inliers} inliers`),
         el("p", "muted", fit.reason ?? "Supported scan ground can be reviewed before adoption."),
         el("p", "", `Independent field accuracy · ${fit.independent_accuracy_status}`))
         : el("p", "muted", "No fitted candidate is available."),
       el("div", "button-row",
-        action("Accept fused surface", () => { void ctx.run("/active-surface", { surface: "fused" }, "PUT"); },
+        action("Use scan-refined terrain", () => { void ctx.run("/active-surface", { surface: "fused" }, "PUT"); },
           "primary", fit?.status !== "pass" || ctx.project.surface === "fused"),
-        action("Keep base", () => { void ctx.run("/active-surface", { surface: "base" }, "PUT"); }, "", ctx.project.surface === "base")),
+        action("Use standard terrain", () => { void ctx.run("/active-surface", { surface: "base" }, "PUT"); }, "", ctx.project.surface === "base")),
       fit?.status === "pass" ? action("Inspect fused source mask", () => { void showMask(); }) : null,
-      surfaceView, summary("Base QA", data.qa_base), summary("Fused QA", data.qa_fused ?? fit?.qa ?? null));
+      surfaceView, summary("Standard terrain QA", data.qa_base), summary("Scan-refined QA", data.qa_fused ?? fit?.qa ?? null));
   }).catch(e => { if (!disposed) ctx.report(showError(e)); });
+  // A section opens by itself when it already holds an upload, so a re-render never hides work in progress.
+  const section = (title: string, body: HTMLElement, roles: string[]) => {
+    const details = el("details", "capture-section", el("summary", "", title), body);
+    details.open = roles.some(role => Boolean(ids[role]));
+    return details;
+  };
   return { node: el("div", "review-page", el("div", "page-heading", el("div", "",
     el("h1", "", "Improve terrain (optional)"),
     el("p", "muted", "For operators with a metric scan, survey checkpoints or a purchased City DEM. Skip this for a normal project."))),
-    el("div", "capture-grid", scan, qa, panel), dem),
+    panel,
+    section("Add a phone scan", scan, ["scan", "metadata", "ground", "initial"]),
+    section("Check accuracy with survey points", qa, ["checkpoints", "anchors", "reference"]),
+    section("Replace with a purchased City DEM", dem, ["dem", "projection"])),
     dispose: () => { disposed = true; if (previewUrl) URL.revokeObjectURL(previewUrl); } };
 }

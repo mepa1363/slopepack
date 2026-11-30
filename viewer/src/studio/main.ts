@@ -14,7 +14,12 @@ import "./studio.css";
 
 const STEPS: StepName[] = ["Site", "Design", "Compare", "Deliver"];
 type Tab = Place;
-type Lookup = { name: string; term: string; mode: "address" | "parcel" };
+type Lookup = { name: string; term: string };
+
+/** Digits, spaces and dashes only: a Calgary parcel ID or roll number. Anything else is a street address. */
+const PARCEL_ID = /^[0-9][0-9 -]*$/;
+/** Spaces and dashes are typing aids; the stored parcel ID has neither. */
+const parcelId = (term: string) => term.replace(/[ -]/g, "");
 
 class Studio {
   readonly root = document.querySelector<HTMLElement>("#app")!;
@@ -99,18 +104,21 @@ class Studio {
     this.deliveries = [];
   }
 
+  /** An unreadable manifest must not block the screen. The Deliver step then shows "Pack status unknown". */
+  loadDeliveries(path: string): Promise<Delivery[] | null> {
+    return json<Delivery[]>(path + "/deliveries").catch((e: unknown) => {
+      if (e instanceof StudioRequestError && (e.code === "session" || e.code === "offline")) throw e;
+      return null;
+    });
+  }
+
   async refresh() {
     if (!this.project) return;
     const path = this.path;
     const previous = this.project;
     const project = await json<Project>(path);
     const [draft, checks, deliveries] = await Promise.all([
-      json<DraftState>(path + "/draft"), json<Checks>(path + "/checks"),
-      json<Delivery[]>(path + "/deliveries").catch((e: unknown) => {
-        // An unreadable manifest must not block opening the project. The Deliver step shows "Pack status unknown".
-        if (e instanceof StudioRequestError && (e.code === "session" || e.code === "offline")) throw e;
-        return null;
-      }),
+      json<DraftState>(path + "/draft"), json<Checks>(path + "/checks"), this.loadDeliveries(path),
     ]);
     if (project.ready && (!this.site || previous.preview_id !== project.preview_id)) {
       const prefix = path + "/artifacts/" + (project.preview_id ? project.preview_id + "/" : "");
@@ -136,8 +144,7 @@ class Studio {
       this.project = await json<Project>(`/projects/${id}`);
       await this.refresh();
       if (!this.project.ready) {
-        this.lookup = { name: this.project.name, term: this.project.address || this.project.parcel_id || "",
-          mode: this.project.parcel_id && !this.project.address ? "parcel" : "address" };
+        this.lookup = { name: this.project.name, term: this.project.address || this.project.parcel_id || "" };
       }
       const jobs = await json<Job[]>(this.path + "/jobs");
       this.currentJob = jobs[0]?.state === "interrupted" ? jobs[0] : undefined;
@@ -191,8 +198,7 @@ class Studio {
   reopenLookup() {
     const project = this.project;
     if (project && !project.ready) {
-      this.lookup = { name: project.name, term: project.address || project.parcel_id || "",
-        mode: project.parcel_id && !project.address ? "parcel" : "address" };
+      this.lookup = { name: project.name, term: project.address || project.parcel_id || "" };
     }
     this.navigate("Projects");
   }
@@ -328,7 +334,7 @@ class Studio {
       status.classList.add("step-status");
       button.setAttribute("aria-describedby", status.id);
       if (disabled) {
-        button.title = step === "Compare" && project?.ready ? "Run checks on at least one option first." : "Build an accepted site model first.";
+        button.title = step === "Compare" && project?.ready ? "Run checks on at least one option first." : "Finish setting up this project first.";
         return el("div", "nav-step", el("span", "disabled-tab", button, el("span", "visually-hidden", button.title)), status);
       }
       return el("div", "nav-step", button, status);
@@ -341,7 +347,7 @@ class Studio {
       return;
     }
     const ctx: WorkspaceContext = {
-      project, site: this.site, draft: this.draft, checks: this.checks, slot: this.slot,
+      project, site: this.site, draft: this.draft, checks: this.checks, deliveries: this.deliveries, slot: this.slot,
       option: slot => { this.slot = slot; },
       run: (path, data, method) => this.run(path, data, method),
       save: (draft, action) => this.save(draft, action), report: text => this.report(text),
@@ -375,6 +381,8 @@ class Studio {
       this.project.revision = this.draft.revision;
       this.invalid = {};
       this.checks = await json<Checks>(this.path + "/checks");
+      // An edit, undo, redo or import can make an existing pack out of date.
+      this.deliveries = await this.loadDeliveries(this.path);
       this.renderStatus();
       return true;
     } catch (e) {
@@ -493,9 +501,9 @@ class Studio {
       list.replaceChildren(...rows.map(project => el("article", "project-row",
         el("div", "project-symbol", "▱"), el("div", "project-text", el("h3", "", project.name),
           el("p", "muted", [project.address || project.parcel_id || "Calgary",
-            project.option_count ? `${project.option_count} alternative(s)` : ""].filter(Boolean).join(" · "))),
+            project.option_count ? `${project.option_count} option${project.option_count === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · "))),
         project.needs_adopt ? el("span", "badge", "Made with the command line") : null,
-        el("span", `badge ${project.ready ? "healthy" : ""}`, project.ready ? "Site ready" : "Setup required"),
+        el("span", `badge ${project.ready ? "healthy" : ""}`, project.ready ? "Ready" : "Needs setup"),
         project.needs_adopt ? action("Prepare for Studio", () => {
           if (!this.busy) void this.prepare(project.id);
         }, "primary", !!project.archived) : null,
@@ -515,7 +523,8 @@ class Studio {
           } catch (e) { this.report(showError(e)); }
         }, "quiet"),
       )));
-      if (!rows.length) list.append(el("p", "empty", query ? "No projects match this filter." : "Your project library is empty."));
+      if (!rows.length) list.append(el("p", "empty", query ? "No projects match this filter."
+        : "No projects yet. Choose New project and enter a Calgary address. Projects built with the command line in the Studio library folder appear here automatically."));
     };
     search.addEventListener("input", update);
     archived.control.addEventListener("change", update);
@@ -525,13 +534,13 @@ class Studio {
       this.clearProject();
       this.candidates = {};
       this.candidate = undefined;
-      this.lookup = { name: "", term: "", mode: "address" };
+      this.lookup = { name: "", term: "" };
       this.render();
     }, "primary");
     // While the create form is open its own button leads, so the heading's button is not marked.
     if (!this.lookup) formAction(newProject, "new");
     page.append(el("div", "page-heading", el("div", "", el("h1", "", "Projects"),
-      el("p", "muted", "Calgary site models, alternatives and delivery packs")), newProject));
+      el("p", "muted", "Each project is one Calgary property.")), newProject));
     if (this.lookup) page.append(this.createPanel(this.lookup));
     page.append(el("section", "library-list", el("div", "row-heading", el("h2", "", "Project library"), archived.label, search), list));
     return page;
@@ -539,26 +548,25 @@ class Studio {
 
   createPanel(values: Lookup): HTMLElement {
     const name = input(values.name, "text", "Optional");
-    const mode = select([["address", "Street address"], ["parcel", "Parcel ID or roll number"]], values.mode);
     const term = input(values.term, "text", "Calgary street address or parcel ID");
-    const form = el("form", "form-grid", field("Project name", name), field("Find by", mode),
+    const form = el("form", "form-grid", field("Project name", name),
       field("Address or parcel ID", term));
     term.required = true;
-    const find = el("button", "primary", "Find parcels");
+    const find = el("button", "primary", "Find property");
     find.type = "submit";
     if (!this.candidate) formAction(find, this.project ? "setup" : "new");
     form.append(find);
     form.addEventListener("submit", async event => {
       event.preventDefault();
       if (this.busy || !form.reportValidity()) return;
-      const lookup = { name: name.value.trim(), term: term.value.trim(), mode: mode.value as Lookup["mode"] };
+      const lookup = { name: name.value.trim(), term: term.value.trim() };
       this.lookup = lookup;
       if (!lookup.term) return;
       this.candidates = {};
       this.candidate = undefined;
       this.render();
       try {
-        const payload = lookup.mode === "address" ? { address: lookup.term } : { parcel_id: lookup.term };
+        const payload = PARCEL_ID.test(lookup.term) ? { parcel_id: parcelId(lookup.term) } : { address: lookup.term };
         if (!this.project) {
           this.project = await json<Project>("/projects", "POST", { ...payload, name: lookup.name || null });
           this.projects = await json<Project[]>("/projects");
@@ -568,11 +576,11 @@ class Studio {
       } catch (e) { this.report(showError(e)); }
     });
     const panel = el("section", "create-panel", el("div", "row-heading",
-      el("h2", "", this.project ? "Confirm the project parcel" : "Create a project"),
+      el("h2", "", this.project ? "Is this the right property?" : "New project"),
       action("Close", () => { this.lookup = undefined; this.render(); }, "quiet")), form);
     const entries = Object.entries(this.candidates);
     if (!entries.length) return panel;
-    const picks = el("fieldset", "candidate-list", el("legend", "", "Matching parcels"));
+    const picks = el("fieldset", "candidate-list", el("legend", "", "Matching properties"));
     for (const [id, candidate] of entries) {
       const radio = input(id, "radio");
       radio.name = "candidate";
@@ -582,7 +590,7 @@ class Studio {
         remember(`sp-candidate-${this.project?.id}`, id);
         this.render();
       });
-      picks.append(el("label", "candidate", radio, el("span", "", candidate.parcel.address ?? "Calgary parcel",
+      picks.append(el("label", "candidate", radio, el("span", "", candidate.parcel.address ?? "Calgary property",
         el("small", "", candidate.parcel.roll_number ?? candidate.parcel.cpid ?? ""))));
     }
     panel.append(picks);
@@ -598,11 +606,17 @@ class Studio {
     projection.accept = ".prj";
     const datum = input("", "text", "From delivery notes, e.g. CGVD28");
     const confirm = toggleLocal("I confirmed the City grid uses EPSG:3776 and the declared vertical datum.");
-    const options = el("details", "upload-details", el("summary", "", "Use a purchased City 20 cm DEM"),
+    const options = el("details", "upload-details", el("summary", "", "Use a purchased City 20 cm DEM instead (advanced)"),
       field("City ASCII grid", dem), field("Matching City projection file", projection),
       field("Declared vertical datum", datum), confirm.label);
-    const details = el("div", "coverage", field("NRCan HRDEM terrain project", terrain),
-      ...selected.terrain.map(row => el("p", "muted", `${row.id} · ${(row.coverage * 100).toFixed(1)}% coverage`)),
+    const coverage = (row: Candidate["terrain"][number]) => `${(row.coverage * 100).toFixed(1)}% coverage`;
+    // One source with full coverage needs no choice: say which data will be used. Otherwise let the user pick.
+    const only = cover.length === 1 ? cover[0] : undefined;
+    const details = el("div", "coverage",
+      only ? el("p", "terrain-line", el("strong", "", "Terrain data: "),
+        `${only.id} · ${only.resolution_m} m · ${only.acquired} · ${coverage(only)}`) : field("Terrain data", terrain),
+      ...selected.terrain.filter(row => !only || row !== only)
+        .map(row => el("p", "muted", `${row.id} · ${coverage(row)}`)),
       el("small", "muted", selected.coverage_error ?? selected.licence), options);
     details.append(formAction(action("Build site model", async () => {
       try {

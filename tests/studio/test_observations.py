@@ -91,6 +91,7 @@ def test_site_observation_layers_preserve_plan_and_grade(
                 expect(probe).to_have_count(1)
                 viewbox = plan.get_attribute("viewBox")
                 position = (probe.get_attribute("cx"), probe.get_attribute("cy"))
+                page.get_by_text("Where these numbers come from", exact=False).click()
                 page.get_by_text("Federal surface observations", exact=True).click()
                 observation = page.get_by_role("combobox", name="Observation layer")
                 expect(page.get_by_text(f"{paired} paired cells", exact=False)).to_be_visible()
@@ -106,6 +107,7 @@ def test_site_observation_layers_preserve_plan_and_grade(
                 if park == "nose":
                     package(lot, viewer_html=VIEWER, no_pdf=True)
                     page.reload()
+                    page.get_by_text("Where these numbers come from", exact=False).click()
                     page.get_by_text("Federal surface observations", exact=True).click()
                     expect(
                         page.get_by_text("No paired federal observations included in this preview.")

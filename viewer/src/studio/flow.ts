@@ -55,9 +55,12 @@ export function latestDelivery(deliveries: Delivery[]): Delivery | undefined {
     .sort((a, b) => Date.parse(b.generated) - Date.parse(a.generated))[0];
 }
 
-/** True when the header button would duplicate the form button already shown on the screen. */
+/** Actions that the Deliver screen carries on its own button (the newest pack, or leaving scan-refined terrain). */
+const OWNED_BY_DELIVER: NextKind[] = ["download", "standard"];
+
+/** True when the header button would duplicate the button already shown on the screen. */
 export function hiddenInHeader(action: NextAction, place: Place): boolean {
-  return action.needsForm && action.target === place;
+  return (action.needsForm && action.target === place) || (place === "Deliver" && OWNED_BY_DELIVER.includes(action.kind));
 }
 
 export type RecoveryKind = "check" | "base-surface" | "open-capture" | "adopt" | "rebuild" | "show-issue";
