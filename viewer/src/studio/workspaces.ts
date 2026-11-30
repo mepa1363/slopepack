@@ -209,13 +209,15 @@ export function siteWorkspace(ctx: WorkspaceContext): Workspace {
   const viewport = new Viewport(ctx, "site", pack);
   const boundary = pack.provenance.parcel?.all;
   const boundaryLabel = boundary?.status === "designed" ? "Analysis window" : "Site boundary";
-  const left = el("aside", "rail left", el("h2", "", "Layers"), viewport.layerPanel(),
+  const left = el("aside", "rail left", el("h2", "", "Map layers"), viewport.layerPanel(),
     el("div", "legend", el("span", "swatch measured"), "Measured ground",
-      el("span", "swatch inferred"), "Inferred ground", el("span", "swatch outline"), boundaryLabel),
+      el("span", "swatch inferred"), "Estimated ground (not measured)", el("span", "swatch outline"), boundaryLabel),
     el("p", "muted small", "Building outlines are roof footprints. Flow shows modeled terrain flow."));
   const inspector = el("aside", "rail inspector");
   const observations = el("details", "source-observations",
     el("summary", "", "Federal surface observations"));
+  // Provenance stays one click away: sources, observations and the survey-grid note share one collapsed section.
+  const sources = el("details", "where-from");
   if (pack.observations && terrain.observations) {
     const content = el("div");
     mountObservations(content, pack, terrain, { showHeading: false });
@@ -227,12 +229,13 @@ export function siteWorkspace(ctx: WorkspaceContext): Workspace {
   }
   const notice = el("p", "tool-note muted");
   let tool: Measurement | null = null;
-  const name = input("", "text", "Optional measurement name");
+  const name = input("", "text", "e.g. Patio width");
   const shelf = `sp-annotations-${ctx.project.id}`;
   let annotations = store<Annotation[]>(shelf, []);
   const projected = (p: Point) => projectedPoint(p, pack.origin);
   const toLocal = (p: Point) => localPoint(p, pack.origin);
   const annotationsList = el("div", "annotations-list");
+  const savedCount = el("summary", "");
   const saveAnnotation = (kind: Measurement, points: Point[]) => {
     annotations = [...annotations, { name: name.value.trim() || kind, kind, points }];
     remember(shelf, annotations);
@@ -241,6 +244,7 @@ export function siteWorkspace(ctx: WorkspaceContext): Workspace {
     notice.textContent = annotationValue(ctx, annotations.at(-1)!);
   };
   const renderAnnotations = () => {
+    savedCount.textContent = `More measuring options · ${annotations.length} saved`;
     annotationsList.replaceChildren(...annotations.map(item => el("div", "annotation-row",
       action(item.name, () => {
         if (item.kind === "Section") viewport.defineSection(item.points.map(toLocal));
@@ -250,8 +254,17 @@ export function siteWorkspace(ctx: WorkspaceContext): Workspace {
   };
   renderAnnotations();
   const controls = el("div", "tool-buttons");
+  // Only the Area tool needs a finishing step, so the button appears while it is active.
+  const finishArea = action("Finish area", () => {
+    if (tool !== "Area" || viewport.points.length < 3) { ctx.report("Add at least three plan vertices."); return; }
+    const polygon = viewport.points.map(projected);
+    selectTool(null);
+    saveAnnotation("Area", polygon);
+    viewport.setPoints([...polygon, polygon[0]].map(toLocal));
+  }, "primary");
   const selectTool = (next: Measurement | null) => {
     tool = next;
+    finishArea.hidden = next !== "Area";
     viewport.setPoints([]);
     notice.textContent = next ? next === "Area"
       ? "Click three or more vertices, then finish the area."
@@ -260,8 +273,8 @@ export function siteWorkspace(ctx: WorkspaceContext): Workspace {
     for (const b of controls.querySelectorAll("button")) b.setAttribute("aria-pressed",
       String(b.dataset.tool === (tool ?? "probe")));
   };
-  for (const [label, next] of [["Probe", null], ["Measure distance", "Distance"], ["Measure area", "Area"],
-    ["Elevation difference", "Height difference"], ["Draw section", "Section"]] as [string, Measurement | null][]) {
+  for (const [label, next] of [["Check a point", null], ["Distance", "Distance"], ["Area", "Area"],
+    ["Height difference", "Height difference"], ["Draw section", "Section"]] as [string, Measurement | null][]) {
     const b = action(label, () => selectTool(next));
     b.dataset.tool = next ?? "probe";
     controls.append(b);
@@ -282,7 +295,9 @@ export function siteWorkspace(ctx: WorkspaceContext): Workspace {
     else { const kind = tool; selectTool(null); saveAnnotation(kind, points); viewport.setPoints(points.map(toLocal)); }
   };
   const sourceList = el("div", "evidence-list");
+  let sourceCount = 0;
   for (const [status, prov] of Object.entries(pack.provenance.dem ?? {})) {
+    sourceCount++;
     sourceList.append(el("article", "evidence", el("span", "eyebrow", status),
       el("strong", "", prov.source), el("span", "muted", `Acquired ${prov.acquired}`),
       el("span", "", prov.sigma_v_m == null ? "Vertical sigma unknown" : `Vertical σ ${Number(prov.sigma_v_m.toPrecision(1))} m · ${prov.sigma_from}`)));
@@ -301,25 +316,24 @@ export function siteWorkspace(ctx: WorkspaceContext): Workspace {
         el("p", "", valid ? `${(inferred / valid * 100).toFixed(1)}% of supported cells are inferred` : "No supported cells"),
         el("p", "", `${pack.layers.parcel.polygons.reduce((sum, polygon) => sum + area(polygon[0]) -
           polygon.slice(1).reduce((holes, ring) => holes + area(ring), 0), 0).toFixed(0)} m² · ${boundary?.source ?? boundaryLabel}`)),
-      el("h3", "", "Surface evidence"), sourceList, observations,
-      ctx.project.dls?.reason ? el("p", "warning small", `DLS unknown · ${ctx.project.dls.reason}`) : null);
+      sources);
   };
+  replace(sources, el("summary", "", `Where these numbers come from · ${sourceCount} source${sourceCount === 1 ? "" : "s"}`),
+    sourceList, observations,
+    ctx.project.dls?.reason ? el("p", "warning small", `DLS unknown · ${ctx.project.dls.reason}`) : null);
   renderInspector();
   selectTool(null);
   viewport.render();
-  left.append(el("h2", "", "Measure"), controls,
-    field("Annotation name", name), notice, action("Finish area", () => {
-      if (tool !== "Area" || viewport.points.length < 3) { ctx.report("Add at least three plan vertices."); return; }
-      const polygon = viewport.points.map(projected);
-      selectTool(null);
-      saveAnnotation("Area", polygon);
-      viewport.setPoints([...polygon, polygon[0]].map(toLocal));
-    }), sectionEntry(commitSection, ctx), annotationsList);
-  return { node: spatialLayout("Site", `${ctx.project.surface === "fused" ? "Accepted fused" : "Base"} terrain · ${terrain.cell} m cells`,
+  left.append(el("h2", "", "Measure"), controls, notice, finishArea,
+    el("details", "more-measuring", savedCount, field("Name (optional)", name), sectionEntry(commitSection, ctx),
+      el("h3", "", "Saved measurements (this browser only)"), annotationsList));
+  return { node: spatialLayout("Site", `${ctx.project.surface === "fused" ? "Scan-refined" : "Standard"} terrain · ${terrain.cell} m grid`,
     left, viewport.element, inspector), dispose: () => viewport.dispose() };
 }
 
 function capital(value: string): string { return value[0].toUpperCase() + value.slice(1); }
+/** The contractor's word for each feature kind. "keep" is the stored kind; the screen says protected area. */
+const KIND_LABEL: Record<Kind, string> = { terrace: "terrace", wall: "wall", keep: "protected area" };
 function mutablePoints(feature: Feature): Point[] | null {
   const g = feature.geometry_projected;
   if (g.type === "LineString") return g.coordinates;
@@ -344,7 +358,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   const project = (p: Point) => projectedPoint(p, origin);
   const local = (p: Point) => localPoint(p, origin);
   const inspector = el("aside", "rail inspector");
-  const hint = el("p", "tool-note muted", "Select an alternative or add a new one.");
+  const hint = el("p", "tool-note muted", "Select an option or add a new one.");
   let tool: Kind | "section" | null = null;
   const material = select<string>([["lawn", "Lawn"]]);
   const grade = input("", "number");
@@ -352,6 +366,9 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   const levelSeed = el("small", "muted");
   const coords = el("textarea");
   coords.rows = 5;
+  // Typed corner coordinates are the keyboard alternative to clicking the plan. Always open while drawing.
+  const coordsBox = el("details", "corner-coordinates");
+  coordsBox.addEventListener("toggle", () => { if (tool && tool !== "section" && !coordsBox.open) coordsBox.open = true; });
   coords.placeholder = "705002.125 5659022.250";
   const snap = toggle("Snap to parcel and terrace edges", store(`${pref}-snap`, true),
     value => remember(`${pref}-snap`, value));
@@ -364,7 +381,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   };
   const choose = (next: Slot | null) => { ctx.option(next); remember(pref, null); ctx.open("Design"); };
   const candidate = SLOTS.find(s => !(s in draft.options));
-  const name = input(slot ? draft.options[slot] ?? "" : "", "text", "Alternative name");
+  const name = input(slot ? draft.options[slot] ?? "" : "", "text", "Option name");
   const newAlternative = async (copy: boolean) => {
     if (!candidate) return;
     const next = structuredClone(draft);
@@ -381,34 +398,34 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   };
   const options = el("div", "option-bar", choice("Existing", !slot, () => choose(null)),
     ...SLOTS.filter(s => draft.options[s]).map(s => choice(draft.options[s]!, s === slot, () => choose(s))),
-    el("span", "status-fill"), formAction(action("New alternative", () => { void newAlternative(false); }, "", !candidate), "start"),
-    action("Duplicate", () => { void newAlternative(true); }, "", !candidate || !slot));
-  const editOption = el("div", "option-edit",
-    slot ? field("Alternative name", name) : null, slot ? action("Rename", () => {
-      if (!name.value.trim()) { ctx.report("Enter a name for this alternative."); return; }
+    el("span", "status-fill"), formAction(action("New option", () => { void newAlternative(false); }, "", !candidate), "start"),
+    action("Duplicate option", () => { void newAlternative(true); }, "", !candidate || !slot));
+  const editOption = el("div", "option-edit", slot ? el("details", "option-settings", el("summary", "", "Option settings"),
+    el("div", "option-edit-row", field("Option name", name), action("Rename", () => {
+      if (!name.value.trim()) { ctx.report("Enter a name for this option."); return; }
       void update({ ...draft, options: { ...draft.options, [slot]: name.value.trim() } });
-    }) : null, slot ? action("Delete alternative", () => {
-      if (!window.confirm("Delete this alternative and its geometry? You can undo this edit.")) return;
+    }), action("Delete option", () => {
+      if (!window.confirm("Delete this option and its geometry? You can undo this edit.")) return;
       const next = structuredClone(draft);
       delete next.options[slot];
       next.features = next.features.filter(f => f.option !== slot);
       ctx.option(null);
       void update(next);
-    }, "quiet danger") : null);
+    }, "quiet danger"))) : null);
   const history = (which: "undo" | "redo") => {
     void ctx.save(null, which).then(saved => { if (saved) ctx.open("Design"); });
   };
   const tools = el("div", "tool-buttons", action("Select", () => start(null)));
-  const left = el("aside", "rail left", el("h2", "", "Drawing tools"), tools, snap, hint,
+  const left = el("aside", "rail left", el("h2", "", "Draw"), tools, snap, hint,
     el("div", "history", action("Undo", () => history("undo"), "", !ctx.draft.can_undo),
-      action("Redo", () => history("redo"), "", !ctx.draft.can_redo)), el("h2", "", "Features"));
+      action("Redo", () => history("redo"), "", !ctx.draft.can_redo)), el("h2", "", "In this option"));
   for (const kind of ["terrace", "wall", "keep", "section"] as const) {
-    tools.append(action(kind === "section" ? "Draw section" : capital(kind), () => start(kind),
+    tools.append(action(kind === "section" ? "Draw section" : capital(KIND_LABEL[kind]), () => start(kind),
       "", !slot && (kind === "wall" || kind === "terrace")));
   }
   for (let i = 0; i < visible.length; i++) {
     const f = visible[i];
-    left.append(action(`${capital(f.kind)} ${i + 1} · ${capital(f.material)}${ctx.invalid[f.id] ? " · Review" : ""}`, () => chooseFeature(f.id),
+    left.append(action(`${capital(KIND_LABEL[f.kind])} ${i + 1} · ${capital(f.material)}${ctx.invalid[f.id] ? " · Review" : ""}`, () => chooseFeature(f.id),
       `feature-select ${selected?.id === f.id ? "selected-view" : ""} ${ctx.invalid[f.id] ? "danger" : ""}`));
   }
   function chooseFeature(id: string) { remember(pref, id); ctx.open("Design", id); }
@@ -430,28 +447,32 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
       grade.value = editing?.level_m != null ? String(editing.level_m) : "";
       levelSeed.textContent = "";
       coords.value = (editing ? mutablePoints(editing) ?? [] : []).map(p => p.join(" ")).join("\n");
-      const seed = action("Seed level from probe", () => {
+      const seed = action("Use height at checked point", () => {
         const point = viewport.marker ?? (viewport.points.length ? viewport.points[0] : undefined);
         const reading = point ? readingAt(ctx.site.pack, ctx.site.terrain, ...point) : null;
-        if (!reading) { ctx.report("Probe a supported terrain point in Site or Plan first."); return; }
+        if (!reading) { ctx.report("Check a point on supported terrain in Site or Plan first."); return; }
         grade.value = String(reading.h);
         levelSeed.textContent = `${formatHeight(reading.h, reading.sigma)} · ${reading.status} · ${reading.prov.source}`;
       });
-      replace(inspector, el("h2", "", editing ? `Edit ${kind}` : `Draw ${kind}`),
+      const drawing = Boolean(tool);
+      coordsBox.open = drawing;
+      replace(coordsBox, el("summary", "", "Corner coordinates (EPSG:2955)"),
+        field("Corner coordinates (EPSG:2955)", coords),
+        el("p", "muted small", "One easting and northing per line. Add or remove lines to edit corners."));
+      replace(inspector, el("h2", "", editing ? `Edit ${KIND_LABEL[kind]}` : `Draw ${KIND_LABEL[kind]}`),
         ...(editing ? (ctx.invalid[editing.id] ?? []).map(issue => el("p", "warning", issue.message)) : []),
         field(kind === "terrace" ? "Surface" : "Type", material),
-        kind === "terrace" ? field("Finished level (CGVD2013 m)", grade) : null,
+        kind === "terrace" ? field("Finished level (m, CGVD2013)", grade) : null,
         kind === "terrace" ? seed : null, kind === "terrace" ? levelSeed : null,
         kind === "wall" ? el("p", "muted small", "Retained height is derived when you run checks.") : null,
-        field("Projected vertices (EPSG:2955)", coords),
-        el("p", "muted small", "One easting and northing per line. Add or remove lines to edit vertices."),
+        coordsBox,
         action(editing ? "Apply edit" : "Finish drawing", finish, "primary"),
         editing ? action("Delete feature", deleteFeature, "danger") : action("Cancel drawing", () => start(null), "quiet"));
     }
-    inspector.append(el("div", "recalc-card", el("h3", "", "Feasibility"),
+    inspector.append(el("div", "recalc-card", el("h3", "", "Results"),
       ctx.checks.status === "current" ? statusChip("current", ctx.checks.revision)
         : statusChip(ctx.checks.status, ctx.checks.status === "stale" ? ctx.checks.revision : undefined),
-      el("div", "button-row", action("Validate geometry", () => {
+      el("div", "button-row", action("Check drawing", () => {
         void ctx.run("/validate-design", { kind: "check" });
       }))), sectionEntry(points => {
         viewport.defineSection(points.map(local));
@@ -464,8 +485,8 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     viewport.onMove = kind ? undefined : moveVertex;
     viewport.setPoints([]);
     activeHint(kind === "section" ? "Choose two points for the section."
-      : kind ? "Click vertices in the plan, or enter EPSG:2955 coordinates. Enter finishes and Escape cancels."
-        : "Select a feature to edit its vertices and properties.");
+      : kind ? "Click corners in the plan, or enter EPSG:2955 coordinates. Enter finishes and Escape cancels."
+        : "Select a feature to edit its corners and properties.");
     inspectorForm();
     if (kind) viewport.setView("Plan");
     else viewport.render();
@@ -506,7 +527,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     if (!kind || tool === "section") return;
     const points = parsePoints(coords.value);
     if (!points || points.length < (kind === "wall" ? 2 : 3)) {
-      ctx.report(kind === "wall" ? "At least two projected vertices are required." : "At least three projected vertices are required.");
+      ctx.report(kind === "wall" ? "At least two corner coordinates are required." : "At least three corner coordinates are required.");
       return;
     }
     const level = kind === "terrace" ? grade.valueAsNumber : null;
@@ -523,7 +544,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     if (!tool) {
       viewport.mark(point);
       const reading = readingAt(ctx.site.pack, ctx.site.terrain, ...point);
-      activeHint(reading ? `Probe ${formatHeight(reading.h, reading.sigma)} · ${reading.status}` : "Probe coverage unknown");
+      activeHint(reading ? `Checked point ${formatHeight(reading.h, reading.sigma)} · ${reading.status}` : "Terrain coverage unknown at this point");
       return;
     }
     const next = tool === "section" ? point : nearest(point, tolerance);
@@ -550,7 +571,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     if (event.key === "Delete" && selected) deleteFeature();
   };
   document.addEventListener("keydown", keys);
-  return { node: spatialLayout("Design", "Draw projected geometry and set finished grades",
+  return { node: spatialLayout("Design", "Draw terraces and walls, then set finished levels.",
     left, viewport.element, inspector, [options, editOption]), dispose: () => {
     document.removeEventListener("keydown", keys); viewport.dispose();
   } };
