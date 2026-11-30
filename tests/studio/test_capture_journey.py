@@ -12,7 +12,7 @@ import rasterio
 from playwright.sync_api import expect, sync_playwright
 from shapely.geometry import box, mapping
 from tests.conftest import make_plane_lot
-from tests.studio.test_journey import _advanced, _shot, _tab
+from tests.studio.test_journey import _advanced, _open, _shot, _tab
 
 from slopepack.project import LotPaths
 from slopepack.steps.derive import derive
@@ -107,6 +107,17 @@ def test_private_alignment_and_surface_acceptance(lot, tmp_path):
             page.goto(f"{server.origin}/#session={server.session}")
             page.get_by_role("button", name="Open", exact=True).click()
             _advanced(page, "Improve terrain")
+            # The surface card leads. The three optional tasks stay closed until they are needed.
+            expect(page.get_by_text("Using standard terrain")).to_be_visible()
+            expect(page.get_by_label("Local scan", exact=True)).to_be_hidden()
+            expect(page.locator("summary", has_text="Add a phone scan")).to_be_visible()
+            expect(
+                page.locator("summary", has_text="Check accuracy with survey points")
+            ).to_be_visible()
+            expect(
+                page.locator("summary", has_text="Replace with a purchased City DEM")
+            ).to_be_visible()
+            _open(page, "Add a phone scan")
             page.get_by_label("Scan metadata and confirmed controls").set_input_files(str(invalid))
             expect(page.get_by_role("alert")).to_contain_text("units")
             page.get_by_label("Local scan", exact=True).set_input_files(str(scan))
@@ -115,7 +126,7 @@ def test_private_alignment_and_surface_acceptance(lot, tmp_path):
             expect(page.locator('[data-upload="scan"]')).to_have_text("Stored locally")
             page.get_by_role("button", name="Fit scan", exact=True).click()
             expect(page.get_by_role("alert")).to_contain_text("classified ground", timeout=30_000)
-            expect(page.get_by_text("Base surface active")).to_be_visible()
+            expect(page.get_by_text("Using standard terrain")).to_be_visible()
             page.get_by_role("button", name="Prepare manual pairs", exact=True).click()
             expect(page.get_by_text("Prepare private alignment preview · complete")).to_be_visible(
                 timeout=60_000
@@ -139,19 +150,21 @@ def test_private_alignment_and_surface_acceptance(lot, tmp_path):
             page.get_by_role("button", name="Inspect fused source mask").click()
             expect(page.get_by_text("Scan measured ·", exact=False)).to_be_visible()
             _shot(page, "capture-fused-mask-1440")
-            page.get_by_role("button", name="Accept fused surface").click()
-            expect(page.get_by_text("Accepted fused surface active")).to_be_visible(timeout=150_000)
+            page.get_by_role("button", name="Use scan-refined terrain").click()
+            expect(page.get_by_text("Using scan-refined terrain")).to_be_visible(timeout=150_000)
             step = page.locator("[data-next-step]")
             expect(step).to_have_count(1)
             expect(step).to_have_text("Use standard terrain")
             expect(step).to_be_enabled()
             _tab(page, "Site")
-            expect(page.get_by_text("Accepted fused terrain · 0.1 m cells")).to_be_visible()
+            expect(page.get_by_text("Scan-refined terrain · 0.1 m grid")).to_be_visible()
             _tab(page, "Deliver")
-            expect(page.get_by_role("button", name="Generate pack")).to_be_disabled()
+            expect(page.get_by_role("button", name="Create client pack")).to_be_disabled()
             _advanced(page, "Improve terrain")
-            page.get_by_role("button", name="Keep base", exact=True).click()
-            expect(page.get_by_text("Base surface active")).to_be_visible(timeout=90_000)
+            page.locator("main").get_by_role(
+                "button", name="Use standard terrain", exact=True
+            ).click()
+            expect(page.get_by_text("Using standard terrain")).to_be_visible(timeout=90_000)
             assert _digest(base) == base_hash
             assert _digest(capture.pack / "index.html") == shared_hash
             result = json.loads((capture.work / "scan_fit.json").read_text())

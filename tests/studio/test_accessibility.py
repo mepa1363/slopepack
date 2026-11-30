@@ -142,7 +142,7 @@ def _built_site(runtime, server_context):
     page.get_by_role("button", name="New project").click()
     page.get_by_label("Project name").fill("Accessible lot")
     page.get_by_label("Address or parcel ID").fill(ADDRESS)
-    page.get_by_role("button", name="Find parcels").click()
+    page.get_by_role("button", name="Find property").click()
     page.get_by_role("radio", name=ADDRESS, exact=False).check(timeout=60_000)
     page.get_by_role("button", name="Build site model").click()
     expect(page.get_by_role("heading", name="Site", exact=True)).to_be_visible(timeout=90_000)
@@ -227,11 +227,11 @@ def test_keyboard_only_tabs_options_and_deliver(studio):
     )
 
     # Option switcher: create, duplicate and choose options without a pointer.
-    new_option = page.get_by_role("button", name="New alternative")
+    new_option = page.get_by_role("button", name="New option")
     expect(new_option).to_have_attribute("data-next-step", "")
     _press_on(page, new_option)
     expect(page.get_by_role("button", name="Option A", exact=True)).to_be_visible()
-    _press_on(page, page.get_by_role("button", name="Duplicate"), "Space")
+    _press_on(page, page.get_by_role("button", name="Duplicate option"), "Space")
     copy = page.get_by_role("button", name="Option A copy", exact=True)
     expect(copy).to_be_visible()
     _press_on(page, page.get_by_role("button", name="Option A", exact=True), "Space")
@@ -245,11 +245,11 @@ def test_keyboard_only_tabs_options_and_deliver(studio):
     _press_on(page, page.get_by_role("button", name="Terrace", exact=True))
     drawing = page.get_by_text("Enter finishes and Escape cancels.", exact=False)
     expect(drawing).to_be_visible()
+    # Typed coordinates are the keyboard alternative to clicking the plan, and open while drawing.
+    expect(page.get_by_label("Corner coordinates (EPSG:2955)")).to_be_visible()
     page.keyboard.press("Escape")
     expect(drawing).to_have_count(0)
-    expect(
-        page.get_by_text("Select a feature to edit its vertices and properties.")
-    ).to_be_visible()
+    expect(page.get_by_text("Select a feature to edit its corners and properties.")).to_be_visible()
 
     # Deliver controls: checkbox with Space, buttons with Enter.
     _press_on(page, tabs.get_by_role("button", name="Deliver", exact=True))
@@ -257,14 +257,14 @@ def test_keyboard_only_tabs_options_and_deliver(studio):
         "aria-current", "page"
     )
     acknowledge = page.get_by_label(
-        "I acknowledge unresolved checks and the preliminary limitations."
+        "I understand this is a preliminary concept with unresolved checks and stated limitations."
     )
     _press_on(page, acknowledge, "Space")
     expect(acknowledge).to_be_checked()
     contractor = page.get_by_label("Contractor")
     _tab_to(page, contractor)
     page.keyboard.type("Keyboard contractor")
-    _press_on(page, page.get_by_role("button", name="Generate pack"))
+    _press_on(page, page.get_by_role("button", name="Create client pack"))
     preview = page.get_by_role("button", name="Preview delivery", exact=True)
     expect(preview).to_be_visible(timeout=120_000)
     _press_on(page, preview)

@@ -29,6 +29,8 @@ from slopepack.studio.server import DIST, make_server
 pytestmark = pytest.mark.viewer
 ADDRESS = "123 SYNTHETIC AVENUE SW"
 EVIDENCE = os.environ.get("STUDIO_EVIDENCE_DIR")
+ACK = "I understand this is a preliminary concept with unresolved checks and stated limitations."
+COORDS = "Corner coordinates (EPSG:2955)"
 
 
 def _shot(page, name: str) -> None:
@@ -99,6 +101,23 @@ def _advanced(page, label):
     page.get_by_role("button", name=label).click()
 
 
+def _open(page, summary):
+    """Open the collapsed <details> section whose summary starts with `summary`."""
+    section = page.locator("details", has=page.locator("summary", has_text=summary)).last
+    if section.get_attribute("open") is None:
+        section.locator("summary").first.click()
+    return section
+
+
+def _coords(page):
+    """The corner-coordinate entry is the keyboard alternative to pointer drawing."""
+    return _open(page, COORDS)
+
+
+def _sources(page):
+    return _open(page, "Where these numbers come from")
+
+
 def _next_step(page):
     """The single primary next action; exactly one element carries data-next-step."""
     step = page.locator("[data-next-step]")
@@ -118,21 +137,24 @@ def _click_projected(page, x, y):
     page.mouse.click(*screen)
 
 
+LABELS = {"Keep": "Protected area"}
+
+
 def _form_feature(page, kind, points, level=None, material=None, pointer=False):
-    page.get_by_role("button", name=kind, exact=True).click()
+    label = LABELS.get(kind, kind)
+    page.get_by_role("button", name=label, exact=True).first.click()
     if pointer:
         for x, y in points:
             _click_projected(page, x, y)
     else:
-        page.get_by_label("Projected vertices (EPSG:2955)").fill(
-            "\n".join(f"{x} {y}" for x, y in points)
-        )
+        _coords(page)
+        page.get_by_label(COORDS).fill("\n".join(f"{x} {y}" for x, y in points))
     if level is not None:
-        page.get_by_label("Finished level (CGVD2013 m)").fill(str(level))
+        page.get_by_label("Finished level (m, CGVD2013)").fill(str(level))
     if material:
         page.get_by_label("Surface").select_option(material)
     page.get_by_role("button", name="Finish drawing").click()
-    expect(page.get_by_role("heading", name=f"Edit {kind.lower()}", exact=True)).to_be_visible()
+    expect(page.get_by_role("heading", name=f"Edit {label.lower()}", exact=True)).to_be_visible()
 
 
 def test_studio_browser_journey(tmp_path, monkeypatch):
@@ -155,11 +177,11 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         page.get_by_role("button", name="New project").click()
         page.get_by_label("Project name").fill("Synthetic hillside lot")
         page.get_by_label("Address or parcel ID").fill("Unknown fixture address")
-        page.get_by_role("button", name="Find parcels").click()
+        page.get_by_role("button", name="Find property").click()
         expect(page.get_by_role("alert")).to_contain_text("No Calgary parcel matched")
         _shot(page, "projects-no-match-1440")
         page.get_by_label("Address or parcel ID").fill(ADDRESS)
-        page.get_by_role("button", name="Find parcels").click()
+        page.get_by_role("button", name="Find property").click()
         page.get_by_role("radio", name=ADDRESS, exact=False).check(timeout=60_000)
         expect(page.get_by_text("100.0% coverage")).to_be_visible()
         _shot(page, "projects-confirm-1440")
@@ -167,6 +189,8 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         page.get_by_role("button", name="Build site model").click()
         expect(page.get_by_role("heading", name="Site", exact=True)).to_be_visible(timeout=90_000)
         build_seconds = monotonic() - build_started
+        expect(page.get_by_text("DLS unknown", exact=False)).to_be_hidden()
+        _sources(page)
         expect(page.get_by_text("DLS unknown", exact=False)).to_be_visible()
         expect(page.locator("canvas.three-map")).to_be_visible()
         expect(_next_step(page)).to_have_text("Start a design")
@@ -201,6 +225,9 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         expect(text).to_be_visible()
         length = float(re.search(r"horizontal length ([0-9.]+)", text.inner_text())[1])
         assert length == pytest.approx(20, abs=0.15)
+        expect(page.get_by_label("Name (optional)")).to_be_hidden()
+        _open(page, "More measuring options")
+        expect(page.locator("summary", has_text="More measuring options")).to_contain_text("1 saved")
         page.get_by_text("Enter section endpoints", exact=True).click()
         page.get_by_label("Projected endpoints (EPSG:2955)").fill("705003 5659032\n705023 5659032")
         page.get_by_role("button", name="Plot section").click()
@@ -209,7 +236,7 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
 
         page.get_by_role("button", name="Start a design").click()
         expect(page.get_by_role("heading", name="Design", exact=True)).to_be_visible()
-        expect(_next_step(page)).to_have_text("New alternative")
+        expect(_next_step(page)).to_have_text("New option")
         _next_step(page).click()
         expect(page.get_by_role("button", name="Option A", exact=True)).to_be_visible()
         expect(_next_step(page)).to_have_text("Run checks")
@@ -218,21 +245,20 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         low = [(705002, 5659024), (705012, 5659024), (705012, 5659032), (705002, 5659032)]
         high = [(705012, 5659024), (705022, 5659024), (705022, 5659032), (705012, 5659032)]
         _form_feature(page, "Terrace", low, 999.5, pointer=True)
-        page.get_by_label("Projected vertices (EPSG:2955)").fill(
-            "\n".join(f"{x} {y}" for x, y in low)
-        )
+        _coords(page)
+        page.get_by_label(COORDS).fill("\n".join(f"{x} {y}" for x, y in low))
         page.get_by_role("button", name="Apply edit").click()
         expect(page.get_by_role("status")).to_contain_text("Saved locally")
         _form_feature(page, "Terrace", high, 1001, "patio")
         _form_feature(page, "Wall", [(705012, 5659024), (705012, 5659032)])
-        page.get_by_role("button", name="Duplicate").click()
+        page.get_by_role("button", name="Duplicate option", exact=True).click()
         expect(page.get_by_role("button", name="Option A copy", exact=True)).to_be_visible()
         page.get_by_role("button", name="Undo", exact=True).click()
         expect(page.get_by_role("button", name="Option A copy", exact=True)).to_have_count(0)
         page.get_by_role("button", name="Redo", exact=True).click()
         expect(page.get_by_role("button", name="Option A copy", exact=True)).to_be_visible()
         page.get_by_role("button", name="Terrace 2 · Patio", exact=True).click()
-        page.get_by_label("Finished level (CGVD2013 m)").fill("1001.25")
+        page.get_by_label("Finished level (m, CGVD2013)").fill("1001.25")
         page.get_by_role("button", name="Apply edit").click()
         expect(page.get_by_role("status")).to_contain_text("Saved locally")
         page.reload()
@@ -250,14 +276,22 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         _tab(page, "Compare")
         expect(page.get_by_role("button", name="Run checks")).to_have_count(0)
         expect(page.locator("main").get_by_text("Up to date · revision")).to_be_visible()
-        expect(page.get_by_role("heading", name="Compare alternatives")).to_be_visible()
-        expect(page.get_by_role("row", name="Cut (bank)", exact=False)).to_contain_text(
+        expect(page.get_by_role("heading", name="Compare options")).to_be_visible()
+        expect(page.get_by_role("row", name="Cut: soil removed", exact=False)).to_contain_text(
             "40 m³ [14–66]"
         )
-        expect(page.get_by_role("row", name="Fill (bank)", exact=False)).to_contain_text("80 m³")
+        expect(page.get_by_role("row", name="Fill: soil added", exact=False)).to_contain_text(
+            "80 m³"
+        )
         expect(page.get_by_role("row", name="Foundation drainage", exact=False)).to_contain_text(
             "Unknown"
         )
+        # Long evidence is collapsed, and each section says what it holds before it is opened.
+        expect(
+            page.locator("summary", has_text="rules are defaults or placeholders")
+        ).to_be_visible()
+        expect(page.locator("summary", has_text="not checked")).to_be_visible()
+        expect(page.get_by_text("Material takeoff", exact=False).first).to_be_visible()
         _shot(page, "compare-unknown-1440")
         page.get_by_role("button", name="Inspect A-1", exact=True).click()
         expect(page.get_by_role("heading", name="Edit wall", exact=True)).to_be_visible()
@@ -266,22 +300,23 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         expect(page.get_by_role("heading", name="Improve terrain (optional)")).to_be_visible()
         expect(page.get_by_text("No fitted candidate is available.")).to_be_visible()
         _shot(page, "capture-unverified-1440")
+        _open(page, "Add a phone scan")
         page.get_by_role("button", name="Fit scan").click()
         expect(page.get_by_role("alert")).to_contain_text("metric scan")
         _shot(page, "capture-missing-input-1440")
 
         _next_step(page).click()
         expect(page.get_by_role("heading", name="Deliver", exact=True)).to_be_visible()
-        expect(_next_step(page)).to_have_text("Generate pack")
-        page.get_by_label(
-            "I acknowledge unresolved checks and the preliminary limitations."
-        ).check()
+        expect(_next_step(page)).to_have_text("Create client pack")
+        expect(page.locator("summary", has_text="File formats")).to_contain_text("all selected")
+        expect(page.get_by_label("Show first")).to_be_hidden()
+        page.get_by_label(ACK).check()
         page.get_by_label("Contractor").fill("Synthetic contractor")
         page.get_by_label("Client note").fill("Review the two terrace concepts.")
         _next_step(page).click()
         preview = page.get_by_role("button", name="Preview delivery", exact=True)
         expect(preview).to_be_visible(timeout=120_000)
-        expect(_next_step(page)).to_have_text("Download client pack")
+        expect(_next_step(page)).to_have_text("Download ZIP")
         page.set_viewport_size({"width": 1024, "height": 768})
         assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
         assert page.evaluate(
@@ -365,6 +400,7 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
                 for i in range(5)
             )
         )
+        _open(page, "Check accuracy with survey points")
         page.get_by_label("Checkpoints CSV").set_input_files(str(checks))
         expect(page.locator('[data-upload="checkpoints"]')).to_have_text("Stored locally")
         page.get_by_role("button", name="Run QA", exact=True).click()
@@ -390,9 +426,10 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         expect(_next_step(page)).to_have_text("Run checks")
         _shot(page, "compare-stale-1440")
         _tab(page, "Deliver")
-        expect(page.get_by_text("Existing conditions only.", exact=False)).to_be_visible()
-        page.get_by_role("button", name="Generate pack").click()
+        expect(page.get_by_text("existing conditions only", exact=False)).to_be_visible()
+        page.get_by_role("button", name="Create client pack").click()
         expect(page.get_by_text("Revision 11 · Existing conditions")).to_be_visible(timeout=60_000)
+        expect(page.locator("summary", has_text="Earlier packs")).to_be_visible()
         existing = next(folder for folder in delivery.parent.iterdir() if folder != delivery)
         assert json.loads((existing / "pack.json").read_text())["checks"] is None
         assert json.loads((delivery / "manifest.json").read_text()) == manifest
@@ -413,7 +450,7 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         page.get_by_role("button", name="Option A", exact=True).click()
         original = (lot / "options.gpkg").read_bytes()
         _form_feature(page, "Wall", [(705024, 5659033), (705028, 5659033)])
-        page.get_by_role("button", name="Validate geometry").click()
+        page.get_by_role("button", name="Check drawing").click()
         expect(page.locator(".plan-map .feature.invalid")).to_have_count(1, timeout=30_000)
         expect(page.get_by_role("alert")).to_contain_text("wall")
         assert (lot / "options.gpkg").read_bytes() == original
@@ -459,10 +496,10 @@ def test_studio_browser_source_failures_and_city_datum(tmp_path, monkeypatch):
         page.goto(f"{server.origin}/#session={server.session}")
         page.get_by_role("button", name="New project").click()
         page.get_by_label("Address or parcel ID").fill(ADDRESS)
-        page.get_by_role("button", name="Find parcels").click()
+        page.get_by_role("button", name="Find property").click()
         expect(page.get_by_role("alert")).to_contain_text("Check your connection and retry")
         scenarios["network_error"] = False
-        page.get_by_role("button", name="Find parcels").click()
+        page.get_by_role("button", name="Find property").click()
         expect(page.get_by_role("radio")).to_have_count(2)
         assert page.get_by_role("button", name="Build site model").count() == 0
         page.get_by_role("radio", name=ADDRESS + " 000000002").check()
@@ -476,7 +513,7 @@ def test_studio_browser_source_failures_and_city_datum(tmp_path, monkeypatch):
         _next_step(page).click()
         expect(page.get_by_role("radio", name=ADDRESS + " 000000002")).to_be_checked()
         expect(_next_step(page)).to_have_text("Build site model")
-        page.get_by_text("Use a purchased City 20 cm DEM", exact=True).click()
+        page.get_by_text("Use a purchased City 20 cm DEM instead (advanced)", exact=True).click()
         page.get_by_label("City ASCII grid").set_input_files(str(city_tile))
         page.get_by_label("Matching City projection file").set_input_files(
             str(city_tile.with_suffix(".prj"))
@@ -493,7 +530,7 @@ def test_studio_browser_source_failures_and_city_datum(tmp_path, monkeypatch):
         page.get_by_label("Declared vertical datum", exact=True).fill("CGVD28")
         page.get_by_role("button", name="Build site model").click()
         expect(page.get_by_role("heading", name="Site", exact=True)).to_be_visible(timeout=120_000)
-        expect(page.get_by_text("Base terrain · 0.2 m cells")).to_be_visible()
+        expect(page.get_by_text("Standard terrain · 0.2 m grid")).to_be_visible()
         (lot,) = list((tmp_path / "lots").iterdir())
         source = json.loads((lot / "work/dem_sources.json").read_text())
         assert source["vertical_datum"] == "CGVD28"
@@ -519,12 +556,12 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         page.get_by_role("button", name="New project").click()
         page.get_by_label("Project name").fill("Synthetic parcel integrity fixture")
         page.get_by_label("Address or parcel ID").fill(ADDRESS)
-        page.get_by_role("button", name="Find parcels").click()
+        page.get_by_role("button", name="Find property").click()
         page.get_by_role("radio", name=ADDRESS, exact=False).check(timeout=60_000)
         page.get_by_role("button", name="Build site model").click()
         expect(page.get_by_role("heading", name="Site", exact=True)).to_be_visible(timeout=90_000)
         _tab(page, "Design")
-        page.get_by_role("button", name="New alternative").click()
+        page.get_by_role("button", name="New option").click()
         expect(page.get_by_role("button", name="Option A", exact=True)).to_be_visible()
         _form_feature(
             page,
@@ -538,7 +575,7 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
             1000,
             "patio",
         )
-        page.get_by_role("button", name="Validate geometry").click()
+        page.get_by_role("button", name="Check drawing").click()
         overlay = page.locator(".plan-map .design-conflict")
         expect(overlay).to_have_attribute(
             "aria-label", "6.00 m² of the terrace lies outside the parcel."
@@ -560,7 +597,8 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         assert not (lot / "options.gpkg").exists()
 
         alternative = box(705001.25, 5659022, 705003.25, 5659028)
-        page.get_by_label("Projected vertices (EPSG:2955)").fill(
+        _coords(page)
+        page.get_by_label(COORDS).fill(
             "\n".join(f"{x} {y}" for x, y in list(alternative.exterior.coords)[:-1])
         )
         page.get_by_role("button", name="Apply edit").click()
@@ -571,9 +609,7 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         )
         _shot(page, "issue-97-accepted-patio-plan")
         _tab(page, "Deliver")
-        page.get_by_label(
-            "I acknowledge unresolved checks and the preliminary limitations."
-        ).check()
+        page.get_by_label(ACK).check()
         _next_step(page).click()
         expect(page.get_by_role("button", name="Preview delivery", exact=True)).to_be_visible(
             timeout=120_000
@@ -583,7 +619,8 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         assert shape(terrace["geometry"]).equals(alternative)
         _tab(page, "Design")
         page.get_by_role("button", name="Terrace 1 · Patio", exact=True).click()
-        page.get_by_label("Projected vertices (EPSG:2955)").fill(
+        _coords(page)
+        page.get_by_label(COORDS).fill(
             "704999.25 5659022\n705001.25 5659022\n705001.25 5659028\n704999.25 5659028"
         )
         page.get_by_role("button", name="Apply edit").click()
@@ -604,17 +641,19 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         )
         plan_terrace = page.locator(".plan-map .feature.terrace")
         assert plan_terrace.evaluate("(path) => path.getBBox().width") == pytest.approx(0.90)
-        page.get_by_role("button", name="Keep", exact=True).first.click()
-        page.get_by_label("Projected vertices (EPSG:2955)").fill(
+        page.get_by_role("button", name="Protected area", exact=True).first.click()
+        _coords(page)
+        page.get_by_label(COORDS).fill(
             "704999.25 5659022\n705001.25 5659022\n705001.25 5659028\n704999.25 5659028"
         )
         page.get_by_role("button", name="Finish drawing").click()
-        page.get_by_role("button", name="Validate geometry").click()
+        page.get_by_role("button", name="Check drawing").click()
         expect(page.get_by_role("alert")).to_contain_text(
             "Revise the flagged terraces around protected areas.", timeout=30_000
         )
         page.get_by_role("button", name="Terrace 1 · Patio · Review", exact=True).click()
-        page.get_by_label("Projected vertices (EPSG:2955)").fill(
+        _coords(page)
+        page.get_by_label(COORDS).fill(
             "705011 5659021.2\n705013 5659021.2\n705013 5659024\n705011 5659024"
         )
         page.get_by_role("button", name="Apply edit").click()
@@ -634,7 +673,7 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         expect(steps).to_contain_text("Not built yet")
         for leaked in ("Terrain ready", "option", "Pack ready", "Up to date"):
             expect(steps).not_to_contain_text(leaked)
-        expect(_next_step(page)).to_have_text("Find parcels")
+        expect(_next_step(page)).to_have_text("Find property")
         page.get_by_role("button", name="Close", exact=True).click()
         expect(_next_step(page)).to_have_text("New project")
         browser.close()
