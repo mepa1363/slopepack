@@ -18,6 +18,8 @@ type Lookup = { name: string; term: string };
 
 /** Digits, spaces and dashes only: a Calgary parcel ID or roll number. Anything else is a street address. */
 const PARCEL_ID = /^[0-9][0-9 -]*$/;
+/** Spaces and dashes are typing aids; the stored parcel ID has neither. */
+const parcelId = (term: string) => term.replace(/[ -]/g, "");
 
 class Studio {
   readonly root = document.querySelector<HTMLElement>("#app")!;
@@ -102,18 +104,21 @@ class Studio {
     this.deliveries = [];
   }
 
+  /** An unreadable manifest must not block the screen. The Deliver step then shows "Pack status unknown". */
+  loadDeliveries(path: string): Promise<Delivery[] | null> {
+    return json<Delivery[]>(path + "/deliveries").catch((e: unknown) => {
+      if (e instanceof StudioRequestError && (e.code === "session" || e.code === "offline")) throw e;
+      return null;
+    });
+  }
+
   async refresh() {
     if (!this.project) return;
     const path = this.path;
     const previous = this.project;
     const project = await json<Project>(path);
     const [draft, checks, deliveries] = await Promise.all([
-      json<DraftState>(path + "/draft"), json<Checks>(path + "/checks"),
-      json<Delivery[]>(path + "/deliveries").catch((e: unknown) => {
-        // An unreadable manifest must not block opening the project. The Deliver step shows "Pack status unknown".
-        if (e instanceof StudioRequestError && (e.code === "session" || e.code === "offline")) throw e;
-        return null;
-      }),
+      json<DraftState>(path + "/draft"), json<Checks>(path + "/checks"), this.loadDeliveries(path),
     ]);
     if (project.ready && (!this.site || previous.preview_id !== project.preview_id)) {
       const prefix = path + "/artifacts/" + (project.preview_id ? project.preview_id + "/" : "");
@@ -376,6 +381,8 @@ class Studio {
       this.project.revision = this.draft.revision;
       this.invalid = {};
       this.checks = await json<Checks>(this.path + "/checks");
+      // An edit, undo, redo or import can make an existing pack out of date.
+      this.deliveries = await this.loadDeliveries(this.path);
       this.renderStatus();
       return true;
     } catch (e) {
@@ -559,7 +566,7 @@ class Studio {
       this.candidate = undefined;
       this.render();
       try {
-        const payload = PARCEL_ID.test(lookup.term) ? { parcel_id: lookup.term } : { address: lookup.term };
+        const payload = PARCEL_ID.test(lookup.term) ? { parcel_id: parcelId(lookup.term) } : { address: lookup.term };
         if (!this.project) {
           this.project = await json<Project>("/projects", "POST", { ...payload, name: lookup.name || null });
           this.projects = await json<Project[]>("/projects");

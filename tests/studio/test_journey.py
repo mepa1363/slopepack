@@ -189,9 +189,13 @@ def test_studio_browser_journey(tmp_path, monkeypatch):
         page.get_by_role("button", name="Build site model").click()
         expect(page.get_by_role("heading", name="Site", exact=True)).to_be_visible(timeout=90_000)
         build_seconds = monotonic() - build_started
-        expect(page.get_by_text("DLS unknown", exact=False)).to_be_hidden()
+        # The unknown DLS stays flagged on the collapsed summary, and the reason is one click away.
+        expect(page.locator("summary", has_text="Where these numbers come from")).to_contain_text(
+            "DLS unknown"
+        )
+        expect(page.get_by_text("DLS unknown · ", exact=False)).to_be_hidden()
         _sources(page)
-        expect(page.get_by_text("DLS unknown", exact=False)).to_be_visible()
+        expect(page.get_by_text("DLS unknown · ", exact=False)).to_be_visible()
         expect(page.locator("canvas.three-map")).to_be_visible()
         expect(_next_step(page)).to_have_text("Start a design")
         expect(page.get_by_role("button", name="Rebuild terrain from source")).to_be_hidden()
@@ -667,6 +671,11 @@ def test_parcel_conflict_stays_a_draft_until_patio_moves(tmp_path, monkeypatch):
         assert 0 < overlay.evaluate("(path) => path.getBBox().height") < 2.8
         _shot(page, "issue-97-unsupported-patio-plan")
         assert set((lot / ".studio" / "deliveries").iterdir()) == {delivery}
+        # Editing after a pack was made leaves the pack out of date on Deliver.
+        _tab(page, "Deliver")
+        expect(page.locator("#step-status-deliver")).to_contain_text("Pack out of date")
+        expect(page.locator(".delivery-latest")).to_contain_text("Pack out of date")
+        expect(page.locator(".delivery-latest")).not_to_contain_text("Up to date")
         # Nothing from this project leaks into a new one.
         page.get_by_role("button", name="All projects", exact=True).click()
         page.get_by_role("button", name="New project").click()

@@ -159,6 +159,8 @@ def test_private_alignment_and_surface_acceptance(lot, tmp_path):
             _tab(page, "Site")
             expect(page.get_by_text("Scan-refined terrain · 0.1 m grid")).to_be_visible()
             _tab(page, "Deliver")
+            expect(page.locator("[data-next-step]")).to_have_count(1)
+            expect(page.locator("[data-next-step]")).to_have_text("Use standard terrain")
             expect(page.get_by_role("button", name="Create client pack")).to_be_disabled()
             _advanced(page, "Improve terrain")
             page.locator("main").get_by_role(

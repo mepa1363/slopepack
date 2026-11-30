@@ -56,7 +56,7 @@ export function compareWorkspace(ctx: WorkspaceContext): Workspace {
   row("Fill: soil added (bank volume)", opts.map(o => quantity(o.fill_m3, data!)));
   row("Usable terrace area", opts.map(o => el("div", "cell-stack", ...o.terraces.map(t =>
     el("div", "", el("span", "", `${t.id} · ${t.surface} `), quantity(t.area_m2, data!))))));
-  row("Estimated ground in work area", opts.map(o => quantity(o.inferred_area_m2, data!)));
+  row("Estimated ground in work area (not measured)", opts.map(o => quantity(o.inferred_area_m2, data!)));
   row("Retaining walls", opts.map(o => o.walls.length ? el("div", "cell-stack", ...o.walls.map(w =>
     el("article", "finding", el("strong", "", w.id),
       el("div", "", "Length ", quantity(w.length_m, data!)),
@@ -175,7 +175,8 @@ export function deliverWorkspace(ctx: WorkspaceContext): Workspace {
     } catch (e) { ctx.report(showError(e)); }
   };
   const row = (delivery: Delivery, lead: boolean) => {
-    const download = action("Download ZIP", () => { void open(`/deliveries/${delivery.id}/pack.zip`, true); }, "primary");
+    const download = action("Download ZIP", () => { void open(`/deliveries/${delivery.id}/pack.zip`, true); },
+      lead && delivery.current ? "primary" : "");
     // The newest pack for this revision is the next step, so the header does not repeat it on this screen.
     if (lead && delivery.current) formAction(download, "download");
     return el("article", `delivery-row${lead ? " delivery-latest" : ""}`,
@@ -204,7 +205,9 @@ export function deliverWorkspace(ctx: WorkspaceContext): Workspace {
   }
   const panel = el("aside", "delivery-settings", el("h2", "", "Pack contents"),
     current ? el("p", "", statusChip("current", ctx.checks.revision)) :
-      el("p", "warning", "Results are out of date, so this pack shows existing conditions only. Run checks to include your options."),
+      el("p", "warning", ctx.checks.status === "stale"
+        ? "Results are out of date, so this pack shows existing conditions only. Run checks to include your options."
+        : "Not checked yet, so this pack shows existing conditions only."),
     fused ? el("div", "warning", el("p", "", "Scan-refined terrain can't be shared yet."),
       formAction(action("Use standard terrain", () => { void ctx.run("/active-surface", { surface: "base" }, "PUT"); }, "primary"),
         "standard")) : null,

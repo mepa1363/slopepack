@@ -26,7 +26,7 @@ export function captureWorkspace(ctx: WorkspaceContext): Workspace {
         [43, 112, 128, 255], [191, 135, 66, 255]];
       data.values.forEach((code, index) => image.data.set(palette[code] ?? palette[0], 4 * index));
       painter.putImageData(image, 0, 0);
-      const names = ["Outside", "Standard terrain measured", "Standard terrain estimated", "Scan measured", "Feathered blend"];
+      const names = ["Outside", "Standard terrain measured", "Standard terrain estimated (not measured)", "Scan measured", "Feathered blend"];
       surfaceView.replaceChildren(canvas, el("p", "muted small",
         `Source grid ${data.cell_m} m · display samples every ${data.stride} cell(s)`),
         ...data.classes.map(c => el("details", "mask-class", el("summary", "", `${names[c.code]} · ${c.cells} cells`),

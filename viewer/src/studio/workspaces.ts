@@ -295,9 +295,9 @@ export function siteWorkspace(ctx: WorkspaceContext): Workspace {
     else { const kind = tool; selectTool(null); saveAnnotation(kind, points); viewport.setPoints(points.map(toLocal)); }
   };
   const sourceList = el("div", "evidence-list");
-  let sourceCount = 0;
+  const sourceNames = new Set<string>();
   for (const [status, prov] of Object.entries(pack.provenance.dem ?? {})) {
-    sourceCount++;
+    sourceNames.add(prov.source);
     sourceList.append(el("article", "evidence", el("span", "eyebrow", status),
       el("strong", "", prov.source), el("span", "muted", `Acquired ${prov.acquired}`),
       el("span", "", prov.sigma_v_m == null ? "Vertical sigma unknown" : `Vertical σ ${Number(prov.sigma_v_m.toPrecision(1))} m · ${prov.sigma_from}`)));
@@ -318,7 +318,7 @@ export function siteWorkspace(ctx: WorkspaceContext): Workspace {
           polygon.slice(1).reduce((holes, ring) => holes + area(ring), 0), 0).toFixed(0)} m² · ${boundary?.source ?? boundaryLabel}`)),
       sources);
   };
-  replace(sources, el("summary", "", `Where these numbers come from · ${sourceCount} source${sourceCount === 1 ? "" : "s"}`),
+  replace(sources, el("summary", "", `Where these numbers come from · ${sourceNames.size} source${sourceNames.size === 1 ? "" : "s"}${ctx.project.dls?.reason ? " · DLS unknown" : ""}`),
     sourceList, observations,
     ctx.project.dls?.reason ? el("p", "warning small", `DLS unknown · ${ctx.project.dls.reason}`) : null);
   renderInspector();

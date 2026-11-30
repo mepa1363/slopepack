@@ -46,7 +46,6 @@ def _assert_reconnect(page):
     expect(page.get_by_text("Your projects are safe on this computer.")).to_be_visible()
     expect(page.get_by_text("SlopePack Studio.command")).to_be_visible()
     expect(page.get_by_text("No projects yet")).to_have_count(0)
-    expect(page.get_by_text("Your project library is empty.")).to_have_count(0)
     expect(page.get_by_role("heading", name=LIBRARY_ERROR)).to_have_count(0)
 
 
@@ -88,7 +87,7 @@ def test_server_error_is_not_an_empty_library_and_can_retry(page, server):
     )
     page.goto(f"{server.origin}/#session={server.session}")
     expect(page.get_by_role("heading", name=LIBRARY_ERROR)).to_be_focused()
-    expect(page.get_by_text("Your project library is empty.")).to_have_count(0)
+    expect(page.get_by_text("No projects yet")).to_have_count(0)
     page.unroute("**/api/v1/projects")
     page.get_by_role("button", name="Try again").click()
     expect(page.get_by_role("heading", name="Projects", exact=True)).to_be_visible()
@@ -99,7 +98,7 @@ def test_stopped_launcher_is_reported_separately(page, server):
     page.route("**/api/v1/projects", lambda route: route.abort())
     page.goto(f"{server.origin}/#session={server.session}")
     expect(page.get_by_role("heading", name="Studio isn't running")).to_be_visible()
-    expect(page.get_by_text("Your project library is empty.")).to_have_count(0)
+    expect(page.get_by_text("No projects yet")).to_have_count(0)
 
 
 def test_empty_library_says_what_to_do(page, server):
@@ -110,20 +109,19 @@ def test_empty_library_says_what_to_do(page, server):
         "No projects yet. Choose New project and enter a Calgary address."
     )
     expect(empty).to_contain_text("command line")
-    expect(page.get_by_text("Your project library is empty.")).to_have_count(0)
     _shot(page, "projects-empty-1440")
 
 
 @pytest.mark.parametrize(
-    ("term", "key"),
+    ("term", "key", "sent_value"),
     [
-        ("100000001", "parcel_id"),
-        ("0000 0001", "parcel_id"),
-        ("123 SYNTHETIC AVENUE SW", "address"),
-        ("2 Avenue SW", "address"),
+        ("100000001", "parcel_id", "100000001"),
+        ("0000 0001-2", "parcel_id", "000000012"),
+        ("123 SYNTHETIC AVENUE SW", "address", "123 SYNTHETIC AVENUE SW"),
+        ("2 Avenue SW", "address", "2 Avenue SW"),
     ],
 )
-def test_lookup_text_decides_between_parcel_id_and_address(page, server, term, key):
+def test_lookup_text_decides_between_parcel_id_and_address(page, server, term, key, sent_value):
     sent: list[dict] = []
 
     def refuse(route):
@@ -142,5 +140,5 @@ def test_lookup_text_decides_between_parcel_id_and_address(page, server, term, k
     page.get_by_role("button", name="Find property").click()
     expect(page.get_by_role("alert")).to_contain_text("No Calgary parcel matched")
     assert len(sent) == 1
-    assert sent[0][key] == term
+    assert sent[0][key] == sent_value
     assert ({"address", "parcel_id"} - {key}).isdisjoint(sent[0])
