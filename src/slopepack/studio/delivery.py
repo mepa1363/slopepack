@@ -17,7 +17,13 @@ from slopepack.steps.exports import FILES
 from slopepack.steps.package import package
 from slopepack.studio.core import Job, StudioError, now, studio_dir, write_json
 from slopepack.studio.design import Slot, check_signature, checks, rules_file
-from slopepack.studio.engine import VIEWER, engine_errors, require_revision, require_spatial_surface
+from slopepack.studio.engine import (
+    VIEWER,
+    engine_errors,
+    require_revision,
+    require_spatial_surface,
+    state,
+)
 
 Format = Literal["viewer", "pdf", "dxf", "gis"]
 FORMAT_FILES = {
@@ -70,9 +76,26 @@ def _client_page(template: Path, selected: Slot | None, contractor: str, note: s
     )
 
 
+def _is_current(
+    lot: LotPaths, manifest: dict, current: dict, surface: str | None, fresh: bool
+) -> bool:
+    """A pack is current only while the inputs it was built from are unchanged.
+
+    Manifests written before `check_fingerprint` existed cannot be verified, so they are
+    listed but never reported as current.
+    """
+    if "check_fingerprint" not in manifest or surface is None:
+        return False
+    if manifest["revision"] != current.get("revision") or manifest["surface_sha256"] != surface:
+        return False
+    if manifest["check_fingerprint"] != current.get("check_fingerprint"):
+        return False
+    return fresh or not manifest["options"]
+
+
 def deliveries(lot: LotPaths) -> list[dict]:
     folder = studio_dir(lot) / "deliveries"
-    return sorted(
+    items = sorted(
         (
             json.loads(path.read_text())
             for path in folder.glob("*/manifest.json")
@@ -81,6 +104,15 @@ def deliveries(lot: LotPaths) -> list[dict]:
         key=lambda value: value["generated"],
         reverse=True,
     )
+    if not items:
+        return items
+    current = state(lot)
+    try:
+        surface = require_spatial_surface(lot, current)[1]
+    except (OSError, ValueError, StudioError):
+        surface = None
+    fresh = checks(lot)["status"] == "current" if any(item["options"] for item in items) else False
+    return [{**item, "current": _is_current(lot, item, current, surface, fresh)} for item in items]
 
 
 def generate(
@@ -116,7 +148,7 @@ def generate(
         if data["status"] != "current":
             raise StudioError(
                 "stale_checks",
-                "Recalculate current checks before exporting alternatives.",
+                "Run checks before exporting alternatives.",
                 status=409,
             )
         if any(
@@ -190,6 +222,7 @@ def generate(
             "options_sha256": hash_files([stage.root / "options.gpkg"], stage.root)
             if slots
             else None,
+            "check_fingerprint": current.get("check_fingerprint"),
             "options": slots,
             "starting_option": selected or (slots[0] if slots else None),
             "formats": formats,
