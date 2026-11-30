@@ -235,6 +235,8 @@ button[aria-pressed=true], button.active-option, button.selected-view { border-c
 .pack-option { padding: 2px 0; }
 .pack-option .field, .pack-option .toggle { margin-top: 8px; }
 .terrain-line { margin: 0; }
+.review-page > .delivery-grid { margin-top: 18px; }
+.delivery-list { margin-top: 4px; }
 .delivery-latest { border-color: #9fbaa6; background: #f4f8f2; margin-top: 0; }
 .file-field { display: grid; gap: 4px; }
 .file-field output { font-size: 12px; }

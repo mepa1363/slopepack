@@ -187,6 +187,7 @@ export function deliverWorkspace(ctx: WorkspaceContext): Workspace {
   };
   const packs = el("section", "delivery-list");
   const items = ctx.deliveries;
+  const hasPack = Boolean(items && latestDelivery(items));
   if (items === null) {
     packs.append(el("p", "warning", "Pack status unknown. Studio could not read the list of packs."));
   } else if (!items.length) {
@@ -216,13 +217,16 @@ export function deliverWorkspace(ctx: WorkspaceContext): Workspace {
       void ctx.run("/deliveries", { options: chosen(), starting_option: starting.value || null,
         formats: formatInputs.filter(i => i.box.querySelector("input")!.checked).map(i => i.format),
         contractor: contractor.value, note: note.value, acknowledged: acknowledgement.querySelector("input")!.checked });
-    }, "primary", fused), "pack"));
+    }, hasPack ? "" : "primary", fused), "pack"));
+  const created = [el("h2", "", "Packs created"), packs];
+  const grid = el("div", "delivery-grid", el("section", "preview-panel",
+    el("div", "row-heading", el("h2", "", "Presentation preview"),
+      action("Preview existing site", () => { void open("/artifacts/index.html", false); })),
+    preview), panel);
   return { node: el("div", "review-page",
     el("div", "page-heading", el("div", "", el("h1", "", "Deliver"),
       el("p", "muted", "Create a pack for your client: 3D viewer, PDF, CAD and GIS files."))),
-    el("div", "delivery-grid", el("section", "preview-panel",
-      el("div", "row-heading", el("h2", "", "Presentation preview"),
-        action("Preview existing site", () => { void open("/artifacts/index.html", false); })),
-      preview), panel), el("h2", "", "Packs created"), packs),
+    // Once a pack exists for this revision it leads, and making another is a quiet, secondary action.
+    ...(hasPack ? [...created, grid] : [grid, ...created])),
     dispose: () => { disposed = true; for (const url of objectUrls) URL.revokeObjectURL(url); } };
 }
