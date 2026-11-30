@@ -125,3 +125,39 @@ export function showError(error: unknown): string {
 export function replace(target: HTMLElement, ...children: (Node | string | null | undefined)[]): void {
   target.replaceChildren(...children.filter((item): item is Node | string => item != null));
 }
+
+export type ChipTone = "ok" | "warn" | "bad" | "neutral";
+
+/** A status label that never relies on colour alone: the symbol and the words carry the meaning. */
+export function chip(tone: ChipTone, text: string): HTMLSpanElement {
+  return el("span", `chip chip-${tone}`, text);
+}
+
+export type StatusKind = "current" | "stale" | "missing" | "pass" | "fail" | "unknown" | "review" | "blocked";
+
+/** `detail` is the revision for current and stale checks, and the reason for unknown and blocked. */
+export function statusChip(kind: StatusKind, detail?: string | number | null): HTMLSpanElement {
+  const reason = detail == null || detail === "" ? "" : `: ${detail}`;
+  switch (kind) {
+    case "current": return chip("ok", `✓ Up to date${detail == null ? "" : ` · revision ${detail}`}`);
+    case "stale": return chip("warn", `! Out of date: run checks${detail == null ? "" : ` · previous revision ${detail}`}`);
+    case "missing": return chip("neutral", "– Not checked yet");
+    case "pass": return chip("ok", "✓ Pass");
+    case "fail": return chip("bad", "✕ Fail");
+    case "unknown": return chip("neutral", `? Unknown${reason}`);
+    case "review": return chip("warn", "! Review required");
+    case "blocked": return chip("bad", `⛔ Blocked${reason}`);
+  }
+}
+
+/** Maps an engine status string (pass, fail or unknown) to a chip. Anything else is shown as plain text. */
+export function engineChip(status: string, reason?: string | null): HTMLSpanElement {
+  return status === "pass" || status === "fail" || status === "unknown"
+    ? statusChip(status, reason) : chip("neutral", status);
+}
+
+/** Marks the button that stands in for the header's next step when the header hides it. */
+export function formAction<T extends HTMLElement>(control: T, kind: string): T {
+  control.dataset.formAction = kind;
+  return control;
+}
