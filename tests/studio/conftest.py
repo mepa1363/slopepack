@@ -1,5 +1,6 @@
 """Shared Studio fixtures."""
 
+import json
 import shutil
 
 import pytest
@@ -21,6 +22,10 @@ def cli_library(lot, tmp_path):
         pytest.skip("Run npm run build in viewer/ to test Studio.")
     cli = LotPaths(tmp_path / "library" / "fixture")
     shutil.copytree(lot.root, cli.root)
+    site_path = cli.work / "site.json"
+    site = json.loads(site_path.read_text())
+    site["dls"] = {"status": "unknown", "reason": "fixture has no Township Canada key"}
+    site_path.write_text(json.dumps(site))
     make_plane_lot(cli, a=0.05, b=0)
     derive(cli)
     package(cli, viewer_html=VIEWER, no_pdf=True)

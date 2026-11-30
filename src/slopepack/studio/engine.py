@@ -273,7 +273,7 @@ def _select(
         raise StudioError(
             "dem_path",
             "This project's DEM file is outside the Studio library, so Studio can't rebuild "
-            "from it. Open Advanced -> Improve terrain and upload the same .asc and .prj files.",
+            "from it. Open Capture and upload the same .asc and .prj files.",
         )
     if cfg != ProjectConfig.load(lot.project_yaml):
         cfg.save(lot.project_yaml)
@@ -366,7 +366,7 @@ def adopt(lot: LotPaths, job: Job, expected: int) -> dict:
     with engine_errors():
         try:
             require_accepted_clip(lot, surface_inputs(lot, False))
-        except ValueError as err:
+        except (ValueError, OSError, KeyError) as err:
             raise StudioError(
                 "stale_clip",
                 "This project's clipped terrain is missing or out of date. "
@@ -381,6 +381,7 @@ def adopt(lot: LotPaths, job: Job, expected: int) -> dict:
             job.step("Refresh engine checks", lambda: check(lot, rules_path=rules_file(lot)))
         job.step("Prepare site viewer", lambda: preview_pack(lot))
         preview_id = save_preview(lot)
+        dls = json.loads((lot.work / "site.json").read_text()).get("dls")
         txn.publish(
             job,
             {
@@ -389,10 +390,11 @@ def adopt(lot: LotPaths, job: Job, expected: int) -> dict:
                 "revision": expected + 1,
                 "preview_id": preview_id,
                 "surface_fingerprint": accepted_surface(lot, False),
+                "dls": dls,
                 "candidate_fit": None,
                 "alignment_id": None,
                 "qa_base": None,
                 "qa_fused": None,
             },
         )
-    return {"preview_id": preview_id}
+    return {"preview_id": preview_id, "dls": dls}

@@ -1,5 +1,6 @@
 """Exact-answer safety and persistence tests for the local Studio service."""
 
+import json
 import threading
 from functools import partial
 
@@ -336,6 +337,9 @@ def test_cli_lot_needs_adopt_and_adopt_runs_offline(cli_library, monkeypatch):
     assert current["surface"] == "base"
     assert current["preview_id"] == adopted["result"]["preview_id"]
     assert current["surface_fingerprint"] == engine.accepted_surface(cli, False)
+    unknown = {"status": "unknown", "reason": "fixture has no Township Canada key"}
+    assert current["dls"] == unknown
+    assert adopted["result"]["dls"] == unknown
     (after,) = projects.list()
     assert after["needs_adopt"] is False
 
@@ -344,16 +348,91 @@ def test_cli_lot_needs_adopt_and_adopt_runs_offline(cli_library, monkeypatch):
     assert delivered["result"]["formats"] == ["dxf"]
 
 
-def test_adopt_refuses_stale_clip_and_wrong_revision(cli_library):
-    from slopepack.studio.core import StudioError
+def _tamper_dem(lot):
+    (lot.work / "dem.tif").write_bytes(b"tampered")
 
+
+def _delete_raw_dem(lot):
+    sources = json.loads((lot.work / "dem_sources.json").read_text())
+    (lot.root / sources["selected"]["raw_file"]).unlink()
+
+
+def _malformed_sources(lot):
+    (lot.work / "dem_sources.json").write_text("{not json")
+
+
+def _no_selected_source(lot):
+    (lot.work / "dem_sources.json").write_text("{}")
+
+
+def _change_datum(lot):
+    path = lot.work / "dem_sources.json"
+    sources = json.loads(path.read_text())
+    sources["vertical_datum"] = "CGVD28"
+    path.write_text(json.dumps(sources))
+
+
+@pytest.mark.parametrize(
+    "damage",
+    [_tamper_dem, _delete_raw_dem, _malformed_sources, _no_selected_source, _change_datum],
+)
+def test_adopt_refuses_stale_clip(cli_library, damage):
     projects, cli = cli_library
-    (cli.work / "dem.tif").write_bytes(b"tampered")
+    damage(cli)
     stale = _run_job(projects, cli, "adopt", partial(engine.adopt, cli, expected=0))
     assert stale["state"] == "failed"
     assert stale["error"]["code"] == "stale_clip"
     assert "Run slopepack clip" in stale["error"]["message"]
     assert engine.state(cli) == {}
+
+
+def test_adopt_refreshes_engine_checks_and_keeps_them_unconfirmed(cli_library):
+    from shapely.geometry import box
+    from tests.synthetic import feature, write_options
+
+    from slopepack.studio.design import checks
+
+    projects, cli = cli_library
+    write_options(
+        cli.root / "options.gpkg",
+        terraces=[
+            feature(
+                box(705001, 5659022, 705012, 5659030), option="A", level_m=1000.1, surface="lawn"
+            )
+        ],
+    )
+    adopted = _run_job(projects, cli, "adopt", partial(engine.adopt, cli, expected=0))
+    assert adopted["state"] == "succeeded", adopted.get("error")
+    assert [step["name"] for step in adopted["steps"]] == [
+        "Derive terrain",
+        "Refresh engine checks",
+        "Prepare site viewer",
+    ]
+    assert checks(cli)["status"] == "missing"
+    refused = _run_job(
+        projects,
+        cli,
+        "package",
+        partial(
+            delivery.generate,
+            cli,
+            expected=1,
+            slots=["A"],
+            formats=["dxf"],
+            selected=None,
+            contractor="",
+            note="",
+            acknowledged=True,
+        ),
+    )
+    assert refused["state"] == "failed"
+    assert refused["error"]["code"] == "stale_checks"
+
+
+def test_adopt_refuses_wrong_revision(cli_library):
+    from slopepack.studio.core import StudioError
+
+    _projects, cli = cli_library
     with pytest.raises(StudioError) as caught:
         engine.adopt(cli, None, expected=5)
     assert caught.value.code == "stale_revision"

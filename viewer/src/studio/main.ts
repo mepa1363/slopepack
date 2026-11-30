@@ -50,6 +50,8 @@ class Studio {
 
   disconnect(kind: "session" | "offline") {
     this.connection = kind;
+    this.currentJob = undefined;
+    this.jobPanel.hidden = true;
     this.report("");
     this.render();
   }
@@ -139,6 +141,7 @@ class Studio {
   }
 
   renderStatus() {
+    if (this.connection) return;
     const project = this.project;
     replace(this.status, el("span", "status-light"), el("span", "", this.busy ? "Working locally" : project ? "Saved locally" : "Local workspace"),
       el("span", "status-fill"), this.site ? el("span", "", "EPSG:2955 · CGVD2013 · metres") : null,
@@ -162,6 +165,7 @@ class Studio {
       this.nav.replaceChildren();
       replace(this.status, el("span", "status-light"), el("span", "", "Not connected"));
       this.body.replaceChildren(this.reconnect());
+      this.focusHeading();
       return;
     }
     const compareReady = Boolean(this.checks?.document?.options.length);
@@ -178,6 +182,7 @@ class Studio {
     this.renderStatus();
     if (this.tab === "Projects" || !project || !this.site || !this.draft || !this.checks) {
       this.body.replaceChildren(this.library());
+      if (this.loadFailed) this.focusHeading();
       return;
     }
     const ctx: WorkspaceContext = {
@@ -262,6 +267,15 @@ class Studio {
     finally { this.busy = false; this.renderStatus(); }
   }
 
+  focusable(heading: HTMLElement): HTMLElement {
+    heading.tabIndex = -1;
+    return heading;
+  }
+
+  focusHeading() {
+    this.body.querySelector<HTMLElement>("h1")?.focus();
+  }
+
   fail(error: unknown) {
     if (error instanceof StudioRequestError && error.code === "offline") this.disconnect("offline");
     else this.report(showError(error));
@@ -270,7 +284,7 @@ class Studio {
   reconnect(): HTMLElement {
     const offline = this.connection === "offline";
     return el("section", "reconnect",
-      el("h1", "", offline ? "Studio isn't running" : "Reconnect to Studio"),
+      this.focusable(el("h1", "", offline ? "Studio isn't running" : "Reconnect to Studio")),
       el("p", "", offline
         ? "This page can't reach the Studio launcher. It may have been closed. Your projects are safe on this computer."
         : "For privacy, each Studio page only works with the launcher that opened it. This page came from an old link or a new tab, or the launcher was restarted. Your projects are safe on this computer."),
@@ -303,7 +317,7 @@ class Studio {
     const page = el("div", "library");
     if (this.loadFailed) {
       page.append(el("section", "reconnect",
-        el("h1", "", "Studio couldn't load your projects."),
+        this.focusable(el("h1", "", "Studio couldn't load your projects.")),
         el("p", "", "Your projects are safe on this computer. Try again, or restart the launcher if this keeps happening."),
         action("Try again", () => void this.init(), "primary")));
       return page;
@@ -324,7 +338,7 @@ class Studio {
         el("span", `badge ${project.ready ? "healthy" : ""}`, project.ready ? "Site ready" : "Setup required"),
         project.needs_adopt ? action("Prepare for Studio", () => {
           if (!this.busy) void this.prepare(project.id);
-        }, "primary") : null,
+        }, "primary", !!project.archived) : null,
         action("Open", () => { if (!this.busy) void this.openProject(project.id); }, "", !!project.archived),
         action(project.archived ? "Restore" : "Archive", async () => {
           if (this.busy || !window.confirm(project.archived ? "Restore this project to the library?"

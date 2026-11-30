@@ -25,6 +25,17 @@ with `dem_path`.
   `preview_id`, `surface_fingerprint = accepted_surface(lot, False)`, and no
   scan alignment or QA.
 - Projects report `needs_adopt` when they have a pack but no Studio preview.
+- Adopt is a valid re-fingerprint for any lot, not only command-line lots. Like
+  a Studio build it resets scan alignment, fused-surface state and QA results
+  (`candidate_fit`, `alignment_id`, `qa_base`, `qa_fused`) and keeps the
+  project's other state. The Studio recovery map offers it for `stale_surface`.
+- It publishes `dls` from `work/site.json`, so an `unknown` DLS status still
+  shows after adopt. Refreshed engine checks are not confirmed: the check
+  fingerprint is not set, so Studio reports checks as missing until the user
+  runs them, and delivery of options fails with `stale_checks`.
+- Any unreadable clip input (missing raw DEM, malformed or incomplete
+  `dem_sources.json`, a changed datum) fails with `stale_clip` and changes
+  nothing.
 - Only the base surface is adopted. The datum and provenance rules do not
   change: the surface is the one the command line already clipped and derived.
 

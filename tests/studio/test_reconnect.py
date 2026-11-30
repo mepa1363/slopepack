@@ -42,6 +42,7 @@ def page(server):
 
 def _assert_reconnect(page):
     expect(page.get_by_role("heading", name="Reconnect to Studio")).to_be_visible()
+    expect(page.get_by_role("heading", name="Reconnect to Studio")).to_be_focused()
     expect(page.get_by_text("Your projects are safe on this computer.")).to_be_visible()
     expect(page.get_by_text("SlopePack Studio.command")).to_be_visible()
     expect(page.get_by_text("No projects yet")).to_have_count(0)
@@ -86,7 +87,7 @@ def test_server_error_is_not_an_empty_library_and_can_retry(page, server):
         ),
     )
     page.goto(f"{server.origin}/#session={server.session}")
-    expect(page.get_by_role("heading", name=LIBRARY_ERROR)).to_be_visible()
+    expect(page.get_by_role("heading", name=LIBRARY_ERROR)).to_be_focused()
     expect(page.get_by_text("Your project library is empty.")).to_have_count(0)
     page.unroute("**/api/v1/projects")
     page.get_by_role("button", name="Try again").click()
