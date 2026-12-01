@@ -26,7 +26,7 @@ export type Tone = "inferred" | "confirmed" | "unknown" | "designed";
 export type MassingLayer = "house" | "trees" | "fences";
 
 export interface MassingLabel {
-  layer: MassingLayer;
+  layer: MassingLayer | "objects";
   tone: Tone;
   text: string;
   anchor: THREE.Vector3;

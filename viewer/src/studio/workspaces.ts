@@ -5,7 +5,9 @@ import { formatHeight, readingAt } from "../probe";
 import type { Workspace, WorkspaceContext } from "./context";
 import { defaultLayers, designPack, layers, localPoint, structureLayers, probeCard, projectedPoint, renderPlan,
   rings, section, type Visibility } from "./spatial";
-import type { Draft, Feature, Kind, Slot } from "./types";
+import { libraryPanel, objectsPanel } from "./object-panel.ts";
+import { toLocalObjects, type ObjectScene } from "./objects3d.ts";
+import type { Draft, Feature, Kind, ObjectKind, Slot } from "./types";
 import { action, el, field, formAction, input, remember, replace, select, statusChip, store, toggle } from "./ui";
 
 type View = "3D" | "Plan" | "Section";
@@ -50,6 +52,8 @@ class Viewport {
   points: Point[] = [];
   sectionLine: Point[] = [];
   scene?: ReturnType<typeof import("./scene3d").renderScene>;
+  /** Placed objects, and the place, select, move and turn handlers for the 3D view (Design only). */
+  objectScene?: ObjectScene;
   overlay?: ReturnType<typeof renderPlan>["overlay"];
   readonly pack: Pack;
   onPick: (point: Point, tolerance: number) => void = () => undefined;
@@ -157,7 +161,7 @@ class Viewport {
       this.scene = renderScene(this.canvas, this.ctx.site, this.pack,
         this.kind === "site" ? null : this.ctx.slot, this.visibility,
         this.marker, point => this.onPick(point, 0),
-        store<number[]>(this.prefs + "-camera", []), camera => remember(this.prefs + "-camera", camera));
+        store<number[]>(this.prefs + "-camera", []), camera => remember(this.prefs + "-camera", camera), this.objectScene);
     } catch (error) {
       console.error("3D scene failed", error);
       if (generation === this.generation) unavailable();
@@ -499,8 +503,12 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     if (!candidate) return;
     const next = structuredClone(draft);
     next.options[candidate] = copy && slot ? `${draft.options[slot]} copy` : `Option ${candidate}`;
-    if (copy) next.features.push(...next.features.filter(f => f.option === slot)
-      .map(f => ({ ...f, id: uuid(), option: candidate })));
+    if (copy) {
+      next.features.push(...next.features.filter(f => f.option === slot)
+        .map(f => ({ ...f, id: uuid(), option: candidate })));
+      next.objects.push(...next.objects.filter(o => o.option === slot)
+        .map(o => ({ ...o, id: uuid(), option: candidate })));
+    }
     ctx.option(candidate);
     await update(next);
   };
@@ -522,6 +530,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
       const next = structuredClone(draft);
       delete next.options[slot];
       next.features = next.features.filter(f => f.option !== slot);
+      next.objects = next.objects.filter(o => o.option !== slot);
       ctx.option(null);
       void update(next);
     }, "quiet danger"))) : null);
@@ -529,7 +538,61 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     void ctx.save(null, which).then(saved => { if (saved) ctx.open("Design"); });
   };
   const tools = el("div", "tool-buttons", action("Select", () => start(null)));
-  const left = el("aside", "rail left", el("h2", "", "Draw"), tools, snap, hint,
+  // Objects: placed by clicking the 3D yard; every dimension is an engine default (no typed numbers).
+  const placeKey = `sp-place-tool-${ctx.project.id}`, pickKey = `sp-object-selection-${ctx.project.id}`;
+  const optionObjects = (draft.objects ?? []).filter(o => o.option === slot);
+  const savedTool = store<ObjectKind | null>(placeKey, null);
+  let placing: ObjectKind | null = slot ? savedTool : null;
+  let pickedObject = store<string | null>(pickKey, null);
+  if (pickedObject && !optionObjects.some(o => o.id === pickedObject)) pickedObject = null;
+  const checkedObjects = ctx.checks.status === "current"
+    ? ctx.checks.document?.options.find(o => o.option === slot)?.objects ?? null : null;
+  const floors: Record<string, number> = {};
+  for (const c of checkedObjects ?? []) {
+    if (c.floor_level_m?.value != null) floors[c.id] = c.floor_level_m.value - ctx.site.pack.origin.h;
+  }
+  const objectHost = el("div", "object-host");
+  const objectTurn = (id: string, delta: number) => {
+    const o = optionObjects.find(x => x.id === id);
+    if (o) void ctx.run(`/objects/${id}`, { heading_deg: (((o.heading_deg + delta) % 360) + 360) % 360 }, "PUT");
+  };
+  const objectDelete = (id: string) => { remember(pickKey, null); void ctx.run(`/objects/${id}`, {}, "DELETE"); };
+  const objectInput = () => ({
+    slot, objects: optionObjects, checks: checkedObjects, checksStatus: ctx.checks.status, placing,
+    selected: pickedObject, onTool: chooseTool, onSelect: pickObject, onTurn: objectTurn, onDelete: objectDelete, headings: {},
+  });
+  const refreshObjects = () => replace(objectHost, libraryPanel(objectInput()), objectsPanel(objectInput()));
+  function objectScene(): ObjectScene {
+    return {
+      objects: toLocalObjects(draft.objects ?? [], origin, slot), floors, selected: pickedObject, tool: placing,
+      onPlace: (point, end) => {
+        if (!placing || !slot) return;
+        const [x, y] = project(point);
+        const to = end ? project(end) : null;
+        void ctx.run("/objects", { kind: placing, option: slot, x, y, heading_deg: 0, ...(to ? { end_x: to[0], end_y: to[1] } : {}) });
+      },
+      onSelect: pickObject,
+      onMove: (id, centre) => { const [x, y] = project(centre); void ctx.run(`/objects/${id}`, { x, y }, "PUT"); },
+      onRotate: (id, heading) => void ctx.run(`/objects/${id}`, { heading_deg: heading }, "PUT"),
+    };
+  }
+  function chooseTool(kind: ObjectKind | null) {
+    placing = slot ? kind : null;
+    remember(placeKey, placing);
+    if (placing) { remember(pickKey, null); pickedObject = null; }
+    viewport.objectScene = objectScene();
+    refreshObjects();
+    if (placing) { tool = null; viewport.setPoints([]); activeHint(`Placing ${placing.replace("_", " ")}: click the 3D yard. Escape stops.`); }
+    if (placing && viewport.view !== "3D") viewport.setView("3D"); else viewport.render();
+  }
+  function pickObject(id: string | null) {
+    pickedObject = id;
+    remember(pickKey, id);
+    viewport.objectScene = objectScene();
+    refreshObjects();
+    viewport.render();
+  }
+  const left = el("aside", "rail left", el("h2", "", "Draw"), tools, snap, hint, objectHost,
     el("div", "history", action("Undo", () => history("undo"), "", !ctx.draft.can_undo),
       action("Redo", () => history("redo"), "", !ctx.draft.can_redo)), el("h2", "", "In this option"));
   for (const kind of ["terrace", "wall", "keep", "section"] as const) {
@@ -594,6 +657,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
 
   function start(kind: typeof tool) {
     tool = kind;
+    if (kind && placing) { placing = null; remember(placeKey, null); viewport.objectScene = objectScene(); refreshObjects(); }
     viewport.onSelect = kind ? undefined : chooseFeature;
     viewport.onMove = kind ? undefined : moveVertex;
     viewport.setPoints([]);
@@ -672,16 +736,20 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   };
   viewport.onSelect = chooseFeature;
   viewport.onMove = moveVertex;
+  viewport.objectScene = objectScene();
+  refreshObjects();
   inspectorForm();
-  viewport.render();
+  if (placing && viewport.view !== "3D") viewport.setView("3D"); else viewport.render();
   const keys = (event: KeyboardEvent) => {
     if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (event.key === "Escape" && placing) chooseTool(null);
     if (event.key === "Escape" && tool) start(null);
     if (event.key === "Enter" && tool && !(event.target instanceof HTMLButtonElement)) finish();
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
       event.preventDefault(); history(event.shiftKey ? "redo" : "undo");
     }
-    if (event.key === "Delete" && selected) deleteFeature();
+    if (event.key === "Delete" && pickedObject) objectDelete(pickedObject);
+    else if (event.key === "Delete" && selected) deleteFeature();
   };
   document.addEventListener("keydown", keys);
   return { node: spatialLayout("Design", "Draw terraces and walls, then set finished levels.",

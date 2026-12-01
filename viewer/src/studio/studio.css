@@ -334,3 +334,22 @@ button.compact-tools { display: none; }
 .tree-row { display: grid; gap: 2px; padding: 6px 8px; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 6px; font-size: 12px; }
 .tree-row.removed { opacity: 0.6; }
 .tree-row.user-confirmed { border-color: #c9a000; }
+.object-library .place-library { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+.objects-panel { display: grid; gap: 8px; }
+.object-card { display: grid; gap: 4px; padding: 6px 8px; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 6px; font-size: 12px; }
+.object-card.selected { border-color: #c9a000; box-shadow: 0 0 0 1px #c9a000; }
+.object-card .row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.object-values { display: grid; gap: 2px; margin: 4px 0; }
+.object-values div { display: grid; grid-template-columns: 9em 1fr; gap: 6px; }
+.object-values dt { color: #5b645d; }
+.object-values dd { margin: 0; }
+.object-checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.object-check { display: grid; gap: 1px; }
+.object-check .chip { justify-self: start; padding: 0 6px; border-radius: 8px; font-size: 11px; text-transform: uppercase; }
+.object-check .chip.pass { background: #d7ecd5; color: #1f5a1c; }
+.object-check .chip.fail { background: #f4d2cf; color: #8a1d14; }
+.object-check .chip.unknown { background: #e6e6e1; color: #4b4f4a; }
+.badge { padding: 0 6px; border-radius: 8px; font-size: 11px; border: 1px solid rgba(0, 0, 0, 0.25); width: fit-content; }
+.badge.placeholder { background: #fff4cc; border-color: #c9a000; }
+.badge.designed { background: #2b2b2b; color: #fff; border-color: #2b2b2b; }
+.massing-label.designed { background: #2b2b2b; color: #fff; }

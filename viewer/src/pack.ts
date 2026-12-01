@@ -51,6 +51,18 @@ export interface WallCheck {
   reason: string | null;
 }
 export interface DrainageCheck { status: string; reason: string | null; indicative: string | null; min_fall_pct: Quantity | null }
+export interface ObjectRuleCheck {
+  name: string; status: "pass" | "fail" | "unknown"; reason: string; rule: string | null;
+  rule_status: "confirmed" | "default" | "placeholder" | null; indicative: "pass" | "fail" | "unknown" | null; prov: string[];
+}
+export interface ObjectCheck {
+  id: string; kind: string;
+  footprint_area_m2: Quantity | null; length_m: Quantity | null;
+  ground_height_m: Quantity; ground_drop_m: Quantity;
+  floor_level_m: Quantity | null; clearance_min_m: Quantity | null; clearance_far_end_m: Quantity | null;
+  soil_to_add_m3: Quantity | null;
+  checks: ObjectRuleCheck[];
+}
 export interface OptionCheck {
   option: string;
   cut_m3: Quantity;
@@ -62,6 +74,7 @@ export interface OptionCheck {
   conflicts: { kind: string; a: string; b: string; status: string; overlap_m2: Quantity }[];
   drainage: DrainageCheck;
   takeoff: { block_courses: Quantity; base_gravel_m3: Quantity; backfill_m3: Quantity };
+  objects?: ObjectCheck[];
 }
 export interface ChecksDoc {
   provenance: Record<string, Prov>;
