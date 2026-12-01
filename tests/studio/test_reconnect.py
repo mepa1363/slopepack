@@ -66,6 +66,22 @@ def test_valid_session_shows_library(page, server):
     expect(page.get_by_role("heading", name="Reconnect to Studio")).to_have_count(0)
 
 
+def test_the_first_screen_is_one_address_box_with_honest_copy(page, server):
+    page.goto(f"{server.origin}/#session={server.session}")
+    page.get_by_role("button", name="New project").click()
+    expect(
+        page.get_by_role("heading", name="Put in your address. See your yard, then design it.")
+    ).to_be_visible()
+    expect(page.get_by_text("Calgary addresses only for now.")).to_be_visible()
+    expect(
+        page.get_by_text("Terrace options you draw are checked against the real slope.")
+    ).to_be_visible()
+    expect(page.get_by_text("every idea is checked")).to_have_count(0)  # nothing not built
+    expect(page.get_by_label("Home address")).to_be_visible()
+    expect(page.get_by_label("Project name")).to_be_hidden()  # optional, collapsed
+    expect(page.get_by_role("button", name="Find my yard")).to_be_visible()
+
+
 def test_session_lost_after_loading_shows_reconnect(page, server):
     page.goto(f"{server.origin}/#session={server.session}")
     expect(page.get_by_role("heading", name="Projects", exact=True)).to_be_visible()

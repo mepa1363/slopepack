@@ -1,6 +1,6 @@
 import type { Point, Pack } from "../pack";
 import { mountObservations } from "../observations";
-import { eaveOf, heightText, primaryBuilding } from "./structures-view";
+import { eaveOf, heightText, primaryBuilding } from "./structures-view.ts";
 import { formatHeight, readingAt } from "../probe";
 import type { Workspace, WorkspaceContext } from "./context";
 import { defaultLayers, designPack, layers, localPoint, structureLayers, probeCard, projectedPoint, renderPlan,
@@ -217,9 +217,17 @@ function structuresCard(ctx: WorkspaceContext): HTMLElement {
     section.append(el("p", "muted small", "No building heights for this project."));
     return section;
   }
+  const unapplied = s.unapplied_eaves ?? [];
+  // A stored confirmation can match no building (or no estimate) any more; it can always be removed.
+  const removeStale = () => unapplied.length
+    ? action("Remove my eave height", () => { void ctx.run("/eave", { footprint: null, height_m: null }, "PUT"); }, "quiet")
+    : null;
   if (s.status === "unknown") {
     section.append(el("p", "warning small", `Heights unknown. ${s.reason ?? ""}`),
-      el("p", "muted small", "Only the house outline is drawn, with no height."));
+      el("p", "muted small", "Only the house outline is drawn, with no height. The roof shape is not shown."));
+    if (s.note) section.append(el("p", "warning small", s.note));
+    const stale = removeStale();
+    if (stale) section.append(stale);
     return section;
   }
   const house = primaryBuilding(s, ctx.site.pack.layers.footprints.map(f => f.area_m2));
@@ -232,15 +240,20 @@ function structuresCard(ctx: WorkspaceContext): HTMLElement {
     const estimate = `Estimated from the ${year(s.acquired)} surface model (${s.acquired}).`;
     if (house.eave) {
       row("Eave", heightText(eave.value, eave.sigma, fmt), `Confirmed by you on ${house.eave.confirmed}; uncertainty assumed. ` +
-        `The surface model said ${heightText(house.eave.estimate_m, house.sigma_v_m, fmt)}.`);
-    } else row("Lower roof (about the eave)", heightText(eave.value, eave.sigma, fmt), estimate);
-    row("Upper roof", heightText(house.upper_roof_m!, house.sigma_v_m, fmt), estimate);
+        `The surface model's lower roof (not the eave) was ${heightText(house.eave.estimate_m, house.sigma_v_m, fmt)}, ${s.acquired}.`);
+    } else row("Lower roof", heightText(eave.value, eave.sigma, fmt), estimate);
+    row("Upper roof", heightText(house.upper_roof_m!, house.sigma_v_m, fmt), estimate + " The roof shape is a schematic block.");
   } else row("House", "Height unknown", "No usable height estimate for the house.");
   row("Trees", s.trees.length ? `${s.trees.length} found` : "None found",
-    `Height and spread estimated from the ${year(s.acquired)} surface model. Candidates, not a survey.`);
+    `Height estimated from the ${year(s.acquired)} surface model; crown size not measured. Candidates, not a survey.`);
   section.append(dl);
+  for (const b of s.buildings) {
+    if (b.status === "unknown") section.append(el("p", "warning small", `Building ${b.footprint + 1}: height unknown. ${b.reason ?? ""}`));
+  }
   if (s.note) section.append(el("p", "warning small", s.note));
   if (s.stale && !s.note) section.append(el("p", "warning small", "The ground is newer than these heights, so the house or trees may have changed."));
+  const stale = removeStale();
+  if (stale) section.append(stale);
   if (house) {
     const value = input(house.eave ? String(house.eave.value_m) : "", "number", "e.g. 6.2");
     value.step = "0.05";
@@ -272,7 +285,7 @@ export function siteWorkspace(ctx: WorkspaceContext): Workspace {
   const left = el("aside", "rail left", el("h2", "", "Map layers"), viewport.layerPanel(),
     el("div", "legend", el("span", "swatch measured"), "Measured ground",
       el("span", "swatch inferred"), "Estimated ground (not measured)", el("span", "swatch outline"), boundaryLabel,
-      ...(pack.structures ? [el("span", "swatch hatched"), "House and trees: estimated (hatched)",
+      ...(pack.structures ? [el("span", "swatch hatched"), "House and trees: estimated (hatched); roof shape schematic",
         el("span", "swatch yours"), "Confirmed by you"] : [])),
     el("p", "muted small", "Building outlines are roof footprints. Flow shows modeled terrain flow."));
   const inspector = el("aside", "rail inspector");

@@ -163,15 +163,23 @@ class ExplorationLayout(_M):
 
 
 class PackEave(_M):
-    """An eave height the homeowner confirmed. It replaces the p25 estimate on screen; the
-    estimate stays beside it. The sigma is an assumed constant, not a measurement."""
+    """An eave height the homeowner confirmed. The screen shows it instead of the p25 lower roof
+    (which is not the eave); the estimate stays in the record. The sigma is an assumed constant,
+    not a measurement."""
 
     value_m: float  # above the accepted ground
-    sigma_v_m: float
+    sigma_v_m: float = Field(gt=0)
     status: Literal["user-confirmed"] = "user-confirmed"
-    confirmed: str  # date, YYYY-MM-DD
-    estimate_m: float  # the inferred lower roof (p25) this replaces
+    confirmed: date  # YYYY-MM-DD
+    estimate_m: float  # the inferred lower roof (p25) shown instead of this before confirming
     prov: str  # "structures.eave"
+
+
+class PackUnappliedEave(_M):
+    """A stored eave confirmation that matches no building with an estimate in this pack."""
+
+    height_m: float
+    confirmed: date
 
 
 class PackBuilding(_M):
@@ -190,6 +198,7 @@ class PackBuilding(_M):
     missing_cells: int = Field(ge=0)
     prov: str | None = None  # "structures.building"
     eave: PackEave | None = None  # set only when the user confirmed an eave height
+    fingerprint: str | None = None  # shape-and-place id of the footprint (eave confirmations)
 
     @model_validator(mode="after")
     def _status_matches_numbers(self) -> "PackBuilding":
@@ -223,8 +232,18 @@ class PackFence(_M):
     id: str
     coords: list[Point]  # local metres
     height_m: float | None = None
+    sigma_v_m: float | None = Field(None, gt=0)  # required with a user-confirmed height
+    dated: date | None = None  # when the height was recorded; required if user-confirmed
     status: Literal["inferred", "user-confirmed", "designed"]
     prov: str
+
+    @model_validator(mode="after")
+    def _confirmed_fence_is_complete(self) -> "PackFence":
+        if self.status == "user-confirmed" and (
+            self.height_m is None or self.sigma_v_m is None or self.dated is None
+        ):
+            raise ValueError("a user-confirmed fence needs its height, sigma and date")
+        return self
 
 
 class Structures(_M):
@@ -239,6 +258,7 @@ class Structures(_M):
     ground_acquired: str | None = None  # acquisition of the accepted ground, as recorded
     stale: bool = False  # the ground is newer than the heights
     note: str | None = None
+    unapplied_eaves: list[PackUnappliedEave] = []  # stored confirmations that matched nothing
     height_reference: Literal["accepted-ground"] = "accepted-ground"
     buildings: list[PackBuilding] = []
     trees: list[PackTree] = []

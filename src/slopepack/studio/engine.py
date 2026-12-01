@@ -17,7 +17,7 @@ from slopepack.gdalcli import GdalError
 from slopepack.geodesy import DatumMismatchError
 from slopepack.grids import GridError
 from slopepack.observation_schema import SurfaceObservations
-from slopepack.pack_structures import write_eave_confirmation
+from slopepack.pack_structures import clear_eave_confirmations, write_eave_confirmation
 from slopepack.project import LotPaths, ProjectConfig, hash_files
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
 from slopepack.sources.hrdem import LICENCE, HrdemClient
@@ -416,7 +416,7 @@ def build(
 
 
 def _preview_structures(lot: LotPaths, current: dict) -> dict | None:
-    path = preview_path(lot, current.get("preview_id")) / "pack.json"
+    path = preview_path(lot, current["preview_id"]) / "pack.json"
     return json.loads(path.read_bytes()).get("structures")
 
 
@@ -424,33 +424,54 @@ def confirm_eave(
     lot: LotPaths,
     job: Job,
     expected: int,
-    footprint: int,
+    footprint: int | None,
     height_m: float | None,
     *,
     today: date | None = None,
 ) -> dict:
-    """Store the homeowner's eave height (or with None, clear it) and rebuild the preview.
+    """Store the homeowner's eave height, or with None clear it, and rebuild the preview.
 
-    Only a footprint that has an inferred height estimate can be confirmed: with unknown heights
-    the pack draws no numbers, so there is nothing to replace. The value is `user-confirmed`
-    with an assumed sigma (pack_structures.USER_EAVE_SIGMA_M).
+    Setting needs a footprint with an inferred height estimate: with unknown heights the pack
+    draws no numbers, so there is nothing to show instead. Clearing never needs heights, so a
+    stale confirmation can always be removed: with a footprint it removes that building's, with
+    None it removes all of them. The value is `user-confirmed` with an assumed sigma
+    (pack_structures.USER_EAVE_SIGMA_M).
     """
     trusted(lot)
     current = require_revision(lot, expected)
-    section = _preview_structures(lot, current)
-    if section is None or section["status"] != "inferred":
-        why = (section or {}).get("reason") or "this project has no building heights"
+    if current.get("surface") == "fused":
         raise StudioError(
-            "no_heights",
-            f"Building heights are unknown for this property, so there is no eave "
-            f"to confirm yet: {why}",
+            "fused_surface",
+            "Building heights are not available on scan-refined terrain. "
+            "Switch to standard terrain, then confirm the eave.",
         )
-    building = next((b for b in section["buildings"] if b["footprint"] == footprint), None)
-    if building is None or building["status"] != "inferred":
-        raise StudioError("no_heights", "There is no height estimate for that building to replace.")
+    if not current.get("preview_id"):
+        raise StudioError("no_preview", "This project has no site preview yet. Build it first.")
+    section = _preview_structures(lot, current)
+    fingerprint, building = None, None
+    if footprint is not None:
+        building = next(
+            (b for b in (section or {}).get("buildings", []) if b["footprint"] == footprint), None
+        )
+        fingerprint = building and building.get("fingerprint")
+    if height_m is not None:
+        if section is None or section["status"] != "inferred":
+            why = (section or {}).get("reason") or "this project has no building heights"
+            raise StudioError(
+                "no_heights",
+                f"Building heights are unknown for this property, so there is no lower roof "
+                f"to show an eave instead of yet: {why}",
+            )
+        if footprint is None or not fingerprint or building["status"] != "inferred":
+            raise StudioError(
+                "no_heights", "There is no height estimate for that building to compare with."
+            )
     with engine_errors(), Transaction(lot) as txn:
         try:
-            write_eave_confirmation(lot.root, footprint, height_m, today or date.today())
+            if height_m is None and fingerprint is None:
+                clear_eave_confirmations(lot.root)
+            else:
+                write_eave_confirmation(lot.root, fingerprint, height_m, today or date.today())
         except ValueError as err:
             raise StudioError("invalid", str(err)) from err
         job.step("Prepare site viewer", lambda: preview_pack(lot))

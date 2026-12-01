@@ -580,8 +580,8 @@ class Studio {
     const panel = el("section", "create-panel", el("div", "row-heading",
       el("h2", "", this.project ? "Is this the right property?" : "Put in your address. See your yard, then design it."),
       action("Close", () => { this.lookup = undefined; this.render(); }, "quiet")),
-      this.project ? null : el("p", "muted", "We pull the terrain, house outline and trees for your lot. " +
-        "You say what you want, and every idea is checked against the real slope."), form);
+      this.project ? null : el("p", "muted", "We pull the terrain, house outline and estimated trees for your lot. " +
+        "Terrace options you draw are checked against the real slope."), form);
     const entries = Object.entries(this.candidates);
     if (!entries.length) return panel;
     const picks = el("fieldset", "candidate-list", el("legend", "", "Matching properties"));

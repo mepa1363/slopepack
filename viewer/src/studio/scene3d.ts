@@ -3,7 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Pack, Point } from "../pack";
 import { designHeightAt } from "../options";
 import { formatHeight, relativeHeightAt } from "../probe";
-import { buildMassing, type MassingLabel, type MassingLayer } from "./massing";
+import { buildMassing, type MassingLabel, type MassingLayer } from "./massing.ts";
 import { buildOptionGroups, buildScene, toThree } from "../scene";
 import type { Site, Slot } from "./types";
 import type { Visibility, Layer } from "./spatial";
@@ -51,6 +51,8 @@ export function renderScene(
   }
   // House, trees and fences from the pack's structures section (empty or absent: nothing is added).
   const labelLayer = el("div", "massing-labels");
+  const noteList = el("ul", "massing-notes");
+  noteList.hidden = true;
   const massingLabels: { label: MassingLabel; node: HTMLElement }[] = [];
   if (pack.structures) {
     const massing = buildMassing(pack.structures, pack.layers.footprints,
@@ -60,6 +62,11 @@ export function renderScene(
       massing[layer].visible = shown[layer];
       built.scene.add(massing[layer]);
     }
+    if (massing.notes.length) {
+      // What could not be drawn, in words, so a missing item is never silent.
+      noteList.append(...massing.notes.map(text => el("li", "", text)));
+      noteList.hidden = false;
+    }
     for (const label of massing.labels) {
       if (!shown[label.layer]) continue;
       const node = el("span", `massing-label ${label.tone}`, label.text);
@@ -67,7 +74,7 @@ export function renderScene(
       massingLabels.push({ label, node });
     }
   }
-  container.append(labelLayer);
+  container.append(labelLayer, noteList);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
   const controls = new OrbitControls(camera, canvas);
   const compass = el("div", "north-indicator", "↑ N");

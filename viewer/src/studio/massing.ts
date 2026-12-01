@@ -11,10 +11,11 @@
 //    with the value, the sigma and the acquisition date. They are estimates, not survey.
 //  - A height the homeowner confirmed is solid and labelled as confirmed.
 //  - The roof is a schematic block: walls to the eave, then a smaller block up to the upper roof
-//    height. It makes no claim about the real roof shape.
+//    height. It makes no claim about the real roof shape. Walls and roof are separate meshes: a
+//    confirmed eave makes the walls solid, while the roof stays hatched (its height is estimated).
 //  - When structures are `unknown`, nothing numeric is drawn: the footprint outline and the reason.
 import * as THREE from "three";
-import type { PackFence, PackTree, Point, Structures } from "../pack";
+import type { PackFence, PackTree, Point, Structures } from "../pack.ts";
 import { eaveOf, heightText, primaryBuilding, type Format } from "./structures-view.ts";
 
 export { eaveOf, heightText, primaryBuilding };
@@ -82,53 +83,63 @@ export function counterClockwise(ring: Point[]): Point[] {
   return signedArea(open) < 0 ? open.slice().reverse() : open;
 }
 
-/**
- * Walls from each vertex's ground up to a level eave, then a schematic roof block.
- * Non-indexed per-face vertices (so walls keep flat normals):
- *  - n walls x 4 vertices, 2 triangles each;
- *  - roof sides (when the roof is higher than FLAT_ROOF_M): n quads x 4 vertices, 2 triangles each;
- *  - the top cap, an ear-clipped polygon of n vertices, n - 2 triangles (at the ridge, or at the
- *    eave for a flat roof).
- * `bottoms` is the ground height under each vertex of the open counter-clockwise ring.
- */
-export function houseGeometry(
-  ring: Point[], bottoms: number[], eaveY: number, ridgeY: number,
-): THREE.BufferGeometry {
-  const n = ring.length;
-  if (n < 3 || bottoms.length !== n) throw new Error("a house needs a ring of at least 3 points and one ground height each");
+type Quad = [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3];
+
+/** Non-indexed quads (4 vertices, 2 triangles each) so faces keep flat normals. */
+function quadGeometry(quads: Quad[], cap?: { ring: Point[]; y: number }): THREE.BufferGeometry {
   const positions: number[] = [];
   const index: number[] = [];
-  const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3) => {
+  for (const quad of quads) {
     const base = positions.length / 3;
-    for (const v of [a, b, c, d]) positions.push(v.x, v.y, v.z);
+    for (const v of quad) positions.push(v.x, v.y, v.z);
     index.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  };
-  for (let i = 0; i < n; i++) {
-    const [x0, y0] = ring[i], [x1, y1] = ring[(i + 1) % n];
-    quad(toThree(x0, y0, bottoms[i]), toThree(x1, y1, bottoms[(i + 1) % n]),
-      toThree(x1, y1, eaveY), toThree(x0, y0, eaveY));
   }
-  const flat = ridgeY - eaveY <= FLAT_ROOF_M;
-  const [cx, cy] = centroid(ring);
-  const top: Point[] = flat ? ring : ring.map(([x, y]) => [cx + (x - cx) * ROOF_TOP_SCALE, cy + (y - cy) * ROOF_TOP_SCALE]);
-  if (!flat) {
-    for (let i = 0; i < n; i++) {
-      const [x0, y0] = ring[i], [x1, y1] = ring[(i + 1) % n];
-      const [tx0, ty0] = top[i], [tx1, ty1] = top[(i + 1) % n];
-      quad(toThree(x0, y0, eaveY), toThree(x1, y1, eaveY), toThree(tx1, ty1, ridgeY), toThree(tx0, ty0, ridgeY));
+  if (cap) {
+    const base = positions.length / 3;
+    for (const [x, y] of cap.ring) positions.push(x, cap.y, -y);
+    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(cap.ring.map(([x, y]) => new THREE.Vector2(x, y)), [])) {
+      index.push(base + a, base + b, base + c);
     }
-  }
-  const capY = flat ? eaveY : ridgeY;
-  const capBase = positions.length / 3;
-  for (const [x, y] of top) positions.push(x, capY, -y);
-  for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(top.map(([x, y]) => new THREE.Vector2(x, y)), [])) {
-    index.push(capBase + a, capBase + b, capBase + c);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
   return geometry;
+}
+
+/**
+ * Walls: from each vertex's ground up to a level eave. n quads: 4n vertices, 6n indices.
+ * `bottoms` is the ground height under each vertex of the open counter-clockwise ring.
+ */
+export function wallGeometry(ring: Point[], bottoms: number[], eaveY: number): THREE.BufferGeometry {
+  const n = ring.length;
+  if (n < 3 || bottoms.length !== n) throw new Error("a house needs a ring of at least 3 points and one ground height each");
+  const quads: Quad[] = ring.map(([x0, y0], i) => {
+    const [x1, y1] = ring[(i + 1) % n];
+    return [toThree(x0, y0, bottoms[i]), toThree(x1, y1, bottoms[(i + 1) % n]), toThree(x1, y1, eaveY), toThree(x0, y0, eaveY)];
+  });
+  return quadGeometry(quads);
+}
+
+/**
+ * A schematic roof block, no claim of roof shape: sides slope from the footprint at the eave up to
+ * the footprint scaled by ROOF_TOP_SCALE about its centroid at the upper-roof height, plus an
+ * ear-clipped top cap (n - 2 triangles). A roof within FLAT_ROOF_M of the eave is a flat cap at the
+ * eave only: n vertices, n - 2 triangles.
+ */
+export function roofGeometry(ring: Point[], eaveY: number, ridgeY: number): THREE.BufferGeometry {
+  const n = ring.length;
+  if (n < 3) throw new Error("a roof needs a ring of at least 3 points");
+  if (ridgeY - eaveY <= FLAT_ROOF_M) return quadGeometry([], { ring, y: eaveY });
+  const [cx, cy] = centroid(ring);
+  const top: Point[] = ring.map(([x, y]) => [cx + (x - cx) * ROOF_TOP_SCALE, cy + (y - cy) * ROOF_TOP_SCALE]);
+  const quads: Quad[] = ring.map(([x0, y0], i) => {
+    const [x1, y1] = ring[(i + 1) % n];
+    const [tx0, ty0] = top[i], [tx1, ty1] = top[(i + 1) % n];
+    return [toThree(x0, y0, eaveY), toThree(x1, y1, eaveY), toThree(tx1, ty1, ridgeY), toThree(tx0, ty0, ridgeY)];
+  });
+  return quadGeometry(quads, { ring: top, y: ridgeY });
 }
 
 /**
@@ -228,7 +239,7 @@ function houseGroup(
     const rings = footprintRings(footprint?.polygons ?? []);
     const eave = eaveOf(building);
     if (!footprint || !rings.length) {
-      notes.push(`Building ${building.footprint}: no footprint to draw.`);
+      notes.push(`Building ${building.footprint + 1}: no footprint to draw.`);
       continue;
     }
     if (!eave || building.upper_roof_m == null) {
@@ -236,19 +247,23 @@ function houseGroup(
         const line = ringLine(ring, ground, COLORS.unknown);
         if (line) group.add(line);
       }
-      notes.push(`Building ${building.footprint}: ${building.reason ?? "no height estimate"}.`);
+      notes.push(`Building ${building.footprint + 1}: ${building.reason ?? "no height estimate"}.`);
       continue;
     }
     for (const ring of rings) {
       const bottoms = ring.map(([x, y]) => ground(x, y));
       const known = bottoms.filter(Number.isFinite);
-      if (!known.length) { notes.push(`Building ${building.footprint}: no ground under it.`); continue; }
+      if (!known.length) { notes.push(`Building ${building.footprint + 1}: no ground under it.`); continue; }
       const reference = known.reduce((s, v) => s + v, 0) / known.length;
       const eaveY = reference + eave.value;
       const ridgeY = Math.max(eaveY, reference + building.upper_roof_m);
-      const geometry = houseGeometry(ring, bottoms.map(v => (Number.isFinite(v) ? v : reference)), eaveY, ridgeY);
-      const mesh = new THREE.Mesh(geometry, eave.confirmed ? solidMaterial(COLORS.confirmed) : inferredMaterial(COLORS.house));
-      group.add(mesh, outline(geometry, eave.confirmed ? 0x7a5e00 : 0x4a4338));
+      const walls = wallGeometry(ring, bottoms.map(v => (Number.isFinite(v) ? v : reference)), eaveY);
+      const roof = roofGeometry(ring, eaveY, ridgeY);
+      // Only the walls take the confirmed eave; the roof's height is still the surface-model estimate.
+      group.add(
+        new THREE.Mesh(walls, eave.confirmed ? solidMaterial(COLORS.confirmed) : inferredMaterial(COLORS.house)),
+        outline(walls, eave.confirmed ? 0x7a5e00 : 0x4a4338),
+        new THREE.Mesh(roof, inferredMaterial(COLORS.house)), outline(roof, 0x4a4338));
       const [cx, cy] = centroid(ring);
       const ridge = heightText(building.upper_roof_m, building.sigma_v_m, format);
       const lower = heightText(eave.value, eave.sigma, format);
@@ -256,8 +271,8 @@ function houseGroup(
         layer: "house",
         tone: eave.confirmed ? "confirmed" : "inferred",
         text: eave.confirmed
-          ? `House · eave ${lower}, confirmed by you ${building.eave?.confirmed} · upper roof ${ridge}, estimated ${structures.acquired}`
-          : `House, estimated · lower roof ${lower} · upper roof ${ridge} · surface model ${structures.acquired}`,
+          ? `House, roof shape schematic · eave ${lower}, confirmed by you ${building.eave?.confirmed} · upper roof ${ridge}, estimated ${structures.acquired}`
+          : `House, roof shape schematic, estimated · lower roof ${lower} · upper roof ${ridge} · surface model ${structures.acquired}`,
         anchor: toThree(cx, cy, ridgeY + 0.3),
       });
     }
@@ -291,7 +306,7 @@ function treeGroup(trees: PackTree[], acquired: string, ground: Ground, format: 
   for (const { tree, ground: g } of placed.slice(0, MAX_TREE_LABELS)) {
     labels.push({
       layer: "trees", tone: "inferred",
-      text: `Tree candidate, estimated · ${heightText(tree.height_m, tree.sigma_v_m, format)} · crown radius about ${tree.crown_radius_m.toFixed(1)} m · ${acquired}`,
+      text: `Tree candidate, estimated · ${heightText(tree.height_m, tree.sigma_v_m, format)} · crown size not measured · ${acquired}`,
       anchor: toThree(tree.x, tree.y, g + tree.height_m + 0.3),
     });
   }
@@ -299,7 +314,7 @@ function treeGroup(trees: PackTree[], acquired: string, ground: Ground, format: 
   return group;
 }
 
-function fenceGroup(fences: PackFence[], ground: Ground, labels: MassingLabel[]): THREE.Group {
+function fenceGroup(fences: PackFence[], ground: Ground, format: Format, labels: MassingLabel[]): THREE.Group {
   const group = new THREE.Group();
   group.name = "fences";
   for (const fence of fences) {
@@ -326,7 +341,8 @@ function fenceGroup(fences: PackFence[], ground: Ground, labels: MassingLabel[])
       labels.push({
         layer: "fences", tone,
         text: fence.height_m != null && fence.height_m > 0
-          ? `Fence, ${fence.status} · height ${fence.height_m.toFixed(1)} m (uncertainty not recorded)`
+          ? `Fence, ${fence.status}${fence.dated ? ` ${fence.dated}` : ""} · height ${fence.sigma_v_m != null
+            ? heightText(fence.height_m, fence.sigma_v_m, format) : `${fence.height_m.toFixed(1)} m (uncertainty not recorded)`}`
           : `Fence, ${fence.status} · height unknown`,
         anchor,
       });
@@ -345,7 +361,7 @@ export function buildMassing(
   return {
     house: houseGroup(structures, footprints, ground, format, labels, notes),
     trees: unknown ? new THREE.Group() : treeGroup(structures.trees, structures.acquired, ground, format, labels, notes),
-    fences: unknown ? new THREE.Group() : fenceGroup(structures.fences, ground, labels),
+    fences: unknown ? new THREE.Group() : fenceGroup(structures.fences, ground, format, labels),
     labels,
     notes,
   };

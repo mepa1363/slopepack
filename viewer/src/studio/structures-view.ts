@@ -1,5 +1,5 @@
 // Pure helpers for showing structures (no three.js, so the panel code can load without it).
-import type { PackBuilding, Structures } from "../pack";
+import type { PackBuilding, Structures } from "../pack.ts";
 
 export type Format = (value: number, sigma: number) => string;
 
