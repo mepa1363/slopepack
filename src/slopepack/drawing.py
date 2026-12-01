@@ -689,7 +689,8 @@ def _flags(corrections: list[Correction], total: float) -> list[str]:
 @dataclass(frozen=True)
 class DrawnSize:
     """Size of a drawn footprint: its bounding rectangle (the smallest rotated rectangle), and
-    the diameter of the circle of equal area (for a fire pit)."""
+    the across of the footprint: its larger east-west or north-south extent, which is the
+    `diameter_m` a fire pit's footprint is checked against (`objects.extent_problems`)."""
 
     length_m: float
     width_m: float
@@ -703,5 +704,7 @@ def drawn_size(polygon: Polygon) -> DrawnSize:
         length_m=long_side,
         width_m=short_side,
         heading_deg=heading,
-        diameter_m=2.0 * math.sqrt(polygon.area / math.pi),
+        diameter_m=max(
+            polygon.bounds[2] - polygon.bounds[0], polygon.bounds[3] - polygon.bounds[1]
+        ),
     )

@@ -166,7 +166,8 @@ def add_drawn_object(
             f"{report.headline} "
             + " ".join(c.words for c in report.corrections)
             + " Length and width are those of the drawn shape's bounding rectangle (a diameter, "
-            "for a fire pit, is that of the circle of equal area); other values are named "
+            "for a fire pit, is the larger east-west or north-south extent); other values are "
+            "named "
             "defaults. "
             "sigma_v_m is the vertical sigma of the ground under it."
         ).replace("  ", " ")

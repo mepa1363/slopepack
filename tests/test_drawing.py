@@ -366,7 +366,8 @@ def test_drawn_size_of_a_rectangle_is_its_exact_length_and_width_and_heading() -
     assert size.length_m == pytest.approx(6.0, abs=1e-6)
     assert size.width_m == pytest.approx(4.0, abs=1e-6)
     assert size.heading_deg == pytest.approx(110.0, abs=1e-6)  # the long side, mod 180
-    assert size.diameter_m == pytest.approx(2 * math.sqrt(24.0 / math.pi), abs=1e-6)
+    x0, y0, x1, y1 = poly.bounds  # the 4 by 6 rectangle sits 20 degrees off the axes
+    assert size.diameter_m == pytest.approx(max(x1 - x0, y1 - y0), abs=1e-6)
 
 
 def test_a_straight_stroke_has_a_length_and_no_width() -> None:

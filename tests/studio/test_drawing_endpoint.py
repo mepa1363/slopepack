@@ -119,14 +119,12 @@ def test_keeping_the_raw_stroke_keeps_every_point(lot_at_2) -> None:
     assert "as you drew it" in deck["provenance"]["method"]
 
 
-def test_a_fire_pit_takes_the_diameter_of_the_circle_of_equal_area(lot_at_2) -> None:
+def test_a_fire_pit_takes_the_larger_extent_of_the_drawn_shape_as_its_diameter(lot_at_2) -> None:
     lot = lot_at_2
     add_drawn(lot, kind="fire_pit")
     (pit,) = draft_objects(lot)
     assert pit["params"]["diameter_m"]["source"] == "user-set"
-    assert pit["params"]["diameter_m"]["value"] == pytest.approx(
-        2 * (12.0 / 3.141592653589793) ** 0.5, abs=1e-6
-    )
+    assert pit["params"]["diameter_m"]["value"] == pytest.approx(4.0, abs=1e-6)  # the 4 m by 3 m
 
 
 def test_an_open_stroke_makes_a_fence_and_a_polygon_kind_is_refused_in_words(lot_at_2) -> None:
