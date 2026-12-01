@@ -180,3 +180,22 @@ def test_concurrent_publication_checks_the_winning_bundle(
     else:
         with pytest.raises(ValueError, match="published concurrently"):
             acquire_surfaces(lot, client, output)
+
+
+def test_hrdem_ground_receipt_has_no_accuracy_unless_one_is_recorded(
+    lot, recorded_pair, monkeypatch, tmp_path
+):
+    client, item, _, output = recorded_pair
+    receipt = acquire_surfaces(lot, client, output)
+    assert receipt.mode == "hrdem-ground"
+    assert (receipt.vertical_accuracy_m, receipt.vertical_accuracy_source) == (None, None)
+    monkeypatch.setitem(
+        __import__("slopepack.sources.hrdem", fromlist=["x"]).PROJECT_VERTICAL_ACCURACY_M,
+        item.id,
+        (0.25, "project metadata (test record)"),
+    )
+    recorded = acquire_surfaces(lot, client, tmp_path / "second")
+    assert (recorded.vertical_accuracy_m, recorded.vertical_accuracy_source) == (
+        0.25,
+        "project metadata (test record)",
+    )

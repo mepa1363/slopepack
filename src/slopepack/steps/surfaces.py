@@ -184,8 +184,24 @@ def acquire_surfaces(
             missing_cells=int((~excluded & ~paired).sum()),
             negative_cells=int((paired & (height < 0)).sum()),
             hashes={name: content_sha256(stage / name) for name in FILES},
+            **_accuracy_fields(_accuracy(item.id, vertical_accuracy)),
         )
         return _publish(lot, accepted, ground_revision, stage, output, receipt, resolution)
+
+
+def _accuracy(project: str, supplied: VerticalAccuracy | None) -> VerticalAccuracy | None:
+    """The figure the caller supplied, else the recorded one for this project, else None."""
+    if supplied is not None:
+        return supplied
+    if project in PROJECT_VERTICAL_ACCURACY_M:
+        return VerticalAccuracy(*PROJECT_VERTICAL_ACCURACY_M[project])
+    return None
+
+
+def _accuracy_fields(figure: VerticalAccuracy | None) -> dict:
+    if figure is None:
+        return {}
+    return {"vertical_accuracy_m": figure.value_m, "vertical_accuracy_source": figure.source}
 
 
 def _publish(
@@ -254,9 +270,7 @@ def _acquire_height(
     chosen = _latest_covering(paired, area, window)
     if _source_url(chosen.dsm_href or "") == _source_url(chosen.dtm_href):
         raise ValueError("paired observations require distinct DTM and DSM sources")
-    figure = vertical_accuracy
-    if figure is None and chosen.id in PROJECT_VERTICAL_ACCURACY_M:
-        figure = VerticalAccuracy(*PROJECT_VERTICAL_ACCURACY_M[chosen.id])
+    figure = _accuracy(chosen.id, vertical_accuracy)
     resolution = chosen.resolution_m
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as temp:
@@ -315,9 +329,8 @@ def _acquire_height(
             hashes={name: content_sha256(stage / name) for name in FILES},
             mode="height-over-ground",
             ground_source=f"{sources['collection']} ({sources['selected']['id']})",
-            vertical_accuracy_m=figure.value_m if figure else None,
-            vertical_accuracy_source=figure.source if figure else None,
             method=HEIGHT_METHOD,
+            **_accuracy_fields(figure),
         )
         return _publish(lot, accepted, ground_revision, stage, output, receipt, resolution)
 

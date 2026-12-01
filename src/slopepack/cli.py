@@ -34,7 +34,7 @@ from slopepack.steps.package import write_scan_workspace
 from slopepack.steps.qa import qa as qa_step
 from slopepack.steps.resolve import resolve as resolve_step
 from slopepack.steps.scene import compile_scene
-from slopepack.steps.surfaces import acquire_surfaces
+from slopepack.steps.surfaces import VerticalAccuracy, acquire_surfaces
 from slopepack.writer import coordinated
 
 app = typer.Typer(help="Calgary address to slope-true site pack.", no_args_is_help=True)
@@ -223,11 +223,30 @@ def surfaces(
         Path, typer.Option(help="Directory for an immutable federal observation bundle.")
     ],
     lot: LotOpt = Path("."),
+    vertical_accuracy_m: Annotated[
+        float | None,
+        typer.Option(help="Project vertical accuracy (1 sigma, m), read from NRCan's metadata."),
+    ] = None,
+    vertical_accuracy_source: Annotated[
+        str | None, typer.Option(help="Where that accuracy figure was read (required with it).")
+    ] = None,
 ) -> None:
-    """Fetch the selected HRDEM project's DSM and calculate signed height above source ground."""
+    """Fetch the HRDEM DSM and calculate signed height above ground.
+
+    A City 20 cm ground takes the height of the latest federal pair that covers the lot.
+    """
     try:
+        if (vertical_accuracy_m is None) != (vertical_accuracy_source is None):
+            raise ValueError("--vertical-accuracy-m and --vertical-accuracy-source go together")
+        figure = (
+            VerticalAccuracy(vertical_accuracy_m, vertical_accuracy_source)
+            if vertical_accuracy_m is not None and vertical_accuracy_source is not None
+            else None
+        )
         with httpx.Client(timeout=60) as http:
-            receipt = acquire_surfaces(LotPaths(lot), HrdemClient(http), output)
+            receipt = acquire_surfaces(
+                LotPaths(lot), HrdemClient(http), output, vertical_accuracy=figure
+            )
     except _STEP_ERRORS as error:
         typer.echo(f"surfaces failed: {error}", err=True)
         raise typer.Exit(code=1) from error

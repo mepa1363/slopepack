@@ -118,3 +118,4 @@ def make_plane_lot(lot: LotPaths, a: float, b: float, cxy: float = 0.0) -> None:
 
 
 from tests.strict_mode import *  # noqa: E402,F403  (pytest hooks, see strict_mode.py)
+from tests.surface_pair import city_lot  # noqa: E402,F401  (fixture)
