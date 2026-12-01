@@ -1,9 +1,9 @@
 // Bundle budget gate for the Studio build. Sizes are raw minified bytes as Vite reports them
 // (1 kB = 1000 bytes), not gzip. The ceilings live in ../bundle-budget.json.
 // Usage: node scripts/check-bundle.mjs   (run after `vite build --config vite.studio.config.ts`)
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 
 /** @typedef {{ name: string, bytes: number }} FileSize */
 /** @typedef {{ name: string, prefix: string, suffix: string, maxBytes: number }} Budget */
@@ -56,6 +56,12 @@ export function formatReport(result) {
 /** Returns the process exit code. */
 export function run({ root, budgetPath, log = console.log }) {
   const budget = JSON.parse(readFileSync(budgetPath, "utf8"));
+  const invalid = !Array.isArray(budget.budgets) || budget.budgets.length === 0 ||
+    budget.budgets.some(b => !Number.isInteger(b.maxBytes) || b.maxBytes <= 0);
+  if (invalid) {
+    log(`FAIL ${budgetPath}: "budgets" must be a non-empty list and every maxBytes a positive integer.`);
+    return 1;
+  }
   const dir = join(root, budget.dir);
   if (!existsSync(dir)) {
     log(`FAIL ${dir} does not exist: run the Studio vite build first.`);
@@ -67,7 +73,7 @@ export function run({ root, budgetPath, log = console.log }) {
   return result.ok ? 0 : 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) {
   const root = fileURLToPath(new URL("..", import.meta.url));
   process.exitCode = run({ root, budgetPath: join(root, "bundle-budget.json") });
 }
