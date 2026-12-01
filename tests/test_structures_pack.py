@@ -27,7 +27,7 @@ def build(lot, serve, tmp_path, accuracy: VerticalAccuracy | None) -> dict:
 
 
 def test_step_version_was_bumped_for_the_new_section() -> None:
-    assert STEP_VERSION == 12
+    assert STEP_VERSION == 13
 
 
 def test_inferred_heights_carry_sigma_and_provenance(city_lot, tmp_path: Path) -> None:

@@ -17,7 +17,12 @@ from slopepack.gdalcli import GdalError
 from slopepack.geodesy import DatumMismatchError
 from slopepack.grids import GridError
 from slopepack.observation_schema import SurfaceObservations
-from slopepack.pack_structures import clear_eave_confirmations, write_eave_confirmation
+from slopepack.pack_structures import (
+    clear_eave_confirmations,
+    clear_tree_decisions,
+    write_eave_confirmation,
+    write_tree_decision,
+)
 from slopepack.project import LotPaths, ProjectConfig, hash_files
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
 from slopepack.sources.hrdem import LICENCE, HrdemClient
@@ -472,6 +477,49 @@ def confirm_eave(
                 clear_eave_confirmations(lot.root)
             else:
                 write_eave_confirmation(lot.root, fingerprint, height_m, today or date.today())
+        except ValueError as err:
+            raise StudioError("invalid", str(err)) from err
+        job.step("Prepare site viewer", lambda: preview_pack(lot))
+        preview_id = save_preview(lot)
+        txn.publish(job, {**current, "revision": expected + 1, "preview_id": preview_id})
+    return {"preview_id": preview_id}
+
+
+def confirm_tree(
+    lot: LotPaths,
+    job: Job,
+    expected: int,
+    fingerprint: str | None,
+    decision: str | None,
+    *,
+    today: date | None = None,
+) -> dict:
+    """Confirm or remove one tree candidate, or with None take a decision back, and rebuild.
+
+    A decision needs a candidate in the current preview (found by its fingerprint). Taking one
+    back never needs the candidate, so a stale decision can always be removed; with no fingerprint
+    every stored decision is cleared.
+    """
+    trusted(lot)
+    current = require_revision(lot, expected)
+    if current.get("surface") == "fused":
+        raise StudioError(
+            "fused_surface",
+            "Tree candidates are not available on scan-refined terrain. Switch to standard terrain.",
+        )
+    if not current.get("preview_id"):
+        raise StudioError("no_preview", "This project has no site preview yet. Build it first.")
+    if decision is not None:
+        section = _preview_structures(lot, current)
+        known = {t.get("fingerprint") for t in (section or {}).get("trees", [])}
+        if fingerprint not in known:
+            raise StudioError("no_tree", "That tree candidate is not in this project's site preview.")
+    with engine_errors(), Transaction(lot) as txn:
+        try:
+            if fingerprint is None:
+                clear_tree_decisions(lot.root)
+            else:
+                write_tree_decision(lot.root, fingerprint, decision, today or date.today())  # type: ignore[arg-type]
         except ValueError as err:
             raise StudioError("invalid", str(err)) from err
         job.step("Prepare site viewer", lambda: preview_pack(lot))

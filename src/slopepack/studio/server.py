@@ -115,6 +115,20 @@ class EaveRequest(RevisionRequest):
         return self
 
 
+class TreeRequest(RevisionRequest):
+    """Confirm or remove a tree candidate (by its fingerprint), or with decision null take the
+    decision back; with no fingerprint every stored decision is cleared."""
+
+    fingerprint: Annotated[str, Field(pattern=r"^[0-9a-f]{16}$")] | None = None
+    decision: Literal["user-confirmed", "removed"] | None = None
+
+    @model_validator(mode="after")
+    def _a_decision_needs_a_tree(self) -> "TreeRequest":
+        if self.decision is not None and self.fingerprint is None:
+            raise ValueError("a decision needs the fingerprint of the tree it is about")
+        return self
+
+
 class DeliveryRequest(RevisionRequest):
     options: list[design.Slot] = Field(default_factory=list, max_length=3)
     formats: list[delivery.Format] = Field(min_length=1, max_length=4)
@@ -301,6 +315,19 @@ class Handler(BaseHTTPRequestHandler):
                     expected=req.expected_revision,
                     footprint=req.footprint,
                     height_m=req.height_m,
+                ),
+            )
+        elif tail == "/trees" and method == "PUT":
+            req = self._body(TreeRequest)
+            self._start(
+                lot,
+                "trees",
+                partial(
+                    engine.confirm_tree,
+                    lot,
+                    expected=req.expected_revision,
+                    fingerprint=req.fingerprint,
+                    decision=req.decision,
                 ),
             )
         elif tail == "/alignment" and method == "GET":

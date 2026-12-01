@@ -224,8 +224,12 @@ class PackTree(_M):
     height_m: float  # above the accepted ground
     crown_radius_m: float
     sigma_v_m: float
-    status: Literal["inferred"] = "inferred"
-    prov: str  # "structures.tree"
+    # inferred: found in the surface model; user-confirmed or removed: the homeowner's decision
+    status: Literal["inferred", "user-confirmed", "removed"] = "inferred"
+    prov: str  # "structures.tree", or "structures.tree_confirmed" once confirmed
+    fingerprint: str | None = None  # place id of the candidate (tree decisions)
+    outside_parcel_m: float | None = None  # centre's distance outside the parcel; None if inside
+    decided: date | None = None  # when the homeowner confirmed or removed it
 
 
 class PackFence(_M):
