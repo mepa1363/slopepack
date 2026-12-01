@@ -278,6 +278,7 @@ JobType = Literal[
     "align",
     "eave",
     "trees",
+    "objects",
 ]
 JobTask = Callable[["Job"], dict]
 

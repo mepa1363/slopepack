@@ -14,12 +14,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 from pydantic import Field, ValidationError, model_validator
 
+from slopepack import objects as design_objects
 from slopepack.options import OptionsError
 from slopepack.pack_structures import MAX_EAVE_M, MIN_EAVE_M
 from slopepack.studio import capture, delivery, design, engine
+from slopepack.studio import objects as studio_objects
 from slopepack.studio.core import (
     CreateProject,
     Identifier,
@@ -36,6 +39,7 @@ from slopepack.writer import lot_writer
 
 DIST = Path(__file__).resolve().parents[3] / "viewer" / "studio-dist"
 UUID_PATH = r"[a-f0-9]{32}"
+HEX32 = UUID_PATH
 JSON_LIMIT = 2_000_000
 PREVIEW_FILES = {"index.html", "pack.json", "terrain.bin", "terrain.bin.gz"}
 Revision = Annotated[int, Field(strict=True, ge=0)]
@@ -126,6 +130,47 @@ class TreeRequest(RevisionRequest):
     def _a_decision_needs_a_tree(self) -> "TreeRequest":
         if self.decision is not None and self.fingerprint is None:
             raise ValueError("a decision needs the fingerprint of the tree it is about")
+        return self
+
+
+Easting = Annotated[float, Field(ge=100_000, le=1_000_000)]
+Northing = Annotated[float, Field(ge=0, le=10_000_000)]
+Heading = Annotated[float, Field(ge=0, lt=360)]
+
+
+class ObjectAddRequest(RevisionRequest):
+    """Place an object where the homeowner clicked (EPSG:2955). A fence takes the dragged end."""
+
+    kind: design_objects.Kind
+    option: design.Slot
+    x: Easting
+    y: Northing
+    heading_deg: Heading = 0.0
+    end_x: Easting | None = None
+    end_y: Northing | None = None
+
+    @model_validator(mode="after")
+    def _an_end_is_a_point(self) -> "ObjectAddRequest":
+        if (self.end_x is None) != (self.end_y is None):
+            raise ValueError("an end point needs both end_x and end_y")
+        if self.end_x is not None and self.kind != design_objects.FENCE:
+            raise ValueError("only a fence is dragged to an end point")
+        return self
+
+
+class ObjectUpdateRequest(RevisionRequest):
+    """Move an object (its centre to x, y) and/or turn it to a heading."""
+
+    x: Easting | None = None
+    y: Northing | None = None
+    heading_deg: Heading | None = None
+
+    @model_validator(mode="after")
+    def _a_change(self) -> "ObjectUpdateRequest":
+        if (self.x is None) != (self.y is None):
+            raise ValueError("a move needs both x and y")
+        if self.x is None and self.heading_deg is None:
+            raise ValueError("nothing to change: give x and y, or heading_deg")
         return self
 
 
@@ -330,6 +375,52 @@ class Handler(BaseHTTPRequestHandler):
                     decision=req.decision,
                 ),
             )
+        elif tail == "/objects" and method == "POST":
+            req = self._body(ObjectAddRequest)
+            end = None if req.end_x is None else (req.end_x, req.end_y)
+            self._start(
+                lot,
+                "objects",
+                partial(
+                    studio_objects.add_object,
+                    lot,
+                    expected=req.expected_revision,
+                    kind=req.kind,
+                    option=req.option,
+                    x=req.x,
+                    y=req.y,
+                    heading_deg=req.heading_deg,
+                    end=end,
+                    object_id=uuid4().hex,
+                ),
+            )
+        elif re.fullmatch(rf"/objects/{HEX32}", tail) and method == "PUT":
+            req = self._body(ObjectUpdateRequest)
+            self._start(
+                lot,
+                "objects",
+                partial(
+                    studio_objects.update_object,
+                    lot,
+                    expected=req.expected_revision,
+                    object_id=tail.rsplit("/", 1)[1],
+                    x=req.x,
+                    y=req.y,
+                    heading_deg=req.heading_deg,
+                ),
+            )
+        elif re.fullmatch(rf"/objects/{HEX32}", tail) and method == "DELETE":
+            req = self._body(RevisionRequest)
+            self._start(
+                lot,
+                "objects",
+                partial(
+                    studio_objects.remove_object,
+                    lot,
+                    expected=req.expected_revision,
+                    object_id=tail.rsplit("/", 1)[1],
+                ),
+            )
         elif tail == "/alignment" and method == "GET":
             ident = engine.state(lot).get("alignment_id")
             if not ident:
@@ -523,6 +614,7 @@ class Handler(BaseHTTPRequestHandler):
     do_GET = _handle
     do_POST = _handle
     do_PUT = _handle
+    do_DELETE = _handle
 
 
 def make_server(root: Path, port: int = 0, dist: Path = DIST) -> StudioServer:

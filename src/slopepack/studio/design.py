@@ -536,6 +536,23 @@ def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
         }
         return job.step("Reuse current feasibility", lambda: {**result, "skipped": True})
     draft = read_draft(current["draft"]) if "draft" in current else None
+    return checked_publish(lot, job, current, draft, fused, surface_fingerprint, expected)
+
+
+def checked_publish(
+    lot: LotPaths,
+    job: Job,
+    current: dict,
+    draft: Draft | None,
+    fused: bool,
+    surface_fingerprint: str,
+    revision: int,
+    changes: dict | None = None,
+) -> dict:
+    """Write the draft as options.gpkg, validate it, run the checks, prepare the preview and
+    publish the new state in one transaction. ``changes`` (a new draft, history, revision) are
+    part of the state the checks are signed against, so an edit and its checks land together or
+    not at all. ``revision`` is the revision of the draft that was checked."""
     with engine_errors(), Transaction(lot) as txn:
         assert_options_source(lot, current)
         paths = [
@@ -552,7 +569,7 @@ def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
             loaded = load_options(options)
         checked_draft = draft.model_dump(mode="json")
         preserve_keeps(accepted, checked_draft)
-        if "draft" in current:
+        if "draft" in current or changes:
             loaded, features = job.step(
                 "Validate design geometry", lambda: write_options(options, draft)
             )
@@ -568,14 +585,15 @@ def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
             raise StudioError(
                 "changed_inputs", "Engine inputs changed during the job. Retry.", status=409
             )
-        signature = check_signature(lot, current)
+        signed = {**current, **(changes or {})}
+        signature = check_signature(lot, signed)
         preview = save_preview(lot)
         txn.publish(
             job,
             {
-                **current,
+                **signed,
                 "check_fingerprint": signature,
-                "check_revision": expected,
+                "check_revision": revision,
                 "surface_fingerprint": surface_fingerprint,
                 "preview_id": preview,
                 "check_preview_id": preview,
@@ -585,7 +603,7 @@ def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
                 "protected_keeps": protected_keeps(checked_draft),
             },
         )
-    return {"check_revision": expected, "feature_map": features}
+    return {"check_revision": revision, "feature_map": features}
 
 
 def validate(lot: LotPaths, job: Job, expected: int) -> dict:
