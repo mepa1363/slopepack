@@ -81,7 +81,9 @@ export interface PackBuilding {
   fingerprint?: string | null;
 }
 export interface PackTree {
-  x: number; y: number; height_m: number; crown_radius_m: number; sigma_v_m: number; status: "inferred"; prov: string;
+  x: number; y: number; height_m: number; crown_radius_m: number; sigma_v_m: number;
+  status: "inferred" | "user-confirmed" | "removed"; prov: string;
+  fingerprint?: string | null; outside_parcel_m?: number | null; decided?: string | null;
 }
 export interface PackFence {
   id: string; coords: Point[]; height_m: number | null; sigma_v_m?: number | null; dated?: string | null; status: "inferred" | "user-confirmed" | "designed"; prov: string;

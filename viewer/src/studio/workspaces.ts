@@ -1,4 +1,4 @@
-import type { Point, Pack } from "../pack";
+import type { PackTree, Point, Pack, Structures } from "../pack";
 import { mountObservations } from "../observations";
 import { eaveOf, heightText, primaryBuilding } from "./structures-view.ts";
 import { formatHeight, readingAt } from "../probe";
@@ -208,6 +208,32 @@ function parsePoints(value: string): Point[] | null {
 
 const year = (date: string) => date.slice(0, 4);
 
+/** Every tree candidate: its estimate, why it may not be yours, and confirm or remove. */
+function treeList(ctx: WorkspaceContext, s: Structures): HTMLElement {
+  const list = el("div", "tree-list");
+  list.append(el("h4", "", "Tree candidates"));
+  const decide = (tree: PackTree, decision: "user-confirmed" | "removed" | null) =>
+    void ctx.run("/trees", { fingerprint: tree.fingerprint, decision }, "PUT");
+  s.trees.forEach((tree, i) => {
+    const neighbour = tree.outside_parcel_m != null;
+    const state = tree.status === "user-confirmed" ? `Confirmed by you ${tree.decided ?? ""}`
+      : tree.status === "removed" ? `Removed by you ${tree.decided ?? ""}` : "Not yet confirmed";
+    const row = el("article", `tree-row ${tree.status}`,
+      el("strong", "", `Tree ${i + 1} · ${heightText(tree.height_m, tree.sigma_v_m, formatHeight)} (estimated ${s.acquired})`),
+      el("small", "muted", state),
+      neighbour ? el("small", "warning", `Centre ${tree.outside_parcel_m!.toFixed(1)} m outside the parcel: probably a neighbour's tree${tree.status === "inferred" ? ", hidden in 3D unless you show it" : ""}.`) : null);
+    if (tree.fingerprint) {
+      const buttons = el("div", "button-row");
+      if (tree.status !== "user-confirmed") buttons.append(action("Confirm", () => decide(tree, "user-confirmed"), "quiet"));
+      if (tree.status !== "removed") buttons.append(action("Remove", () => decide(tree, "removed"), "quiet"));
+      if (tree.status !== "inferred") buttons.append(action("Undo my choice", () => decide(tree, null), "quiet"));
+      row.append(buttons);
+    }
+    list.append(row);
+  });
+  return list;
+}
+
 /** House and trees: every height as value ± sigma with its source date; the eave can be confirmed. */
 function structuresCard(ctx: WorkspaceContext): HTMLElement {
   const section = el("section", "evidence structures-card");
@@ -244,9 +270,11 @@ function structuresCard(ctx: WorkspaceContext): HTMLElement {
     } else row("Lower roof", heightText(eave.value, eave.sigma, fmt), estimate);
     row("Upper roof", heightText(house.upper_roof_m!, house.sigma_v_m, fmt), estimate + " The roof shape is a schematic block.");
   } else row("House", "Height unknown", "No usable height estimate for the house.");
-  row("Trees", s.trees.length ? `${s.trees.length} found` : "None found",
+  const kept = s.trees.filter(t => t.status !== "removed").length;
+  row("Trees", s.trees.length ? `${kept} of ${s.trees.length} found${kept < s.trees.length ? " (you removed some)" : ""}` : "None found",
     `Height estimated from the ${year(s.acquired)} surface model; crown size not measured. Candidates, not a survey.`);
   section.append(dl);
+  if (s.trees.length) section.append(treeList(ctx, s));
   for (const b of s.buildings) {
     if (b.status === "unknown") section.append(el("p", "warning small", `Building ${b.footprint + 1}: height unknown. ${b.reason ?? ""}`));
   }

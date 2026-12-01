@@ -56,7 +56,7 @@ export function renderScene(
   const massingLabels: { label: MassingLabel; node: HTMLElement }[] = [];
   if (pack.structures) {
     const massing = buildMassing(pack.structures, pack.layers.footprints,
-      (x, y) => relativeHeightAt(site.terrain, x, y), formatHeight);
+      (x, y) => relativeHeightAt(site.terrain, x, y), formatHeight, { showOutsideTrees: visibility.neighbourTrees });
     const shown: Record<MassingLayer, boolean> = { house: visibility.house, trees: visibility.trees, fences: visibility.fences };
     for (const layer of ["house", "trees", "fences"] as MassingLayer[]) {
       massing[layer].visible = shown[layer];

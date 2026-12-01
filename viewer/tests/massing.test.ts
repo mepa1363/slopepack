@@ -2,7 +2,7 @@
 import * as THREE from "three";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMassing, counterClockwise, eaveOf, fenceGeometry, heightText, primaryBuilding, roofGeometry, wallGeometry }
+import { buildMassing, counterClockwise, declutterLabels, eaveOf, fenceGeometry, heightText, primaryBuilding, roofGeometry, treesToDraw, wallGeometry }
   from "../src/studio/massing.ts";
 import type { Format } from "../src/studio/structures-view.ts";
 import type { PackBuilding, PackFence, PackTree, Point, Structures } from "../src/pack.ts";
@@ -135,7 +135,7 @@ test("a tree label states the height with sigma and says the crown size is not m
 });
 
 test("trees beyond the label cap are drawn and the notes say how many have no label", () => {
-  const trees = Array.from({ length: 8 }, (_, i) => tree(20 + i, 20));
+  const trees = Array.from({ length: 8 }, (_, i) => tree(20 + 5 * i, 20)); // 5 m apart: no overlap
   const m = buildMassing(section({ trees }), footprints, flat, fmt);
   assert.equal(m.labels.filter(l => l.layer === "trees").length, 6);
   assert.deepEqual(m.notes, ["2 more tree candidates are drawn without a label."]);
@@ -186,4 +186,55 @@ test("the primary building is the largest one with an estimate", () => {
   const s = section({ buildings: [building({ footprint: 0 }), building({ footprint: 1 }), unknown] });
   assert.equal(primaryBuilding(s, [10, 90, 500])!.footprint, 1);
   assert.equal(primaryBuilding(section({ buildings: [] }), []), null);
+});
+
+const decided = (x: number, y: number, over: Partial<PackTree>): PackTree => ({ ...tree(x, y), ...over });
+
+test("trees to draw: removed never; a centre off the parcel is hidden unless you show it or confirmed it", () => {
+  const trees = [
+    decided(0, 0, {}),
+    decided(10, 0, { outside_parcel_m: 1.3 }),
+    decided(20, 0, { outside_parcel_m: 1.0, status: "user-confirmed" }),
+    decided(30, 0, { status: "removed" }),
+    decided(40, 0, { outside_parcel_m: 1.6, status: "removed" }),
+  ];
+  const by = (show: boolean) => treesToDraw(trees, show).map(t => `${t.tree.x}${t.demoted ? "d" : ""}`);
+  assert.deepEqual(by(false), ["0", "20"]);
+  assert.deepEqual(by(true), ["0", "10d", "20"]);
+});
+
+test("neighbour trees are not drawn by default and a note says how many and where they are listed", () => {
+  const trees = [decided(20, 20, {}), decided(60, 20, { outside_parcel_m: 1.3 }), decided(80, 20, { outside_parcel_m: 1.6 })];
+  const m = buildMassing(section({ trees }), footprints, flat, fmt);
+  assert.equal((m.trees.children[0] as THREE.InstancedMesh).count, 1);
+  assert.deepEqual(m.notes, ["2 tree candidates have their centre outside the parcel and are hidden. They are listed in the panel."]);
+  const shown = buildMassing(section({ trees }), footprints, flat, fmt, { showOutsideTrees: true });
+  const [crowns, , faint] = shown.trees.children as THREE.InstancedMesh[];
+  assert.equal(crowns.count, 1);
+  assert.equal(faint.count, 2); // demoted: their own instanced mesh, no labels
+  assert.equal(shown.labels.filter(l => l.layer === "trees").length, 1);
+  assert.deepEqual(shown.notes, []);
+});
+
+test("label declutter keeps the tallest of any group closer than the separation, then the next far one", () => {
+  const items = [{ x: 0, y: 0, height_m: 5 }, { x: 1, y: 0, height_m: 8 }, { x: 10, y: 0, height_m: 3 }, { x: 11.5, y: 0, height_m: 4 }];
+  const { kept, hidden } = declutterLabels(items, 4);
+  assert.deepEqual(kept.map(i => i.height_m), [8, 4]);
+  assert.equal(hidden, 2);
+  assert.deepEqual(declutterLabels([], 4), { kept: [], hidden: 0 });
+});
+
+test("three crowded candidates get one label and a note; they are all still drawn", () => {
+  const trees = [tree(20, 20), tree(21, 20), tree(21.5, 20.5)];
+  const m = buildMassing(section({ trees }), footprints, flat, fmt);
+  assert.equal((m.trees.children[0] as THREE.InstancedMesh).count, 3);
+  assert.equal(m.labels.filter(l => l.layer === "trees").length, 1);
+  assert.deepEqual(m.notes, ["2 tree labels are hidden because they would overlap. Every tree is listed in the panel."]);
+});
+
+test("a confirmed tree's label says you confirmed it and keeps the height as an estimate", () => {
+  const m = buildMassing(section({ trees: [decided(20, 20, { status: "user-confirmed", decided: "2026-12-01", prov: "structures.tree_confirmed" })] }), footprints, flat, fmt);
+  assert.equal(m.labels.find(l => l.layer === "trees")!.text,
+    "Tree, confirmed by you 2026-12-01 · height estimated 5.0 ± 0.9 m · crown size not measured · 2020-10-08");
+  assert.equal(m.labels.find(l => l.layer === "trees")!.tone, "confirmed");
 });
