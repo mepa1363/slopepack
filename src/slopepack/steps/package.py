@@ -25,6 +25,7 @@ from slopepack.checkschema import ChecksDoc
 from slopepack.design import Surface
 from slopepack.observation_schema import FILES as SURFACE_FILES
 from slopepack.options import Options, load_options, refuse_unsaved_edits
+from slopepack.pack_structures import build_structures
 from slopepack.packschema import (
     MAX_PREVIEW_POINTS,
     AlignmentScan,
@@ -65,7 +66,7 @@ from slopepack.steps.sheet import write_sheet
 from slopepack.steps.surfaces import read_surfaces
 
 STEP = "package"
-STEP_VERSION = 11
+STEP_VERSION = 12
 ROUND_M = 0.01  # vector coordinates are rounded to a centimetre
 ORIGIN_METHOD = "parcel centroid rounded to 1 m; height = mean measured cell rounded to 1 m"
 FLOAT_RASTERS = {
@@ -95,6 +96,13 @@ def _same_grid(ds: Any, ref: tuple[Any, Any, tuple[int, int]]) -> None:
     """Every raster must sit on dem.tif's grid; otherwise a step was not rerun after `clip`."""
     if (ds.transform, ds.crs, ds.shape) != ref:
         raise ValueError(f"{Path(ds.name).name} is not on dem.tif's grid; rerun `slopepack derive`")
+
+
+def _ground_acquired(work: Path) -> str | None:
+    """Acquisition of the accepted ground as dem_sources.json records it (a date or a year)."""
+    sources = json.loads((work / "dem_sources.json").read_text(encoding="utf-8"))
+    value = sources.get("selected", {}).get("acquired")
+    return str(value) if value else None
 
 
 def exploration_platform(layout: ExplorationLayout, depth: float) -> Polygon:
@@ -285,6 +293,7 @@ def package(
     if observations is not None:
         receipt = read_surfaces(observations, surface_sha)
         inputs.extend(observations / name for name in (*SURFACE_FILES, "observations.json"))
+        inputs.append(work / "dem_sources.json")  # the ground's date feeds the stale flag
     if has_checks:
         rule_pack = rules or resolve_rules_path(
             ProjectConfig.load(lot.project_yaml).rules, lot.root
@@ -477,6 +486,12 @@ def package(
             keep_out.append(
                 PackKeep(id=k["id"], kind=k["kind"], polygons=_polygons(shape(k["geometry"]), e, n))
             )
+    structures = None
+    if receipt is not None and observations is not None:
+        structures, extra_provenance = build_structures(
+            observations, receipt, site["footprints"], (e, n), _ground_acquired(work)
+        )
+        provenance |= extra_provenance
     preview = None
     if alignment_scan and alignment_metadata:
         info = ScanInfo.model_validate_json(alignment_metadata.read_text())
@@ -531,6 +546,7 @@ def package(
         alignment_scan=preview,
         exploration=exploration,
         observations=receipt,
+        structures=structures,
     )  # fmt: skip
     exclude = {
         k
@@ -538,6 +554,7 @@ def package(
             ("alignment_scan", preview),
             ("exploration", exploration),
             ("observations", receipt),
+            ("structures", structures),
         )
         if v is None
     }
