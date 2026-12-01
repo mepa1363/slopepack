@@ -3,6 +3,7 @@
 import errno
 import hmac
 import json
+import math
 import mimetypes
 import re
 import secrets
@@ -155,6 +156,10 @@ class ObjectAddRequest(RevisionRequest):
             raise ValueError("an end point needs both end_x and end_y")
         if self.end_x is not None and self.kind != design_objects.FENCE:
             raise ValueError("only a fence is dragged to an end point")
+        if self.end_x is not None:
+            length = math.hypot(self.end_x - self.x, self.end_y - self.y)  # type: ignore[operator]
+            if length > design_objects.FENCE_MAX_LENGTH_M:
+                raise ValueError(f"a fence is at most {design_objects.FENCE_MAX_LENGTH_M:g} m long")
         return self
 
 

@@ -19,6 +19,9 @@ TERRACE = feature(
 WALL = feature(LineString([(705_012, 5_659_022), (705_012, 5_659_030)]), option="A", type="block")
 KEEP = feature(box(705_030, 5_659_000, 705_031, 5_659_001), kind="tree")
 DECK = objects.build_geometry("deck", 705_025.0, 5_659_025.0, 0.0, objects.default_params("deck"))
+BED = objects.build_geometry(
+    "planting", 705_020.0, 5_659_030.0, 0.0, objects.default_params("planting")
+)
 FENCE = objects.build_geometry(
     "fence",
     705_010.0,
@@ -52,7 +55,7 @@ def test_an_object_without_a_studio_id_is_named_by_option_and_order(tmp_path) ->
     path = write_options(
         tmp_path / "options.gpkg",
         terraces=[TERRACE],
-        objects=[object_feature("deck", DECK), object_feature("planting", DECK.buffer(-1))],
+        objects=[object_feature("deck", DECK), object_feature("planting", BED)],
     )
     assert [o.id for o in load_options(path).objects] == ["A-O1", "A-O2"]
 

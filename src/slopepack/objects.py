@@ -44,6 +44,10 @@ PLANTING_BED_DEPTH_M = (
 PLANTING_BED_DEPTH_TOLERANCE_M = 0.05  # assumed spread of the depth, for the low/high range
 FENCE_HEIGHT_M = 1.8
 FENCE_DEFAULT_LENGTH_M = 3.0  # when a fence is placed by a click, not a drag
+# Bounds, so a request cannot ask for work on a continent-sized object (nothing is sampled first).
+OBJECT_MAX_VALUE_M = 100.0  # any numeric param
+FENCE_MAX_LENGTH_M = 100.0
+SIZE_TOLERANCE = 0.02  # a footprint's extent may differ from its size params by this share
 CIRCLE_SEGMENTS = 32  # the fire pit circle is this many straight sides
 
 _RECT = ("length_m", "width_m")
@@ -132,6 +136,8 @@ def params_problems(kind: str, params: dict[str, Any]) -> list[str]:
             problems.append(f"{kind} param `{name}` must be finite")
         elif value <= 0:
             problems.append(f"{kind} param `{name}` must be positive")
+        elif value > OBJECT_MAX_VALUE_M:
+            problems.append(f"{kind} param `{name}` must be at most {OBJECT_MAX_VALUE_M:g}")
     return problems
 
 
@@ -170,6 +176,8 @@ def build_geometry(
             )
         if math.dist((x, y), end) <= 0:
             raise ValueError("a fence has no length: the start and end points are the same")
+        if math.dist((x, y), end) > FENCE_MAX_LENGTH_M:
+            raise ValueError(f"a fence is at most {FENCE_MAX_LENGTH_M:g} m long")
         return LineString([(x, y), end])
     if kind == "fire_pit":
         r = _value(params, "diameter_m") / 2
@@ -186,6 +194,37 @@ def build_geometry(
         for sl, ss in corners
     ]
     return Polygon(ring)
+
+
+def extent_problems(kind: str, params: dict[str, Any], geometry: BaseGeometry) -> list[str]:
+    """Why a footprint is not the size its params say (or a fence is too long); empty if it is.
+
+    Turning keeps the size, so a footprint of any heading passes; a footprint that does not match
+    its own `length_m`, `width_m` or `diameter_m` is refused before anything is sampled.
+    """
+    if kind == FENCE:
+        length = geometry.length
+        if length > FENCE_MAX_LENGTH_M:
+            return [f"a fence is at most {FENCE_MAX_LENGTH_M:g} m long, this one is {length:.0f} m"]
+        return []
+    if kind == "fire_pit":
+        wanted = _value(params, "diameter_m")
+        x0, y0, x1, y1 = geometry.bounds
+        got = max(x1 - x0, y1 - y0)
+        if abs(got - wanted) > max(0.02, SIZE_TOLERANCE * wanted):
+            return [f"footprint is {got:.2f} m across and does not match diameter_m {wanted:g}"]
+        return []
+    ring = list(geometry.minimum_rotated_rectangle.exterior.coords)
+    sides = sorted((math.dist(ring[0], ring[1]), math.dist(ring[1], ring[2])), reverse=True)
+    wanted_sides = sorted((_value(params, "length_m"), _value(params, "width_m")), reverse=True)
+    if any(
+        abs(g - w) > max(0.02, SIZE_TOLERANCE * w) for g, w in zip(sides, wanted_sides, strict=True)
+    ):
+        return [
+            f"footprint is {sides[0]:.2f} x {sides[1]:.2f} m and does not match its length_m and "
+            f"width_m ({wanted_sides[0]:g} x {wanted_sides[1]:g})"
+        ]
+    return []
 
 
 def centre(geometry: BaseGeometry) -> tuple[float, float]:

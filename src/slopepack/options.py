@@ -34,6 +34,7 @@ from slopepack.objects import (
     KINDS,
     DesignObject,
     ObjectProvenance,
+    extent_problems,
     params_problems,
 )
 
@@ -204,7 +205,10 @@ def _design_objects(feats: list[dict[str, Any]], problems: list[str]) -> list[De
             problems.append(f"{where}: field `heading_deg` must be a number from 0 up to 360")
         params = _json_text(props, "params", where, problems)
         if params is not None and kind:
-            problems.extend(f"{where}: {m}" for m in params_problems(kind, params))
+            bad = params_problems(kind, params)
+            if not bad and geom is not None:
+                bad = extent_problems(kind, params, geom)
+            problems.extend(f"{where}: {m}" for m in bad)
         raw = _json_text(props, "provenance", where, problems)
         provenance = None
         if raw is not None:

@@ -63,20 +63,23 @@ def test_adding_a_deck_by_a_point_stores_an_engine_footprint_and_checks_it(lot_a
     (checked,) = checked_objects(lot)
     assert checked["id"] == DECK and checked["footprint_area_m2"]["value"] == pytest.approx(17.28)
     names = {c["name"]: c["status"] for c in checked["checks"]}
-    assert names["inside_lot"] == "pass" and names["deck_min_setback"] == "unknown"
+    # 2.6 m inside the east line is within 2 sigma (4 m) of the City outline: not decided
+    assert names["inside_lot"] == "unknown" and names["deck_min_setback"] == "unknown"
     assert state["undo"][-1]["objects"] == []  # the edit is one undo step
 
 
 def test_moving_an_object_moves_its_footprint_and_recomputes_the_checks(lot_at_2) -> None:
     lot = lot_at_2
     add_deck(lot)
-    studio_objects.update_object(lot, job(lot), 3, DECK, x=705_100.0, y=5_659_030.0, today=DAY)
+    studio_objects.update_object(lot, job(lot), 3, DECK, x=705_036.0, y=5_659_030.0, today=DAY)
     (deck,) = draft_objects(lot)
-    assert shape(deck["geometry_projected"]).centroid.x == pytest.approx(705_100.0)
+    assert shape(deck["geometry_projected"]).centroid.x == pytest.approx(705_036.0)
     assert shape(deck["geometry_projected"]).area == pytest.approx(17.28)
     assert engine.state(lot)["revision"] == 4
     inside = {c["name"]: c["status"] for c in checked_objects(lot)[0]["checks"]}["inside_lot"]
-    assert inside == "fail"  # 70 m east of the parcel: placed, and the engine says so
+    assert (
+        inside == "fail"
+    )  # 6 m past the parcel line, beyond 2 sigma: placed, and the engine says so
 
 
 def test_turning_an_object_changes_its_heading_and_footprint(lot_at_2) -> None:
@@ -255,3 +258,53 @@ def test_the_http_routes_add_move_and_delete_with_revision_checks(lot_at_2) -> N
         finally:
             server.shutdown()
             thread.join()
+
+
+def test_deleting_the_last_object_refuses_an_options_file_edited_elsewhere(lot_at_2) -> None:
+    lot = lot_at_2
+    add_deck(lot)
+    path = lot.root / "options.gpkg"
+    edited = path.read_bytes() + b"\0"  # someone changed the file outside Studio
+    path.write_bytes(edited)
+    with pytest.raises(StudioError) as err:
+        studio_objects.remove_object(lot, job(lot), 3, DECK)
+    assert err.value.code == "external_options"
+    assert path.read_bytes() == edited and draft_objects(lot)[0]["id"] == DECK
+    assert engine.state(lot)["revision"] == 3
+
+
+def test_deleting_the_last_object_refuses_unsaved_qgis_edits(lot_at_2) -> None:
+    from slopepack.options import OptionsError
+
+    lot = lot_at_2
+    add_deck(lot)
+    (lot.root / "options.gpkg-wal").write_bytes(b"unsaved")
+    with pytest.raises(OptionsError, match="unsaved changes"):
+        studio_objects.remove_object(lot, job(lot), 3, DECK)
+    assert (lot.root / "options.gpkg").is_file() and engine.state(lot)["revision"] == 3
+
+
+def test_a_place_far_outside_the_terrain_is_refused_before_any_sampling(
+    lot_at_2, monkeypatch
+) -> None:
+    lot = lot_at_2
+
+    def never(*a, **k):
+        raise AssertionError("the ground was sampled for an object that is not near the terrain")
+
+    monkeypatch.setattr(studio_objects, "sample_ground", never)
+    with pytest.raises(StudioError) as err:
+        studio_objects.add_object(
+            lot, job(lot), 2, kind="deck", option="A", x=900_000.0, y=5_659_030.0,
+            object_id=DECK, today=DAY,
+        )  # fmt: skip
+    assert err.value.code == "outside_terrain" and "terrain" in str(err.value)
+    assert draft_objects(lot) == [] and engine.state(lot)["revision"] == 2
+
+
+def test_moving_an_object_far_outside_the_terrain_is_refused_too(lot_at_2) -> None:
+    lot = lot_at_2
+    add_deck(lot)
+    with pytest.raises(StudioError) as err:
+        studio_objects.update_object(lot, job(lot), 3, DECK, x=900_000.0, y=5_659_030.0, today=DAY)
+    assert err.value.code == "outside_terrain" and engine.state(lot)["revision"] == 3

@@ -9,10 +9,11 @@ checks are published together at the next revision, or rolled back with nothing 
 from collections.abc import Callable
 from datetime import date
 
-from shapely.geometry import mapping, shape
+from shapely.geometry import box, mapping, shape
 
 from slopepack import objects as design_objects
 from slopepack.object_checks import sample_ground
+from slopepack.options import refuse_unsaved_edits
 from slopepack.project import LotPaths
 from slopepack.steps.check import _surface
 from slopepack.studio.core import Job, StudioError, Transaction, trusted
@@ -21,6 +22,7 @@ from slopepack.studio.design import (
     Draft,
     DraftObject,
     Slot,
+    assert_options_source,
     checked_publish,
     imported_options,
     options_signature,
@@ -53,6 +55,18 @@ def _provenance(kind: str, geometry, surface, today: date) -> dict:
         "status": "designed",
         "sigma_v_m": None if sigma is None else round(sigma, 4),
     }
+
+
+def _require_near_terrain(geometry, surface) -> None:
+    """Refuse a footprint that does not touch the terrain's extent, before sampling the ground."""
+    t, (rows, cols) = surface.transform, surface.z.shape
+    x0, y1 = t.c, t.f
+    extent = box(x0, y1 - rows * surface.cell, x0 + cols * surface.cell, y1)
+    if not extent.intersects(geometry):
+        raise StudioError(
+            "outside_terrain",
+            "That place is outside the site terrain. Place the object on the yard.",
+        )
 
 
 def _object_dict(
@@ -109,6 +123,8 @@ def _publish_without_design(
     """The last object (and no terrace) is gone: there is nothing to check. Remove the options
     file and the check outputs together, so the pack and the checks never disagree."""
     with engine_errors(), Transaction(lot) as txn:
+        assert_options_source(lot, current)  # the same two refusals checked_publish makes
+        refuse_unsaved_edits(lot.root / "options.gpkg")
         (lot.root / "options.gpkg").unlink(missing_ok=True)
         for name in ("checks.json", "options.json", "check_surface.sha256"):
             (lot.work / name).unlink(missing_ok=True)
@@ -156,6 +172,7 @@ def add_object(
             geometry = design_objects.build_geometry(kind, x, y, heading_deg, params, end)
         except ValueError as err:
             raise StudioError("invalid", str(err)) from err
+        _require_near_terrain(geometry, surface)
         if kind == design_objects.FENCE:
             heading_deg_ = design_objects.line_heading_deg(geometry)
         else:
@@ -199,6 +216,7 @@ def update_object(
             heading = new
         if x is not None and y is not None:
             geometry = design_objects.move_geometry(geometry, x, y)
+        _require_near_terrain(geometry, surface)
         if old.kind == design_objects.FENCE:
             heading = design_objects.line_heading_deg(geometry)
         moved = _object_dict(

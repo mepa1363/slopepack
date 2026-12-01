@@ -140,6 +140,11 @@ class DraftObject(Request):
         problems = design_objects.params_problems(self.kind, self.params)
         if problems:
             raise ValueError("; ".join(problems))
+        problems = design_objects.extent_problems(
+            self.kind, self.params, shape(geom.model_dump(mode="json"))
+        )
+        if problems:
+            raise ValueError("; ".join(problems))
         _coordinates_are_projected(
             [geom.coordinates] if isinstance(geom, LineString) else geom.coordinates
         )
