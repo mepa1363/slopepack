@@ -12,6 +12,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from slopepack import gdalcli
 from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
+from slopepack.pack_structures import EAVE_FILE, TREES_FILE
 from slopepack.project import LotPaths, hash_files
 from slopepack.steps.exports import FILES
 from slopepack.steps.package import package
@@ -38,6 +39,17 @@ PUBLIC_FILES = {file for files in FORMAT_FILES.values() for file in files} | {
 }
 
 
+OBJECTS_NOT_INCLUDED = (
+    "Design objects (deck, pergola, fire pit, planting, fence) are not included in this pack."
+)
+
+
+def _object_slots(draft: dict) -> tuple[set[str], set[str]]:
+    """(options that have terraces, options that have objects) in a stored draft."""
+    terraces = {f["option"] for f in draft.get("features", []) if f["kind"] == "terrace"}
+    return terraces, {o["option"] for o in draft.get("objects", [])}
+
+
 def _options(source: Path, target: Path, slots: list[Slot]) -> None:
     layer_names = {name.lower(): name for name, _ in gdalcli.list_layers(source)}
     layers = {}
@@ -57,7 +69,9 @@ def _options(source: Path, target: Path, slots: list[Slot]) -> None:
     gdalcli.write_layers(target, {key: rows for key, rows in layers.items() if rows})
 
 
-def _client_page(template: Path, selected: Slot | None, contractor: str, note: str) -> None:
+def _client_page(
+    template: Path, selected: Slot | None, contractor: str, note: str, objects: bool = False
+) -> None:
     source = VIEWER.read_text()
     block = (
         '<section id="client-details" aria-label="Delivery notes">'
@@ -66,6 +80,7 @@ def _client_page(template: Path, selected: Slot | None, contractor: str, note: s
         "require separate review."
         + (f"<p>{html.escape(contractor)}</p>" if contractor else "")
         + (f"<p>{html.escape(note)}</p>" if note else "")
+        + (f"<p>{html.escape(OBJECTS_NOT_INCLUDED)}</p>" if objects else "")
         + "</section>"
     )
     selected_attr = f' data-client-option="{selected}"' if selected else ""
@@ -155,6 +170,15 @@ def generate(
             slot not in {item["option"] for item in data["document"]["options"]} for slot in slots
         ):
             raise StudioError("selection", "Select checked alternatives.")
+        terrace_slots, object_slots = _object_slots(current.get("draft") or {})
+        bare = [s for s in slots if s not in terrace_slots]
+        if bare:
+            names = ", ".join(f"Option {s}" for s in bare)
+            raise StudioError(
+                "objects_only",
+                f"{names} has no terrace, only design objects, and a pack does not include "
+                "objects yet. Leave it out of the delivery or add a terrace to it.",
+            )
         if not acknowledged:
             raise StudioError(
                 "preliminary", "Acknowledge the preliminary limitations and unresolved checks."
@@ -169,6 +193,7 @@ def generate(
             "Rebuild or refresh the Studio site before exporting this surface.",
             status=409,
         )
+    has_objects = bool(slots) and bool(set(slots) & _object_slots(current.get("draft") or {})[1])
     folder = studio_dir(lot) / "deliveries"
     folder.mkdir(exist_ok=True)
     ident = uuid4().hex
@@ -179,6 +204,9 @@ def generate(
         stage.ensure()
         shutil.copytree(lot.work, stage.work, dirs_exist_ok=True)
         shutil.copy2(lot.project_yaml, stage.project_yaml)
+        for decisions in (EAVE_FILE, TREES_FILE):  # the homeowner's confirmed eave and tree choices
+            if (lot.root / decisions).is_file():
+                shutil.copy2(lot.root / decisions, stage.root / decisions)
         for file in ("checks.json", "options.json", "check_surface.sha256"):
             (stage.work / file).unlink(missing_ok=True)
         rules = rules_file(lot) if slots else None
@@ -191,7 +219,9 @@ def generate(
         template = None
         if "viewer" in formats:
             template = root / "client.html"
-            _client_page(template, selected or (slots[0] if slots else None), contractor, note)
+            _client_page(
+                template, selected or (slots[0] if slots else None), contractor, note, has_objects
+            )
         job.step(
             "Generate same-revision exports",
             lambda: package(stage, viewer_html=template, no_pdf="pdf" not in formats, rules=rules),
@@ -239,6 +269,7 @@ def generate(
             ),
             "preliminary_acknowledged": acknowledged,
             "federal_surface_observations_included": False,
+            "notes": [OBJECTS_NOT_INCLUDED] if has_objects else [],
         }
         write_json(output / "manifest.json", manifest)
         with ZipFile(output / "pack.zip", "w", ZIP_DEFLATED) as archive:

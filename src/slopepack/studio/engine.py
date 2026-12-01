@@ -1,6 +1,7 @@
 """Adapter from local Studio jobs to the existing slopepack engine."""
 
 import json
+import shlex
 import shutil
 from contextlib import contextmanager
 from datetime import date
@@ -17,7 +18,12 @@ from slopepack.gdalcli import GdalError
 from slopepack.geodesy import DatumMismatchError
 from slopepack.grids import GridError
 from slopepack.observation_schema import SurfaceObservations
-from slopepack.pack_structures import clear_eave_confirmations, write_eave_confirmation
+from slopepack.pack_structures import (
+    clear_eave_confirmations,
+    clear_tree_decisions,
+    write_eave_confirmation,
+    write_tree_decision,
+)
 from slopepack.project import LotPaths, ProjectConfig, hash_files
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
 from slopepack.sources.hrdem import LICENCE, HrdemClient
@@ -33,6 +39,7 @@ from slopepack.studio.core import (
     Job,
     StudioError,
     Transaction,
+    migrate_draft_dict,
     preview_path,
     studio_dir,
     trusted,
@@ -103,8 +110,18 @@ def _dsm_available(receipt: SurfaceObservations) -> dict:
 
 
 def state(lot: LotPaths) -> dict:
+    """The stored Studio state. Drafts, and the undo and redo history, open as the current draft
+    version (ADR 0023); the file is rewritten as version 2 the next time state is saved."""
     path = studio_dir(lot) / "state.json"
-    return json.loads(path.read_text()) if path.exists() else {}
+    if not path.exists():
+        return {}
+    value = json.loads(path.read_text())
+    if "draft" in value:
+        value["draft"] = migrate_draft_dict(value["draft"])
+    for history in ("undo", "redo"):
+        if history in value:
+            value[history] = [migrate_draft_dict(draft) for draft in value[history]]
+    return value
 
 
 def require_revision(lot: LotPaths, expected: int) -> dict:
@@ -278,6 +295,20 @@ def find(
     return {"candidates": len(found)}
 
 
+def _outside_library_message(lot: LotPaths, file: Path) -> str:
+    """Name the DEM file Studio will not read and give the exact fix. Studio changes nothing."""
+    target = lot.root / "raw" / "dem" / file.name
+    projection = file.with_suffix(".prj")
+    return (
+        f"This project's DEM file {file} is outside the project folder {lot.root}, so Studio "
+        "will not rebuild from it. Copy the grid and its projection file into the project "
+        f"(cp {shlex.quote(str(file))} {shlex.quote(str(target))} and cp "
+        f"{shlex.quote(str(projection))} {shlex.quote(str(target.with_suffix('.prj')))}), then set "
+        f"dem.file: {target} in {lot.project_yaml}. Or open Capture and upload the same .asc "
+        "and .prj files. Nothing was changed."
+    )
+
+
 def _select(
     lot: LotPaths,
     candidate_id: str | None,
@@ -324,11 +355,7 @@ def _select(
         cfg.dem.file = None
         cfg.dem.vertical_datum = None
     if cfg.dem.file and not Path(cfg.dem.file).resolve().is_relative_to(lot.root):
-        raise StudioError(
-            "dem_path",
-            "This project's DEM file is outside the Studio library, so Studio can't rebuild "
-            "from it. Open Capture and upload the same .asc and .prj files.",
-        )
+        raise StudioError("dem_path", _outside_library_message(lot, Path(cfg.dem.file)))
     if cfg != ProjectConfig.load(lot.project_yaml):
         cfg.save(lot.project_yaml)
     if candidate is None and not cfg.address:
@@ -472,6 +499,55 @@ def confirm_eave(
                 clear_eave_confirmations(lot.root)
             else:
                 write_eave_confirmation(lot.root, fingerprint, height_m, today or date.today())
+        except ValueError as err:
+            raise StudioError("invalid", str(err)) from err
+        job.step("Prepare site viewer", lambda: preview_pack(lot))
+        preview_id = save_preview(lot)
+        txn.publish(job, {**current, "revision": expected + 1, "preview_id": preview_id})
+    return {"preview_id": preview_id}
+
+
+def confirm_tree(
+    lot: LotPaths,
+    job: Job,
+    expected: int,
+    fingerprint: str | None,
+    decision: str | None,
+    *,
+    clear_all: bool = False,
+    today: date | None = None,
+) -> dict:
+    """Confirm or remove one tree candidate, or with None take a decision back, and rebuild.
+
+    A decision needs a candidate in the current preview (found by its fingerprint). Taking one
+    back never needs the candidate, so a stale decision can always be removed. Clearing every
+    stored decision must be asked for with ``clear_all``: a missing fingerprint is not that.
+    """
+    if fingerprint is None and not clear_all:
+        raise StudioError("invalid", "Name the tree, or pass clear_all to clear every decision.")
+    trusted(lot)
+    current = require_revision(lot, expected)
+    if current.get("surface") == "fused":
+        raise StudioError(
+            "fused_surface",
+            "Tree candidates are not available on scan-refined terrain. "
+            "Switch to standard terrain.",
+        )
+    if not current.get("preview_id"):
+        raise StudioError("no_preview", "This project has no site preview yet. Build it first.")
+    if decision is not None:
+        section = _preview_structures(lot, current)
+        known = {t.get("fingerprint") for t in (section or {}).get("trees", [])}
+        if fingerprint not in known:
+            raise StudioError(
+                "no_tree", "That tree candidate is not in this project's site preview."
+            )
+    with engine_errors(), Transaction(lot) as txn:
+        try:
+            if clear_all:
+                clear_tree_decisions(lot.root)
+            else:
+                write_tree_decision(lot.root, fingerprint, decision, today or date.today())  # type: ignore[arg-type]
         except ValueError as err:
             raise StudioError("invalid", str(err)) from err
         job.step("Prepare site viewer", lambda: preview_pack(lot))

@@ -15,13 +15,27 @@ export interface Feature {
   level_m: number | null;
   geometry_projected: Geometry;
 }
+export type ObjectKind = "deck" | "pergola" | "fire_pit" | "planting" | "fence";
+export interface ObjectParam { value: number | boolean | string; source: "default" | "user-set" }
+/** A placed deck, pergola, fire pit, planting or fence (ADR 0023). Geometry is EPSG:2955 metres. */
+export interface DraftObject {
+  id: string;
+  kind: ObjectKind;
+  option: Slot;
+  geometry_projected: { type: "Polygon"; coordinates: Point[][] } | { type: "LineString"; coordinates: Point[] };
+  heading_deg: number;
+  params: Record<string, ObjectParam>;
+  status: "designed";
+  provenance: { source: string; method: string; acquired: string; status: "designed"; sigma_v_m: number | null };
+}
 export interface Draft {
-  version: 1;
+  version: 2;
   units: "m";
   crs: "EPSG:2955";
   vertical_datum: "CGVD2013";
   options: Partial<Record<Slot, string>>;
   features: Feature[];
+  objects: DraftObject[];
 }
 export interface DraftState {
   revision: number;

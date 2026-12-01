@@ -56,3 +56,14 @@ only with a citation, a date and a reviewer, as for every other rule
 P2 adds a migration test (v1 file opens as v2 with the same terraces and walls, compared
 feature by feature on geometry and fields, since GeoPackage bytes can differ), a refusal test (v2 read by v1 code fails loudly), and a rule test
 that every placeholder-dependent check returns `unknown`, never `pass`.
+
+## Implementation notes (P2, 2026-12-01)
+
+What the code does where this ADR left a choice:
+
+- The layer holds polygons and lines, so it has no single geometry type; `gdalcli.list_layers` reports it as `Unknown`.
+- `params` also carry the footprint size, because a footprint is rebuilt from them: `length_m` and `width_m` for deck, pergola and planting, `rail_height_m` for a deck, and `diameter_m` for a fire pit (as in the ADR). Each is `{value, source}` with `source` `default` or `user-set`; today every one is `default` (no typed numbers).
+- `provenance.sigma_v_m` is null when no ground data lie under the object.
+- A design of only objects has no `terraces` layer. The loader accepts that; a file with neither layer is still refused.
+- The version 2 refusal by version 1 code is tested with `DraftV1`, the version 1 model kept in `studio/design.py`. A real old build is not run. An old build would ignore an `objects` layer in `options.gpkg` rather than refuse it: the loader of that build does not know the layer.
+- Soil to add applies to a planting bed (default depth 0.30 m, range plus or minus 0.05 m, both assumed). Deck, pergola, fire pit and fence add none.

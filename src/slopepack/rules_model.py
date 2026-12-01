@@ -92,12 +92,37 @@ class TakeoffRules(BaseModel):
     drain_zone_m: RuleValue
 
 
+class DeckRules(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    min_setback_m: RuleValue
+    rail_height_m: RuleValue
+
+
+class PergolaRules(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    max_height_m: RuleValue
+
+
+class FirePitRules(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    min_clearance_to_house_m: RuleValue
+    min_clearance_to_fence_m: RuleValue
+
+
 class Rules(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     retaining_wall: RetainingWallRules
     foundation_drainage: DrainageRules
     takeoff: TakeoffRules
+    # Design objects (ADR 0023). Optional so a rules file written before P2 still loads; a check
+    # that needs an absent rule returns `unknown`.
+    deck: DeckRules | None = None
+    pergola: PergolaRules | None = None
+    fire_pit: FirePitRules | None = None
 
     def flat(self) -> dict[str, RuleValue]:
         """Every rule value by a dotted name, e.g. ``retaining_wall.permit_height_m``."""
@@ -106,7 +131,12 @@ class Rules(BaseModel):
             ("retaining_wall", self.retaining_wall),
             ("foundation_drainage", self.foundation_drainage),
             ("takeoff", self.takeoff),
+            ("deck", self.deck),
+            ("pergola", self.pergola),
+            ("fire_pit", self.fire_pit),
         ):
+            if model is None:
+                continue
             for name in type(model).model_fields:
                 v = getattr(model, name)
                 if v is not None:

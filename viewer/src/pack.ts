@@ -51,6 +51,18 @@ export interface WallCheck {
   reason: string | null;
 }
 export interface DrainageCheck { status: string; reason: string | null; indicative: string | null; min_fall_pct: Quantity | null }
+export interface ObjectRuleCheck {
+  name: string; status: "pass" | "fail" | "unknown"; reason: string; rule: string | null;
+  rule_status: "confirmed" | "default" | "placeholder" | null; indicative: "pass" | "fail" | "unknown" | null; prov: string[];
+}
+export interface ObjectCheck {
+  id: string; kind: string;
+  footprint_area_m2: Quantity | null; length_m: Quantity | null;
+  ground_height_m: Quantity; ground_drop_m: Quantity;
+  floor_level_m: Quantity | null; clearance_min_m: Quantity | null; clearance_far_end_m: Quantity | null;
+  soil_to_add_m3: Quantity | null;
+  checks: ObjectRuleCheck[];
+}
 export interface OptionCheck {
   option: string;
   cut_m3: Quantity;
@@ -62,6 +74,7 @@ export interface OptionCheck {
   conflicts: { kind: string; a: string; b: string; status: string; overlap_m2: Quantity }[];
   drainage: DrainageCheck;
   takeoff: { block_courses: Quantity; base_gravel_m3: Quantity; backfill_m3: Quantity };
+  objects?: ObjectCheck[];
 }
 export interface ChecksDoc {
   provenance: Record<string, Prov>;
@@ -81,7 +94,9 @@ export interface PackBuilding {
   fingerprint?: string | null;
 }
 export interface PackTree {
-  x: number; y: number; height_m: number; crown_radius_m: number; sigma_v_m: number; status: "inferred"; prov: string;
+  x: number; y: number; height_m: number; crown_radius_m: number; sigma_v_m: number;
+  status: "inferred" | "user-confirmed" | "removed"; prov: string;
+  fingerprint?: string | null; outside_parcel_m?: number | null; parcel_sigma_h_m?: number | null; decided?: string | null;
 }
 export interface PackFence {
   id: string; coords: Point[]; height_m: number | null; sigma_v_m?: number | null; dated?: string | null; status: "inferred" | "user-confirmed" | "designed"; prov: string;
@@ -91,6 +106,7 @@ export interface Structures {
   vertical_accuracy_m: number | null; vertical_accuracy_source: string | null;
   ground_acquired: string | null; stale: boolean; note: string | null; height_reference: "accepted-ground";
   unapplied_eaves?: { height_m: number; confirmed: string }[];
+  unapplied_trees?: { fingerprint: string; status: "user-confirmed" | "removed"; decided: string }[];
   buildings: PackBuilding[]; trees: PackTree[]; fences: PackFence[];
 }
 

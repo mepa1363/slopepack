@@ -68,6 +68,17 @@ export function remember(key: string, value: unknown): void {
   catch { /* Storage can be disabled by the browser. */ }
 }
 
+/** Per-tab choices (an armed tool): sessionStorage, so they do not outlive the tab. */
+export function sessionStore<T>(key: string, fallback: T): T {
+  try { return JSON.parse(sessionStorage.getItem(key) ?? "null") as T ?? fallback; }
+  catch { return fallback; }
+}
+
+export function sessionRemember(key: string, value: unknown): void {
+  try { sessionStorage.setItem(key, JSON.stringify(value)); }
+  catch { /* Storage can be disabled by the browser. */ }
+}
+
 const session = new URLSearchParams(location.hash.slice(1)).get("session");
 if (session) {
   sessionStorage.setItem("slopepack-session", session);

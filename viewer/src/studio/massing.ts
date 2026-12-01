@@ -16,9 +16,9 @@
 //  - When structures are `unknown`, nothing numeric is drawn: the footprint outline and the reason.
 import * as THREE from "three";
 import type { PackFence, PackTree, Point, Structures } from "../pack.ts";
-import { eaveOf, heightText, primaryBuilding, type Format } from "./structures-view.ts";
+import { eaveOf, heightText, isNeighbourTree, primaryBuilding, treeNote, type Format } from "./structures-view.ts";
 
-export { eaveOf, heightText, primaryBuilding };
+export { eaveOf, heightText, isNeighbourTree, primaryBuilding, treeNote };
 
 /** Relative ground height (m, relative to the pack origin) at a local point; NaN when unknown. */
 export type Ground = (x: number, y: number) => number;
@@ -26,7 +26,7 @@ export type Tone = "inferred" | "confirmed" | "unknown" | "designed";
 export type MassingLayer = "house" | "trees" | "fences";
 
 export interface MassingLabel {
-  layer: MassingLayer;
+  layer: MassingLayer | "objects";
   tone: Tone;
   text: string;
   anchor: THREE.Vector3;
@@ -51,6 +51,10 @@ export const CROWN_VERTICAL_SHARE = 0.4;
 export const TRUNK_RADIUS_M = 0.15;
 /** Trees labelled in the scene; the panel lists the rest. */
 export const MAX_TREE_LABELS = 6;
+/** Two tree labels closer than this in plan (m) would overlap on screen: only the taller is kept. */
+export const LABEL_MIN_SEPARATION_M = 4;
+/** Opacity of a neighbour's tree when you choose to show it: a hint, not a claim. */
+const DEMOTED_OPACITY = 0.22;
 /** Fence ribbon is drawn this high when a fence has no height (a line, not a surface). */
 const OUTLINE_LIFT_M = 0.1;
 
@@ -167,9 +171,9 @@ export function fenceGeometry(coords: Point[], height: number, ground: Ground): 
 }
 
 /** Translucent, with diagonal stripes cut out in world space, so it cannot be read as measured. */
-export function inferredMaterial(color: number): THREE.MeshLambertMaterial {
+export function inferredMaterial(color: number, opacity = 0.6): THREE.MeshLambertMaterial {
   const material = new THREE.MeshLambertMaterial({
-    color, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false,
+    color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false,
   });
   material.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader
@@ -280,37 +284,87 @@ function houseGroup(
   return group;
 }
 
+export interface DrawnTree { tree: PackTree; demoted: boolean }
+
+/**
+ * The candidates to draw. A removed one never is. One whose centre is off the parcel (a
+ * neighbour's tree) is hidden unless `showOutside` is set or you confirmed it; shown unconfirmed
+ * it is demoted: faint and without a label.
+ */
+export function treesToDraw(trees: PackTree[], showOutside: boolean): DrawnTree[] {
+  const out: DrawnTree[] = [];
+  for (const tree of trees) {
+    if (tree.status === "removed") continue;
+    const neighbour = isNeighbourTree(tree) && tree.status !== "user-confirmed";
+    if (neighbour && !showOutside) continue;
+    out.push({ tree, demoted: neighbour });
+  }
+  return out;
+}
+
+/** Keep the tallest first, then each next one only if it is at least `minSeparation` from all kept. */
+export function declutterLabels<T extends { x: number; y: number; height_m: number }>(
+  items: T[], minSeparation: number,
+): { kept: T[]; hidden: number } {
+  const kept: T[] = [];
+  for (const item of items.map((value, index) => ({ value, index })).sort((a, b) => b.value.height_m - a.value.height_m || a.index - b.index)) {
+    if (kept.every(k => Math.hypot(k.x - item.value.x, k.y - item.value.y) >= minSeparation)) kept.push(item.value);
+  }
+  return { kept, hidden: items.length - kept.length };
+}
+
 function treeGroup(trees: PackTree[], acquired: string, ground: Ground, format: Format,
-  labels: MassingLabel[], notes: string[]): THREE.Group {
+  labels: MassingLabel[], notes: string[], showOutside: boolean): THREE.Group {
   const group = new THREE.Group();
   group.name = "trees";
-  const placed: { tree: PackTree; ground: number }[] = [];
-  for (const tree of trees) {
-    const g = ground(tree.x, tree.y);
-    if (Number.isFinite(g)) placed.push({ tree, ground: g });
+  const hiddenNeighbours = trees.filter(t => t.status !== "removed" && isNeighbourTree(t) && t.status !== "user-confirmed").length;
+  if (!showOutside && hiddenNeighbours) {
+    notes.push(`${hiddenNeighbours} tree candidate${hiddenNeighbours === 1 ? " has its centre" : "s have their centre"} outside the parcel and ${hiddenNeighbours === 1 ? "is" : "are"} hidden. They are listed in the panel.`);
   }
-  if (placed.length < trees.length) notes.push(`${trees.length - placed.length} tree candidate(s) lie outside the terrain and are not drawn.`);
+  const placed: { tree: PackTree; ground: number; demoted: boolean }[] = [];
+  let offTerrain = 0;
+  for (const { tree, demoted } of treesToDraw(trees, showOutside)) {
+    const g = ground(tree.x, tree.y);
+    if (Number.isFinite(g)) placed.push({ tree, ground: g, demoted });
+    else offTerrain++;
+  }
+  if (offTerrain) notes.push(`${offTerrain} tree candidate(s) lie outside the terrain and are not drawn.`);
   if (!placed.length) return group;
-  const crowns = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 9), inferredMaterial(COLORS.tree), placed.length);
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 6), solidMaterial(0x6d5a43), placed.length);
+  const solid = placed.filter(p => !p.demoted), faint = placed.filter(p => p.demoted);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
-  placed.forEach(({ tree, ground: g }, i) => {
-    const vertical = Math.max(0.1, CROWN_VERTICAL_SHARE * tree.height_m);
-    const horizontal = Math.max(0.3, tree.crown_radius_m);
-    const trunk = Math.max(0.1, tree.height_m - vertical); // from the ground to the crown's centre
-    crowns.setMatrixAt(i, m.compose(p.set(tree.x, g + tree.height_m - vertical, -tree.y), q, s.set(horizontal, vertical, horizontal)));
-    trunks.setMatrixAt(i, m.compose(p.set(tree.x, g + trunk / 2, -tree.y), q, s.set(TRUNK_RADIUS_M, trunk, TRUNK_RADIUS_M)));
-  });
-  crowns.instanceMatrix.needsUpdate = trunks.instanceMatrix.needsUpdate = true;
-  group.add(crowns, trunks);
-  for (const { tree, ground: g } of placed.slice(0, MAX_TREE_LABELS)) {
+  const instances = (list: typeof placed, crownMaterial: THREE.Material): THREE.InstancedMesh[] => {
+    const crowns = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 9), crownMaterial, list.length);
+    const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 6), solidMaterial(0x6d5a43), list.length);
+    list.forEach(({ tree, ground: g }, i) => {
+      const vertical = Math.max(0.1, CROWN_VERTICAL_SHARE * tree.height_m);
+      const horizontal = Math.max(0.3, tree.crown_radius_m);
+      const trunk = Math.max(0.1, tree.height_m - vertical); // from the ground to the crown's centre
+      crowns.setMatrixAt(i, m.compose(p.set(tree.x, g + tree.height_m - vertical, -tree.y), q, s.set(horizontal, vertical, horizontal)));
+      trunks.setMatrixAt(i, m.compose(p.set(tree.x, g + trunk / 2, -tree.y), q, s.set(TRUNK_RADIUS_M, trunk, TRUNK_RADIUS_M)));
+    });
+    crowns.instanceMatrix.needsUpdate = trunks.instanceMatrix.needsUpdate = true;
+    return [crowns, trunks];
+  };
+  if (solid.length) group.add(...instances(solid, inferredMaterial(COLORS.tree)));
+  else group.add(new THREE.Group()); // keeps [crowns, trunks, faint] positions stable for callers
+  if (faint.length) group.add(...instances(faint, inferredMaterial(COLORS.tree, DEMOTED_OPACITY)).slice(0, 1));
+  // Labels: confirmed trees first (you looked at them), then the tallest; never two within the separation.
+  const labelled = declutterLabels(solid.map(({ tree, ground: g }) => ({ x: tree.x, y: tree.y, height_m: tree.height_m, tree, g })), LABEL_MIN_SEPARATION_M);
+  const shown = labelled.kept.slice(0, MAX_TREE_LABELS);
+  for (const { tree, g } of shown) {
+    const yours = tree.status === "user-confirmed";
+    const height = heightText(tree.height_m, tree.sigma_v_m, format);
     labels.push({
-      layer: "trees", tone: "inferred",
-      text: `Tree candidate, estimated · ${heightText(tree.height_m, tree.sigma_v_m, format)} · crown size not measured · ${acquired}`,
+      layer: "trees", tone: yours ? "confirmed" : "inferred",
+      text: yours
+        ? `Tree, confirmed by you ${tree.decided ?? ""} · height estimated ${height} · crown size not measured · ${acquired}`
+        : `Tree candidate, estimated · ${height} · crown size not measured · ${acquired}`,
       anchor: toThree(tree.x, tree.y, g + tree.height_m + 0.3),
     });
   }
-  if (placed.length > MAX_TREE_LABELS) notes.push(`${placed.length - MAX_TREE_LABELS} more tree candidates are drawn without a label.`);
+  if (labelled.hidden) notes.push(`${labelled.hidden} tree label${labelled.hidden === 1 ? " is" : "s are"} hidden because they would overlap. Every tree is listed in the panel.`);
+  const capped = labelled.kept.length - shown.length;
+  if (capped > 0) notes.push(`${capped} more tree candidates are drawn without a label.`);
   return group;
 }
 
@@ -354,13 +408,14 @@ function fenceGroup(fences: PackFence[], ground: Ground, format: Format, labels:
 /** Build the three groups for a pack's structures section. Handles empty trees and fences. */
 export function buildMassing(
   structures: Structures, footprints: { polygons: Point[][][] }[], ground: Ground, format: Format,
+  options: { showOutsideTrees?: boolean } = {},
 ): Massing {
   const labels: MassingLabel[] = [];
   const notes: string[] = [];
   const unknown = structures.status === "unknown";
   return {
     house: houseGroup(structures, footprints, ground, format, labels, notes),
-    trees: unknown ? new THREE.Group() : treeGroup(structures.trees, structures.acquired, ground, format, labels, notes),
+    trees: unknown ? new THREE.Group() : treeGroup(structures.trees, structures.acquired, ground, format, labels, notes, options.showOutsideTrees ?? false),
     fences: unknown ? new THREE.Group() : fenceGroup(structures.fences, ground, format, labels),
     labels,
     notes,

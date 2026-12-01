@@ -1,12 +1,17 @@
-import type { Point, Pack } from "../pack";
+import type { PackTree, Point, Pack, Structures } from "../pack";
 import { mountObservations } from "../observations";
-import { eaveOf, heightText, primaryBuilding } from "./structures-view.ts";
+import { eaveOf, fenceLayerState, heightText, primaryBuilding, treeNote } from "./structures-view.ts";
+import { deleteTarget, placeToolState, type SelectionKind } from "./selection.ts";
 import { formatHeight, readingAt } from "../probe";
 import type { Workspace, WorkspaceContext } from "./context";
 import { defaultLayers, designPack, layers, localPoint, structureLayers, probeCard, projectedPoint, renderPlan,
   rings, section, type Visibility } from "./spatial";
-import type { Draft, Feature, Kind, Slot } from "./types";
-import { action, el, field, formAction, input, remember, replace, select, statusChip, store, toggle } from "./ui";
+import { drawPanel } from "./draw-panel.ts";
+import { strokeVerdict, previewPoints, type DrawPreview } from "./drawing.ts";
+import { libraryPanel, objectsPanel } from "./object-panel.ts";
+import { toLocalObjects, type ObjectScene } from "./objects3d.ts";
+import type { Draft, Feature, Kind, ObjectKind, Slot } from "./types";
+import { action, el, field, formAction, input, json, remember, replace, select, sessionRemember, sessionStore, showError, statusChip, store, toggle } from "./ui";
 
 type View = "3D" | "Plan" | "Section";
 type Measurement = "Distance" | "Area" | "Height difference" | "Section";
@@ -50,6 +55,8 @@ class Viewport {
   points: Point[] = [];
   sectionLine: Point[] = [];
   scene?: ReturnType<typeof import("./scene3d").renderScene>;
+  /** Placed objects, and the place, select, move and turn handlers for the 3D view (Design only). */
+  objectScene?: ObjectScene;
   overlay?: ReturnType<typeof renderPlan>["overlay"];
   readonly pack: Pack;
   onPick: (point: Point, tolerance: number) => void = () => undefined;
@@ -77,13 +84,20 @@ class Viewport {
   }
 
   layerPanel() {
+    const designedFences = (this.ctx.draft?.draft.objects ?? []).filter(o => o.kind === "fence").length;
+    const fenceState = fenceLayerState(this.pack.structures, designedFences);
     return el("div", "layer-options", ...layers.filter(([key]) => this.pack.structures || !structureLayers.includes(key)).map(([key, name]) => {
-      const none = key === "fences" && !this.pack.structures?.fences.length;
-      return toggle(none ? `${name}: none recorded` : name, this.visibility[key], visible => {
+      if (key === "fences" && fenceState.disabled) {
+        // Nothing to show: the toggle is off and disabled, and says what to do instead.
+        const box = toggle(name, false, undefined, true);
+        return el("div", "layer-empty", box, el("small", "muted", fenceState.message),
+          action("Draw a fence", () => { sessionRemember(`sp-place-tool-${this.ctx.project.id}`, "fence"); this.ctx.open("Design"); }, "quiet"));
+      }
+      return toggle(name, this.visibility[key], visible => {
         this.visibility[key] = visible;
         remember(this.prefs + "-layers", this.visibility);
         this.render();
-      }, none);
+      });
     }));
   }
 
@@ -150,7 +164,7 @@ class Viewport {
       this.scene = renderScene(this.canvas, this.ctx.site, this.pack,
         this.kind === "site" ? null : this.ctx.slot, this.visibility,
         this.marker, point => this.onPick(point, 0),
-        store<number[]>(this.prefs + "-camera", []), camera => remember(this.prefs + "-camera", camera));
+        store<number[]>(this.prefs + "-camera", []), camera => remember(this.prefs + "-camera", camera), this.objectScene);
     } catch (error) {
       console.error("3D scene failed", error);
       if (generation === this.generation) unavailable();
@@ -211,6 +225,39 @@ function parsePoints(value: string): Point[] | null {
 
 const year = (date: string) => date.slice(0, 4);
 
+/** Every tree candidate: its estimate, why it may not be yours, and confirm or remove. */
+function treeList(ctx: WorkspaceContext, s: Structures): HTMLElement {
+  const list = el("div", "tree-list");
+  list.append(el("h4", "", "Tree candidates"));
+  const decide = (tree: PackTree, decision: "user-confirmed" | "removed" | null) =>
+    void ctx.run("/trees", { fingerprint: tree.fingerprint, decision }, "PUT");
+  s.trees.forEach((tree, i) => {
+    const note = treeNote(tree);
+    const state = tree.status === "user-confirmed" ? `Confirmed by you ${tree.decided ?? ""}`
+      : tree.status === "removed" ? `Removed by you ${tree.decided ?? ""}` : "Not yet confirmed";
+    const row = el("article", `tree-row ${tree.status}`,
+      el("strong", "", `Tree ${i + 1} · ${heightText(tree.height_m, tree.sigma_v_m, formatHeight)} (estimated ${s.acquired})`),
+      el("small", "muted", state),
+      note ? el("small", note.includes("probably") ? "warning" : "muted", note) : null);
+    if (tree.fingerprint) {
+      const buttons = el("div", "button-row");
+      if (tree.status !== "user-confirmed") buttons.append(action("Confirm", () => decide(tree, "user-confirmed"), "quiet"));
+      if (tree.status !== "removed") buttons.append(action("Remove", () => decide(tree, "removed"), "quiet"));
+      if (tree.status !== "inferred") buttons.append(action("Undo my choice", () => decide(tree, null), "quiet"));
+      row.append(buttons);
+    }
+    list.append(row);
+  });
+  const stale = s.unapplied_trees ?? [];
+  if (stale.length) {
+    list.append(el("p", "warning small", `${stale.length} choice${stale.length === 1 ? "" : "s"} of yours matches no tree candidate in this pack.`),
+      ...stale.map(item => el("div", "tree-row stale", el("small", "", `${item.status === "removed" ? "Removed" : "Confirmed"} ${item.decided}`),
+        action("Clear this choice", () => { void ctx.run("/trees", { fingerprint: item.fingerprint, decision: null }, "PUT"); }, "quiet"))),
+      action("Clear all my tree choices", () => { void ctx.run("/trees", { clear_all: true }, "PUT"); }, "quiet"));
+  }
+  return list;
+}
+
 /** House and trees: every height as value ± sigma with its source date; the eave can be confirmed. */
 function structuresCard(ctx: WorkspaceContext): HTMLElement {
   const section = el("section", "evidence structures-card");
@@ -247,9 +294,11 @@ function structuresCard(ctx: WorkspaceContext): HTMLElement {
     } else row("Lower roof", heightText(eave.value, eave.sigma, fmt), estimate);
     row("Upper roof", heightText(house.upper_roof_m!, house.sigma_v_m, fmt), estimate + " The roof shape is a schematic block.");
   } else row("House", "Height unknown", "No usable height estimate for the house.");
-  row("Trees", s.trees.length ? `${s.trees.length} found` : "None found",
+  const kept = s.trees.filter(t => t.status !== "removed").length;
+  row("Trees", s.trees.length ? `${kept} of ${s.trees.length} found${kept < s.trees.length ? " (you removed some)" : ""}` : "None found",
     `Height estimated from the ${year(s.acquired)} surface model; crown size not measured. Candidates, not a survey.`);
   section.append(dl);
+  if (s.trees.length) section.append(treeList(ctx, s));
   for (const b of s.buildings) {
     if (b.status === "unknown") section.append(el("p", "warning small", `Building ${b.footprint + 1}: height unknown. ${b.reason ?? ""}`));
   }
@@ -464,8 +513,12 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     if (!candidate) return;
     const next = structuredClone(draft);
     next.options[candidate] = copy && slot ? `${draft.options[slot]} copy` : `Option ${candidate}`;
-    if (copy) next.features.push(...next.features.filter(f => f.option === slot)
-      .map(f => ({ ...f, id: uuid(), option: candidate })));
+    if (copy) {
+      next.features.push(...next.features.filter(f => f.option === slot)
+        .map(f => ({ ...f, id: uuid(), option: candidate })));
+      next.objects.push(...next.objects.filter(o => o.option === slot)
+        .map(o => ({ ...o, id: uuid(), option: candidate })));
+    }
     ctx.option(candidate);
     await update(next);
   };
@@ -487,6 +540,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
       const next = structuredClone(draft);
       delete next.options[slot];
       next.features = next.features.filter(f => f.option !== slot);
+      next.objects = next.objects.filter(o => o.option !== slot);
       ctx.option(null);
       void update(next);
     }, "quiet danger"))) : null);
@@ -494,7 +548,135 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     void ctx.save(null, which).then(saved => { if (saved) ctx.open("Design"); });
   };
   const tools = el("div", "tool-buttons", action("Select", () => start(null)));
-  const left = el("aside", "rail left", el("h2", "", "Draw"), tools, snap, hint,
+  // Objects: placed by clicking the 3D yard; every dimension is an engine default (no typed numbers).
+  const placeKey = `sp-place-tool-${ctx.project.id}`, pickKey = `sp-object-selection-${ctx.project.id}`;
+  const optionObjects = (draft.objects ?? []).filter(o => o.option === slot);
+  const armed = placeToolState(sessionStore<ObjectKind | null>(placeKey, null), slot);
+  if (armed.clear) sessionRemember(placeKey, null);
+  if (armed.hint) hint.textContent = armed.hint;
+  let placing: ObjectKind | null = armed.tool;
+  const lastKey = `sp-last-selected-${ctx.project.id}`; // this tab only: a stored choice from an earlier visit deletes nothing
+  let lastSelected = sessionStore<SelectionKind | null>(lastKey, null);
+  const setLast = (kind: SelectionKind | null) => { lastSelected = kind; sessionRemember(lastKey, kind); };
+  let pickedObject = store<string | null>(pickKey, null);
+  if (pickedObject && !optionObjects.some(o => o.id === pickedObject)) pickedObject = null;
+  const checkedObjects = ctx.checks.status === "current"
+    ? ctx.checks.document?.options.find(o => o.option === slot)?.objects ?? null : null;
+  const groundSigma: Record<string, number | null> = {};
+  for (const o of optionObjects) {
+    groundSigma[o.id] = ctx.checks.status === "current"
+      ? ctx.checks.document?.provenance[`object.${o.id}`]?.sigma_v_m ?? null : null;
+  }
+  const floors: Record<string, number> = {};
+  for (const c of checkedObjects ?? []) {
+    if (c.floor_level_m?.value != null) floors[c.id] = c.floor_level_m.value - ctx.site.pack.origin.h;
+  }
+  const libraryHost = el("div", "object-host"), objectsHost = el("div", "object-host");
+  const objectTurn = (id: string, delta: number) => {
+    const o = optionObjects.find(x => x.id === id);
+    if (o) void ctx.run(`/objects/${id}`, { heading_deg: (((o.heading_deg + delta) % 360) + 360) % 360 }, "PUT");
+  };
+  const objectDelete = (id: string) => { remember(pickKey, null); void ctx.run(`/objects/${id}`, {}, "DELETE"); };
+  // Freehand drawing (ADR 0024): the pen raycasts to the terrain, the engine cleans the stroke and
+  // reports every change, the user says what the shape is. `stroke` is projected EPSG:2955 metres.
+  const drawHost = el("div", "object-host");
+  let drawing = false;
+  let drawn: { stroke: Point[]; preview: DrawPreview | null; cleanup: boolean; busy: boolean } | null = null;
+  let drawError: string | null = null;
+  let reviewToken = 0; // only the newest stroke's answer may be shown
+  const refreshDraw = () => replace(drawHost, drawPanel({
+    drawing, preview: drawn?.preview ?? null, cleanup: drawn?.cleanup ?? true, error: drawError, busy: drawn?.busy ?? false,
+    onKind: kind => {
+      if (!drawn || !slot) return;
+      const { stroke, cleanup } = drawn;
+      drawn.busy = true; refreshDraw();
+      void ctx.run("/objects/drawn", { kind, option: slot, stroke, cleanup }).then(ok => {
+        if (ok) return; // the workspace is rebuilt from the saved design
+        if (drawn) { drawn.busy = false; refreshDraw(); }
+      });
+    },
+    onCleanup: cleanup => void reviewStroke(cleanup),
+    onAgain: () => { drawn = null; drawError = null; reviewToken++; viewport.objectScene = objectScene(); refreshDraw(); viewport.render(); },
+    onStop: () => chooseDraw(false),
+  }));
+  async function reviewStroke(cleanup: boolean) {
+    if (!drawn || !slot) return;
+    const token = ++reviewToken;
+    drawn.busy = true; drawError = null; refreshDraw();
+    try {
+      const out = await json<DrawPreview>(`/projects/${ctx.project.id}/drawings/preview`, "POST",
+        { expected_revision: ctx.project.revision, option: slot, stroke: drawn.stroke, cleanup });
+      if (token !== reviewToken || !drawn) return;
+      drawn = { ...drawn, preview: out, cleanup, busy: false };
+    } catch (e) {
+      if (token !== reviewToken) return;
+      drawn = null; // the pen stays armed: draw again
+      drawError = showError(e);
+    }
+    viewport.objectScene = objectScene(); refreshDraw(); viewport.render();
+  }
+  function chooseDraw(on: boolean) {
+    drawing = slot ? on : false;
+    drawn = null; drawError = null; reviewToken++;
+    if (drawing && placing) { placing = null; sessionRemember(placeKey, null); refreshObjects(); }
+    if (drawing) { tool = null; viewport.setPoints([]); remember(pickKey, null); pickedObject = null; activeHint("Drawing: press on the 3D yard, draw the outline and let go. Escape stops."); }
+    viewport.objectScene = objectScene(); refreshObjects(); refreshDraw();
+    if (drawing && viewport.view !== "3D") viewport.setView("3D"); else viewport.render();
+  }
+  const objectInput = () => ({
+    slot, objects: optionObjects, checks: checkedObjects, checksStatus: ctx.checks.status, placing, drawing, onDraw: () => chooseDraw(!drawing),
+    selected: pickedObject, onTool: chooseTool, onSelect: pickObject, onTurn: objectTurn, onDelete: objectDelete, groundSigma,
+  });
+  const refreshObjects = () => {
+    replace(libraryHost, libraryPanel(objectInput()));
+    replace(objectsHost, objectsPanel(objectInput()));
+  };
+  function objectScene(): ObjectScene {
+    return {
+      objects: toLocalObjects(draft.objects ?? [], origin, slot), floors, selected: pickedObject, tool: placing,
+      onPlace: (point, end) => {
+        if (!placing || !slot) return;
+        const [x, y] = project(point);
+        const to = end ? project(end) : null;
+        void ctx.run("/objects", { kind: placing, option: slot, x, y, heading_deg: 0, ...(to ? { end_x: to[0], end_y: to[1] } : {}) });
+      },
+      onSelect: pickObject,
+      onMove: (id, centre) => { const [x, y] = project(centre); void ctx.run(`/objects/${id}`, { x, y }, "PUT"); },
+      onRotate: (id, heading) => void ctx.run(`/objects/${id}`, { heading_deg: heading }, "PUT"),
+      draw: {
+        active: drawing && !drawn, closed: drawn?.preview?.closed ?? false,
+        raw: drawn ? drawn.stroke.map(local) : null,
+        cleaned: drawn?.preview ? previewPoints(drawn.preview.geometry).map(local) : null,
+        onStroke: (points, misses) => {
+          const why = strokeVerdict(points.length, misses);
+          if (why) { activeHint(why); return; }
+          drawn = { stroke: points.map(project), preview: null, cleanup: true, busy: false };
+          viewport.objectScene = objectScene();
+          viewport.render(); // the pen is now disarmed: orbiting works while the stroke is reviewed
+          void reviewStroke(true);
+        },
+      },
+    };
+  }
+  function chooseTool(kind: ObjectKind | null) {
+    if (kind && drawing) { drawing = false; drawn = null; drawError = null; reviewToken++; refreshDraw(); }
+    placing = slot ? kind : null;
+    sessionRemember(placeKey, placing);
+    if (placing) { remember(pickKey, null); pickedObject = null; }
+    viewport.objectScene = objectScene();
+    refreshObjects();
+    if (placing) { tool = null; viewport.setPoints([]); activeHint(`Placing ${placing.replace("_", " ")}: click the 3D yard. Escape stops.`); }
+    if (placing && viewport.view !== "3D") viewport.setView("3D"); else viewport.render();
+  }
+  function pickObject(id: string | null) {
+    pickedObject = id;
+    if (id) setLast("object"); else if (lastSelected === "object") setLast(null);
+    remember(pickKey, id);
+    viewport.objectScene = objectScene();
+    refreshObjects();
+    viewport.render();
+  }
+  const left = el("aside", "rail left", el("h2", "", "Draw"), tools, snap, hint, libraryHost, drawHost,
     el("div", "history", action("Undo", () => history("undo"), "", !ctx.draft.can_undo),
       action("Redo", () => history("redo"), "", !ctx.draft.can_redo)), el("h2", "", "In this option"));
   for (const kind of ["terrace", "wall", "keep", "section"] as const) {
@@ -506,7 +688,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     left.append(action(`${capital(KIND_LABEL[f.kind])} ${i + 1} · ${capital(f.material)}${ctx.invalid[f.id] ? " · Review" : ""}`, () => chooseFeature(f.id),
       `feature-select ${selected?.id === f.id ? "selected-view" : ""} ${ctx.invalid[f.id] ? "danger" : ""}`));
   }
-  function chooseFeature(id: string) { remember(pref, id); ctx.open("Design", id); }
+  function chooseFeature(id: string) { remember(pref, id); remember(pickKey, null); setLast("feature"); ctx.open("Design", id); }
   function selectMaterial(kind: Kind, selected?: string) {
     material.replaceChildren(...FORMATS[kind].map(value => {
       const option = el("option", "", capital(value)); option.value = value; return option;
@@ -547,7 +729,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
         action(editing ? "Apply edit" : "Finish drawing", finish, "primary"),
         editing ? action("Delete feature", deleteFeature, "danger") : action("Cancel drawing", () => start(null), "quiet"));
     }
-    inspector.append(el("div", "recalc-card", el("h3", "", "Results"),
+    inspector.append(objectsHost, el("div", "recalc-card", el("h3", "", "Results"),
       ctx.checks.status === "current" ? statusChip("current", ctx.checks.revision)
         : statusChip(ctx.checks.status, ctx.checks.status === "stale" ? ctx.checks.revision : undefined),
       el("div", "button-row", action("Check drawing", () => {
@@ -559,6 +741,8 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
 
   function start(kind: typeof tool) {
     tool = kind;
+    if (kind && drawing) { drawing = false; drawn = null; drawError = null; reviewToken++; refreshDraw(); }
+    if (kind && placing) { placing = null; sessionRemember(placeKey, null); viewport.objectScene = objectScene(); refreshObjects(); }
     viewport.onSelect = kind ? undefined : chooseFeature;
     viewport.onMove = kind ? undefined : moveVertex;
     viewport.setPoints([]);
@@ -637,16 +821,25 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   };
   viewport.onSelect = chooseFeature;
   viewport.onMove = moveVertex;
+  viewport.objectScene = objectScene();
+  refreshObjects();
+  refreshDraw();
   inspectorForm();
-  viewport.render();
+  if (placing && viewport.view !== "3D") viewport.setView("3D"); else viewport.render();
   const keys = (event: KeyboardEvent) => {
     if (event.target instanceof HTMLElement && event.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (event.key === "Escape" && placing) chooseTool(null);
+    if (event.key === "Escape" && drawing) chooseDraw(false);
     if (event.key === "Escape" && tool) start(null);
     if (event.key === "Enter" && tool && !(event.target instanceof HTMLButtonElement)) finish();
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
       event.preventDefault(); history(event.shiftKey ? "redo" : "undo");
     }
-    if (event.key === "Delete" && selected) deleteFeature();
+    if (event.key === "Delete") {
+      const target = deleteTarget(lastSelected, pickedObject, selected?.id ?? null);
+      if (target?.kind === "object") objectDelete(target.id);
+      else if (target?.kind === "feature") deleteFeature();
+    }
   };
   document.addEventListener("keydown", keys);
   return { node: spatialLayout("Design", "Draw terraces and walls, then set finished levels.",

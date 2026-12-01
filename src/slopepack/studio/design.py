@@ -11,6 +11,7 @@ from pydantic import Field, model_validator
 from shapely.geometry import mapping, shape
 
 from slopepack import gdalcli
+from slopepack import objects as design_objects
 from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
 from slopepack.options import Options, OptionsError, load_options, refuse_unsaved_edits
 from slopepack.project import LotPaths, ProjectConfig, fingerprint, hash_files
@@ -27,6 +28,7 @@ from slopepack.studio.core import (
     Request,
     StudioError,
     Transaction,
+    migrate_draft_dict,
     preview_path,
 )
 from slopepack.studio.engine import (
@@ -58,6 +60,13 @@ class MultiPolygon(Request):
 class LineString(Request):
     type: Literal["LineString"]
     coordinates: Line
+
+
+def _coordinates_are_projected(rings: list[Line]) -> None:
+    for ring in rings:
+        for east, north in ring:
+            if not (100_000 <= east <= 1_000_000 and 0 <= north <= 10_000_000):
+                raise ValueError("Use projected EPSG:2955 metre coordinates.")
 
 
 class Feature(Request):
@@ -104,28 +113,86 @@ class Feature(Request):
             raise ValueError(
                 "Feature geometry, level, alternative or material do not match its tool."
             )
-        for ring in rings:
-            for east, north in ring:
-                if not (100_000 <= east <= 1_000_000 and 0 <= north <= 10_000_000):
-                    raise ValueError("Use projected EPSG:2955 metre coordinates.")
+        _coordinates_are_projected(rings)
         return self
 
 
-class Draft(Request):
-    version: Literal[1] = 1
+class DraftObject(Request):
+    """A deck, pergola, fire pit, planting or fence placed on the terrain (ADR 0023)."""
+
+    id: Identifier
+    kind: design_objects.Kind
+    option: Slot
+    geometry_projected: Annotated[Polygon | LineString, Field(discriminator="type")]
+    heading_deg: Annotated[float, Field(ge=0, lt=360)]
+    params: dict[str, dict]
+    status: Literal["designed"] = "designed"
+    provenance: design_objects.ObjectProvenance
+
+    @model_validator(mode="after")
+    def validate_object(self) -> "DraftObject":
+        geom = self.geometry_projected
+        if (self.kind == design_objects.FENCE) != isinstance(geom, LineString):
+            raise ValueError(
+                f"A {self.kind} needs a "
+                f"{'line' if self.kind == design_objects.FENCE else 'polygon'} footprint."
+            )
+        problems = design_objects.params_problems(self.kind, self.params)
+        if problems:
+            raise ValueError("; ".join(problems))
+        problems = design_objects.extent_problems(
+            self.kind, self.params, shape(geom.model_dump(mode="json"))
+        )
+        if problems:
+            raise ValueError("; ".join(problems))
+        _coordinates_are_projected(
+            [geom.coordinates] if isinstance(geom, LineString) else geom.coordinates
+        )
+        return self
+
+
+class _DraftBody(Request):
     units: Literal["m"] = "m"
     crs: Literal["EPSG:2955"] = WORKING_CRS
     vertical_datum: Literal["CGVD2013"] = WORKING_VDATUM.value
     options: dict[Slot, Label] = Field(default_factory=dict)
     features: list[Feature] = Field(default_factory=list, max_length=300)
 
+
+class DraftV1(_DraftBody):
+    """The version 1 draft, kept so version 1 files can be migrated and so a version 2 file is
+    refused loudly by code that only knows version 1 (it has `version` 2 and `objects`)."""
+
+    version: Literal[1] = 1
+
+
+class Draft(_DraftBody):
+    version: Literal[2] = 2
+    objects: list[DraftObject] = Field(default_factory=list, max_length=100)
+
     @model_validator(mode="after")
     def unique_ids(self) -> "Draft":
-        if len({f.id for f in self.features}) != len(self.features):
-            raise ValueError("Each feature needs a unique ID.")
+        ids = [*(f.id for f in self.features), *(o.id for o in self.objects)]
+        if len(set(ids)) != len(ids):
+            raise ValueError("Each feature and object needs a unique ID.")
         if any(f.option is not None and f.option not in self.options for f in self.features):
             raise ValueError("Each design feature must belong to an alternative in this draft.")
+        if any(o.option not in self.options for o in self.objects):
+            raise ValueError("Each object must belong to an alternative in this draft.")
         return self
+
+
+def read_draft(raw: dict) -> Draft:
+    """A stored or received draft as version 2. Version 1 is migrated; other versions refused."""
+    version = raw.get("version")
+    if version == 1:
+        DraftV1.model_validate(raw)
+        return Draft.model_validate(migrate_draft_dict(raw))
+    if version != 2:
+        raise StudioError(
+            "draft_version", f"This draft is version {version}; Studio reads 1 and 2."
+        )
+    return Draft.model_validate(raw)
 
 
 def options_signature(lot: LotPaths) -> str | None:
@@ -165,8 +232,22 @@ def imported_options(lot: LotPaths) -> tuple[Draft, dict[str, str]]:
                     ),
                 }
             )
-    options = {part.option: f"Option {part.option}" for part in loaded.terraces}
-    return Draft.model_validate({"features": features, "options": options}), ids
+    placed = [
+        {
+            "id": part.studio_id
+            or uuid5(NAMESPACE_URL, f"slopepack:{project_id}:object:{part.fid}").hex,
+            "kind": part.kind,
+            "option": part.option,
+            "geometry_projected": mapping(part.geometry),
+            "heading_deg": part.heading_deg,
+            "params": part.params,
+            "status": "designed",
+            "provenance": part.provenance.model_dump(mode="json"),
+        }
+        for part in loaded.objects
+    ]
+    options = {part.option: f"Option {part.option}" for part in [*loaded.terraces, *loaded.objects]}
+    return Draft.model_validate({"features": features, "objects": placed, "options": options}), ids
 
 
 def assert_options_source(lot: LotPaths, current: dict) -> None:
@@ -277,7 +358,7 @@ def save_draft(
 
 
 def write_options(path: Path, draft: Draft) -> tuple[Options, dict[str, str]]:
-    layers: dict[str, list[dict]] = {"terraces": [], "walls": [], "keep": []}
+    layers: dict[str, list[dict]] = {"terraces": [], "walls": [], "keep": [], "objects": []}
     mapping: dict[str, dict[int, str]] = {layer: {} for layer in layers}
     for feature in draft.features:
         geometry = feature.geometry_projected.model_dump(mode="json")
@@ -309,8 +390,28 @@ def write_options(path: Path, draft: Draft) -> tuple[Options, dict[str, str]]:
                 "properties": {**props, "studio_id": feature.id},
             }
         )
-    if not layers["terraces"]:
-        raise StudioError("empty_design", "Draw at least one terrace before recalculating.")
+    for placed in draft.objects:
+        fid = len(layers["objects"]) + 1
+        mapping["objects"][fid] = placed.id
+        layers["objects"].append(
+            {
+                "type": "Feature",
+                "geometry": placed.geometry_projected.model_dump(mode="json"),
+                "properties": {
+                    "kind": placed.kind,
+                    "option": placed.option,
+                    "heading_deg": placed.heading_deg,
+                    "params": json.dumps(placed.params),
+                    "status": placed.status,
+                    "provenance": json.dumps(placed.provenance.model_dump(mode="json")),
+                    "studio_id": placed.id,
+                },
+            }
+        )
+    if not layers["terraces"] and not layers["objects"]:
+        raise StudioError(
+            "empty_design", "Draw at least one terrace or an object before recalculating."
+        )
     refuse_unsaved_edits(path)
     with TemporaryDirectory(dir=path.parent) as directory:
         temporary = Path(directory) / path.name
@@ -323,6 +424,8 @@ def write_options(path: Path, draft: Draft) -> tuple[Options, dict[str, str]]:
             for message in err.problems:
                 if message.startswith(("wall ", "walls ")):
                     layer = "walls"
+                elif message.startswith("objects "):
+                    layer = "objects"
                 elif message.startswith("keep "):
                     layer = "keep"
                 else:
@@ -437,7 +540,24 @@ def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
             "feature_map": current["feature_map"],
         }
         return job.step("Reuse current feasibility", lambda: {**result, "skipped": True})
-    draft = Draft.model_validate(current["draft"]) if "draft" in current else None
+    draft = read_draft(current["draft"]) if "draft" in current else None
+    return checked_publish(lot, job, current, draft, fused, surface_fingerprint, expected)
+
+
+def checked_publish(
+    lot: LotPaths,
+    job: Job,
+    current: dict,
+    draft: Draft | None,
+    fused: bool,
+    surface_fingerprint: str,
+    revision: int,
+    changes: dict | None = None,
+) -> dict:
+    """Write the draft as options.gpkg, validate it, run the checks, prepare the preview and
+    publish the new state in one transaction. ``changes`` (a new draft, history, revision) are
+    part of the state the checks are signed against, so an edit and its checks land together or
+    not at all. ``revision`` is the revision of the draft that was checked."""
     with engine_errors(), Transaction(lot) as txn:
         assert_options_source(lot, current)
         paths = [
@@ -454,7 +574,7 @@ def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
             loaded = load_options(options)
         checked_draft = draft.model_dump(mode="json")
         preserve_keeps(accepted, checked_draft)
-        if "draft" in current:
+        if "draft" in current or changes:
             loaded, features = job.step(
                 "Validate design geometry", lambda: write_options(options, draft)
             )
@@ -470,14 +590,15 @@ def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
             raise StudioError(
                 "changed_inputs", "Engine inputs changed during the job. Retry.", status=409
             )
-        signature = check_signature(lot, current)
+        signed = {**current, **(changes or {})}
+        signature = check_signature(lot, signed)
         preview = save_preview(lot)
         txn.publish(
             job,
             {
-                **current,
+                **signed,
                 "check_fingerprint": signature,
-                "check_revision": expected,
+                "check_revision": revision,
                 "surface_fingerprint": surface_fingerprint,
                 "preview_id": preview,
                 "check_preview_id": preview,
@@ -487,15 +608,13 @@ def recalculate(lot: LotPaths, job: Job, expected: int) -> dict:
                 "protected_keeps": protected_keeps(checked_draft),
             },
         )
-    return {"check_revision": expected, "feature_map": features}
+    return {"check_revision": revision, "feature_map": features}
 
 
 def validate(lot: LotPaths, job: Job, expected: int) -> dict:
     current = require_revision(lot, expected)
     fused, _ = require_spatial_surface(lot, current)
-    draft = (
-        Draft.model_validate(current["draft"]) if "draft" in current else imported_options(lot)[0]
-    )
+    draft = read_draft(current["draft"]) if "draft" in current else imported_options(lot)[0]
     preserve_keeps(accepted_keeps(lot, current), draft.model_dump(mode="json"))
     with TemporaryDirectory(dir=lot.root) as directory:
         options = Path(directory) / "options.gpkg"
