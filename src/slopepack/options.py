@@ -1,14 +1,18 @@
 """options.gpkg: the contractor's terrace options (SPEC section 6), loaded and validated.
 
 Layers: ``terraces`` (Polygon, option A/B/C, level_m = finished grade in CGVD2013, surface),
-``walls`` (LineString, option, type; the height is derived, never entered) and ``keep``
-(Polygon, kind: areas not to touch). The file must be in EPSG:2955 (never reprojected here) and
+``walls`` (LineString, option, type; the height is derived, never entered), ``keep``
+(Polygon, kind: areas not to touch) and, from design version 2 (ADR 0023), ``objects`` (deck,
+pergola, fire pit, planting: Polygon; fence: LineString; option, heading_deg, params and
+provenance as JSON text). A file with no ``objects`` layer is a version 1 file and loads with
+no objects. A design of only objects has no ``terraces`` layer. The file must be in EPSG:2955 (never reprojected here) and
 free of Z values. Every problem is collected and reported together as ``OptionsError``.
 Layer and column names match case-insensitively (QGIS users type them by hand).
 """
 
 import datetime as dt
 import hashlib
+import json
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -19,10 +23,18 @@ import shapely
 from shapely.errors import GEOSException
 from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
+from pydantic import ValidationError
 from shapely.validation import explain_validity
 
 from slopepack import gdalcli
 from slopepack.geodesy import WORKING_CRS
+from slopepack.objects import (
+    FENCE,
+    KINDS,
+    DesignObject,
+    ObjectProvenance,
+    params_problems,
+)
 
 OPTIONS = ("A", "B", "C")
 SURFACES = ("lawn", "patio", "bed")
@@ -79,6 +91,7 @@ class Options:
     source_sha256: str
     file_date: str  # modification date of the file in Calgary time, YYYY-MM-DD
     warnings: list[str] = field(default_factory=list)
+    objects: list[DesignObject] = field(default_factory=list)  # empty for a version 1 file
 
 
 def finite_level(value: Any) -> float | None:
@@ -154,6 +167,70 @@ def _choice(
     return str(v)
 
 
+def _json_text(props: dict[str, Any], name: str, where: str, p: list[str]) -> Any:
+    """A JSON object stored as text (or already decoded) in column ``name``, or None."""
+    exists, raw = _column(props, name)
+    if not exists or raw is None:
+        p.append(f"{where}: column `{name}` is missing")
+        return None
+    try:
+        value = json.loads(raw) if isinstance(raw, str) else raw
+    except json.JSONDecodeError as e:
+        p.append(f"{where}: `{name}` is not valid JSON ({e})")
+        return None
+    if not isinstance(value, dict):
+        p.append(f"{where}: `{name}` must be a JSON object")
+        return None
+    return value
+
+
+def _design_objects(feats: list[dict[str, Any]], problems: list[str]) -> list[DesignObject]:
+    out: list[DesignObject] = []
+    count: dict[str, int] = {}
+    for f in feats:
+        fid, props = int(f["id"]), f.get("properties") or {}
+        where = f"objects fid {fid}"
+        n_before = len(problems)
+        kind = _choice(props, "kind", KINDS, where, problems)
+        option = _choice(props, "option", OPTIONS, where, problems)
+        status = _choice(props, "status", ("designed",), where, problems)
+        shapes = ("LineString",) if kind == FENCE else ("Polygon",)
+        geom = (
+            _geometry("objects", fid, f, shapes, problems) if kind else None
+        )  # the geometry type depends on the kind
+        heading = finite_level(_column(props, "heading_deg")[1])
+        if heading is None or not 0 <= heading < 360:
+            problems.append(f"{where}: field `heading_deg` must be a number from 0 up to 360")
+        params = _json_text(props, "params", where, problems)
+        if params is not None and kind:
+            problems.extend(f"{where}: {m}" for m in params_problems(kind, params))
+        raw = _json_text(props, "provenance", where, problems)
+        provenance = None
+        if raw is not None:
+            try:
+                provenance = ObjectProvenance.model_validate(raw)
+            except ValidationError as e:
+                problems.append(f"{where}: provenance is not valid ({e.errors()[0]['msg']})")
+        if len(problems) > n_before or not (kind and option and status and geom is not None):
+            continue
+        count[option] = count.get(option, 0) + 1  # type: ignore[index]
+        studio_id = _studio_id(props)
+        out.append(
+            DesignObject(
+                studio_id or f"{option}-O{count[option]}",  # type: ignore[index]
+                fid,
+                kind,
+                option,  # type: ignore[arg-type]
+                float(heading),  # type: ignore[arg-type]
+                params,  # type: ignore[arg-type]
+                geom,
+                provenance,  # type: ignore[arg-type]
+                studio_id,
+            )
+        )
+    return out
+
+
 def _digest(path: Path) -> str:
     with path.open("rb") as fh:
         return hashlib.file_digest(fh, "sha256").hexdigest()
@@ -185,14 +262,14 @@ def load_options(path: Path) -> Options:
     except gdalcli.GdalError as e:
         raise OptionsError([f"{path.name} is not a readable GeoPackage: {e}"]) from e
     problems: list[str] = []
-    if "terraces" not in layers:
+    if "terraces" not in layers and "objects" not in layers:
         found = ", ".join(sorted(layers.values())) or "none"
         raise OptionsError(
             [f"no `terraces` layer (found: {found}): draw at least one terrace polygon"]
         )
 
     feats: dict[str, list[dict[str, Any]]] = {}
-    for key in ("terraces", "walls", "keep"):
+    for key in ("terraces", "walls", "keep", "objects"):
         if key not in layers:
             continue
         actual = layers[key]
@@ -207,7 +284,7 @@ def load_options(path: Path) -> Options:
         feats[key] = sorted(
             gdalcli.read_layer(path, actual, preserve_fid=True), key=lambda f: int(f["id"])
         )
-    if "terraces" in feats and not feats["terraces"]:
+    if "terraces" in feats and not feats["terraces"] and not feats.get("objects"):
         problems.append("`terraces` layer is empty: draw at least one terrace polygon")
 
     terraces: list[Terrace] = []
@@ -270,6 +347,8 @@ def load_options(path: Path) -> Options:
         if geom is not None and kind:
             keep.append(Keep(f"K{len(keep) + 1}", fid, kind, geom, _studio_id(props)))
 
+    design_objects = _design_objects(feats.get("objects", []), problems)
+
     def label(t: Terrace) -> str:
         return f"{t.id} (fid {t.fid})"
 
@@ -313,7 +392,9 @@ def load_options(path: Path) -> Options:
     if _digest(path) != digest or (wal.exists() and wal.stat().st_size > 0):
         raise OptionsError([f"{path.name} changed while it was being read; rerun"])
     local = dt.datetime.fromtimestamp(path.stat().st_mtime, ZoneInfo("America/Edmonton"))
-    return Options(terraces, walls, keep, digest, local.date().isoformat(), warnings)
+    return Options(
+        terraces, walls, keep, digest, local.date().isoformat(), warnings, design_objects
+    )
 
 
 __all__ = [
