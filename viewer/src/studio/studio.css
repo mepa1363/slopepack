@@ -96,6 +96,7 @@ legend { padding: 0 4px; font-weight: 650; }
 .field { display: grid; gap: 5px; font-size: 13px; min-width: 0; }
 .field > span { font-weight: 650; }
 .toggle { display: flex; align-items: flex-start; gap: 8px; min-height: 28px; font-size: 13px; cursor: pointer; line-height: 1.4; }
+.toggle:has(input:disabled) { cursor: default; opacity: .6; }
 .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .library-list, .create-panel { background: var(--paper); border: 1px solid var(--line); padding: 20px; border-radius: var(--radius); }
 .create-panel { margin-bottom: 24px; }
@@ -369,3 +370,8 @@ button.compact-tools { display: none; }
 .chat-reply { font-size: .9rem; }
 .chat-reply.refused { border-left: 3px solid var(--warn, #b26b00); padding-left: .5rem; }
 .chat-consent { display: block; margin: .4rem 0; }
+
+/* Freehand drawing review (P3) */
+.draw-panel .draw-headline { font-weight: 600; margin: 4px 0; }
+.draw-panel .draw-changes { margin: 4px 0 6px; padding-left: 18px; }
+.draw-panel .button-row { display: flex; gap: 5px; flex-wrap: wrap; margin: 6px 0; }
