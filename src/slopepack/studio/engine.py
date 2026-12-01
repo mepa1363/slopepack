@@ -283,6 +283,19 @@ def find(
     return {"candidates": len(found)}
 
 
+def _outside_library_message(lot: LotPaths, file: Path) -> str:
+    """Name the DEM file that Studio will not read and give the exact fix. Studio changes nothing."""
+    target = lot.root / "raw" / "dem" / file.name
+    projection = file.with_suffix(".prj")
+    return (
+        f"This project's DEM file {file} is outside the project folder {lot.root}, so Studio "
+        "will not rebuild from it. Copy the grid and its projection file into the project "
+        f"(cp {file} {target} and cp {projection} {target.with_suffix('.prj')}), then set "
+        f"dem.file: {target} in {lot.project_yaml}. Or open Capture and upload the same .asc "
+        "and .prj files. Nothing was changed."
+    )
+
+
 def _select(
     lot: LotPaths,
     candidate_id: str | None,
@@ -329,11 +342,7 @@ def _select(
         cfg.dem.file = None
         cfg.dem.vertical_datum = None
     if cfg.dem.file and not Path(cfg.dem.file).resolve().is_relative_to(lot.root):
-        raise StudioError(
-            "dem_path",
-            "This project's DEM file is outside the Studio library, so Studio can't rebuild "
-            "from it. Open Capture and upload the same .asc and .prj files.",
-        )
+        raise StudioError("dem_path", _outside_library_message(lot, Path(cfg.dem.file)))
     if cfg != ProjectConfig.load(lot.project_yaml):
         cfg.save(lot.project_yaml)
     if candidate is None and not cfg.address:
