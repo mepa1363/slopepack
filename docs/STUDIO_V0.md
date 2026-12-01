@@ -1,6 +1,6 @@
 # SlopePack Studio v0
 ## Product, UX & implementation specification
-**Agent handoff · 27 November 2026 · Revision 2 (30 November 2026)**
+**Agent handoff · 27 November 2026 · Revision 3 (30 November 2026)**
 
 **Mission:** Turn a Calgary property address into a defensible site model, visually editable landscape alternatives, and a client-ready feasibility pack — without using a terminal or QGIS in the normal workflow.
 
@@ -81,6 +81,15 @@ Users can skip capture, return to any earlier stage and reopen the project after
 - **Reconnect:** A missing or lost launcher session shows **Reconnect to Studio**. It is never shown as an empty library.
 - **Command-line lots:** They show **Prepare for Studio** ([ADR 0020](adr/0020-adopt-cli-lots.md)). Compare, Deliver and Improve terrain collapse secondary detail behind counted sections.
 - Accuracy, provenance, datum and status rules are unchanged. Only navigation and wording changed.
+
+**Revision 3 (30 November 2026), owner-approved addition: the homeowner track.** Decisions are in [ADR 0021](adr/0021-homeowner-track-and-unfrozen-scope.md) to [ADR 0027](adr/0027-photo-and-scan-reconstruction-boundary.md); the phases are in [HOMEOWNER_PLAN.md](HOMEOWNER_PLAN.md). Nothing below is built yet.
+- **Primary users:** for this track the homeowner is a primary user, not only a secondary reader of a shared proposal. The contractor path is unchanged.
+- **Deferrals lifted, in part:** the deferral of furniture and plant libraries is lifted for the parametric object library (ADR 0023). The deferral of AI-generated designs is lifted for structured operations only (ADR 0025): a model may propose typed edits, and the engine checks them. AI-generated images, photorealistic rendering and automated photogrammetry stay deferred.
+- **House massing:** shown only when its height comes from the federal DSM minus DTM (ADR 0022). It is labelled `inferred`, with sigma and the acquisition date. This replaces "no invented heights" for that case only. A height with no such source stays unknown. Trees are candidates the user confirms.
+- **Photos:** allowed for the overlay only (ADR 0026). The overlay is labelled illustrative. Photos never change terrain, never enter checks and never go into client packs.
+- **No metric inference from photos.** Photo-only reconstruction has no metric scale (ADR 0027).
+- **Desktop first.** Phone layouts for this track come after the desktop gates.
+- Accuracy, provenance, datum and status rules are unchanged.
 
 **Spatial controls:** 3D orbit, pan, zoom, reset/fit and north indicator; plan is orthographic north-up; section uses a user-drawn line and chainage/elevation axes. Shared selection, option and probe are synchronized across views. Do not exaggerate vertical scale by default; if enabled, label multiplier and keep all calculations true-scale. Scale bars must be derived from camera/plan scale, not decorative. Prefer event-driven render and reuse WebGL resources.
 

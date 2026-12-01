@@ -35,7 +35,29 @@ The spatial-AI and renderer work is research. Keep it, keep it building in CI, b
 - CLI commands `scene`, `identity` and `scan-workspace` (marked experimental in `--help`)
 - Image providers, Blender and path-trace renderers, the private-deck replay adapter
 
+The [Homeowner track](#homeowner-track-owner-decision-2026-11-30) lifts the freeze for named items only.
+
 `surfaces` and `field` stay supported: Studio setup uses them for observations.
+
+## Homeowner track (owner decision, 2026-11-30)
+
+The owner is the first user and a homeowner. This track adds a second path beside the contractor path: address, then a 3D backyard (house, trees, fences), then design ideas by chat text, by placing library objects or by freehand drawing, then up to three checked options (A/B/C), and later the design shown over the owner's own photos. Decisions and reasons are in [ADR 0021](adr/0021-homeowner-track-and-unfrozen-scope.md) to [ADR 0027](adr/0027-photo-and-scan-reconstruction-boundary.md). The phased plan and open decisions are in [HOMEOWNER_PLAN.md](HOMEOWNER_PLAN.md).
+
+**Scope.** Desktop only at first. The engine stays the only source of numbers. Chat, drawing and photos add inputs, not numbers. Every value keeps provenance, status and sigma, and every check returns pass, fail or unknown.
+
+**Unfrozen for this track, and only these items:** the camera and `project_to_pixel` (moved into a non-frozen module), the deck-clearance logic of ADR 0014 (ported to Python checks), the rd-v3 ink interaction (re-implemented, not imported), the parametric object library (issue #107), and structured AI operations (issues #80 and #81). The list is held in `tests/test_frozen_boundary.py`.
+
+**Still frozen:** image providers and `fal_images`, Blender and path-trace rendering, `object_identity`, private replay, and `scan-workspace` (it applies a free uniform scale, which measured work does not allow). No Pillow. Photogrammetry is a later spike only.
+
+**Gates** (each is a separate verdict, like the three above):
+
+| Phase | Acceptance |
+| --- | --- |
+| P1 Backyard in 3D | The owner recognises their yard. House and trees show as `inferred` with sigma. First render stays within the T12 budget. |
+| P2 to P4 Objects, drawing, options and chat | Two alternatives are made with no typed numbers, and every value in them is traceable to the engine. |
+| P5 Photo overlay | Held-out photo error is 10 px or less on the owner's photos. If not, the overlay shows `unknown`. |
+
+Nothing in this track weakens Gates 1 to 3. A phase that touches a frozen module edits the list in the boundary test and names ADR 0021.
 
 ## Real-world work only you can do
 
