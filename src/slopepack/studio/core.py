@@ -24,6 +24,7 @@ ENGINE_FILES = (
     "project.yaml",
     "project.json",
     "options.gpkg",
+    "observations",
 )
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{32}$")]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=256)]
