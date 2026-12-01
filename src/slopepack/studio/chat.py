@@ -9,7 +9,7 @@ reply is built here from the engine's values: the model's text is never shown.
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from fractions import Fraction
 from typing import Any
@@ -161,14 +161,16 @@ class Resolved:
     distance: Fraction | None = None
 
 
-def _ground(amount, mentions: list, facts: Facts) -> grounding.Grounded:
+def _ground(amount, mentions: list, facts: Facts, message: str) -> grounding.Grounded:
     if amount.source == "fact":
-        return grounding.ground_fact(amount.value, amount.fact, facts.sent, facts.engine)
+        return grounding.ground_fact(amount.value, amount.fact, facts.sent, facts.engine, message)
     return grounding.ground_text(amount.value, amount.unit, mentions)
 
 
-def _sized(param: str, amount, mentions: list, facts: Facts, *, signed: bool) -> Sized:
-    g = _ground(amount, mentions, facts)
+def _sized(
+    param: str, amount, mentions: list, facts: Facts, message: str, *, signed: bool
+) -> Sized:
+    g = _ground(amount, mentions, facts, message)
     metres = -g.metres if signed and amount.value < 0 else g.metres
     return Sized(param, metres, g.note, g.text, g.converted)
 
@@ -177,6 +179,7 @@ def resolve(
     reply: ModelReply, message: str, facts: Facts
 ) -> tuple[list[Resolved], list[AskRule], list[Refusal]]:
     mentions = grounding.parse_mentions(message)
+    facts = replace(facts)  # a ref removed earlier in this message stops being usable
     resolved: list[Resolved] = []
     asks: list[AskRule] = []
     refusals: list[Refusal] = []
@@ -187,7 +190,10 @@ def resolve(
             elif isinstance(op, Clarify):
                 refusals.append(Refusal(op_index=i, code="clarify", message=CLARIFY_TEXT[op.why]))
             else:
-                resolved.append(_resolve_op(op, mentions, facts))
+                item = _resolve_op(op, mentions, facts, message)
+                resolved.append(item)
+                if isinstance(op, RemoveObject):
+                    facts.refs = {k: v for k, v in facts.refs.items() if k != op.ref}
         except GroundingError as err:
             refusals.append(
                 Refusal(op_index=i, code=err.code, message=err.message, quote=err.quote)  # type: ignore[arg-type]
@@ -202,7 +208,7 @@ def _need_ref(ref: str, facts: Facts) -> None:
         raise object_edits.EditRefused("unknown_object", f"There is no {ref} in this option.")
 
 
-def _resolve_op(op, mentions: list, facts: Facts) -> Resolved:
+def _resolve_op(op, mentions: list, facts: Facts, message: str) -> Resolved:
     if isinstance(op, AddObject):
         if op.kind == design_objects.FENCE:
             raise object_edits.EditRefused(
@@ -210,7 +216,7 @@ def _resolve_op(op, mentions: list, facts: Facts) -> Resolved:
             )
         if op.ref:
             _need_ref(op.ref, facts)
-        sizes = [_sized(s.param, s.to, mentions, facts, signed=False) for s in op.sizes]
+        sizes = [_sized(s.param, s.to, mentions, facts, message, signed=False) for s in op.sizes]
         for s in sizes:
             if s.param not in object_edits.RESIZABLE[op.kind]:
                 raise object_edits.EditRefused("not_a_param", f"A {op.kind} has no `{s.param}`.")
@@ -221,12 +227,14 @@ def _resolve_op(op, mentions: list, facts: Facts) -> Resolved:
             _need_ref(op.near_ref, facts)
         dist = None
         if op.distance is not None:
-            dist = _sized("distance", op.distance, mentions, facts, signed=False)
+            dist = _sized("distance", op.distance, mentions, facts, message, signed=False)
         return Resolved(op, [] if dist is None else [dist], None if dist is None else dist.metres)
     if isinstance(op, ResizeObject):
         c = op.change
         amount = c.to if c.to is not None else c.by
-        return Resolved(op, [_sized(c.param, amount, mentions, facts, signed=c.by is not None)])
+        return Resolved(
+            op, [_sized(c.param, amount, mentions, facts, message, signed=c.by is not None)]
+        )
     return Resolved(op, [])
 
 
@@ -270,9 +278,21 @@ def _method(kind: str, sized: list[Sized]) -> str:
         "Placed from a chat request. Footprint from named default dimensions"
         if not sized
         else "Placed from a chat request. Footprint from named default dimensions and these "
-        "sizes the homeowner wrote: " + "; ".join(f"{s.param} = {s.text} ({s.note})" for s in sized)
+        "sizes from the homeowner's message or engine facts: "
+        + "; ".join(f"{s.param} = {s.text} ({s.note})" for s in sized)
     )
     return f"{base}; nothing was measured."
+
+
+def _resized_method(method: str, params: dict) -> str:
+    """The method text rebuilt from the params now marked user-set, so it never grows."""
+    base = method.split(" Sizes set in chat:")[0].replace(
+        "no dimension was typed or measured", "except the sizes noted below, nothing was typed"
+    )
+    sizes = ", ".join(
+        f"{n} = {float(p['value']):g} m" for n, p in params.items() if p["source"] == "user-set"
+    )
+    return f"{base} Sizes set in chat: {sizes}."
 
 
 def _apply(
@@ -324,6 +344,7 @@ def _apply(
         heading, params, method = old["heading_deg"], old["params"], old["provenance"]["method"]
         if isinstance(op, RemoveObject):
             objects[:] = [o for o in objects if o["id"] != old["id"]]
+            live.pop(old["id"], None)
             touched.append({"id": old["id"], "action": "remove", "label": op.ref})
             continue
         change: dict = {}
@@ -333,7 +354,7 @@ def _apply(
             geometry, params, change = object_edits.resize(
                 old["kind"], geometry, heading, params, s.param, **kw
             )
-            method = f"{method} Size changed from a chat request: {s.param} = {s.text} ({s.note})."
+            method = _resized_method(method, params)
             change |= {"param": s.param, "sized": s, "relative": op.change.by is not None}
         else:
             if op.direction is not None:

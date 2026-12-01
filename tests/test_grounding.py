@@ -81,11 +81,49 @@ def test_a_sign_is_the_operations_not_the_numbers() -> None:
 
 
 def test_fact_uses_the_engine_value_not_the_rounded_one() -> None:
-    got = ground_fact(9.1, "house_width_m", {"house_width_m": 9.1}, {"house_width_m": 9.137})
+    got = ground_fact(
+        9.1,
+        "house_width_m",
+        {"house_width_m": 9.1},
+        {"house_width_m": 9.137},
+        "as wide as the house",
+    )
     assert got.metres == to_fraction(9.137)
     for sent, engine in (({"house_width_m": 9.2}, {"house_width_m": 9.137}), ({}, {})):
         with pytest.raises(GroundingError) as err:
-            ground_fact(9.1, "house_width_m", sent, engine)
+            ground_fact(9.1, "house_width_m", sent, engine, "as wide as the house")
         assert err.value.code == "ungrounded_number"
     with pytest.raises(GroundingError):
-        ground_fact(9.1, "house_width_m", {"house_width_m": None}, {"house_width_m": None})
+        ground_fact(
+            9.1,
+            "house_width_m",
+            {"house_width_m": None},
+            {"house_width_m": None},
+            "as wide as the house",
+        )
+
+
+def test_vulgar_fractions_are_read_as_fractions() -> None:
+    assert g("3¼ ft wide", 3.25, "ft") == Fraction(3250, 1) * Fraction(3048, 10000) / 1000
+    assert refused("3¼ ft wide", 4, "ft") == "ungrounded_number"
+    assert g("2½ m", 2.5) == Fraction(5, 2)
+    assert refused("1⅓ m", 3) == "ungrounded_number"
+
+
+def test_partial_and_hedged_numbers_are_refused() -> None:
+    assert refused("6 ft 4 wide", 6, "ft") == "compound_unit"
+    assert refused("1 m 20 cm", 1) == "compound_unit"
+    assert refused("between 3 and 4 m", 4) == "ungrounded_number"
+    for text in ("3 m or even 4 m", "~3 m", "3 m or so", "3 m give or take", "up to 3 m"):
+        assert refused(text, 3) == "ungrounded_number", text
+    assert refused("about 3 by 4 m", 4) == "ungrounded_number"
+    assert refused("about 3 by 4 m", 3) == "ungrounded_number"
+
+
+def test_a_fact_must_be_pointed_at_by_the_message() -> None:
+    sent, engine = {"lot_width_m": 30.0}, {"lot_width_m": 30.04}
+    assert ground_fact(30.0, "lot_width_m", sent, engine, "as wide as the lot").metres == (
+        to_fraction(30.04)
+    )
+    with pytest.raises(GroundingError):
+        ground_fact(30.0, "lot_width_m", sent, engine, "add a deck")

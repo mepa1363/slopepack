@@ -41,7 +41,7 @@ numbers. CLAUDE.md requires every number to be traceable.
   parameter; ADR 0023); a hand-drawn shape cannot be resized by name (`not_parametric`). A
   rule question about a placeholder rule gets "I do not have that rule" with status `unknown`. The
   operations "change kind" and "set option" are not built; option changes use the option
-  endpoints. "North" means grid north of EPSG:2955.
+  endpoints. "North" means grid north of EPSG:2955. An engine fact (house or lot size) is accepted only when the message points at it (house or lot, width or depth). **Known risks, not blocked:** the model chooses which grounded number goes to which parameter and the sign of a relative change ("2 m wider" returned as -2 is applied as -2, and the reply shows it); one written number can fill several parameters ("a 4 m deck" can become 4 by 4). The reply always states the result, and one undo reverses it. The provider call runs while the lot's write lock is held (30 s timeout, one retry), so other edits to the lot wait or report busy meanwhile.
 - **Data sent to the provider (shown to the user, with a consent box, before first use):** exactly
   one request body, built by `build_payload` in `src/slopepack/studio/chat.py`, with these parts:
   the system prompt (fixed text); one tool definition (the JSON schema of the closed operations);

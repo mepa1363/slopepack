@@ -15,7 +15,7 @@ formats it.
 
 - **Soil to add** = the option's terrace fill plus the soil of each planting bed. The range is the
   sum of the lows and the sum of the highs (worst case; the parts are not assumed independent). If
-  the fill is unknown the soil is unknown with the same reason. A deck adds no soil (it stands on
+  the fill or any bed's soil is unknown the soil is unknown with the same reason. A deck adds no soil (it stands on
   posts). This is a definition for the homeowner, not a rule.
 - **Usable area** = the area of lawn and patio terraces plus deck and pergola footprints, counted
   once where they overlap, inside the parcel and outside the house outline. Planting beds, fire

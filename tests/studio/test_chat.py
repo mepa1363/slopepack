@@ -85,8 +85,8 @@ def test_a_relative_resize_in_feet_is_converted_and_added_by_the_engine(lot_at_2
     assert result["text"].startswith(
         "I changed Deck 1: width_m 3.60 m + 0.61 m = 4.21 m (2 feet at 0.3048 m per foot (exact))."
     )
-    assert "user-set" not in deck["provenance"]["method"]
-    assert "Size changed from a chat request: width_m = 2 feet" in deck["provenance"]["method"]
+    assert deck["provenance"]["method"].endswith("Sizes set in chat: width_m = 4.2096 m.")
+    assert "except the sizes noted below" in deck["provenance"]["method"]
 
 
 def test_a_smaller_change_carries_its_sign(lot_at_2) -> None:  # noqa: F811
@@ -234,3 +234,32 @@ def test_the_log_keeps_the_conversation_locally(lot_at_2) -> None:  # noqa: F811
     log = chat.chat_status(lot)["log"]
     assert [(e["message"], e["outcome"]) for e in log] == [("how far from the fence?", "answered")]
     assert load_options  # imported for the gpkg-based checks above
+
+
+def test_a_ref_removed_earlier_in_the_message_cannot_be_used_again(lot_at_2) -> None:  # noqa: F811
+    lot = lot_at_2
+    add_deck(lot)
+    reply = {
+        "content": [
+            {
+                "type": "tool_use",
+                "name": "edit_ops",
+                "input": {
+                    "ops": [
+                        {"op": "remove_object", "ref": "deck-1"},
+                        {
+                            "op": "move_object", "ref": "deck-1", "direction": "north",
+                            "distance": {"value": 2, "unit": "m"},
+                        },
+                    ]
+                },
+            }
+        ]
+    }  # fmt: skip
+    provider = FakeProvider(response=reply)
+    result = chat.run_chat(
+        lot, job(lot), 3, message="remove the deck then move it 2 m north", option="A",
+        acknowledged=True, provider=provider, today=DAY,
+    )  # fmt: skip
+    assert [r["code"] for r in result["refusals"]] == ["unknown_object"]
+    assert len(objects_of(lot)) == 1 and engine.state(lot)["revision"] == 3
