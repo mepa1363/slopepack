@@ -327,6 +327,8 @@ button.compact-tools { display: none; }
   position: absolute; left: 8px; bottom: 8px; max-width: min(380px, 70%); margin: 0; padding: 6px 10px 6px 24px;
   background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 4px; font-size: 11px; line-height: 1.4;
 }
+.layer-empty { display: grid; gap: 2px; margin: 2px 0; }
+.layer-empty .toggle { opacity: 0.55; }
 .tree-list { display: grid; gap: 6px; margin: 8px 0; }
 .tree-list h4 { margin: 0; font-size: 12px; }
 .tree-row { display: grid; gap: 2px; padding: 6px 8px; border: 1px solid rgba(0, 0, 0, 0.12); border-radius: 6px; font-size: 12px; }

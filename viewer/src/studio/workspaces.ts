@@ -1,6 +1,6 @@
 import type { PackTree, Point, Pack, Structures } from "../pack";
 import { mountObservations } from "../observations";
-import { eaveOf, heightText, primaryBuilding } from "./structures-view.ts";
+import { eaveOf, fenceLayerState, heightText, primaryBuilding } from "./structures-view.ts";
 import { formatHeight, readingAt } from "../probe";
 import type { Workspace, WorkspaceContext } from "./context";
 import { defaultLayers, designPack, layers, localPoint, structureLayers, probeCard, projectedPoint, renderPlan,
@@ -77,11 +77,21 @@ class Viewport {
   }
 
   layerPanel() {
-    return el("div", "layer-options", ...layers.filter(([key]) => this.pack.structures || !structureLayers.includes(key)).map(([key, name]) => toggle(name, this.visibility[key], visible => {
-      this.visibility[key] = visible;
-      remember(this.prefs + "-layers", this.visibility);
-      this.render();
-    })));
+    const fenceState = fenceLayerState(this.pack.structures);
+    return el("div", "layer-options", ...layers.filter(([key]) => this.pack.structures || !structureLayers.includes(key)).map(([key, name]) => {
+      if (key === "fences" && fenceState.disabled) {
+        // Nothing to show: the toggle is off and disabled, and says what to do instead.
+        const box = toggle(name, false);
+        box.querySelector("input")!.disabled = true;
+        return el("div", "layer-empty", box, el("small", "muted", fenceState.message),
+          action("Draw a fence", () => { remember(`sp-place-tool-${this.ctx.project.id}`, "fence"); this.ctx.open("Design"); }, "quiet"));
+      }
+      return toggle(name, this.visibility[key], visible => {
+        this.visibility[key] = visible;
+        remember(this.prefs + "-layers", this.visibility);
+        this.render();
+      });
+    }));
   }
 
   mark(point: Point) {

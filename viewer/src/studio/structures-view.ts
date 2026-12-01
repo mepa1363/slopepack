@@ -30,3 +30,10 @@ export function eaveOf(b: PackBuilding): { value: number; sigma: number; confirm
   return null;
 }
 
+
+/** The Fences layer toggle: with no fence to show it is off and disabled, and says what to do. */
+export const NO_FENCES_TEXT = "No fences found. Draw one to add it.";
+export function fenceLayerState(structures: Structures | null | undefined): { disabled: boolean; message: string | null } {
+  const none = structures != null && structures.fences.length === 0;
+  return { disabled: none, message: none ? NO_FENCES_TEXT : null };
+}

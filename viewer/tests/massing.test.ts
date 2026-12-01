@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildMassing, counterClockwise, declutterLabels, eaveOf, fenceGeometry, heightText, primaryBuilding, roofGeometry, treesToDraw, wallGeometry }
   from "../src/studio/massing.ts";
-import type { Format } from "../src/studio/structures-view.ts";
+import { fenceLayerState, type Format } from "../src/studio/structures-view.ts";
 import type { PackBuilding, PackFence, PackTree, Point, Structures } from "../src/pack.ts";
 
 const BOX: Point[] = [[0, 0], [10, 0], [10, 8], [0, 8], [0, 0]];
@@ -237,4 +237,10 @@ test("a confirmed tree's label says you confirmed it and keeps the height as an 
   assert.equal(m.labels.find(l => l.layer === "trees")!.text,
     "Tree, confirmed by you 2026-12-01 · height estimated 5.0 ± 0.9 m · crown size not measured · 2020-10-08");
   assert.equal(m.labels.find(l => l.layer === "trees")!.tone, "confirmed");
+});
+
+test("with no fences the Fences toggle is disabled and says to draw one; with a fence it is live", () => {
+  assert.deepEqual(fenceLayerState(section()), { disabled: true, message: "No fences found. Draw one to add it." });
+  assert.deepEqual(fenceLayerState(section({ fences: [fence()] })), { disabled: false, message: null });
+  assert.deepEqual(fenceLayerState(undefined), { disabled: false, message: null });
 });
