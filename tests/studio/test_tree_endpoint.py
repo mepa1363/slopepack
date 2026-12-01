@@ -53,7 +53,9 @@ def test_removing_then_restoring_a_tree_updates_the_preview_and_revision(built) 
     engine.confirm_tree(lot, job(lot), 1, FP, "removed", today=DAY)
     assert engine.state(lot)["revision"] == 2
     assert trees(lot)[0]["status"] == "removed"
-    assert json.loads((lot.root / TREES_FILE).read_text())["decisions"][FP]["decided"] == "2026-12-01"
+    assert (
+        json.loads((lot.root / TREES_FILE).read_text())["decisions"][FP]["decided"] == "2026-12-01"
+    )
     engine.confirm_tree(lot, job(lot), 2, FP, None, today=DAY)
     assert trees(lot)[0]["status"] == "inferred" and not (lot.root / TREES_FILE).exists()
 
@@ -93,7 +95,9 @@ def test_a_failed_rebuild_rolls_the_decision_back(built, monkeypatch) -> None:
 def test_clearing_with_no_fingerprint_removes_every_decision(built) -> None:
     lot = built
     (lot.root / TREES_FILE).write_text(
-        json.dumps({"version": 1, "decisions": {"0" * 16: {"status": "removed", "decided": "2026-01-01"}}})
+        json.dumps(
+            {"version": 1, "decisions": {"0" * 16: {"status": "removed", "decided": "2026-01-01"}}}
+        )
     )
     engine.confirm_tree(lot, job(lot), 1, None, None, today=DAY)
     assert not (lot.root / TREES_FILE).exists()
@@ -102,6 +106,9 @@ def test_clearing_with_no_fingerprint_removes_every_decision(built) -> None:
 def test_the_request_needs_a_fingerprint_for_a_decision() -> None:
     TreeRequest.model_validate({"expected_revision": 1, "fingerprint": FP, "decision": "removed"})
     TreeRequest.model_validate({"expected_revision": 1, "fingerprint": None, "decision": None})
-    for bad in ({"fingerprint": None, "decision": "removed"}, {"fingerprint": "xyz", "decision": None}):
+    for bad in (
+        {"fingerprint": None, "decision": "removed"},
+        {"fingerprint": "xyz", "decision": None},
+    ):
         with pytest.raises(ValidationError):
             TreeRequest.model_validate({"expected_revision": 1, **bad})

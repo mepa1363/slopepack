@@ -38,6 +38,7 @@ from slopepack.studio.core import (
     Job,
     StudioError,
     Transaction,
+    migrate_draft_dict,
     preview_path,
     studio_dir,
     trusted,
@@ -108,8 +109,18 @@ def _dsm_available(receipt: SurfaceObservations) -> dict:
 
 
 def state(lot: LotPaths) -> dict:
+    """The stored Studio state. Drafts, and the undo and redo history, open as the current draft
+    version (ADR 0023); the file is rewritten as version 2 the next time state is saved."""
     path = studio_dir(lot) / "state.json"
-    return json.loads(path.read_text()) if path.exists() else {}
+    if not path.exists():
+        return {}
+    value = json.loads(path.read_text())
+    if "draft" in value:
+        value["draft"] = migrate_draft_dict(value["draft"])
+    for history in ("undo", "redo"):
+        if history in value:
+            value[history] = [migrate_draft_dict(draft) for draft in value[history]]
+    return value
 
 
 def require_revision(lot: LotPaths, expected: int) -> dict:
@@ -284,7 +295,7 @@ def find(
 
 
 def _outside_library_message(lot: LotPaths, file: Path) -> str:
-    """Name the DEM file that Studio will not read and give the exact fix. Studio changes nothing."""
+    """Name the DEM file Studio will not read and give the exact fix. Studio changes nothing."""
     target = lot.root / "raw" / "dem" / file.name
     projection = file.with_suffix(".prj")
     return (
@@ -514,7 +525,8 @@ def confirm_tree(
     if current.get("surface") == "fused":
         raise StudioError(
             "fused_surface",
-            "Tree candidates are not available on scan-refined terrain. Switch to standard terrain.",
+            "Tree candidates are not available on scan-refined terrain. "
+            "Switch to standard terrain.",
         )
     if not current.get("preview_id"):
         raise StudioError("no_preview", "This project has no site preview yet. Build it first.")
@@ -522,7 +534,9 @@ def confirm_tree(
         section = _preview_structures(lot, current)
         known = {t.get("fingerprint") for t in (section or {}).get("trees", [])}
         if fingerprint not in known:
-            raise StudioError("no_tree", "That tree candidate is not in this project's site preview.")
+            raise StudioError(
+                "no_tree", "That tree candidate is not in this project's site preview."
+            )
     with engine_errors(), Transaction(lot) as txn:
         try:
             if fingerprint is None:

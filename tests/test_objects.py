@@ -43,7 +43,9 @@ def test_a_fence_runs_from_the_start_along_the_heading_or_to_the_end_point() -> 
     assert [c for xy in line.coords for c in xy] == pytest.approx(
         [705_010.0, 5_659_030.0, 705_013.0, 5_659_030.0]
     )
-    dragged = o.build_geometry("fence", 705_010.0, 5_659_030.0, 0.0, params, end=(705_013.0, 5_659_034.0))
+    dragged = o.build_geometry(
+        "fence", 705_010.0, 5_659_030.0, 0.0, params, end=(705_013.0, 5_659_034.0)
+    )
     assert list(dragged.coords) == [(705_010.0, 5_659_030.0), (705_013.0, 5_659_034.0)]
     assert o.line_heading_deg(dragged) == pytest.approx(math.degrees(math.atan2(3, 4)))
 

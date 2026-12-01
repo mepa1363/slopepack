@@ -38,7 +38,9 @@ PLANTING_LENGTH_M = 3.0
 PLANTING_WIDTH_M = 1.2
 PLANTING_MATURE_HEIGHT_M = 1.0
 PLANTING_SPECIES_CLASS = "shrub"
-PLANTING_BED_DEPTH_M = 0.30  # soil laid over the existing ground; a default, confirm with a contractor
+PLANTING_BED_DEPTH_M = (
+    0.30  # soil laid over the existing ground; a default, confirm with a contractor
+)
 PLANTING_BED_DEPTH_TOLERANCE_M = 0.05  # assumed spread of the depth, for the low/high range
 FENCE_HEIGHT_M = 1.8
 FENCE_DEFAULT_LENGTH_M = 3.0  # when a fence is placed by a click, not a drag

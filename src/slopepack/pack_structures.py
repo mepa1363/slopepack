@@ -322,7 +322,9 @@ def build_structures(
                 decided=decision.decided if decision else None,
             )
         )
-    confirmed_trees = [d for k, d in decisions.items() if k in seen_trees and d.status == "user-confirmed"]
+    confirmed_trees = [
+        d for k, d in decisions.items() if k in seen_trees and d.status == "user-confirmed"
+    ]
     if confirmed_trees:
         records["tree_confirmed"] = Provenance(
             source="Homeowner, confirmed in Studio",

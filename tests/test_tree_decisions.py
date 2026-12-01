@@ -11,7 +11,6 @@ from pathlib import Path
 import pytest
 from shapely.geometry import Point
 
-from slopepack.packschema import Pack
 from slopepack.pack_structures import (
     TREES_FILE,
     clear_tree_decisions,
@@ -19,6 +18,7 @@ from slopepack.pack_structures import (
     tree_fingerprint,
     write_tree_decision,
 )
+from slopepack.packschema import Pack
 from slopepack.steps.derive import derive
 from slopepack.steps.package import package
 from slopepack.steps.surfaces import VerticalAccuracy, acquire_surfaces
@@ -87,7 +87,9 @@ def test_a_confirmed_tree_carries_user_confirmed_provenance(city_lot, tmp_path) 
     assert tree["prov"] == "structures.tree_confirmed"
     record = pack["provenance"]["structures"]["tree_confirmed"]
     assert record["status"] == "user-confirmed" and record["acquired"] == "2026-12-01"
-    assert record["sigma_v_m"] == pytest.approx(tree["sigma_v_m"])  # the height is still an estimate
+    assert record["sigma_v_m"] == pytest.approx(
+        tree["sigma_v_m"]
+    )  # the height is still an estimate
     Pack.model_validate(pack)
 
 

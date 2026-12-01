@@ -5,8 +5,9 @@ Layers: ``terraces`` (Polygon, option A/B/C, level_m = finished grade in CGVD201
 (Polygon, kind: areas not to touch) and, from design version 2 (ADR 0023), ``objects`` (deck,
 pergola, fire pit, planting: Polygon; fence: LineString; option, heading_deg, params and
 provenance as JSON text). A file with no ``objects`` layer is a version 1 file and loads with
-no objects. A design of only objects has no ``terraces`` layer. The file must be in EPSG:2955 (never reprojected here) and
-free of Z values. Every problem is collected and reported together as ``OptionsError``.
+no objects. A design of only objects has no ``terraces`` layer. The file must be in EPSG:2955
+(never reprojected here) and free of Z values. Every problem is collected and reported together
+as ``OptionsError``.
 Layer and column names match case-insensitively (QGIS users type them by hand).
 """
 
@@ -20,10 +21,10 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import shapely
+from pydantic import ValidationError
 from shapely.errors import GEOSException
 from shapely.geometry import shape
 from shapely.geometry.base import BaseGeometry
-from pydantic import ValidationError
 from shapely.validation import explain_validity
 
 from slopepack import gdalcli

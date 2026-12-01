@@ -20,7 +20,12 @@ WALL = feature(LineString([(705_012, 5_659_022), (705_012, 5_659_030)]), option=
 KEEP = feature(box(705_030, 5_659_000, 705_031, 5_659_001), kind="tree")
 DECK = objects.build_geometry("deck", 705_025.0, 5_659_025.0, 0.0, objects.default_params("deck"))
 FENCE = objects.build_geometry(
-    "fence", 705_010.0, 5_659_030.0, 0.0, objects.default_params("fence"), end=(705_013.0, 5_659_034.0)
+    "fence",
+    705_010.0,
+    5_659_030.0,
+    0.0,
+    objects.default_params("fence"),
+    end=(705_013.0, 5_659_034.0),
 )
 
 
@@ -65,9 +70,7 @@ def test_a_file_with_neither_terraces_nor_objects_is_still_refused(tmp_path) -> 
 
 
 def test_version_1_file_opens_as_version_2_with_no_objects_and_the_same_features(tmp_path) -> None:
-    v1 = write_options(
-        tmp_path / "v1.gpkg", terraces=[TERRACE], walls=[WALL], keep=[KEEP]
-    )
+    v1 = write_options(tmp_path / "v1.gpkg", terraces=[TERRACE], walls=[WALL], keep=[KEEP])
     v2 = write_options(
         tmp_path / "v2.gpkg",
         terraces=[TERRACE],
@@ -90,7 +93,10 @@ def test_version_1_file_opens_as_version_2_with_no_objects_and_the_same_features
         (object_feature("deck", FENCE), "geometry is LineString, expected Polygon"),
         (object_feature("fence", DECK), "geometry is Polygon, expected LineString"),
         (object_feature("deck", DECK, option="D"), "option"),
-        (object_feature("deck", DECK, params={"rail": {"value": True, "source": "default"}}), "missing"),
+        (
+            object_feature("deck", DECK, params={"rail": {"value": True, "source": "default"}}),
+            "missing",
+        ),
     ],
 )
 def test_bad_objects_are_refused_with_the_reason(tmp_path, feature_, message) -> None:

@@ -54,6 +54,14 @@ def write_json(path: Path, value: Any) -> None:
     atomic_write(path, json.dumps(value, allow_nan=False, ensure_ascii=False))
 
 
+def migrate_draft_dict(raw: dict) -> dict:
+    """A stored draft as the current version (ADR 0023): version 1 gains `objects: []` and
+    nothing else changes. Any other version is returned as it is, for the caller to refuse."""
+    if raw.get("version") == 1:
+        return {**raw, "version": 2, "objects": []}
+    return raw
+
+
 class Request(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
