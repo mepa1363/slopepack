@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 
-from slopepack.packschema import Pack
 from slopepack.pack_structures import (
     EAVE_FILE,
     MAX_EAVE_M,
@@ -19,6 +18,7 @@ from slopepack.pack_structures import (
     read_eave_confirmations,
     write_eave_confirmation,
 )
+from slopepack.packschema import Pack
 from slopepack.steps.derive import derive
 from slopepack.steps.package import package
 from slopepack.steps.surfaces import VerticalAccuracy, acquire_surfaces
