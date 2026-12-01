@@ -96,6 +96,7 @@ legend { padding: 0 4px; font-weight: 650; }
 .field { display: grid; gap: 5px; font-size: 13px; min-width: 0; }
 .field > span { font-weight: 650; }
 .toggle { display: flex; align-items: flex-start; gap: 8px; min-height: 28px; font-size: 13px; cursor: pointer; line-height: 1.4; }
+.toggle:has(input:disabled) { cursor: default; opacity: .6; }
 .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .library-list, .create-panel { background: var(--paper); border: 1px solid var(--line); padding: 20px; border-radius: var(--radius); }
 .create-panel { margin-bottom: 24px; }

@@ -30,6 +30,7 @@ from slopepack.steps.clip import clip as clip_step
 from slopepack.steps.dem import dem as dem_step
 from slopepack.steps.derive import derive as derive_step
 from slopepack.steps.fuse import fuse as fuse_step
+from slopepack.steps.ground_qa import ground_qa as ground_qa_step
 from slopepack.steps.package import package as package_step
 from slopepack.steps.package import write_scan_workspace
 from slopepack.steps.qa import qa as qa_step
@@ -286,6 +287,32 @@ def clip(
         typer.echo(f"clip failed: {e}", err=True)
         raise typer.Exit(code=1) from e
     typer.echo(f"DEM: {result['dem']}" + (" (up to date)" if result["skipped"] else ""))
+
+
+@app.command()
+@coordinated
+def ground_qa(
+    surfaces: Annotated[
+        Path, typer.Option(help="Federal observation bundle written by `slopepack surfaces`.")
+    ],
+    lot: LotOpt = Path("."),
+) -> None:
+    """Measure the federal DTM against the accepted City ground on bare ground only."""
+    try:
+        run = ground_qa_step(LotPaths(lot), surfaces)
+    except _STEP_ERRORS as error:
+        typer.echo(f"ground-qa failed: {error}", err=True)
+        raise typer.Exit(code=1) from error
+    result = run.result
+    if result.status != "measured":
+        typer.echo(f"ground-qa unknown: {result.reason} (work/ground_qa.json)", err=True)
+        raise typer.Exit(code=1)
+    typer.echo(
+        f"ground-qa: offset {result.offset_m:+.3f} m (federal minus City), spread "
+        f"{result.spread_m:.3f} m, {result.n_cells} cells; uncertainty of the offset not derived"
+        + (" (up to date)" if run.skipped else "")
+        + " (work/ground_qa.json)"
+    )
 
 
 @app.command()

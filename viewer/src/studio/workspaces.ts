@@ -87,8 +87,7 @@ class Viewport {
     return el("div", "layer-options", ...layers.filter(([key]) => this.pack.structures || !structureLayers.includes(key)).map(([key, name]) => {
       if (key === "fences" && fenceState.disabled) {
         // Nothing to show: the toggle is off and disabled, and says what to do instead.
-        const box = toggle(name, false);
-        box.querySelector("input")!.disabled = true;
+        const box = toggle(name, false, undefined, true);
         return el("div", "layer-empty", box, el("small", "muted", fenceState.message),
           action("Draw a fence", () => { sessionRemember(`sp-place-tool-${this.ctx.project.id}`, "fence"); this.ctx.open("Design"); }, "quiet"));
       }
