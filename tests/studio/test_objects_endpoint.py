@@ -9,8 +9,6 @@ from shapely.geometry import shape
 
 from slopepack import gdalcli
 from slopepack.options import load_options
-from slopepack.sources import hrdem
-from slopepack.steps.derive import derive
 from slopepack.studio import design, engine
 from slopepack.studio import objects as studio_objects
 from slopepack.studio.core import Job, StudioError, studio_dir
@@ -19,29 +17,6 @@ from slopepack.studio.server import ObjectAddRequest, ObjectUpdateRequest
 DAY = date(2026, 12, 1)
 DECK, FENCE = "d" * 32, "f" * 32
 PROJECT = "NRCAN-Pair_utm11_2020-1m"
-
-
-@pytest.fixture
-def lot_at_2(city_lot, monkeypatch):
-    """A built Studio project with an option A and no features, at revision 2."""
-    if not engine.VIEWER.is_file():
-        pytest.skip("Run npm run build in viewer/ to test Studio.")
-    lot, serve = city_lot
-    monkeypatch.setitem(hrdem.PROJECT_VERTICAL_ACCURACY_M, PROJECT, (0.3, "test record"))
-    catalogue = serve(epsg=2955)
-    derive(lot)
-    monkeypatch.setattr(engine, "HrdemClient", lambda http: catalogue)
-    monkeypatch.setattr(engine, "_select", lambda *a, **k: {"dls": None})
-    monkeypatch.setattr(engine, "dem", lambda *a, **k: {})
-    monkeypatch.setattr(engine, "clip", lambda *a, **k: {})
-    monkeypatch.setattr(engine, "derive", lambda *a, **k: {})
-    studio_dir(lot).mkdir(exist_ok=True)
-    engine.build(lot, job(lot), 0, None, None)
-    snapshot = design.draft_state(lot)
-    design.save_draft(
-        lot, 1, design.Draft(options={"A": "Deck"}), "edit", snapshot["source_options_sha"]
-    )
-    return lot
 
 
 def job(lot) -> Job:
