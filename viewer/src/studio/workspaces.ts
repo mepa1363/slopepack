@@ -551,7 +551,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   for (const c of checkedObjects ?? []) {
     if (c.floor_level_m?.value != null) floors[c.id] = c.floor_level_m.value - ctx.site.pack.origin.h;
   }
-  const objectHost = el("div", "object-host");
+  const libraryHost = el("div", "object-host"), objectsHost = el("div", "object-host");
   const objectTurn = (id: string, delta: number) => {
     const o = optionObjects.find(x => x.id === id);
     if (o) void ctx.run(`/objects/${id}`, { heading_deg: (((o.heading_deg + delta) % 360) + 360) % 360 }, "PUT");
@@ -561,7 +561,10 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     slot, objects: optionObjects, checks: checkedObjects, checksStatus: ctx.checks.status, placing,
     selected: pickedObject, onTool: chooseTool, onSelect: pickObject, onTurn: objectTurn, onDelete: objectDelete, headings: {},
   });
-  const refreshObjects = () => replace(objectHost, libraryPanel(objectInput()), objectsPanel(objectInput()));
+  const refreshObjects = () => {
+    replace(libraryHost, libraryPanel(objectInput()));
+    replace(objectsHost, objectsPanel(objectInput()));
+  };
   function objectScene(): ObjectScene {
     return {
       objects: toLocalObjects(draft.objects ?? [], origin, slot), floors, selected: pickedObject, tool: placing,
@@ -592,7 +595,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     refreshObjects();
     viewport.render();
   }
-  const left = el("aside", "rail left", el("h2", "", "Draw"), tools, snap, hint, objectHost,
+  const left = el("aside", "rail left", el("h2", "", "Draw"), tools, snap, hint, libraryHost,
     el("div", "history", action("Undo", () => history("undo"), "", !ctx.draft.can_undo),
       action("Redo", () => history("redo"), "", !ctx.draft.can_redo)), el("h2", "", "In this option"));
   for (const kind of ["terrace", "wall", "keep", "section"] as const) {
@@ -645,7 +648,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
         action(editing ? "Apply edit" : "Finish drawing", finish, "primary"),
         editing ? action("Delete feature", deleteFeature, "danger") : action("Cancel drawing", () => start(null), "quiet"));
     }
-    inspector.append(el("div", "recalc-card", el("h3", "", "Results"),
+    inspector.append(objectsHost, el("div", "recalc-card", el("h3", "", "Results"),
       ctx.checks.status === "current" ? statusChip("current", ctx.checks.revision)
         : statusChip(ctx.checks.status, ctx.checks.status === "stale" ? ctx.checks.revision : undefined),
       el("div", "button-row", action("Check drawing", () => {

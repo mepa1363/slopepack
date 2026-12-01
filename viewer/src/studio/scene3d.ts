@@ -13,6 +13,8 @@ import type { Site, Slot } from "./types";
 import type { Visibility, Layer } from "./spatial";
 import { el } from "./ui";
 
+const SCENE_BACKGROUND = 0xe7ebe3;
+
 export function renderScene(
   container: HTMLElement, site: Site, pack: Pack, slot: Slot | null, visibility: Visibility,
   marker: Point | undefined, onPick: (point: Point) => void, savedCamera?: number[],
@@ -23,7 +25,7 @@ export function renderScene(
   container.append(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setClearColor(0xe7ebe3);
+  renderer.setClearColor(SCENE_BACKGROUND);
   const built = buildScene(pack, site.terrain);
   const groups = buildOptionGroups(pack, (o, x, y) => designHeightAt(pack, site.terrain, o, x, y));
   for (const [key, group] of groups) {
@@ -156,7 +158,14 @@ export function renderScene(
     lost = true;
     container.append(failure);
   };
-  const onContextRestored = () => { if (disposed) return; lost = false; failure.remove(); render(); };
+  const onContextRestored = () => {
+    if (disposed) return;
+    lost = false;
+    failure.remove();
+    // three.js rebuilds its renderer state on restore, which resets the clear colour to black.
+    renderer.setClearColor(SCENE_BACKGROUND);
+    render();
+  };
   canvas.addEventListener("webglcontextlost", onContextLost);
   canvas.addEventListener("webglcontextrestored", onContextRestored);
   let down: Point = [0, 0];

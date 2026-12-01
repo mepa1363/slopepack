@@ -353,3 +353,5 @@ button.compact-tools { display: none; }
 .badge.placeholder { background: #fff4cc; border-color: #c9a000; }
 .badge.designed { background: #2b2b2b; color: #fff; border-color: #2b2b2b; }
 .massing-label.designed { background: #2b2b2b; color: #fff; }
+/* The viewport keeps its own height when a rail grows (long object checks); the page scrolls past it. */
+.spatial-grid > .viewport { align-self: start; position: sticky; top: 8px; height: min(690px, max(540px, calc(100dvh - 220px))); }
