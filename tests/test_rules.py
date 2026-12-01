@@ -147,3 +147,31 @@ def test_confirmed_rules_match_the_reviewed_allowlist() -> None:
     confirmed = sorted(k for k, v in flat.items() if v.status == "confirmed")
     assert confirmed == sorted(allowed)
     assert set(allowed) <= set(flat)
+
+
+OBJECT_PLACEHOLDERS = (
+    "deck.min_setback_m",
+    "deck.rail_height_m",
+    "pergola.max_height_m",
+    "fire_pit.min_clearance_to_house_m",
+    "fire_pit.min_clearance_to_fence_m",
+)
+
+
+def test_the_object_rules_are_placeholders_with_a_source_and_no_confirmation() -> None:
+    flat = load_rules(BUNDLED).flat()
+    for name in OBJECT_PLACEHOLDERS:
+        rule = flat[name]
+        assert rule.status == "placeholder", name
+        assert rule.source.startswith("PLACEHOLDER"), name
+        assert rule.confirmed_by is None and rule.citation is None, name
+    assert json.loads(Path("tests/fixtures/confirmed_rules.json").read_text()) == []
+
+
+def test_a_rules_file_from_before_the_object_rules_still_loads(tmp_path) -> None:
+    def drop(d):
+        for group in ("deck", "pergola", "fire_pit"):
+            del d[group]
+
+    flat = load_rules(_write(tmp_path, drop)).flat()
+    assert not any(name in flat for name in OBJECT_PLACEHOLDERS)
