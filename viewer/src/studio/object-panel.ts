@@ -47,6 +47,9 @@ export interface PanelInput {
   checksStatus: "missing" | "current" | "stale";
   placing: ObjectKind | null;
   selected: string | null;
+  /** Freehand drawing is armed (ADR 0024). */
+  drawing: boolean;
+  onDraw: () => void;
   onTool: (kind: ObjectKind | null) => void;
   onSelect: (id: string | null) => void;
   onTurn: (id: string, deltaDeg: number) => void;
@@ -56,7 +59,7 @@ export interface PanelInput {
 }
 
 export function libraryPanel(input: PanelInput): HTMLElement {
-  const buttons = OBJECT_LIBRARY.map(item => {
+  const buttons: HTMLButtonElement[] = OBJECT_LIBRARY.map(item => {
     const b = action(item.label, () => input.onTool(input.placing === item.kind ? null : item.kind),
       input.placing === item.kind ? "active-option" : "", input.slot == null);
     b.setAttribute("aria-pressed", String(input.placing === item.kind));
@@ -64,6 +67,11 @@ export function libraryPanel(input: PanelInput): HTMLElement {
     b.dataset.kind = item.kind;
     return b;
   });
+  const draw = action("Draw shape", input.onDraw, input.drawing ? "active-option" : "", input.slot == null);
+  draw.setAttribute("aria-pressed", String(input.drawing));
+  draw.title = "Sketch an outline on the 3D yard, then say what it is.";
+  draw.dataset.kind = "draw";
+  buttons.push(draw);
   const active = OBJECT_LIBRARY.find(i => i.kind === input.placing);
   return el("section", "object-library", el("h2", "", "Place"),
     el("div", "tool-buttons place-library", ...buttons),

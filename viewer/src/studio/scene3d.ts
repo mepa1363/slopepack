@@ -8,6 +8,7 @@ import {
   buildObjects, CLICK_DRAG_M, headingToward, objectCentre, rotatePointsAbout, translatePoints,
   type LocalObject, type ObjectScene,
 } from "./objects3d.ts";
+import { addSample } from "./drawing.ts";
 import { buildOptionGroups, buildScene, toThree } from "../scene";
 import type { Site, Slot } from "./types";
 import type { Visibility, Layer } from "./spatial";
@@ -191,6 +192,22 @@ export function renderScene(
     }
     return null;
   };
+  const reviewLine = (points: Point[] | null, closed: boolean, color: number) => {
+    if (!points || points.length < 2) return;
+    const vectors = points.map(([x, y]) => toThree(x, y, (Number.isFinite(groundAt(x, y)) ? groundAt(x, y) : 0) + 0.15));
+    const geometry = new THREE.BufferGeometry().setFromPoints(vectors);
+    const material = new THREE.LineBasicMaterial({ color });
+    built.scene.add(closed ? new THREE.LineLoop(geometry, material) : new THREE.Line(geometry, material));
+  };
+  const draw = objectScene?.draw;
+  if (draw) { reviewLine(draw.raw, false, 0x8a8f95); reviewLine(draw.cleaned, draw.closed, 0xffcc00); }
+  let ink: { points: Point[]; misses: number } | null = null;
+  const sample = (e: MouseEvent) => {
+    if (!ink) return;
+    const p = terrainAt(e);
+    if (p) addSample(ink.points, p); else ink.misses++;
+    drawGhost(ink.points.length > 1 ? ink.points : [...ink.points, ...ink.points], false);
+  };
   type Drag = { mode: "move" | "rotate" | "fence"; object?: LocalObject; start: Point; offset: Point; current: Point };
   let drag: Drag | null = null;
   let suppressClick = false;
@@ -220,6 +237,13 @@ export function renderScene(
     down = [e.clientX, e.clientY];
     suppressClick = false;
     if (!objectScene) return;
+    if (draw?.active) {
+      ink = { points: [], misses: 0 };
+      controls.enabled = false;
+      canvas.setPointerCapture(e.pointerId);
+      sample(e);
+      return;
+    }
     const p = terrainAt(e);
     if (objectScene.tool === "fence" && p) {
       drag = { mode: "fence", start: p, offset: [0, 0], current: p };
@@ -233,12 +257,22 @@ export function renderScene(
     }
     if (drag) { controls.enabled = false; canvas.setPointerCapture(e.pointerId); }
   });
+  const endInk = () => { ink = null; controls.enabled = true; clearGhost(); render(); };
   canvas.addEventListener("pointermove", e => {
+    if (ink) { sample(e); return; }
     if (!drag) return;
     const p = terrainAt(e);
     if (p) { drag.current = p; updateGhost(drag); }
   });
   canvas.addEventListener("pointerup", e => {
+    if (ink && draw) {
+      sample(e);
+      const done = ink;
+      suppressClick = true;
+      endInk();
+      draw.onStroke(done.points, done.misses);
+      return;
+    }
     if (!drag || !objectScene) return;
     const d = drag;
     const p = terrainAt(e) ?? d.current;
@@ -250,10 +284,16 @@ export function renderScene(
     else if (d.mode === "move") objectScene.onMove(d.object!.id, [p[0] - d.offset[0], p[1] - d.offset[1]]);
     else objectScene.onRotate(d.object!.id, headingToward(objectCentre(d.object!), p));
   });
-  canvas.addEventListener("pointercancel", () => { if (drag) { suppressClick = true; endDrag(); } });
-  const escape = (e: KeyboardEvent) => { if (e.key === "Escape" && drag) endDrag(); };
+  canvas.addEventListener("pointercancel", () => {
+    if (ink) { suppressClick = true; endInk(); }
+    if (drag) { suppressClick = true; endDrag(); }
+  });
+  const escape = (e: KeyboardEvent) => {
+    if (e.key === "Escape" && ink) endInk();
+    if (e.key === "Escape" && drag) endDrag();
+  };
   window.addEventListener("keydown", escape);
-  if (objectScene?.tool) canvas.style.cursor = "crosshair";
+  if (objectScene?.tool || draw?.active) canvas.style.cursor = "crosshair";
   canvas.addEventListener("click", e => {
     if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || suppressClick) return;
     const p = terrainAt(e);

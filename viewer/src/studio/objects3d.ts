@@ -297,6 +297,18 @@ export function buildObjects(objects: LocalObject[], ground: Ground, options: Bu
   return { group, labels, handles };
 }
 
+/** Freehand drawing in the 3D view (ADR 0024). Points are local metres, like every other scene point. */
+export interface DrawScene {
+  /** True while the pen is armed: a press-drag-release stroke is captured instead of orbiting. */
+  active: boolean;
+  /** The stroke under review as drawn, and the engine's cleaned shape; both optional. */
+  raw: Point[] | null;
+  cleaned: Point[] | null;
+  closed: boolean;
+  /** A finished stroke: the ground hits in order, and how many samples missed the ground. */
+  onStroke: (points: Point[], misses: number) => void;
+}
+
 /** What the 3D view needs to draw placed objects and to place, select, move and turn them. */
 export interface ObjectScene {
   objects: LocalObject[];
@@ -308,6 +320,7 @@ export interface ObjectScene {
   onSelect: (id: string | null) => void;
   onMove: (id: string, centre: Point) => void;
   onRotate: (id: string, headingDeg: number) => void;
+  draw?: DrawScene;
 }
 
 /** A drag shorter than this (m) is a click: place at the point, or select. A drawing tolerance. */
