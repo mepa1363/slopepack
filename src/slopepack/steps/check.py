@@ -39,6 +39,7 @@ from slopepack.design import (
     takeoff,
     wall_heights,
 )
+from slopepack.object_checks import check_objects
 from slopepack.options import Options, load_options, refuse_unsaved_edits
 from slopepack.project import Lock, LotPaths, ProjectConfig, atomic_write, fingerprint, hash_files
 from slopepack.provenance import Provenance, RasterProvenance
@@ -48,7 +49,7 @@ from slopepack.spatial_integrity import grading_issues
 from slopepack.steps.fuse import surface_inputs
 
 STEP = "check"
-STEP_VERSION = 5
+STEP_VERSION = 6
 LEVEL_MARGIN_M = 3.0  # a design level this far outside the DEM's heights is probably relative
 NOT_CHECKED = [
     "property-line setbacks",
@@ -207,7 +208,7 @@ def check(
     result_options: list[OptionChecks] = []
     options_json: list[dict[str, Any]] = []
     walls_json: dict[str, list[dict[str, Any]]] = {}
-    for opt in sorted({t.option for t in options.terraces}):
+    for opt in sorted({t.option for t in options.terraces} | {o.option for o in options.objects}):
         terraces = [t for t in options.terraces if t.option == opt]
         walls = [w for w in options.walls if w.option == opt]
         parts = [cut_fill(surface, t, keep_all) for t in terraces]
@@ -356,6 +357,9 @@ def check(
                     dr, set(prov), "foundation_drainage.foundation_offset_m" in flat
                 ),
                 takeoff=takeoff_q,
+                objects=check_objects(
+                    [o for o in options.objects if o.option == opt], surface, site, flat, prov
+                ),
             )
         )
         options_json.append(

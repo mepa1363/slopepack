@@ -110,6 +110,46 @@ class Drainage(_M):
         return self
 
 
+class ObjectRuleCheck(_M):
+    """One check of a design object. A check that rests on a placeholder rule is never pass or fail:
+    it is `unknown`, and `indicative` shows what it would be if the placeholder were right."""
+
+    name: str
+    status: Check
+    reason: str
+    rule: str | None = None  # dotted rule name when the check depends on one
+    rule_status: Literal["confirmed", "default", "placeholder"] | None = None
+    indicative: Check | None = None
+    prov: list[str] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _honest(self) -> "ObjectRuleCheck":
+        if self.rule_status == "placeholder" and self.status != "unknown":
+            raise ValueError(f"{self.name}: a check on a placeholder rule must be unknown")
+        if self.indicative is not None and self.rule_status != "placeholder":
+            raise ValueError(f"{self.name}: only a placeholder rule gives an indicative result")
+        if not self.reason.strip():
+            raise ValueError(f"{self.name}: a check needs a reason")
+        return self
+
+
+class ObjectCheck(_M):
+    """Engine values and checks of one placed object (ADR 0023). Values come from the terrain
+    surface, never from the viewer. `ground_*` and the deck values rest on the ground under it."""
+
+    id: str
+    kind: str
+    footprint_area_m2: Quantity | None = None  # a fence has a length instead
+    length_m: Quantity | None = None
+    ground_height_m: Quantity
+    ground_drop_m: Quantity
+    floor_level_m: Quantity | None = None  # deck: ground at its near edge + top above ground
+    clearance_min_m: Quantity | None = None  # deck: floor - the highest ground under it (ADR 0014)
+    clearance_far_end_m: Quantity | None = None  # deck: floor - ground at the far edge midpoint
+    soil_to_add_m3: Quantity | None = None  # planting bed
+    checks: list[ObjectRuleCheck]
+
+
 class Takeoff(_M):
     block_courses: Quantity
     base_gravel_m3: Quantity
@@ -137,6 +177,7 @@ class OptionChecks(_M):
     publication_findings: list[PublicationFinding] = Field(default_factory=list)
     drainage: Drainage
     takeoff: Takeoff
+    objects: list[ObjectCheck] = Field(default_factory=list)
 
 
 class ChecksDoc(_M):
@@ -150,7 +191,8 @@ class ChecksDoc(_M):
     @model_validator(mode="after")
     def _every_prov_key_resolves(self) -> "ChecksDoc":
         findings = (finding for option in self.options for finding in option.publication_findings)
-        for q in [*_quantities(self), *findings]:
+        rule_checks = (c for option in self.options for o in option.objects for c in o.checks)
+        for q in [*_quantities(self), *findings, *rule_checks]:
             for key in q.prov:
                 known = (
                     key[len("rules.") :] in self.rules
