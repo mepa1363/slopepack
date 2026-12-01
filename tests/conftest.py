@@ -117,5 +117,14 @@ def make_plane_lot(lot: LotPaths, a: float, b: float, cxy: float = 0.0) -> None:
     clip(lot)
 
 
+@pytest.fixture(autouse=True)
+def _no_recorded_vertical_accuracy(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests start with no recorded accuracy so each one states the figure it relies on."""
+    from slopepack.sources import hrdem
+
+    for key in list(hrdem.PROJECT_VERTICAL_ACCURACY_M):  # in place: steps import the same dict
+        monkeypatch.delitem(hrdem.PROJECT_VERTICAL_ACCURACY_M, key)
+
+
 from tests.strict_mode import *  # noqa: E402,F403  (pytest hooks, see strict_mode.py)
 from tests.surface_pair import city_lot  # noqa: E402,F401  (fixture)

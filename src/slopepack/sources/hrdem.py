@@ -34,10 +34,21 @@ MAX_WINDOW_AREA_M2 = 1_000_000  # refuse absurd windows (a wrongly resolved lot)
 # project metadata geodatabase (HRDEM Product Specification s7.5: "the accuracy value in the File
 # Geodatabase of the project metadata"), which the download host refuses to automated clients.
 # The product specification gives only a bound for the whole product ("generally better than
-# 1 m"), which is not a sigma. So this stays empty until a project's figure is read from its
-# metadata and recorded here with the file it came from. Heights then have no sigma and are
-# `unknown` (ADR 0022). Never put an estimate in this table.
-PROJECT_VERTICAL_ACCURACY_M: dict[str, tuple[float, str]] = {}
+# 1 m"), which is not a sigma. The project's own figure could not be read (403), so the owner
+# decided on 2026-12-01 to record NRCan's published guideline target instead: non-vegetated
+# vertical accuracy at 95% of 19.6 cm (1.96 x RMSEz of 10 cm), so sigma = 0.196 / 1.96 = 0.10 m.
+# That is a requirement for federal LiDAR projects, not a measurement for this project, and the
+# source string says so. Replace it with the project's metadata figure, or with the measured
+# bare-ground offset against the City DEM, when either is available. Add no other estimate here.
+_GUIDELINE_SIGMA_M = 0.10
+_GUIDELINE_SOURCE = (
+    "NRCan Federal Airborne LiDAR Data Acquisition Guideline: non-vegetated vertical accuracy "
+    "95% <= 19.6 cm (RMSEz 10 cm), so sigma 0.10 m. A guideline target, not measured for this "
+    "project; the project metadata could not be downloaded"
+)
+PROJECT_VERTICAL_ACCURACY_M: dict[str, tuple[float, str]] = {
+    "NRCAN-Calgary_West_utm11_2020-1m": (_GUIDELINE_SIGMA_M, _GUIDELINE_SOURCE),
+}
 _ID_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 _GDAL_ENV = {
     "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",

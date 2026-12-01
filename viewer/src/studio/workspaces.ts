@@ -239,7 +239,7 @@ function structuresCard(ctx: WorkspaceContext): HTMLElement {
   if (house && eave) {
     const estimate = `Estimated from the ${year(s.acquired)} surface model (${s.acquired}).`;
     if (house.eave) {
-      row("Eave", heightText(eave.value, eave.sigma, fmt), `Confirmed by you on ${house.eave.confirmed}; uncertainty assumed. ` +
+      row("Eave", heightText(eave.value, eave.sigma, fmt), `Confirmed by you on ${house.eave.confirmed}; shown with its estimated accuracy. ` +
         `The surface model's lower roof (not the eave) was ${heightText(house.eave.estimate_m, house.sigma_v_m, fmt)}, ${s.acquired}.`);
     } else row("Lower roof", heightText(eave.value, eave.sigma, fmt), estimate);
     row("Upper roof", heightText(house.upper_roof_m!, house.sigma_v_m, fmt), estimate + " The roof shape is a schematic block.");
