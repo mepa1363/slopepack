@@ -28,7 +28,7 @@ from slopepack.steps import ground_qa as gq
 from slopepack.steps.clip import clip
 from slopepack.steps.ground_qa import GroundAccuracy, ground_qa
 from slopepack.steps.surfaces import acquire_surfaces
-from tests.conftest import FOOTPRINT, NODATA, PARCEL, make_plane_lot
+from tests.conftest import FOOTPRINT, NODATA, make_plane_lot
 from tests.surface_pair import Catalogue
 from tests.test_city20 import needs_grids
 
