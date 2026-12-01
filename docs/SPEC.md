@@ -126,6 +126,15 @@ rules: rules/calgary.yaml
 
 Studio writes this GeoPackage from a validated projected draft. The CLI supports GeoPackages authored externally. Rules enforced by the loader (`slopepack.options`): EPSG:2955 only (never reprojected), 2D only (no Z), valid non-empty geometry, same-option terraces overlap by at most 0.01 m2, walls are at least 0.25 m long and lie within 0.25 m of a terrace boundary of their own option, `terraces` has at least one feature. An open QGIS project with unsaved edits (a non-empty `-wal` file) is refused. Layer and column names match case-insensitively. All problems are reported together with layer and fid.
 
+### Homeowner track additions (planned, P1/P2: not built)
+
+These entries describe planned contracts so later work has one place to look. Nothing here is implemented or tested yet. Do not rely on it. See [ADR 0022](adr/0022-house-and-tree-heights.md) and [ADR 0023](adr/0023-design-objects-schema.md).
+
+- **`objects` layer in `options.gpkg` (planned, P2).** Polygon, or line for `fence`. Fields: `option` (A/B/C), `kind` (`deck`, `pergola`, `fire_pit`, `planting`, `fence`), `heading_deg`, per-kind numbers, and status `designed`. The loader keeps the existing rules (EPSG:2955, 2D, valid, non-empty).
+- **`structures` section in `pack.json` (planned, P1).** House massing and tree candidates. Each has a height from the DSM minus DTM bundle (eave p25, ridge p95, trees by local maxima above 2 m), status `inferred`, `sigma_v_m`, acquisition date and source.
+- **New rule entries (planned, P2).** `deck.min_setback_m`, `deck.rail_height_m`, `pergola.max_height_m`, `fire_pit.min_clearance_to_house_m` and `fire_pit.min_clearance_to_fence_m`. All are PLACEHOLDER until the owner confirms them. A check that depends on one returns `unknown`.
+- **Deck clearance (planned, P2).** The ADR 0014 clearance logic ported to Python checks. The check returns pass, fail or unknown, with a reason.
+
 ### rules/calgary.yaml
 
 ```yaml
