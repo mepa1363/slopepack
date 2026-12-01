@@ -192,6 +192,8 @@ Users can skip capture, return to any earlier stage and reopen the project after
 
 **Commit:** Atomic validated GeoPackage writer; map UI stable IDs to feature IDs. Recalculate using current accepted surface and rules; check revisions must match. Undo/redo applies to committed edit commands; restore dirty state after restart. Cancel incomplete gestures safely. Show stale values only with prominent revision label and prevent their export as current.
 
+**Objects (homeowner P2, built; ADR 0023):** The Design left rail has a Place panel with the five objects (Deck, Pergola, Fire pit, Planting, Fence). With an option chosen, pick one and click the 3D yard to place it (a fence: press where it starts and drag to where it ends; a short drag is a click). Drag an object to move it; drag the round handle at its long end, or use Turn left and Turn right, to turn it; Delete removes it. There are no typed numbers: every size is an engine default and the card says so. Placed objects are opaque and labelled "designed by you", unlike the hatched inferred items. Each edit is one job (`POST/PUT/DELETE /projects/p/objects`) that rewrites the design, runs the checks and prepares the preview in one transaction, so the Placed objects card in the inspector always shows engine values (value with sigma or range) and every check as pass, fail or unknown with its reason. A check on a placeholder rule shows `unknown`, the word "placeholder" and the indicative result. Studio computes none of these numbers. Escape stops placing. On a phone the library is in the tools drawer.
+
 **Acceptance:** Create two alternatives visually with no terminal/QGIS; edit a polygon and grade, duplicate, undo/redo, reopen; invalid overlap and wall placement blocked. Exact synthetic cut/fill and wall checks equal engine output, independent of UI camera or display scaling.
 
 <!-- PAGE -->
@@ -316,6 +318,8 @@ All routes below are proposed, under `/api/v1`; use project id `p` and job id `j
 | POST /projects/p/uploads | Allowed file role, safe server file ID, size/hash; metadata or scan files |
 | GET /projects/p/surfaces; PUT /projects/p/active-surface | Inspect base/candidate; explicit acceptance of eligible surface and expected revision |
 | GET /projects/p/draft; PUT /projects/p/draft | Versioned geometry and IDs; optimistic revision check; autosave draft |
+| POST /projects/p/objects; PUT, DELETE /projects/p/objects/o | Add, move or turn, delete a design object by a point (EPSG:2955); expected revision; returns a job |
+| PUT /projects/p/trees | Confirm or remove a tree candidate by fingerprint; expected revision; returns a job |
 | POST /projects/p/validate-design | Return all issues; commit valid GPKG when requested and matching revision |
 | GET /projects/p/checks | Canonical checks, normalized options and input fingerprints, freshness |
 | GET /projects/p/artifacts/id | Authorized project-scoped asset read; allowlisted types; no raw arbitrary paths |
