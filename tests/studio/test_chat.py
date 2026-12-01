@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 from shapely.geometry import shape
-from tests.studio.test_objects_endpoint import DAY, DECK, add_deck, job, lot_at_2  # noqa: F401
+from tests.studio.test_objects_endpoint import DAY, add_deck, job
 
 from slopepack.options import load_options
 from slopepack.sources import llm
@@ -42,7 +42,7 @@ def objects_of(lot) -> list[dict]:
     return engine.state(lot)["draft"]["objects"]
 
 
-def test_a_deck_with_written_sizes_is_added_with_user_set_params(lot_at_2) -> None:  # noqa: F811
+def test_a_deck_with_written_sizes_is_added_with_user_set_params(lot_at_2) -> None:
     lot = lot_at_2
     result, provider = say(lot, "add_deck_sizes", "Add a deck 5 by 4 m")
     assert (result["outcome"], result["revision"], result["check_revision"]) == ("applied", 3, 3)
@@ -63,7 +63,7 @@ def test_a_deck_with_written_sizes_is_added_with_user_set_params(lot_at_2) -> No
     assert provider.payloads[0]["model"] == "claude-sonnet-5-5"
 
 
-def test_a_deck_without_sizes_uses_labelled_defaults(lot_at_2) -> None:  # noqa: F811
+def test_a_deck_without_sizes_uses_labelled_defaults(lot_at_2) -> None:
     lot = lot_at_2
     result, _ = say(lot, "add_deck_default", "Put a deck off the back door, big enough for a table")
     assert result["outcome"] == "applied"
@@ -74,7 +74,7 @@ def test_a_deck_without_sizes_uses_labelled_defaults(lot_at_2) -> None:  # noqa:
     assert "Placed from a chat request" in deck["provenance"]["method"]
 
 
-def test_a_relative_resize_in_feet_is_converted_and_added_by_the_engine(lot_at_2) -> None:  # noqa: F811
+def test_a_relative_resize_in_feet_is_converted_and_added_by_the_engine(lot_at_2) -> None:
     lot = lot_at_2
     add_deck(lot)
     result, _ = say(lot, "widen_feet", "make the deck 2 feet wider", expected=3)
@@ -89,14 +89,14 @@ def test_a_relative_resize_in_feet_is_converted_and_added_by_the_engine(lot_at_2
     assert "except the sizes noted below" in deck["provenance"]["method"]
 
 
-def test_a_smaller_change_carries_its_sign(lot_at_2) -> None:  # noqa: F811
+def test_a_smaller_change_carries_its_sign(lot_at_2) -> None:
     lot = lot_at_2
     add_deck(lot)
     say(lot, "shrink_by_feet", "make the deck 2 feet narrower", expected=3)
     assert objects_of(lot)[0]["params"]["width_m"]["value"] == pytest.approx(2.9904)
 
 
-def test_an_ungrounded_number_refuses_and_changes_nothing(lot_at_2) -> None:  # noqa: F811
+def test_an_ungrounded_number_refuses_and_changes_nothing(lot_at_2) -> None:
     lot = lot_at_2
     add_deck(lot)
     before = (lot.root / "options.gpkg").read_bytes()
@@ -112,7 +112,7 @@ def test_an_ungrounded_number_refuses_and_changes_nothing(lot_at_2) -> None:  # 
     assert (lot.root / "options.gpkg").read_bytes() == before
 
 
-def test_one_bad_operation_means_none_are_applied(lot_at_2) -> None:  # noqa: F811
+def test_one_bad_operation_means_none_are_applied(lot_at_2) -> None:
     lot = lot_at_2
     add_deck(lot)
     result, _ = say(lot, "two_ops_one_bad", "add a fire pit and widen the deck", expected=3)
@@ -120,14 +120,14 @@ def test_one_bad_operation_means_none_are_applied(lot_at_2) -> None:  # noqa: F8
 
 
 @pytest.mark.parametrize("fixture", ["unknown_op", "extra_field"])
-def test_a_reply_outside_the_schema_is_refused(lot_at_2, fixture) -> None:  # noqa: F811
+def test_a_reply_outside_the_schema_is_refused(lot_at_2, fixture) -> None:
     result, _ = say(lot_at_2, fixture, "do something")
     assert result["outcome"] == "refused"
     assert [r["code"] for r in result["refusals"]] == ["invalid_reply"]
     assert engine.state(lot_at_2)["revision"] == 2
 
 
-def test_an_unknown_object_and_a_clarify_are_refused(lot_at_2) -> None:  # noqa: F811
+def test_an_unknown_object_and_a_clarify_are_refused(lot_at_2) -> None:
     lot = lot_at_2
     result, _ = say(lot, "unknown_ref", "remove deck 9")
     assert [r["code"] for r in result["refusals"]] == ["unknown_object"]
@@ -135,7 +135,7 @@ def test_an_unknown_object_and_a_clarify_are_refused(lot_at_2) -> None:  # noqa:
     assert [r["code"] for r in result["refusals"]] == ["clarify"]
 
 
-def test_a_rule_question_on_a_placeholder_is_unknown_never_a_pass(lot_at_2) -> None:  # noqa: F811
+def test_a_rule_question_on_a_placeholder_is_unknown_never_a_pass(lot_at_2) -> None:
     lot = lot_at_2
     result, _ = say(lot, "ask_fence_rule", "how far must a fire pit be from the fence?")
     assert result["outcome"] == "answered" and result["revision"] == 2
@@ -147,7 +147,7 @@ def test_a_rule_question_on_a_placeholder_is_unknown_never_a_pass(lot_at_2) -> N
 
 
 def test_a_fire_pit_added_next_to_a_deck_reports_its_placeholder_checks_as_unknown(
-    lot_at_2,  # noqa: F811
+    lot_at_2,
 ) -> None:
     lot = lot_at_2
     add_deck(lot)
@@ -160,14 +160,14 @@ def test_a_fire_pit_added_next_to_a_deck_reports_its_placeholder_checks_as_unkno
     assert shape(pit["geometry_projected"]).centroid.distance(deck.centroid) > 2.4
 
 
-def test_move_north_three_metres_moves_the_centre_exactly(lot_at_2) -> None:  # noqa: F811
+def test_move_north_three_metres_moves_the_centre_exactly(lot_at_2) -> None:
     lot = lot_at_2
     add_deck(lot)
     say(lot, "move_north", "move the deck 3 m north", expected=3)
     assert shape(objects_of(lot)[0]["geometry_projected"]).centroid.y == pytest.approx(5_659_033.0)
 
 
-def test_removing_the_last_object_removes_the_design(lot_at_2) -> None:  # noqa: F811
+def test_removing_the_last_object_removes_the_design(lot_at_2) -> None:
     lot = lot_at_2
     add_deck(lot)
     result, _ = say(lot, "remove_deck", "remove the deck", expected=3)
@@ -175,7 +175,7 @@ def test_removing_the_last_object_removes_the_design(lot_at_2) -> None:  # noqa:
     assert not (lot.root / "options.gpkg").exists()
 
 
-def test_a_stale_revision_never_reaches_the_provider(lot_at_2) -> None:  # noqa: F811
+def test_a_stale_revision_never_reaches_the_provider(lot_at_2) -> None:
     provider = FakeProvider("add_deck_default")
     with pytest.raises(StudioError) as err:
         chat.run_chat(
@@ -185,7 +185,7 @@ def test_a_stale_revision_never_reaches_the_provider(lot_at_2) -> None:  # noqa:
     assert err.value.code == "stale_revision" and provider.payloads == []
 
 
-def test_chat_needs_the_homeowners_agreement_first(lot_at_2) -> None:  # noqa: F811
+def test_chat_needs_the_homeowners_agreement_first(lot_at_2) -> None:
     provider = FakeProvider("add_deck_default")
     with pytest.raises(StudioError) as err:
         chat.run_chat(
@@ -195,13 +195,13 @@ def test_chat_needs_the_homeowners_agreement_first(lot_at_2) -> None:  # noqa: F
     assert err.value.code == "chat_consent" and provider.payloads == []
 
 
-def test_one_undo_restores_the_design_before_a_chat_edit(lot_at_2) -> None:  # noqa: F811
+def test_one_undo_restores_the_design_before_a_chat_edit(lot_at_2) -> None:
     lot = lot_at_2
     say(lot, "add_deck_default", "a deck")
     assert engine.state(lot)["undo"][-1]["objects"] == []
 
 
-def test_the_payload_has_exactly_the_documented_content(lot_at_2) -> None:  # noqa: F811
+def test_the_payload_has_exactly_the_documented_content(lot_at_2) -> None:
     lot = lot_at_2
     add_deck(lot)
     _, provider = say(lot, "move_north", "move the deck north please", expected=3)
@@ -228,7 +228,7 @@ def test_the_payload_has_exactly_the_documented_content(lot_at_2) -> None:  # no
     assert not re.findall(r"\d{4,}", json.dumps(content))
 
 
-def test_the_log_keeps_the_conversation_locally(lot_at_2) -> None:  # noqa: F811
+def test_the_log_keeps_the_conversation_locally(lot_at_2) -> None:
     lot = lot_at_2
     say(lot, "ask_fence_rule", "how far from the fence?")
     log = chat.chat_status(lot)["log"]
@@ -236,7 +236,7 @@ def test_the_log_keeps_the_conversation_locally(lot_at_2) -> None:  # noqa: F811
     assert load_options  # imported for the gpkg-based checks above
 
 
-def test_a_ref_removed_earlier_in_the_message_cannot_be_used_again(lot_at_2) -> None:  # noqa: F811
+def test_a_ref_removed_earlier_in_the_message_cannot_be_used_again(lot_at_2) -> None:
     lot = lot_at_2
     add_deck(lot)
     reply = {

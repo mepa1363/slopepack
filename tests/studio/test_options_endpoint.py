@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from tests.studio.test_objects_endpoint import DECK, add_deck, job, lot_at_2  # noqa: F401
+from tests.studio.test_objects_endpoint import DECK, add_deck, job
 
 from slopepack.studio import design, engine, options_edit
 from slopepack.studio.core import StudioError, studio_dir
@@ -16,7 +16,7 @@ def checked_options(lot) -> dict[str, dict]:
     return {o["option"]: o for o in json.loads(pack.read_bytes())["checks"]["options"]}
 
 
-def test_duplicate_copies_the_objects_with_new_ids_and_checks_both(lot_at_2) -> None:  # noqa: F811
+def test_duplicate_copies_the_objects_with_new_ids_and_checks_both(lot_at_2) -> None:
     lot = lot_at_2
     add_deck(lot)
     ids = iter(["b" * 32])
@@ -39,7 +39,7 @@ def test_duplicate_copies_the_objects_with_new_ids_and_checks_both(lot_at_2) -> 
         assert summary["checks"]["passed"]["value"] > 0
 
 
-def test_a_fourth_option_is_refused_and_a_new_one_takes_the_first_free_slot(lot_at_2) -> None:  # noqa: F811
+def test_a_fourth_option_is_refused_and_a_new_one_takes_the_first_free_slot(lot_at_2) -> None:
     lot = lot_at_2
     add_deck(lot)
     assert options_edit.create_option(lot, job(lot), 3, name="Patio")["slot"] == "B"
@@ -52,7 +52,7 @@ def test_a_fourth_option_is_refused_and_a_new_one_takes_the_first_free_slot(lot_
     assert options_edit.create_option(lot, job(lot), 6)["slot"] == "B"
 
 
-def test_rename_and_delete_keep_the_checks_current(lot_at_2) -> None:  # noqa: F811
+def test_rename_and_delete_keep_the_checks_current(lot_at_2) -> None:
     lot = lot_at_2
     add_deck(lot)
     options_edit.create_option(lot, job(lot), 3, duplicate_of="A")
