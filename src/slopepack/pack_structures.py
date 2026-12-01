@@ -16,7 +16,14 @@ from shapely.geometry.base import BaseGeometry
 
 from slopepack.geodesy import WORKING_CRS
 from slopepack.observation_schema import SurfaceObservations
-from slopepack.packschema import PackBuilding, PackEave, PackTree, PackUnappliedEave, Structures
+from slopepack.packschema import (
+    PackBuilding,
+    PackEave,
+    PackTree,
+    PackUnappliedEave,
+    PackUnappliedTree,
+    Structures,
+)
 from slopepack.project import atomic_write
 from slopepack.provenance import Provenance, Status
 from slopepack.sources.hrdem import COLLECTION
@@ -83,8 +90,8 @@ def tree_fingerprint(x: float, y: float) -> str:
 
 def outside_parcel_m(parcel: BaseGeometry, x: float, y: float) -> float | None:
     """How far (m, to 0.1) a point is outside the parcel boundary; None if it is on or inside."""
-    distance = parcel.distance(Point(x, y))
-    return round(distance, 1) if distance > 0 else None
+    distance = round(parcel.distance(Point(x, y)), 1)
+    return distance if distance > 0 else None
 
 
 def read_tree_decisions(root: Path) -> dict[str, TreeDecision]:
@@ -266,6 +273,7 @@ def build_structures(
     ground_transform: Affine,
     confirmed: dict[str, EaveConfirmation] | None = None,
     tree_decisions: dict[str, TreeDecision] | None = None,
+    parcel_sigma_h_m: float | None = None,
 ) -> tuple[Structures, dict[str, dict[str, Provenance]]]:
     """The section plus its provenance records (none when heights are unknown).
 
@@ -319,6 +327,7 @@ def build_structures(
                 prov="structures.tree_confirmed" if confirmed_tree else "structures.tree",
                 fingerprint=fingerprint,
                 outside_parcel_m=outside_parcel_m(parcel, tree.x, tree.y),
+                parcel_sigma_h_m=parcel_sigma_h_m,
                 decided=decision.decided if decision else None,
             )
         )
@@ -391,7 +400,12 @@ def build_structures(
         else None
     )
     unapplied, unapplied_note = _unapplied(confirmed, applied)
-    lost = len(decisions) - len(seen_trees)
+    lost_trees = [
+        PackUnappliedTree(fingerprint=k, status=d.status, decided=d.decided)
+        for k, d in sorted(decisions.items())
+        if k not in seen_trees
+    ]
+    lost = len(lost_trees)
     tree_note = (
         f"{lost} tree decision{'s' if lost != 1 else ''} you made matches no tree candidate in "
         "this pack, so it was not applied."
@@ -409,6 +423,7 @@ def build_structures(
         stale=stale,
         note=note,
         unapplied_eaves=unapplied,
+        unapplied_trees=lost_trees,
         buildings=buildings,
         trees=trees,
     )

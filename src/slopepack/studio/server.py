@@ -122,15 +122,21 @@ class EaveRequest(RevisionRequest):
 
 class TreeRequest(RevisionRequest):
     """Confirm or remove a tree candidate (by its fingerprint), or with decision null take the
-    decision back; with no fingerprint every stored decision is cleared."""
+    decision back; every stored decision is cleared only with an explicit clear_all."""
 
     fingerprint: Annotated[str, Field(pattern=r"^[0-9a-f]{16}$")] | None = None
     decision: Literal["user-confirmed", "removed"] | None = None
+    clear_all: bool = False
 
     @model_validator(mode="after")
     def _a_decision_needs_a_tree(self) -> "TreeRequest":
-        if self.decision is not None and self.fingerprint is None:
-            raise ValueError("a decision needs the fingerprint of the tree it is about")
+        if self.clear_all:
+            if self.fingerprint is not None or self.decision is not None:
+                raise ValueError("clear_all stands alone: no fingerprint, no decision")
+        elif self.fingerprint is None:
+            raise ValueError(
+                "name the tree (fingerprint), or pass clear_all to clear every decision"
+            )
         return self
 
 
@@ -378,6 +384,7 @@ class Handler(BaseHTTPRequestHandler):
                     expected=req.expected_revision,
                     fingerprint=req.fingerprint,
                     decision=req.decision,
+                    clear_all=req.clear_all,
                 ),
             )
         elif tail == "/objects" and method == "POST":

@@ -114,3 +114,14 @@ def test_object_provenance_must_be_designed(tmp_path) -> None:
     path = write_options(tmp_path / "options.gpkg", terraces=[TERRACE], objects=[bad])
     with pytest.raises(OptionsError, match="provenance"):
         load_options(path)
+
+
+def test_an_empty_objects_layer_with_no_terraces_is_refused_like_an_empty_terraces_layer(
+    tmp_path,
+) -> None:
+    full = write_options(tmp_path / "full.gpkg", objects=[object_feature("deck", DECK)])
+    empty = tmp_path / "empty.gpkg"
+    gdalcli.run("ogr2ogr", ["-f", "GPKG", str(empty), str(full), "objects", "-where", "1=0"])
+    assert gdalcli.read_layer(empty, "objects") == []
+    with pytest.raises(OptionsError, match="`objects` layer is empty"):
+        load_options(empty)

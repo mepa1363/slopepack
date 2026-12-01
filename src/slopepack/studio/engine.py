@@ -1,6 +1,7 @@
 """Adapter from local Studio jobs to the existing slopepack engine."""
 
 import json
+import shlex
 import shutil
 from contextlib import contextmanager
 from datetime import date
@@ -301,7 +302,8 @@ def _outside_library_message(lot: LotPaths, file: Path) -> str:
     return (
         f"This project's DEM file {file} is outside the project folder {lot.root}, so Studio "
         "will not rebuild from it. Copy the grid and its projection file into the project "
-        f"(cp {file} {target} and cp {projection} {target.with_suffix('.prj')}), then set "
+        f"(cp {shlex.quote(str(file))} {shlex.quote(str(target))} and cp "
+        f"{shlex.quote(str(projection))} {shlex.quote(str(target.with_suffix('.prj')))}), then set "
         f"dem.file: {target} in {lot.project_yaml}. Or open Capture and upload the same .asc "
         "and .prj files. Nothing was changed."
     )
@@ -512,14 +514,17 @@ def confirm_tree(
     fingerprint: str | None,
     decision: str | None,
     *,
+    clear_all: bool = False,
     today: date | None = None,
 ) -> dict:
     """Confirm or remove one tree candidate, or with None take a decision back, and rebuild.
 
     A decision needs a candidate in the current preview (found by its fingerprint). Taking one
-    back never needs the candidate, so a stale decision can always be removed; with no fingerprint
-    every stored decision is cleared.
+    back never needs the candidate, so a stale decision can always be removed. Clearing every
+    stored decision must be asked for with ``clear_all``: a missing fingerprint is not that.
     """
+    if fingerprint is None and not clear_all:
+        raise StudioError("invalid", "Name the tree, or pass clear_all to clear every decision.")
     trusted(lot)
     current = require_revision(lot, expected)
     if current.get("surface") == "fused":
@@ -539,7 +544,7 @@ def confirm_tree(
             )
     with engine_errors(), Transaction(lot) as txn:
         try:
-            if fingerprint is None:
+            if clear_all:
                 clear_tree_decisions(lot.root)
             else:
                 write_tree_decision(lot.root, fingerprint, decision, today or date.today())  # type: ignore[arg-type]

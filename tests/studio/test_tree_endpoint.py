@@ -99,13 +99,30 @@ def test_clearing_with_no_fingerprint_removes_every_decision(built) -> None:
             {"version": 1, "decisions": {"0" * 16: {"status": "removed", "decided": "2026-01-01"}}}
         )
     )
-    engine.confirm_tree(lot, job(lot), 1, None, None, today=DAY)
+    engine.confirm_tree(lot, job(lot), 1, None, None, clear_all=True, today=DAY)
     assert not (lot.root / TREES_FILE).exists()
+
+
+def test_clearing_every_decision_must_be_asked_for_explicitly(built) -> None:
+    lot = built
+    engine.confirm_tree(lot, job(lot), 1, FP, "removed", today=DAY)
+    with pytest.raises(StudioError) as err:
+        engine.confirm_tree(lot, job(lot), 2, None, None, today=DAY)
+    assert err.value.code == "invalid" and "clear_all" in str(err.value)
+    assert (lot.root / TREES_FILE).exists() and engine.state(lot)["revision"] == 2
 
 
 def test_the_request_needs_a_fingerprint_for_a_decision() -> None:
     TreeRequest.model_validate({"expected_revision": 1, "fingerprint": FP, "decision": "removed"})
-    TreeRequest.model_validate({"expected_revision": 1, "fingerprint": None, "decision": None})
+    TreeRequest.model_validate({"expected_revision": 1, "fingerprint": FP, "decision": None})
+    TreeRequest.model_validate({"expected_revision": 1, "clear_all": True})
+    for bad in (
+        {"fingerprint": None, "decision": None},  # clearing everything is never the default
+        {"clear_all": True, "fingerprint": FP},
+        {"clear_all": True, "decision": "removed"},
+    ):
+        with pytest.raises(ValidationError):
+            TreeRequest.model_validate({"expected_revision": 1, **bad})
     for bad in (
         {"fingerprint": None, "decision": "removed"},
         {"fingerprint": "xyz", "decision": None},

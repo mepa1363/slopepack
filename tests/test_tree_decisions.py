@@ -68,6 +68,9 @@ def test_a_tree_off_the_parcel_says_by_how_much_and_one_on_it_does_not(city_lot,
     lot, serve = city_lot
     (tree,) = build(lot, serve, tmp_path, OUTSIDE)["structures"]["trees"]
     assert tree["outside_parcel_m"] == 1.5 and tree["status"] == "inferred"
+    assert (
+        tree["parcel_sigma_h_m"] == 2.0
+    )  # the parcel line's own uncertainty, so 1.5 m is "near the line"
     assert tree["fingerprint"] == tree_fingerprint(OUTSIDE[0], OUTSIDE[1])
 
 
@@ -108,6 +111,9 @@ def test_a_decision_matching_no_candidate_is_reported_not_dropped(city_lot, tmp_
     section = build(lot, serve, tmp_path)["structures"]
     assert section["trees"][0]["status"] == "inferred"
     assert "tree decision" in section["note"] and "matches no tree candidate" in section["note"]
+    assert section["unapplied_trees"] == [
+        {"fingerprint": tree_fingerprint(1.0, 2.0), "status": "removed", "decided": "2026-12-01"}
+    ]
 
 
 def test_changing_the_decisions_file_rebuilds_the_pack(city_lot, tmp_path) -> None:
@@ -128,4 +134,5 @@ def test_the_parcel_distance_is_measured_to_the_boundary() -> None:
     assert outside_parcel_m(parcel, 5.0, 5.0) is None
     assert outside_parcel_m(parcel, 11.0, 5.0) == 1.0
     assert outside_parcel_m(parcel, 13.0, 14.0) == 5.0  # 3-4-5 from the corner
+    assert outside_parcel_m(parcel, 10.04, 5.0) is None  # rounds to 0.0 m: on the line
     assert Point(0, 0).distance(parcel) == 0

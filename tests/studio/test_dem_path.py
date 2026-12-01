@@ -1,5 +1,6 @@
 """Rebuild refuses a DEM file outside the Studio library, and says which file and how to fix it."""
 
+import shlex
 from pathlib import Path
 
 import pytest
@@ -10,7 +11,7 @@ from slopepack.studio.core import StudioError
 
 
 def test_the_refusal_names_the_file_the_project_and_the_exact_fix(lot, tmp_path: Path) -> None:
-    outside = tmp_path / "Downloads" / "2324025.asc"
+    outside = tmp_path / "Downloads (old)" / "Digital Elevation Model (DEM) 20CM - 2324025.asc"
     outside.parent.mkdir()
     outside.write_text("x")
     cfg = ProjectConfig.load(lot.project_yaml)
@@ -26,7 +27,8 @@ def test_the_refusal_names_the_file_the_project_and_the_exact_fix(lot, tmp_path:
     assert err.value.code == "dem_path"
     assert str(outside) in message  # names the file
     assert str(lot.root) in message  # and where it must be
-    assert f"cp {outside} {lot.root / 'raw' / 'dem' / outside.name}" in message
-    assert str(outside.with_suffix(".prj")) in message  # the projection file goes with it
-    assert f"dem.file: {lot.root / 'raw' / 'dem' / outside.name}" in message
+    target = lot.root / "raw" / "dem" / outside.name
+    assert f"cp {shlex.quote(str(outside))} {shlex.quote(str(target))}" in message  # pasteable
+    assert shlex.quote(str(outside.with_suffix(".prj"))) in message  # the projection goes with it
+    assert f"dem.file: {target}" in message
     assert lot.project_yaml.read_text() == before  # nothing was changed for the user

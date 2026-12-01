@@ -515,6 +515,7 @@ def package(
             ground_transform=transform,
             confirmed=read_eave_confirmations(lot.root),
             tree_decisions=read_tree_decisions(lot.root),
+            parcel_sigma_h_m=site["provenance"]["parcel"].get("sigma_h_m"),
         )
         provenance |= extra_provenance
     preview = None

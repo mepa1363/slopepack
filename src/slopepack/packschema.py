@@ -229,7 +229,16 @@ class PackTree(_M):
     prov: str  # "structures.tree", or "structures.tree_confirmed" once confirmed
     fingerprint: str | None = None  # place id of the candidate (tree decisions)
     outside_parcel_m: float | None = None  # centre's distance outside the parcel; None if inside
+    parcel_sigma_h_m: float | None = None  # the parcel line's horizontal sigma (None: not recorded)
     decided: date | None = None  # when the homeowner confirmed or removed it
+
+
+class PackUnappliedTree(_M):
+    """A stored tree decision that matches no candidate in this pack."""
+
+    fingerprint: str
+    status: Literal["user-confirmed", "removed"]
+    decided: date
 
 
 class PackFence(_M):
@@ -263,6 +272,7 @@ class Structures(_M):
     stale: bool = False  # the ground is newer than the heights
     note: str | None = None
     unapplied_eaves: list[PackUnappliedEave] = []  # stored confirmations that matched nothing
+    unapplied_trees: list[PackUnappliedTree] = []  # stored tree decisions that matched nothing
     height_reference: Literal["accepted-ground"] = "accepted-ground"
     buildings: list[PackBuilding] = []
     trees: list[PackTree] = []

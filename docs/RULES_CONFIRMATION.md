@@ -52,7 +52,6 @@ Confirming a rule does not change the engine's wording rules: Studio and the she
 | `takeoff.base_depth_m` | 0.15 m | default | Confirm with a contractor. |
 | `takeoff.base_width_m` | 0.6 m | default | Not in the SPEC; confirm with a contractor. |
 | `takeoff.drain_zone_m` | 0.3 m | default | Confirm with a contractor. |
-
 | `deck.min_setback_m` | 1.5 m | placeholder | Setback of a deck from the lot line; applicability by deck height and lot. |
 | `deck.rail_height_m` | 0.9 m | placeholder | Guard height, and when a guard is required at all (it depends on the drop). |
 | `pergola.max_height_m` | 3.0 m | placeholder | Maximum height by lot and setback. |

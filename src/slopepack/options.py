@@ -289,8 +289,11 @@ def load_options(path: Path) -> Options:
         feats[key] = sorted(
             gdalcli.read_layer(path, actual, preserve_fid=True), key=lambda f: int(f["id"])
         )
-    if "terraces" in feats and not feats["terraces"] and not feats.get("objects"):
-        problems.append("`terraces` layer is empty: draw at least one terrace polygon")
+    if not feats.get("terraces") and not feats.get("objects"):
+        if "terraces" in feats:
+            problems.append("`terraces` layer is empty: draw at least one terrace polygon")
+        elif "objects" in feats:
+            problems.append("`objects` layer is empty: place at least one object or draw a terrace")
 
     terraces: list[Terrace] = []
     bad_options: set[str] = set()  # options with a rejected terrace: skip their wall checks
