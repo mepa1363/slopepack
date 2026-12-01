@@ -4,22 +4,28 @@ import type { Pack, Point } from "../pack";
 import { designHeightAt } from "../options";
 import { formatHeight, relativeHeightAt } from "../probe";
 import { buildMassing, type MassingLabel, type MassingLayer } from "./massing.ts";
+import {
+  buildObjects, CLICK_DRAG_M, headingToward, objectCentre, rotatePointsAbout, translatePoints,
+  type LocalObject, type ObjectScene,
+} from "./objects3d.ts";
 import { buildOptionGroups, buildScene, toThree } from "../scene";
 import type { Site, Slot } from "./types";
 import type { Visibility, Layer } from "./spatial";
 import { el } from "./ui";
 
+const SCENE_BACKGROUND = 0xe7ebe3;
+
 export function renderScene(
   container: HTMLElement, site: Site, pack: Pack, slot: Slot | null, visibility: Visibility,
   marker: Point | undefined, onPick: (point: Point) => void, savedCamera?: number[],
-  onCamera?: (camera: number[]) => void,
+  onCamera?: (camera: number[]) => void, objectScene?: ObjectScene,
 ): { fit: () => void; dispose: () => void; north: () => void } {
   const canvas = el("canvas", "three-map");
   canvas.setAttribute("aria-label", "Interactive 3D terrain. Use Plan for numeric and pointer editing.");
   container.append(canvas);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setClearColor(0xe7ebe3);
+  renderer.setClearColor(SCENE_BACKGROUND);
   const built = buildScene(pack, site.terrain);
   const groups = buildOptionGroups(pack, (o, x, y) => designHeightAt(pack, site.terrain, o, x, y));
   for (const [key, group] of groups) {
@@ -56,7 +62,7 @@ export function renderScene(
   const massingLabels: { label: MassingLabel; node: HTMLElement }[] = [];
   if (pack.structures) {
     const massing = buildMassing(pack.structures, pack.layers.footprints,
-      (x, y) => relativeHeightAt(site.terrain, x, y), formatHeight);
+      (x, y) => relativeHeightAt(site.terrain, x, y), formatHeight, { showOutsideTrees: visibility.neighbourTrees });
     const shown: Record<MassingLayer, boolean> = { house: visibility.house, trees: visibility.trees, fences: visibility.fences };
     for (const layer of ["house", "trees", "fences"] as MassingLayer[]) {
       massing[layer].visible = shown[layer];
@@ -68,7 +74,19 @@ export function renderScene(
       noteList.hidden = false;
     }
     for (const label of massing.labels) {
-      if (!shown[label.layer]) continue;
+      if (!shown[label.layer as MassingLayer]) continue;
+      const node = el("span", `massing-label ${label.tone}`, label.text);
+      labelLayer.append(node);
+      massingLabels.push({ label, node });
+    }
+  }
+  const groundAt = (x: number, y: number) => relativeHeightAt(site.terrain, x, y);
+  const placed = objectScene
+    ? buildObjects(objectScene.objects, groundAt, { selected: objectScene.selected, floors: objectScene.floors })
+    : null;
+  if (placed) {
+    built.scene.add(placed.group);
+    for (const label of placed.labels) {
       const node = el("span", `massing-label ${label.tone}`, label.text);
       labelLayer.append(node);
       massingLabels.push({ label, node });
@@ -131,25 +149,127 @@ export function renderScene(
   if (marker) placeMarker(marker);
   const failure = el("p", "webgl-failure", "3D context was lost. Switch to Plan while it recovers.");
   failure.setAttribute("role", "alert");
-  canvas.addEventListener("webglcontextlost", event => { if (disposed) return; event.preventDefault(); lost = true; container.append(failure); });
-  canvas.addEventListener("webglcontextrestored", () => { lost = false; failure.remove(); render(); });
+  // Disposing this scene calls forceContextLoss, which fires webglcontextlost on the old canvas
+  // after a newer scene may already be mounted in the same container. A disposed scene must not
+  // raise the banner: the listeners come off in dispose, and a late event is ignored.
+  const onContextLost = (event: Event) => {
+    event.preventDefault();
+    if (disposed) return;
+    lost = true;
+    container.append(failure);
+  };
+  const onContextRestored = () => {
+    if (disposed) return;
+    lost = false;
+    failure.remove();
+    // three.js rebuilds its renderer state on restore, which resets the clear colour to black.
+    renderer.setClearColor(SCENE_BACKGROUND);
+    render();
+  };
+  canvas.addEventListener("webglcontextlost", onContextLost);
+  canvas.addEventListener("webglcontextrestored", onContextRestored);
   let down: Point = [0, 0];
-  canvas.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
-  canvas.addEventListener("click", e => {
-    if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+  const rayAt = (e: MouseEvent) => {
     const rect = canvas.getBoundingClientRect();
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(2 * (e.clientX - rect.left) / rect.width - 1,
       1 - 2 * (e.clientY - rect.top) / rect.height), camera);
-    const hit = ray.intersectObject(built.terrain)[0];
-    if (hit) {
-      const p: Point = [hit.point.x, -hit.point.z];
-      placeMarker(p);
-      onPick(p);
+    return ray;
+  };
+  const terrainAt = (e: MouseEvent): Point | null => {
+    const hit = rayAt(e).intersectObject(built.terrain)[0];
+    return hit ? [hit.point.x, -hit.point.z] : null;
+  };
+  /** The object or rotate handle under the pointer, if any. */
+  const objectAt = (e: MouseEvent): { id: string; handle: boolean } | null => {
+    if (!placed) return null;
+    for (const hit of rayAt(e).intersectObjects(placed.group.children, true)) {
+      for (let n: THREE.Object3D | null = hit.object; n; n = n.parent) {
+        if (n.userData.handleFor) return { id: n.userData.handleFor as string, handle: true };
+        if (n.userData.objectId) return { id: n.userData.objectId as string, handle: false };
+      }
     }
+    return null;
+  };
+  type Drag = { mode: "move" | "rotate" | "fence"; object?: LocalObject; start: Point; offset: Point; current: Point };
+  let drag: Drag | null = null;
+  let suppressClick = false;
+  let ghost: THREE.Line | null = null;
+  const clearGhost = () => {
+    if (ghost) { built.scene.remove(ghost); ghost.geometry.dispose(); (ghost.material as THREE.Material).dispose(); ghost = null; }
+  };
+  const drawGhost = (points: Point[], closed: boolean) => {
+    clearGhost();
+    const vectors = points.map(([x, y]) => toThree(x, y, (Number.isFinite(groundAt(x, y)) ? groundAt(x, y) : 0) + 0.2));
+    const material = new THREE.LineBasicMaterial({ color: 0xffcc00 });
+    ghost = closed ? new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(vectors), material)
+      : new THREE.Line(new THREE.BufferGeometry().setFromPoints(vectors), material);
+    built.scene.add(ghost);
+  };
+  const shape = (object: LocalObject): Point[] => object.ring ?? object.line!;
+  const updateGhost = (d: Drag) => {
+    if (d.mode === "fence") drawGhost([d.start, d.current], false);
+    else if (d.mode === "move") drawGhost(translatePoints(shape(d.object!), d.current[0] - d.offset[0] - objectCentre(d.object!)[0],
+      d.current[1] - d.offset[1] - objectCentre(d.object!)[1]), Boolean(d.object!.ring));
+    else drawGhost(rotatePointsAbout(shape(d.object!), objectCentre(d.object!), headingToward(objectCentre(d.object!), d.current) - d.object!.heading_deg),
+      Boolean(d.object!.ring));
+    render();
+  };
+  const endDrag = () => { drag = null; controls.enabled = true; clearGhost(); render(); };
+  canvas.addEventListener("pointerdown", e => {
+    down = [e.clientX, e.clientY];
+    suppressClick = false;
+    if (!objectScene) return;
+    const p = terrainAt(e);
+    if (objectScene.tool === "fence" && p) {
+      drag = { mode: "fence", start: p, offset: [0, 0], current: p };
+    } else if (!objectScene.tool) {
+      const hit = objectAt(e);
+      const object = hit && objectScene.objects.find(o => o.id === hit.id);
+      if (hit && object && p) {
+        drag = { mode: hit.handle ? "rotate" : "move", object, start: p, current: p,
+          offset: [p[0] - objectCentre(object)[0], p[1] - objectCentre(object)[1]] };
+      }
+    }
+    if (drag) { controls.enabled = false; canvas.setPointerCapture(e.pointerId); }
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const p = terrainAt(e);
+    if (p) { drag.current = p; updateGhost(drag); }
+  });
+  canvas.addEventListener("pointerup", e => {
+    if (!drag || !objectScene) return;
+    const d = drag;
+    const p = terrainAt(e) ?? d.current;
+    const moved = Math.hypot(p[0] - d.start[0], p[1] - d.start[1]);
+    suppressClick = true;
+    endDrag();
+    if (d.mode === "fence") objectScene.onPlace(d.start, moved >= CLICK_DRAG_M ? p : null);
+    else if (moved < CLICK_DRAG_M) objectScene.onSelect(d.object!.id);
+    else if (d.mode === "move") objectScene.onMove(d.object!.id, [p[0] - d.offset[0], p[1] - d.offset[1]]);
+    else objectScene.onRotate(d.object!.id, headingToward(objectCentre(d.object!), p));
+  });
+  canvas.addEventListener("pointercancel", () => { if (drag) { suppressClick = true; endDrag(); } });
+  const escape = (e: KeyboardEvent) => { if (e.key === "Escape" && drag) endDrag(); };
+  window.addEventListener("keydown", escape);
+  if (objectScene?.tool) canvas.style.cursor = "crosshair";
+  canvas.addEventListener("click", e => {
+    if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || suppressClick) return;
+    const p = terrainAt(e);
+    if (!p) return;
+    if (objectScene?.tool) { objectScene.onPlace(p, null); return; } // a fence is placed by dragging
+    if (objectScene && objectScene.selected !== null && !objectAt(e)) objectScene.onSelect(null);
+    placeMarker(p);
+    onPick(p);
   });
   return { fit: () => position(false), north: () => position(true), dispose: () => {
     disposed = true;
+    window.removeEventListener("keydown", escape);
+    clearGhost();
+    canvas.removeEventListener("webglcontextlost", onContextLost);
+    canvas.removeEventListener("webglcontextrestored", onContextRestored);
+    failure.remove();
     cancelAnimationFrame(frame);
     observer.disconnect();
     controls.dispose();

@@ -16,3 +16,14 @@ takeoff:
   base_depth_m: {value: 0.15, status: default, source: "default, confirm with a contractor"}
   base_width_m: {value: 0.6, status: default, source: "default (not in the SPEC), confirm with a contractor"}
   drain_zone_m: {value: 0.3, status: default, source: "default, confirm with a contractor"}
+# Design objects (ADR 0023). All five are PLACEHOLDER: the values are working numbers to show an
+# `indicative` result, not City rules. A check that depends on one returns `unknown`, never pass,
+# until the owner confirms it with a citation (docs/RULES_CONFIRMATION.md).
+deck:
+  min_setback_m: {value: 1.5, status: placeholder, source: "PLACEHOLDER: not a City value; confirm the deck setback from the lot line"}
+  rail_height_m: {value: 0.9, status: placeholder, source: "PLACEHOLDER: not a City value; confirm the guard (rail) height"}
+pergola:
+  max_height_m: {value: 3.0, status: placeholder, source: "PLACEHOLDER: not a City value; confirm the maximum pergola height"}
+fire_pit:
+  min_clearance_to_house_m: {value: 3.0, status: placeholder, source: "PLACEHOLDER: not a City value; confirm the clearance from the house"}
+  min_clearance_to_fence_m: {value: 3.0, status: placeholder, source: "PLACEHOLDER: not a City value; confirm the clearance from a fence"}

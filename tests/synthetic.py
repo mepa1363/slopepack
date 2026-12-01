@@ -19,10 +19,18 @@ def write_options(
     walls: list[dict[str, Any]] | None = None,
     keep: list[dict[str, Any]] | None = None,
     srs: str = "EPSG:2955",
+    objects: list[dict[str, Any]] | None = None,
 ) -> Path:
     """Write an options.gpkg from GeoJSON features (see `feature`). Layers left None are omitted."""
     layers = {
-        k: v for k, v in (("terraces", terraces), ("walls", walls), ("keep", keep)) if v is not None
+        k: v
+        for k, v in (
+            ("terraces", terraces),
+            ("walls", walls),
+            ("keep", keep),
+            ("objects", objects),
+        )
+        if v is not None
     }
     gdalcli.write_layers(path, layers, srs=srs)
     return path
@@ -57,3 +65,37 @@ def plane_surface(
         transform=from_origin(x0, y1, cell, cell),
         sigmas=Sigmas(*sigmas),
     )
+
+
+def object_feature(
+    kind: str,
+    geometry: BaseGeometry,
+    option: str = "A",
+    studio_id: str | None = None,
+    params: dict[str, Any] | None = None,
+    sigma_v_m: float | None = 0.1,
+) -> dict[str, Any]:
+    """A feature of the `objects` layer: params and provenance are stored as JSON text."""
+    import json
+
+    from slopepack import objects
+
+    props: dict[str, Any] = {
+        "kind": kind,
+        "option": option,
+        "heading_deg": 0.0,
+        "params": json.dumps(params or objects.default_params(kind)),
+        "status": "designed",
+        "provenance": json.dumps(
+            {
+                "source": "studio",
+                "method": "test",
+                "acquired": "2026-12-01",
+                "status": "designed",
+                "sigma_v_m": sigma_v_m,
+            }
+        ),
+    }
+    if studio_id:
+        props["studio_id"] = studio_id
+    return feature(geometry, **props)

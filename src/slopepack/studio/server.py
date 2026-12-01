@@ -3,6 +3,7 @@
 import errno
 import hmac
 import json
+import math
 import mimetypes
 import re
 import secrets
@@ -14,12 +15,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 from pydantic import Field, ValidationError, model_validator
 
+from slopepack import objects as design_objects
 from slopepack.options import OptionsError
 from slopepack.pack_structures import MAX_EAVE_M, MIN_EAVE_M
 from slopepack.studio import capture, delivery, design, engine
+from slopepack.studio import objects as studio_objects
 from slopepack.studio.core import (
     CreateProject,
     Identifier,
@@ -36,6 +40,7 @@ from slopepack.writer import lot_writer
 
 DIST = Path(__file__).resolve().parents[3] / "viewer" / "studio-dist"
 UUID_PATH = r"[a-f0-9]{32}"
+HEX32 = UUID_PATH
 JSON_LIMIT = 2_000_000
 PREVIEW_FILES = {"index.html", "pack.json", "terrain.bin", "terrain.bin.gz"}
 Revision = Annotated[int, Field(strict=True, ge=0)]
@@ -112,6 +117,71 @@ class EaveRequest(RevisionRequest):
     def _a_height_needs_a_building(self) -> "EaveRequest":
         if self.height_m is not None and self.footprint is None:
             raise ValueError("a height needs the footprint it belongs to")
+        return self
+
+
+class TreeRequest(RevisionRequest):
+    """Confirm or remove a tree candidate (by its fingerprint), or with decision null take the
+    decision back; every stored decision is cleared only with an explicit clear_all."""
+
+    fingerprint: Annotated[str, Field(pattern=r"^[0-9a-f]{16}$")] | None = None
+    decision: Literal["user-confirmed", "removed"] | None = None
+    clear_all: bool = False
+
+    @model_validator(mode="after")
+    def _a_decision_needs_a_tree(self) -> "TreeRequest":
+        if self.clear_all:
+            if self.fingerprint is not None or self.decision is not None:
+                raise ValueError("clear_all stands alone: no fingerprint, no decision")
+        elif self.fingerprint is None:
+            raise ValueError(
+                "name the tree (fingerprint), or pass clear_all to clear every decision"
+            )
+        return self
+
+
+Easting = Annotated[float, Field(ge=100_000, le=1_000_000)]
+Northing = Annotated[float, Field(ge=0, le=10_000_000)]
+Heading = Annotated[float, Field(ge=0, lt=360)]
+
+
+class ObjectAddRequest(RevisionRequest):
+    """Place an object where the homeowner clicked (EPSG:2955). A fence takes the dragged end."""
+
+    kind: design_objects.Kind
+    option: design.Slot
+    x: Easting
+    y: Northing
+    heading_deg: Heading = 0.0
+    end_x: Easting | None = None
+    end_y: Northing | None = None
+
+    @model_validator(mode="after")
+    def _an_end_is_a_point(self) -> "ObjectAddRequest":
+        if (self.end_x is None) != (self.end_y is None):
+            raise ValueError("an end point needs both end_x and end_y")
+        if self.end_x is not None and self.kind != design_objects.FENCE:
+            raise ValueError("only a fence is dragged to an end point")
+        if self.end_x is not None:
+            length = math.hypot(self.end_x - self.x, self.end_y - self.y)  # type: ignore[operator]
+            if length > design_objects.FENCE_MAX_LENGTH_M:
+                raise ValueError(f"a fence is at most {design_objects.FENCE_MAX_LENGTH_M:g} m long")
+        return self
+
+
+class ObjectUpdateRequest(RevisionRequest):
+    """Move an object (its centre to x, y) and/or turn it to a heading."""
+
+    x: Easting | None = None
+    y: Northing | None = None
+    heading_deg: Heading | None = None
+
+    @model_validator(mode="after")
+    def _a_change(self) -> "ObjectUpdateRequest":
+        if (self.x is None) != (self.y is None):
+            raise ValueError("a move needs both x and y")
+        if self.x is None and self.heading_deg is None:
+            raise ValueError("nothing to change: give x and y, or heading_deg")
         return self
 
 
@@ -301,6 +371,66 @@ class Handler(BaseHTTPRequestHandler):
                     expected=req.expected_revision,
                     footprint=req.footprint,
                     height_m=req.height_m,
+                ),
+            )
+        elif tail == "/trees" and method == "PUT":
+            req = self._body(TreeRequest)
+            self._start(
+                lot,
+                "trees",
+                partial(
+                    engine.confirm_tree,
+                    lot,
+                    expected=req.expected_revision,
+                    fingerprint=req.fingerprint,
+                    decision=req.decision,
+                    clear_all=req.clear_all,
+                ),
+            )
+        elif tail == "/objects" and method == "POST":
+            req = self._body(ObjectAddRequest)
+            end = None if req.end_x is None else (req.end_x, req.end_y)
+            self._start(
+                lot,
+                "objects",
+                partial(
+                    studio_objects.add_object,
+                    lot,
+                    expected=req.expected_revision,
+                    kind=req.kind,
+                    option=req.option,
+                    x=req.x,
+                    y=req.y,
+                    heading_deg=req.heading_deg,
+                    end=end,
+                    object_id=uuid4().hex,
+                ),
+            )
+        elif re.fullmatch(rf"/objects/{HEX32}", tail) and method == "PUT":
+            req = self._body(ObjectUpdateRequest)
+            self._start(
+                lot,
+                "objects",
+                partial(
+                    studio_objects.update_object,
+                    lot,
+                    expected=req.expected_revision,
+                    object_id=tail.rsplit("/", 1)[1],
+                    x=req.x,
+                    y=req.y,
+                    heading_deg=req.heading_deg,
+                ),
+            )
+        elif re.fullmatch(rf"/objects/{HEX32}", tail) and method == "DELETE":
+            req = self._body(RevisionRequest)
+            self._start(
+                lot,
+                "objects",
+                partial(
+                    studio_objects.remove_object,
+                    lot,
+                    expected=req.expected_revision,
+                    object_id=tail.rsplit("/", 1)[1],
                 ),
             )
         elif tail == "/alignment" and method == "GET":
@@ -496,6 +626,7 @@ class Handler(BaseHTTPRequestHandler):
     do_GET = _handle
     do_POST = _handle
     do_PUT = _handle
+    do_DELETE = _handle
 
 
 def make_server(root: Path, port: int = 0, dist: Path = DIST) -> StudioServer:

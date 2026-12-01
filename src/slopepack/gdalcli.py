@@ -77,11 +77,13 @@ def read_layer(gpkg: Path, layer: str, preserve_fid: bool = False) -> list[dict[
 
 
 def list_layers(gpkg: Path) -> list[tuple[str, str]]:
-    """(name, geometry type) of every layer, in file order."""
+    """(name, geometry type) of every layer, in file order. A layer that holds mixed geometry types
+    (the `objects` layer: polygons and fence lines) is listed without a type, so it reads
+    "Unknown"."""
     out = run("ogrinfo", ["-so", str(gpkg)])
     return [
-        (m.group(1), m.group(2))
-        for m in re.finditer(r"^\d+: (\S+) \((.*)\)\s*$", out, flags=re.MULTILINE)
+        (m.group(1), m.group(2) or "Unknown")
+        for m in re.finditer(r"^\d+: (\S+)(?: \((.*)\))?\s*$", out, flags=re.MULTILINE)
     ]
 
 

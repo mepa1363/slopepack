@@ -26,6 +26,7 @@ ENGINE_FILES = (
     "options.gpkg",
     "observations",
     "eave.json",
+    "trees.json",
 )
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{32}$")]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=256)]
@@ -51,6 +52,14 @@ def preview_path(lot: LotPaths, identifier: str | None, *, private: bool = False
 
 def write_json(path: Path, value: Any) -> None:
     atomic_write(path, json.dumps(value, allow_nan=False, ensure_ascii=False))
+
+
+def migrate_draft_dict(raw: dict) -> dict:
+    """A stored draft as the current version (ADR 0023): version 1 gains `objects: []` and
+    nothing else changes. Any other version is returned as it is, for the caller to refuse."""
+    if raw.get("version") == 1:
+        return {**raw, "version": 2, "objects": []}
+    return raw
 
 
 class Request(BaseModel):
@@ -268,6 +277,8 @@ JobType = Literal[
     "validate",
     "align",
     "eave",
+    "trees",
+    "objects",
 ]
 JobTask = Callable[["Job"], dict]
 

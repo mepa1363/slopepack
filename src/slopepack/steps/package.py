@@ -25,7 +25,13 @@ from slopepack.checkschema import ChecksDoc
 from slopepack.design import Surface
 from slopepack.observation_schema import FILES as SURFACE_FILES
 from slopepack.options import Options, load_options, refuse_unsaved_edits
-from slopepack.pack_structures import EAVE_FILE, build_structures, read_eave_confirmations
+from slopepack.pack_structures import (
+    EAVE_FILE,
+    TREES_FILE,
+    build_structures,
+    read_eave_confirmations,
+    read_tree_decisions,
+)
 from slopepack.packschema import (
     MAX_PREVIEW_POINTS,
     AlignmentScan,
@@ -66,7 +72,7 @@ from slopepack.steps.sheet import write_sheet
 from slopepack.steps.surfaces import read_surfaces
 
 STEP = "package"
-STEP_VERSION = 12
+STEP_VERSION = 13
 ROUND_M = 0.01  # vector coordinates are rounded to a centimetre
 ORIGIN_METHOD = "parcel centroid rounded to 1 m; height = mean measured cell rounded to 1 m"
 FLOAT_RASTERS = {
@@ -296,6 +302,8 @@ def package(
         inputs.append(work / "dem_sources.json")  # the ground's date feeds the stale flag
         if (lot.root / EAVE_FILE).is_file():
             inputs.append(lot.root / EAVE_FILE)  # the homeowner's confirmed eave heights
+        if (lot.root / TREES_FILE).is_file():
+            inputs.append(lot.root / TREES_FILE)  # the homeowner's tree decisions
     if has_checks:
         rule_pack = rules or resolve_rules_path(
             ProjectConfig.load(lot.project_yaml).rules, lot.root
@@ -506,6 +514,8 @@ def package(
             ground_status=mask,
             ground_transform=transform,
             confirmed=read_eave_confirmations(lot.root),
+            tree_decisions=read_tree_decisions(lot.root),
+            parcel_sigma_h_m=site["provenance"]["parcel"].get("sigma_h_m"),
         )
         provenance |= extra_provenance
     preview = None
