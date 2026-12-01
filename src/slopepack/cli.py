@@ -309,7 +309,7 @@ def ground_qa(
         raise typer.Exit(code=1)
     typer.echo(
         f"ground-qa: offset {result.offset_m:+.3f} m (federal minus City), spread "
-        f"{result.spread_m:.3f} m, {result.n_cells} cells"
+        f"{result.spread_m:.3f} m, {result.n_cells} cells; uncertainty of the offset not derived"
         + (" (up to date)" if run.skipped else "")
         + " (work/ground_qa.json)"
     )

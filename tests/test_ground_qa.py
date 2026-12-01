@@ -7,6 +7,7 @@ DTM, so a step that does not exclude them cannot recover the offset.
 """
 
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -29,6 +30,9 @@ from slopepack.steps.ground_qa import GroundAccuracy, ground_qa
 from slopepack.steps.surfaces import acquire_surfaces
 from tests.conftest import FOOTPRINT, NODATA, PARCEL, make_plane_lot
 from tests.surface_pair import Catalogue
+from tests.test_city20 import needs_grids
+
+pytestmark = needs_grids  # the real clip converts CGVD28 with NRCan's grids
 
 OFFSET = 0.20  # federal DTM minus City ground, built in
 NOISE = 0.03  # seeded N(0, NOISE) on the federal DTM
@@ -76,7 +80,7 @@ def _ground(lot) -> tuple[np.ndarray, np.ndarray, rasterio.Affine]:
         return dem.read(1).astype("float64"), m.read(1), dem.transform
 
 
-def _centres(shape, transform, scale: float = 1.0):
+def _centres(shape, transform):
     rows, cols = np.indices(shape)
     return transform @ ((cols + 0.5), (rows + 0.5))
 
@@ -117,15 +121,20 @@ def _write_pair(folder: Path, lot, epsg: int, offset: float, seed: int = SEED):
     return paths, (xs, ys, dtm, dsm)
 
 
-def _oracle_cells(lot, epsg: int, native) -> int:
-    """Bare cells by the stated rules, counted by explicit loops over the 1 m cells (aligned)."""
+def _oracle(lot, epsg: int, native) -> tuple[int, float, float]:
+    """Bare cells, offset and spread by the stated rules, by explicit loops over the 1 m cells.
+
+    The offset is the median of (federal DTM minus the mean of the cell's 25 ground cells) and
+    the spread is 1.4826 x MAD; both are rounded to 1 mm as the step reports them.
+    """
     assert epsg == 2955
     xs, ys, dtm, dsm = native
+    dtm, dsm = dtm.astype("float32").astype("float64"), dsm.astype("float32").astype("float64")
     ground, mask, g_tf = _ground(lot)
     gx, gy = _centres(ground.shape, g_tf)
     near = shapely.contains_xy(box(*FOOTPRINT).buffer(gq.FOOTPRINT_EXCLUDE_MARGIN_M), gx, gy)
     good = (ground != NODATA) & (mask == 1) & ~near
-    count = 0
+    diffs = []
     for r in range(xs.shape[0]):
         for c in range(xs.shape[1]):
             if dsm[r, c] - dtm[r, c] > gq.DSM_MINUS_DTM_MAX_M:
@@ -133,8 +142,11 @@ def _oracle_cells(lot, epsg: int, native) -> int:
             x, y = xs[r, c], ys[r, c]
             sel = (gx > x - 0.5) & (gx < x + 0.5) & (gy > y - 0.5) & (gy < y + 0.5)
             if sel.sum() == 25 and good[sel].all():
-                count += 1
-    return count
+                diffs.append(dtm[r, c] - ground[sel].mean())
+    diffs = np.array(diffs)
+    offset = float(np.median(diffs))
+    spread = 1.4826 * float(np.median(np.abs(diffs - offset)))
+    return len(diffs), round(offset, 3), round(spread, 3)
 
 
 @pytest.fixture
@@ -174,17 +186,21 @@ def test_the_median_recovers_the_offset_and_n_is_the_exact_bare_count(served) ->
     bundle, native = serve()
     run = ground_qa(lot, bundle)
     result = run.result
-    expected = _oracle_cells(lot, 2955, native)
+    expected, oracle_offset, oracle_spread = _oracle(lot, 2955, native)
     assert not run.skipped
     assert result.status == "measured" and result.reason is None
     assert result.n_cells == expected and expected > 300
-    assert result.offset_m == pytest.approx(OFFSET, abs=0.005)
+    assert result.offset_m == pytest.approx(oracle_offset, abs=1e-9)
+    assert result.spread_m == pytest.approx(oracle_spread, abs=1e-9)
+    assert result.offset_m == pytest.approx(OFFSET, abs=0.005)  # the built-in offset
     assert 0.024 < result.spread_m < 0.036  # robust sigma of N(0, 0.03) noise
-    # The excluded zones carry a 0.4 to 1.0 m bias: not excluding them cannot give this offset.
+    # The excluded zones carry a 0.4 to 1.0 m bias; with them the median would still be near
+    # 0.20 m, but the count and the spread would not match the oracle, which the asserts above pin.
     assert result.provenance is not None
     prov = result.provenance
     assert prov.status == "measured" and prov.vdatum == "CGVD2013"
     assert prov.sigma_v_m is None and "not derived" in prov.sigma_v_note
+    assert "sigma_v_m" in saved_provenance(lot) and saved_provenance(lot)["sigma_v_m"] is None
     assert "median" in prov.method and "CGVD28" in prov.method
     assert prov.federal_acquired == "2020-10-08" and prov.ground_acquired == "2022"
     saved = json.loads((lot.work / gq.OUTPUT).read_text())
@@ -192,12 +208,17 @@ def test_the_median_recovers_the_offset_and_n_is_the_exact_bare_count(served) ->
     assert gq.STEP in Lock(lot.lock).steps
 
 
-def test_the_ground_is_not_the_federal_surface_converted_twice(served) -> None:
+def saved_provenance(lot) -> dict:
+    return json.loads((lot.work / gq.OUTPUT).read_text())["provenance"]
+
+
+def test_the_ground_is_read_converted_once(served) -> None:
     # The City raw heights are CGVD28; the clip adds about +0.16 m. The step reads the converted
-    # ground, so the built-in 0.20 m is the whole difference (a raw read would give about 0.04 m).
+    # ground, so the built-in 0.20 m is the whole difference. Reading the raw CGVD28 heights would
+    # give about 0.36 m, and converting them twice about 0.04 m.
     lot, serve = served
     bundle, _ = serve()
-    assert abs(ground_qa(lot, bundle).result.offset_m - OFFSET) < 0.01
+    assert abs(ground_qa(lot, bundle).result.offset_m - OFFSET) < 0.01  # not 0.36 or 0.04
 
 
 def test_unchanged_inputs_are_skipped_and_changed_inputs_rerun(served, tmp_path) -> None:
@@ -302,6 +323,7 @@ def test_the_cli_reports_a_measurement_and_exits_nonzero_on_unknown(served, tmp_
     ok = runner.invoke(app, ["ground-qa", "--lot", str(lot.root), "--surfaces", str(bundle)])
     assert ok.exit_code == 0, ok.output
     assert "offset" in ok.output and "cells" in ok.output
+    assert "not derived" in ok.output
     bad = runner.invoke(
         app, ["ground-qa", "--lot", str(lot.root), "--surfaces", str(tmp_path / "none")]
     )
@@ -309,19 +331,89 @@ def test_the_cli_reports_a_measurement_and_exits_nonzero_on_unknown(served, tmp_
 
 
 def test_pack_numbers_are_untouched(served) -> None:
-    # The step only reports. The recorded project accuracy and every ground file stay as they were.
+    # The step only reports: the ground, the bundle and every other project.lock entry stay as
+    # they were, and only the ground_qa entry and output are added.
     lot, serve = served
-    files = [lot.work / n for n in ("dem.tif", "dem_mask.tif", "dem.tif.provenance.json")]
-    before = [f.read_bytes() for f in files]
     bundle, _ = serve()
+    watched = [lot.work / n for n in ("dem.tif", "dem_mask.tif", "dem.tif.provenance.json")]
+    watched += sorted(p for p in bundle.iterdir() if p.is_file())
+    watched += [lot.work / "dem_sources.json", lot.work / "site.json", lot.project_yaml]
+    before = [f.read_bytes() for f in watched]
+    steps_before = json.loads(lot.lock.read_text())
     ground_qa(lot, bundle)
-    assert [f.read_bytes() for f in files] == before
+    assert [f.read_bytes() for f in watched] == before
+    steps_after = json.loads(lot.lock.read_text())
+    assert steps_after.pop(gq.STEP)
+    assert steps_after == steps_before
 
 
-def test_the_footprint_constant_is_the_one_in_the_adr() -> None:
-    assert (gq.FOOTPRINT_EXCLUDE_MARGIN_M, gq.DSM_MINUS_DTM_MAX_M, gq.MIN_BARE_CELLS) == (
-        2.0,
-        0.30,
-        30,
-    )
-    assert PARCEL[0] < FOOTPRINT[0]
+def test_a_federal_raster_declaring_cgvd28_is_unknown(served) -> None:
+    lot, serve = served
+    bundle, _ = serve()
+    path = bundle / "dtm-native.tif"
+    with rasterio.open(path) as src:
+        data, profile = src.read(1), src.profile
+    profile["crs"] = rasterio.crs.CRS.from_string("EPSG:2955+5713")  # CGVD28
+    with rasterio.Env(GTIFF_REPORT_COMPD_CS="YES"), rasterio.open(path, "w", **profile) as out:
+        out.write(data, 1)
+    result = ground_qa(lot, bundle).result
+    assert result.status == "unknown" and "CGVD28" in (result.reason or "")
+    assert result.offset_m is None and result.n_cells is None
+
+
+def test_a_cgvd2013_compound_raster_is_accepted_by_the_datum_guard(tmp_path) -> None:
+    path = tmp_path / "ok.tif"
+    with rasterio.open(
+        path, "w", driver="GTiff", width=2, height=2, count=1, dtype="float32",
+        crs="EPSG:2955+6647", transform=from_origin(0, 2, 1, 1), nodata=NODATA,
+    ) as out:  # fmt: skip
+        out.write(np.ones((2, 2), "float32"), 1)
+    (tmp_path / "dsm-native.tif").write_bytes(path.read_bytes())
+    (tmp_path / "dtm-native.tif").write_bytes(path.read_bytes())
+    assert gq._federal_datum_problem(tmp_path) is None
+
+
+def _grid_case(shift_m: float):
+    """Ground 1 m cells with value = column; native 1 m grid shifted east by ``shift_m``."""
+    ground = np.tile(np.arange(10, dtype="float64"), (10, 1))
+    g_tf = from_origin(0.0, 10.0, 1.0, 1.0)
+    n_tf = from_origin(shift_m, 10.0, 1.0, 1.0)
+    return ground, np.ones(ground.shape, bool), g_tf, n_tf
+
+
+def test_a_lopsided_block_is_refused_and_a_centred_one_is_kept() -> None:
+    # Each native cell holds exactly one ground centre (a full count), at a known offset from the
+    # native cell centre: 0.1 cell is within CENTROID_TOL_CELLS (0.15), 0.3 cell is not.
+    for shift, kept in ((0.1, True), (0.3, False)):
+        ground, good, g_tf, n_tf = _grid_case(shift)
+        mean, covered = gq.block_means(ground, good, g_tf, n_tf, (10, 10), 2955, 1.0)
+        interior = covered[1:-1, 1:-2]
+        assert interior.all() == kept and (interior.any() == kept), shift
+    ground, good, g_tf, n_tf = _grid_case(0.1)
+    mean, covered = gq.block_means(ground, good, g_tf, n_tf, (10, 10), 2955, 1.0)
+    # native cell c spans x in [c + 0.1, c + 1.1]; it holds the ground centre at x = c + 0.5 + ...
+    assert mean[5, 3] == pytest.approx(3.0)  # the centre 3.5 is the one inside [3.1, 4.1]
+
+
+def test_surfaces_path_is_part_of_the_skip_fingerprint(served, tmp_path) -> None:
+    lot, serve = served
+    bundle, _ = serve()
+    copy = tmp_path / "bundle-copy"
+    shutil.copytree(bundle, copy)
+    assert not ground_qa(lot, bundle).skipped  # first run
+    assert ground_qa(lot, bundle).skipped
+    assert not ground_qa(lot, copy).skipped  # same bytes, another path
+
+
+def test_the_constants_are_the_ones_in_the_adr() -> None:
+    adr = (Path(__file__).parent.parent / "docs/adr/0028-ground-accuracy-qa.md").read_text()
+    for name in (
+        "FOOTPRINT_EXCLUDE_MARGIN_M",
+        "DSM_MINUS_DTM_MAX_M",
+        "MIN_BARE_CELLS",
+        "MIN_FILL",
+        "CENTROID_TOL_CELLS",
+    ):
+        stated = re.search(rf"`{name} = ([0-9.]+)`", adr)
+        assert stated, name
+        assert float(stated.group(1)) == getattr(gq, name), name

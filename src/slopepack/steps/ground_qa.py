@@ -19,7 +19,7 @@ from rasterio.features import geometry_mask
 from shapely.geometry import shape
 from shapely.ops import unary_union
 
-from slopepack.geodesy import WORKING_CRS, get_transformer
+from slopepack.geodesy import WORKING_CRS, declared_vertical_datum, get_transformer
 from slopepack.observation_schema import FILES, SurfaceObservations
 from slopepack.project import Lock, LotPaths, atomic_write, fingerprint, hash_files
 from slopepack.raster import NODATA
@@ -40,6 +40,10 @@ DSM_MINUS_DTM_MAX_M = 0.30
 MIN_BARE_CELLS = 30
 # A federal cell needs at least this share of its nominal number of ground cells, all of them bare.
 MIN_FILL = 0.9
+# The mean of a federal cell's ground-cell centres must lie within this fraction of a federal cell
+# of its centre. On a grid that is not aligned with ours the block is lopsided, and on a slope a
+# lopsided mean is a biased value at the cell centre (bias = slope x centroid offset).
+CENTROID_TOL_CELLS = 0.15
 MAD_TO_SIGMA = 1.4826
 CONVERSION_RECORD = "CGVD28 heights converted to CGVD2013"  # clip's method text (ADR 0028)
 SIGMA_NOT_DERIVED = (
@@ -67,7 +71,7 @@ class GroundProvenance(BaseModel):
     federal_acquired: str
     ground_project: str
     ground_acquired: str
-    sigma_v_m: float | None = None
+    sigma_v_m: None = None  # always null: see sigma_v_note
     sigma_v_note: str
 
 
@@ -109,6 +113,7 @@ def _parameters() -> dict[str, float | int]:
         "dsm_minus_dtm_max_m": DSM_MINUS_DTM_MAX_M,
         "min_bare_cells": MIN_BARE_CELLS,
         "min_fill": MIN_FILL,
+        "centroid_tol_cells": CENTROID_TOL_CELLS,
     }
 
 
@@ -146,10 +151,38 @@ def _read_bundle(
 ) -> tuple[SurfaceObservations | None, str | None]:
     if not (surfaces / "observations.json").is_file():
         return None, f"no federal DTM/DSM bundle at {surfaces}; run `slopepack surfaces` first"
+    problem = _federal_datum_problem(surfaces)
+    if problem is not None:
+        return None, problem
     try:
         return read_surfaces(surfaces, ground_revision), None
     except ValueError as error:
         return None, f"the federal bundle cannot be used: {error}"
+
+
+def _federal_datum_problem(surfaces: Path) -> str | None:
+    """Why a native federal raster is not CGVD2013, read from the raster itself, else None.
+
+    A raster with no vertical CRS (2D only, as `surfaces` stores it) is the federal CGVD2013
+    product by the bundle's receipt (`datum` is fixed to CGVD2013 in its schema).
+    """
+    for name in FILES[:2]:
+        path = surfaces / name
+        if not path.is_file():
+            continue  # read_surfaces reports a missing file
+        with rasterio.Env(GTIFF_REPORT_COMPD_CS="YES"), rasterio.open(path) as src:
+            wkt = src.crs.to_wkt() if src.crs is not None else None
+        if wkt is None:
+            continue  # read_surfaces refuses a raster with no CRS
+        try:
+            datum = declared_vertical_datum(wkt)
+        except ValueError as error:
+            return f"{name} declares a vertical datum that is not recognised: {error}"
+        if datum is not None and datum.value != "CGVD2013":
+            return (
+                f"{name} declares {datum.value}, not CGVD2013; it is not compared with the ground"
+            )
+    return None
 
 
 def _input_files(lot: LotPaths, surfaces: Path, ground: tuple[Path, Path, Path]) -> list[Path]:
@@ -191,8 +224,12 @@ def block_means(
     keep = good[inside]
     count = np.bincount(flat[keep], minlength=size)
     summed = np.bincount(flat[keep], weights=ground[inside][keep].astype("float64"), minlength=size)
+    cx = np.bincount(flat[keep], weights=(fc - ci)[inside][keep], minlength=size)
+    cy = np.bincount(flat[keep], weights=(fr - ri)[inside][keep], minlength=size)
     nominal = (native_res_m / abs(ground_transform.a)) ** 2
     covered = (count == total) & (count >= math.ceil(MIN_FILL * nominal)) & (count > 0)
+    safe = np.maximum(count, 1)
+    covered &= np.hypot(cx / safe - 0.5, cy / safe - 0.5) <= CENTROID_TOL_CELLS
     covered &= _corners_inside(
         covered, native_transform, native_shape, native_epsg, ground, ground_transform
     )
@@ -258,8 +295,8 @@ def _measure(
     selected = sources["selected"]
     return GroundAccuracy(
         status="measured",
-        offset_m=offset,
-        spread_m=spread,
+        offset_m=round(offset, 3),
+        spread_m=round(spread, 3),
         n_cells=n,
         parameters=_parameters(),
         provenance=GroundProvenance(
@@ -282,7 +319,13 @@ def ground_qa(lot: LotPaths, surfaces: Path) -> GroundQaRun:
     require_accepted_clip(lot, accepted)
     out = lot.work / OUTPUT
     inputs = _input_files(lot, surfaces, accepted)
-    fp = fingerprint(inputs, {"step": STEP, "version": STEP_VERSION, **_parameters()}, lot.root)
+    params = {
+        "step": STEP,
+        "version": STEP_VERSION,
+        "surfaces": str(surfaces.resolve()),
+        **_parameters(),
+    }
+    fp = fingerprint(inputs, params, lot.root)
     lock = Lock(lot.lock)
     if not lock.is_stale(STEP, fp, [out]):
         return GroundQaRun(GroundAccuracy.model_validate_json(out.read_text()), True, out)
