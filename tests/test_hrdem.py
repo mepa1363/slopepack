@@ -160,3 +160,11 @@ def test_height_datum_tag_overrides_no_assumption(tmp_path) -> None:
         extent = tuple(source.bounds)
     with pytest.raises(DatumMismatchError, match="VERTICAL_DATUM"):
         download_window(str(raster), extent, tmp_path / "out.tif", epsg=3979)
+
+
+def test_calgary_west_2020_guideline_sigma_and_source() -> None:
+    from slopepack.sources import hrdem
+
+    assert hrdem._GUIDELINE_SIGMA_M == 0.10  # 0.196 m at 95% divided by 1.96
+    assert "guideline target, not measured" in hrdem._GUIDELINE_SOURCE
+    assert round(0.196 / 1.96, 12) == hrdem._GUIDELINE_SIGMA_M
