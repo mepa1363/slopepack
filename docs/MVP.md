@@ -9,7 +9,7 @@ Each gate is a separate verdict. Passing one never implies the next.
 - On a fresh clone, `ruff check`, `ruff format --check`, `tsc` and `pytest` pass in CI with `SLOPEPACK_STRICT_TESTS=1`: 0 failures, and no skips other than `optional_tool` tests.
 - T01–T11 pass on a recorded main commit. The T12 measurement harness runs and its results are recorded.
 - Every Studio JavaScript chunk is under 500 kB, except the three.js vendor chunk (about 526 kB), which is a recorded review decision: the owner accepted it on 2026-11-29. It has a hard 540 kB ceiling in `tests/viewer/test_bundle_size.py`. The portable pack is at most 2 MB on the synthetic lot.
-- No MVP code path imports a frozen R&D module (see below).
+- No Studio module and no pipeline step imports a frozen R&D module (see below). `tests/test_frozen_boundary.py` checks this. Known exception: `cli.py` imports the frozen `scene` and `identity` commands at module level, and the test pins the exact frozen modules it reaches. Follow-up: make those imports lazy. The private-deck replay adapter lives outside `src` and the test does not guard it.
 - `docs/verification/STUDIO_V0_REPORT.md` names the verified commit SHA.
 
 ## Gate 2 · Field-validated (needs your fieldwork)
@@ -45,7 +45,7 @@ The owner is the first user and a homeowner. This track adds a second path besid
 
 **Scope.** Desktop only at first. The engine stays the only source of numbers. Chat, drawing and photos add inputs, not numbers. Every value keeps provenance, status and sigma, and every check returns pass, fail or unknown.
 
-**Unfrozen for this track, and only these items:** the camera and `project_to_pixel` (moved into a non-frozen module), the deck-clearance logic of ADR 0014 (ported to Python checks), the rd-v3 ink interaction (re-implemented, not imported), the parametric object library (issue #107), and structured AI operations (issues #80 and #81). The list is held in `tests/test_frozen_boundary.py`.
+**Unfrozen for this track, and only these items:** the camera and `project_to_pixel` (moved into a non-frozen module), the deck-clearance logic of ADR 0014 (ported to Python checks), the rd-v3 ink interaction (re-implemented, not imported), the parametric object library (issue #107), and structured AI operations (issues #80 and #81). The boundary test holds the FROZEN list; a phase that moves a module out of it edits the list in the same PR and names ADR 0021. The test's ALLOWED_UNFROZEN list is a different thing: modules that look like R&D but are already on the MVP path.
 
 **Still frozen:** image providers and `fal_images`, Blender and path-trace rendering, `object_identity`, private replay, and `scan-workspace` (it applies a free uniform scale, which measured work does not allow). No Pillow. Photogrammetry is a later spike only.
 

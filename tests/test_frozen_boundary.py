@@ -1,8 +1,18 @@
-"""No MVP code path imports a frozen R&D module (docs/MVP.md, ADR 0021).
+"""No Studio module and no pipeline step imports a frozen R&D module (docs/MVP.md, ADR 0021).
 
-The detector reads imports with `ast`, resolves them inside the slopepack package and follows
-them transitively. Moving a module between the lists below is a deliberate act: edit the list in
-the same change as the code and name ADR 0021.
+Scope: `src/slopepack/studio/*.py` and `src/slopepack/steps/*.py`,
+except the frozen `steps/scene.py`.
+`cli.py` is a known exception, not covered by that claim: it imports the frozen `scene` and
+`identity` commands at module level, so importing the CLI loads frozen modules. The exact set it
+reaches is pinned below (KNOWN_CLI_REACHES). Follow-up: import the frozen commands lazily inside
+their command functions, then empty that set.
+
+The detector reads static `import` and `from ... import` statements with `ast`, resolves them
+inside the slopepack package and follows them transitively. It does not detect
+`importlib.import_module` or `__import__`; `src/` uses neither today.
+
+Moving a module between the lists is a deliberate act: edit the list in the same change as the
+code and name ADR 0021.
 """
 
 import ast
@@ -13,9 +23,10 @@ import pytest
 SRC = Path(__file__).resolve().parent.parent / "src"
 
 # Frozen R&D modules (docs/MVP.md "Frozen"): image providers, Blender and path-trace renderers,
-# the private-deck replay adapter, identity review, and the experimental scene command.
+# identity review, and the experimental scene command. Not guarded here, because it lives outside
+# `src/slopepack`: the private-deck replay adapter (research/rd-v3/canvas/private_replay.py).
 # `scan-workspace` is a CLI function (cli.py, steps/package.py), not a module, so an import test
-# cannot guard it. cli.py is not an entry point here because it also hosts the frozen commands.
+# cannot guard it either.
 FROZEN = frozenset(
     {
         "slopepack.blender_scene",
@@ -31,17 +42,32 @@ FROZEN = frozenset(
     }
 )
 
-# Modules that look like R&D but are part of the MVP path today, so they are not frozen.
-# scene_contract and scene_geometry carry the shared local-frame geometry used by the packaged
-# editor and spatial_integrity (imported by check and Studio design). field_evidence is supported
-# ("field" stays supported in docs/MVP.md). ADR 0021 moves camera and project_to_pixel out of
-# scene_contract into a non-frozen camera module later (P5); add it here when it exists.
+# Modules that look like R&D but are on the MVP path today, so they are not frozen. The test
+# asserts each one is reachable from a Studio module or pipeline step. scene_contract holds the
+# shared local-frame types (and today the Camera); scene_geometry and spatial_integrity are
+# imported by check and Studio design. ADR 0021: Camera and project_to_pixel move to a new
+# `slopepack.camera` that scene_contract re-exports (P5); add it here when it exists.
 ALLOWED_UNFROZEN = frozenset(
     {
         "slopepack.scene_contract",
         "slopepack.scene_geometry",
         "slopepack.spatial_integrity",
-        "slopepack.field_evidence",
+    }
+)
+
+# Neither frozen nor on a Studio/step path, and listed on purpose so a new module cannot slip in
+# unclassified: the CLI entry point (a known exception, see the docstring), the supported `field`
+# command's module (reached only through cli.py and frozen modules), and the rules data package
+# (read by file path, not imported).
+OTHER = frozenset({"slopepack.cli", "slopepack.field_evidence", "slopepack.rules"})
+
+# The frozen modules importing `slopepack.cli` loads today. Remove entries as the CLI goes lazy.
+KNOWN_CLI_REACHES = frozenset(
+    {
+        "slopepack.object_identity",
+        "slopepack.render_controls",
+        "slopepack.scene_glb",
+        "slopepack.steps.scene",
     }
 )
 
@@ -119,10 +145,36 @@ def violations(entries: list[Path], root: Path, frozen: frozenset[str]) -> list[
     return found
 
 
+def all_modules() -> set[str]:
+    return {module_name(p, SRC) for p in (SRC / "slopepack").rglob("*.py")}
+
+
+def entry_reach() -> set[str]:
+    found: set[str] = set()
+    for entry in [*STUDIO, *STEPS]:
+        found |= set(reachable(entry, SRC))
+    return found
+
+
 def test_the_lists_do_not_overlap_and_name_real_modules() -> None:
     assert not FROZEN & ALLOWED_UNFROZEN
-    for name in FROZEN | ALLOWED_UNFROZEN:
+    assert not (FROZEN | ALLOWED_UNFROZEN) & OTHER
+    for name in FROZEN | ALLOWED_UNFROZEN | OTHER | KNOWN_CLI_REACHES:
         assert module_path(name, SRC) is not None, name
+
+
+def test_allowed_unfrozen_modules_are_really_on_the_mvp_path() -> None:
+    assert ALLOWED_UNFROZEN <= entry_reach() - FROZEN
+
+
+def test_every_module_is_classified() -> None:
+    unclassified = all_modules() - FROZEN - ALLOWED_UNFROZEN - OTHER - entry_reach()
+    assert not unclassified, f"classify these in the boundary test: {sorted(unclassified)}"
+
+
+def test_the_cli_reaches_exactly_the_known_frozen_modules() -> None:
+    reached = set(reachable(SRC / "slopepack" / "cli.py", SRC)) & FROZEN
+    assert reached == KNOWN_CLI_REACHES
 
 
 def test_the_entry_points_exist() -> None:

@@ -15,14 +15,20 @@ exist yet. The freeze should lift only for the pieces this path needs.
 
 The freeze lifts now, for the homeowner track only, and only for these items:
 
-- **Camera and `project_to_pixel`.** Move them out of the frozen scene contract into a new
-  non-frozen `camera` module, in the phase that needs them (P5). Move, do not import.
+- **Camera and `project_to_pixel`.** `scene_contract` is already on the MVP path (it is in
+  ALLOWED_UNFROZEN, not frozen), and the Camera type lives there (`SceneManifest.cameras`). The
+  frozen `render_controls` imports it. In P5, extract `Camera` and `project_to_pixel` into a new
+  `slopepack.camera`. `scene_contract` re-exports them, so the frozen modules do not change.
+  "New code imports from `camera`" is a review rule. The boundary test does not enforce it.
 - **Deck clearance.** Port the logic of ADR 0014 (deck height above ground, clearance at
   the far end) from the viewer to Python checks, so the engine owns the number.
 - **Ink interaction.** Re-implement the rd-v3 native-surface ink interaction in Studio. Do
   not import `docs/rd-v3` code.
-- **Parametric object library.** Issue #107. Objects are drawn in code (ADR 0023).
-- **Structured AI operations.** Issues #80 and #81, under ADR 0025.
+- **Parametric object library.** Issue #107, narrowed: objects drawn in code (ADR 0023). No
+  licensed or downloaded assets, no GLTF.
+- **Structured AI operations.** Issues #80 and #81, narrowed: only the typed `EditOp` schema and
+  its checks (ADR 0025). Both issues also touch frozen `object_identity` and issue #97; that
+  part stays frozen and out of this track. Re-scope the issues before P2 starts.
 
 These stay frozen: image providers and `fal_images`, Blender and path-trace rendering,
 `object_identity`, private replay, and `scan-workspace`. `scan-workspace` applies a free
@@ -32,9 +38,12 @@ parameters).
 The first release is desktop-only. No LLM provider is chosen (ADR 0025). No Pillow.
 Photogrammetry is a later spike only (ADR 0027).
 
-`tests/test_frozen_boundary.py` holds an explicit FROZEN list and an explicit
-ALLOWED_UNFROZEN list. A phase that unfreezes a module edits the lists in the same PR as
-the code and names this ADR.
+`tests/test_frozen_boundary.py` holds an explicit FROZEN list. Its ALLOWED_UNFROZEN list names
+modules that look like R&D but are on the MVP path, and the test checks they are reachable. A
+phase that moves a module edits the lists in the same PR as the code and names this ADR. The
+boundary test covers Studio and the pipeline steps. It does not cover `cli.py`, which imports
+the frozen commands at module level today; that is pinned in the test and fixed by a follow-up
+(import them lazily).
 
 ## Consequences
 
@@ -45,6 +54,6 @@ the code and names this ADR.
 
 ## Test that would catch a wrong assumption
 
-`tests/test_frozen_boundary.py` walks the imports of `studio/*.py` and the pipeline steps
-and fails if any reaches a FROZEN module. A negative test with a synthetic module proves
+`tests/test_frozen_boundary.py` walks the imports of `studio/*.py` and `steps/*.py` (not
+`steps/scene.py`) and fails if any reaches a FROZEN module. A negative test with a synthetic module proves
 the detector can fail.

@@ -17,6 +17,17 @@ numbers. CLAUDE.md requires every number to be traceable.
   in an engine-supplied table (for example a house width the engine reports). Otherwise
   the operation is rejected with `ungrounded_number`. The user text "a deck" with no size
   makes the engine propose a default, which is labelled as a default, not a model value.
+- **Number matching is by value, after normalisation.** Parse the user text for numbers. Digits
+  match by value, so `7.30` equals `7.3`. Number words are parsed by a fixed table for 0 to 20
+  and tens ("seven" is 7); anything else ("a dozen", "about seven or eight") is not a grounded
+  number. Fractions of the form `1/2` are parsed; vague words are not.
+- **Units.** The engine works in metres. If the user text gives feet or inches, the engine
+  converts with the exact factor (0.3048 m per foot) and the operation carries the original
+  text and the conversion. A model-made conversion is never accepted. If the engine cannot
+  parse the unit, the operation is refused.
+- **Relative edits carry the delta as given.** "2 m wider" becomes a resize with
+  `delta_width_m: 2`. The engine adds it to the current engine value. The model never computes
+  the new total, so the sum is an engine value with its own provenance.
 - **The engine checks the result.** An applied operation runs through the same validators
   and checks as a hand edit. The result carries `designed` status and the same
   pass, fail or unknown.
