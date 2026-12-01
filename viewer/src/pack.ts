@@ -71,6 +71,27 @@ export interface ChecksDoc {
   options: OptionCheck[];
 }
 
+export interface PackEave {
+  value_m: number; sigma_v_m: number; status: "user-confirmed"; confirmed: string; estimate_m: number; prov: string;
+}
+export interface PackBuilding {
+  footprint: number; status: "inferred" | "unknown"; basis: string; reason: string | null;
+  lower_roof_m: number | null; upper_roof_m: number | null; median_m: number | null; max_m: number | null;
+  sigma_v_m: number | null; cells: number; missing_cells: number; prov: string | null; eave?: PackEave | null;
+}
+export interface PackTree {
+  x: number; y: number; height_m: number; crown_radius_m: number; sigma_v_m: number; status: "inferred"; prov: string;
+}
+export interface PackFence {
+  id: string; coords: Point[]; height_m: number | null; status: "inferred" | "user-confirmed" | "designed"; prov: string;
+}
+export interface Structures {
+  status: "inferred" | "unknown"; reason: string | null; project: string; acquired: string;
+  vertical_accuracy_m: number | null; vertical_accuracy_source: string | null;
+  ground_acquired: string | null; stale: boolean; note: string | null; height_reference: "accepted-ground";
+  buildings: PackBuilding[]; trees: PackTree[]; fences: PackFence[];
+}
+
 export interface AlignmentScan {
   sha256: string;
   points: [number, number, number][];
@@ -105,6 +126,7 @@ export interface Pack {
   observations?: { project: string; acquisition: string; attribution: string; paired_cells: number;
     missing_cells: number; negative_cells: number };
   exploration?: ExplorationLayout | null;
+  structures?: Structures | null;
 }
 
 export interface ExplorationLayout {

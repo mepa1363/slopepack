@@ -549,10 +549,12 @@ class Studio {
   createPanel(values: Lookup): HTMLElement {
     const name = input(values.name, "text", "Optional");
     const term = input(values.term, "text", "Calgary street address or parcel ID");
-    const form = el("form", "form-grid", field("Project name", name),
-      field("Address or parcel ID", term));
+    // One address box first; a project name is optional and stays out of the way.
+    const form = el("form", "form-grid", field("Home address", term),
+      el("p", "muted small", "Calgary addresses only for now. A parcel ID works too."),
+      el("details", "name-project", el("summary", "", "Name this project (optional)"), field("Project name", name)));
     term.required = true;
-    const find = el("button", "primary", "Find property");
+    const find = el("button", "primary", "Find my yard");
     find.type = "submit";
     if (!this.candidate) formAction(find, this.project ? "setup" : "new");
     form.append(find);
@@ -576,8 +578,10 @@ class Studio {
       } catch (e) { this.report(showError(e)); }
     });
     const panel = el("section", "create-panel", el("div", "row-heading",
-      el("h2", "", this.project ? "Is this the right property?" : "New project"),
-      action("Close", () => { this.lookup = undefined; this.render(); }, "quiet")), form);
+      el("h2", "", this.project ? "Is this the right property?" : "Put in your address. See your yard, then design it."),
+      action("Close", () => { this.lookup = undefined; this.render(); }, "quiet")),
+      this.project ? null : el("p", "muted", "We pull the terrain, house outline and trees for your lot. " +
+        "You say what you want, and every idea is checked against the real slope."), form);
     const entries = Object.entries(this.candidates);
     if (!entries.length) return panel;
     const picks = el("fieldset", "candidate-list", el("legend", "", "Matching properties"));

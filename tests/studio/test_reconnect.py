@@ -71,8 +71,8 @@ def test_session_lost_after_loading_shows_reconnect(page, server):
     expect(page.get_by_role("heading", name="Projects", exact=True)).to_be_visible()
     server.session = "rotated"  # the launcher was restarted
     page.get_by_role("button", name="New project").click()
-    page.get_by_label("Address or parcel ID").fill("123 Synthetic Avenue SW")
-    page.get_by_role("button", name="Find property").click()
+    page.get_by_label("Home address").fill("123 Synthetic Avenue SW")
+    page.get_by_role("button", name="Find my yard").click()
     _assert_reconnect(page)
 
 
@@ -136,8 +136,8 @@ def test_lookup_text_decides_between_parcel_id_and_address(page, server, term, k
     page.goto(f"{server.origin}/#session={server.session}")
     page.get_by_role("button", name="New project").click()
     expect(page.get_by_label("Find by")).to_have_count(0)
-    page.get_by_label("Address or parcel ID").fill(term)
-    page.get_by_role("button", name="Find property").click()
+    page.get_by_label("Home address").fill(term)
+    page.get_by_role("button", name="Find my yard").click()
     expect(page.get_by_role("alert")).to_contain_text("No Calgary parcel matched")
     assert len(sent) == 1
     assert sent[0][key] == sent_value

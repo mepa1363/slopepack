@@ -1,0 +1,352 @@
+// House, tree and fence massing for the 3D site view (ADR 0022, homeowner P1b).
+//
+// Everything here is drawn in code: no GLTF, no images. Coordinates are local metres relative to
+// the pack origin, in three.js axes (x east, y up, z = -north), so float32 stays precise.
+// Heights come from `pack.structures` and are heights above the accepted ground; the ground comes
+// from the caller (`Ground`), which keeps this module free of other app modules and testable
+// under plain node (see viewer/tests/massing.test.ts). Only `three` is imported as a value.
+//
+// What is drawn, and what it claims:
+//  - Inferred items (the surface-model estimate) are translucent and hatched, and carry a label
+//    with the value, the sigma and the acquisition date. They are estimates, not survey.
+//  - A height the homeowner confirmed is solid and labelled as confirmed.
+//  - The roof is a schematic block: walls to the eave, then a smaller block up to the upper roof
+//    height. It makes no claim about the real roof shape.
+//  - When structures are `unknown`, nothing numeric is drawn: the footprint outline and the reason.
+import * as THREE from "three";
+import type { PackFence, PackTree, Point, Structures } from "../pack";
+import { eaveOf, heightText, primaryBuilding, type Format } from "./structures-view.ts";
+
+export { eaveOf, heightText, primaryBuilding };
+
+/** Relative ground height (m, relative to the pack origin) at a local point; NaN when unknown. */
+export type Ground = (x: number, y: number) => number;
+export type Tone = "inferred" | "confirmed" | "unknown" | "designed";
+export type MassingLayer = "house" | "trees" | "fences";
+
+export interface MassingLabel {
+  layer: MassingLayer;
+  tone: Tone;
+  text: string;
+  anchor: THREE.Vector3;
+}
+
+export interface Massing {
+  house: THREE.Group;
+  trees: THREE.Group;
+  fences: THREE.Group;
+  labels: MassingLabel[];
+  /** Plain-language notes about what could not be drawn. */
+  notes: string[];
+}
+
+/** Share of the footprint kept at the upper roof height (0.5 = half the size about the centroid). */
+export const ROOF_TOP_SCALE = 0.5;
+/** A roof less than this much above the eave is drawn flat. */
+export const FLAT_ROOF_M = 0.05;
+/** Tree crown: an ellipsoid whose top is the tree height and whose vertical radius is this share. */
+export const CROWN_VERTICAL_SHARE = 0.4;
+/** Trunk radius (m), drawn only so the crown does not float. Not a measurement. */
+export const TRUNK_RADIUS_M = 0.15;
+/** Trees labelled in the scene; the panel lists the rest. */
+export const MAX_TREE_LABELS = 6;
+/** Fence ribbon is drawn this high when a fence has no height (a line, not a surface). */
+const OUTLINE_LIFT_M = 0.1;
+
+const COLORS = { house: 0xc8b9a4, tree: 0x5d8a52, fence: 0x8b6b48, confirmed: 0xf4c430, unknown: 0x6b7a72 };
+
+const toThree = (x: number, y: number, h: number): THREE.Vector3 => new THREE.Vector3(x, h, -y);
+
+function openRing(ring: Point[]): Point[] {
+  const last = ring[ring.length - 1], first = ring[0];
+  return ring.length > 1 && last[0] === first[0] && last[1] === first[1] ? ring.slice(0, -1) : ring;
+}
+
+function signedArea(ring: Point[]): number {
+  let sum = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const [x, y] = ring[i], [nx, ny] = ring[(i + 1) % ring.length];
+    sum += x * ny - nx * y;
+  }
+  return sum / 2;
+}
+
+function centroid(ring: Point[]): Point {
+  const n = ring.length;
+  return [ring.reduce((s, p) => s + p[0], 0) / n, ring.reduce((s, p) => s + p[1], 0) / n];
+}
+
+/** Counter-clockwise (seen from above, north up) ring without the repeated closing point. */
+export function counterClockwise(ring: Point[]): Point[] {
+  const open = openRing(ring);
+  return signedArea(open) < 0 ? open.slice().reverse() : open;
+}
+
+/**
+ * Walls from each vertex's ground up to a level eave, then a schematic roof block.
+ * Non-indexed per-face vertices (so walls keep flat normals):
+ *  - n walls x 4 vertices, 2 triangles each;
+ *  - roof sides (when the roof is higher than FLAT_ROOF_M): n quads x 4 vertices, 2 triangles each;
+ *  - the top cap, an ear-clipped polygon of n vertices, n - 2 triangles (at the ridge, or at the
+ *    eave for a flat roof).
+ * `bottoms` is the ground height under each vertex of the open counter-clockwise ring.
+ */
+export function houseGeometry(
+  ring: Point[], bottoms: number[], eaveY: number, ridgeY: number,
+): THREE.BufferGeometry {
+  const n = ring.length;
+  if (n < 3 || bottoms.length !== n) throw new Error("a house needs a ring of at least 3 points and one ground height each");
+  const positions: number[] = [];
+  const index: number[] = [];
+  const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3) => {
+    const base = positions.length / 3;
+    for (const v of [a, b, c, d]) positions.push(v.x, v.y, v.z);
+    index.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  for (let i = 0; i < n; i++) {
+    const [x0, y0] = ring[i], [x1, y1] = ring[(i + 1) % n];
+    quad(toThree(x0, y0, bottoms[i]), toThree(x1, y1, bottoms[(i + 1) % n]),
+      toThree(x1, y1, eaveY), toThree(x0, y0, eaveY));
+  }
+  const flat = ridgeY - eaveY <= FLAT_ROOF_M;
+  const [cx, cy] = centroid(ring);
+  const top: Point[] = flat ? ring : ring.map(([x, y]) => [cx + (x - cx) * ROOF_TOP_SCALE, cy + (y - cy) * ROOF_TOP_SCALE]);
+  if (!flat) {
+    for (let i = 0; i < n; i++) {
+      const [x0, y0] = ring[i], [x1, y1] = ring[(i + 1) % n];
+      const [tx0, ty0] = top[i], [tx1, ty1] = top[(i + 1) % n];
+      quad(toThree(x0, y0, eaveY), toThree(x1, y1, eaveY), toThree(tx1, ty1, ridgeY), toThree(tx0, ty0, ridgeY));
+    }
+  }
+  const capY = flat ? eaveY : ridgeY;
+  const capBase = positions.length / 3;
+  for (const [x, y] of top) positions.push(x, capY, -y);
+  for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(top.map(([x, y]) => new THREE.Vector2(x, y)), [])) {
+    index.push(capBase + a, capBase + b, capBase + c);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/**
+ * A fence as a vertical ribbon along its polyline: two vertices (ground, ground + height) per point
+ * and two triangles per segment. `ground` is sampled at each point; a point without ground is dropped.
+ */
+export function fenceGeometry(coords: Point[], height: number, ground: Ground): THREE.BufferGeometry {
+  const positions: number[] = [];
+  for (const [x, y] of coords) {
+    const g = ground(x, y);
+    if (!Number.isFinite(g)) continue;
+    positions.push(x, g, -y, x, g + height, -y);
+  }
+  const points = positions.length / 6;
+  const index: number[] = [];
+  for (let i = 0; i + 1 < points; i++) {
+    const a = 2 * i;
+    index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+/** Translucent, with diagonal stripes cut out in world space, so it cannot be read as measured. */
+export function inferredMaterial(color: number): THREE.MeshLambertMaterial {
+  const material = new THREE.MeshLambertMaterial({
+    color, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false,
+  });
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = shader.vertexShader
+      .replace("void main() {", "varying vec3 vHatch;\nvoid main() {")
+      .replace("#include <begin_vertex>", `#include <begin_vertex>
+        vec4 hatchPosition = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          hatchPosition = instanceMatrix * hatchPosition;
+        #endif
+        vHatch = (modelMatrix * hatchPosition).xyz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("void main() {", "varying vec3 vHatch;\nvoid main() {")
+      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+        if (fract((vHatch.x + vHatch.y + vHatch.z) * 1.6) > 0.62) discard;`);
+  };
+  material.customProgramCacheKey = () => "slopepack-hatch";
+  return material;
+}
+
+const solidMaterial = (color: number): THREE.MeshLambertMaterial =>
+  new THREE.MeshLambertMaterial({ color, side: THREE.DoubleSide });
+
+function outline(geometry: THREE.BufferGeometry, color: number): THREE.LineSegments {
+  return new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30), new THREE.LineBasicMaterial({ color }));
+}
+
+function ringLine(ring: Point[], ground: Ground, color: number): THREE.LineLoop | null {
+  const points: THREE.Vector3[] = [];
+  for (const [x, y] of ring) {
+    const g = ground(x, y);
+    if (Number.isFinite(g)) points.push(toThree(x, y, g + OUTLINE_LIFT_M));
+  }
+  return points.length >= 3
+    ? new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color }))
+    : null;
+}
+
+/** The outer rings of a footprint's polygons, counter-clockwise and open. */
+export function footprintRings(polygons: Point[][][]): Point[][] {
+  return polygons.map(polygon => counterClockwise(polygon[0] ?? [])).filter(ring => ring.length >= 3);
+}
+
+function houseGroup(
+  structures: Structures, footprints: { polygons: Point[][][] }[], ground: Ground, format: Format,
+  labels: MassingLabel[], notes: string[],
+): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "house";
+  if (structures.status === "unknown") {
+    footprints.forEach(footprint => {
+      for (const ring of footprintRings(footprint.polygons)) {
+        const line = ringLine(ring, ground, COLORS.unknown);
+        if (line) group.add(line);
+      }
+    });
+    const first = footprintRings(footprints[0]?.polygons ?? [])[0];
+    if (first) {
+      const [cx, cy] = centroid(first);
+      const g = ground(cx, cy);
+      labels.push({ layer: "house", tone: "unknown", text: `House height unknown: ${structures.reason ?? "no reason recorded"}`,
+        anchor: toThree(cx, cy, Number.isFinite(g) ? g : 0) });
+    }
+    return group;
+  }
+  for (const building of structures.buildings) {
+    const footprint = footprints[building.footprint];
+    const rings = footprintRings(footprint?.polygons ?? []);
+    const eave = eaveOf(building);
+    if (!footprint || !rings.length) {
+      notes.push(`Building ${building.footprint}: no footprint to draw.`);
+      continue;
+    }
+    if (!eave || building.upper_roof_m == null) {
+      for (const ring of rings) {
+        const line = ringLine(ring, ground, COLORS.unknown);
+        if (line) group.add(line);
+      }
+      notes.push(`Building ${building.footprint}: ${building.reason ?? "no height estimate"}.`);
+      continue;
+    }
+    for (const ring of rings) {
+      const bottoms = ring.map(([x, y]) => ground(x, y));
+      const known = bottoms.filter(Number.isFinite);
+      if (!known.length) { notes.push(`Building ${building.footprint}: no ground under it.`); continue; }
+      const reference = known.reduce((s, v) => s + v, 0) / known.length;
+      const eaveY = reference + eave.value;
+      const ridgeY = Math.max(eaveY, reference + building.upper_roof_m);
+      const geometry = houseGeometry(ring, bottoms.map(v => (Number.isFinite(v) ? v : reference)), eaveY, ridgeY);
+      const mesh = new THREE.Mesh(geometry, eave.confirmed ? solidMaterial(COLORS.confirmed) : inferredMaterial(COLORS.house));
+      group.add(mesh, outline(geometry, eave.confirmed ? 0x7a5e00 : 0x4a4338));
+      const [cx, cy] = centroid(ring);
+      const ridge = heightText(building.upper_roof_m, building.sigma_v_m, format);
+      const lower = heightText(eave.value, eave.sigma, format);
+      labels.push({
+        layer: "house",
+        tone: eave.confirmed ? "confirmed" : "inferred",
+        text: eave.confirmed
+          ? `House · eave ${lower}, confirmed by you ${building.eave?.confirmed} · upper roof ${ridge}, estimated ${structures.acquired}`
+          : `House, estimated · lower roof ${lower} · upper roof ${ridge} · surface model ${structures.acquired}`,
+        anchor: toThree(cx, cy, ridgeY + 0.3),
+      });
+    }
+  }
+  return group;
+}
+
+function treeGroup(trees: PackTree[], acquired: string, ground: Ground, format: Format,
+  labels: MassingLabel[], notes: string[]): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "trees";
+  const placed: { tree: PackTree; ground: number }[] = [];
+  for (const tree of trees) {
+    const g = ground(tree.x, tree.y);
+    if (Number.isFinite(g)) placed.push({ tree, ground: g });
+  }
+  if (placed.length < trees.length) notes.push(`${trees.length - placed.length} tree candidate(s) lie outside the terrain and are not drawn.`);
+  if (!placed.length) return group;
+  const crowns = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 9), inferredMaterial(COLORS.tree), placed.length);
+  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 6), solidMaterial(0x6d5a43), placed.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
+  placed.forEach(({ tree, ground: g }, i) => {
+    const vertical = Math.max(0.1, CROWN_VERTICAL_SHARE * tree.height_m);
+    const horizontal = Math.max(0.3, tree.crown_radius_m);
+    const trunk = Math.max(0.1, tree.height_m - vertical); // from the ground to the crown's centre
+    crowns.setMatrixAt(i, m.compose(p.set(tree.x, g + tree.height_m - vertical, -tree.y), q, s.set(horizontal, vertical, horizontal)));
+    trunks.setMatrixAt(i, m.compose(p.set(tree.x, g + trunk / 2, -tree.y), q, s.set(TRUNK_RADIUS_M, trunk, TRUNK_RADIUS_M)));
+  });
+  crowns.instanceMatrix.needsUpdate = trunks.instanceMatrix.needsUpdate = true;
+  group.add(crowns, trunks);
+  for (const { tree, ground: g } of placed.slice(0, MAX_TREE_LABELS)) {
+    labels.push({
+      layer: "trees", tone: "inferred",
+      text: `Tree candidate, estimated · ${heightText(tree.height_m, tree.sigma_v_m, format)} · crown radius about ${tree.crown_radius_m.toFixed(1)} m · ${acquired}`,
+      anchor: toThree(tree.x, tree.y, g + tree.height_m + 0.3),
+    });
+  }
+  if (placed.length > MAX_TREE_LABELS) notes.push(`${placed.length - MAX_TREE_LABELS} more tree candidates are drawn without a label.`);
+  return group;
+}
+
+function fenceGroup(fences: PackFence[], ground: Ground, labels: MassingLabel[]): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "fences";
+  for (const fence of fences) {
+    const yours = fence.status === "user-confirmed";
+    const color = yours ? COLORS.confirmed : COLORS.fence;
+    const tone: Tone = yours ? "confirmed" : fence.status === "designed" ? "designed" : "inferred";
+    let anchor: THREE.Vector3 | null = null;
+    if (fence.height_m != null && fence.height_m > 0) {
+      const geometry = fenceGeometry(fence.coords, fence.height_m, ground);
+      group.add(new THREE.Mesh(geometry, yours ? solidMaterial(color) : inferredMaterial(color)), outline(geometry, color));
+      const top = geometry.getAttribute("position");
+      if (top.count >= 2) anchor = new THREE.Vector3(top.getX(1), top.getY(1) + 0.3, top.getZ(1));
+    } else {
+      const points = fence.coords.flatMap(([x, y]) => {
+        const g = ground(x, y);
+        return Number.isFinite(g) ? [toThree(x, y, g + OUTLINE_LIFT_M)] : [];
+      });
+      if (points.length >= 2) {
+        group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color })));
+        anchor = points[0].clone();
+      }
+    }
+    if (anchor) {
+      labels.push({
+        layer: "fences", tone,
+        text: fence.height_m != null && fence.height_m > 0
+          ? `Fence, ${fence.status} · height ${fence.height_m.toFixed(1)} m (uncertainty not recorded)`
+          : `Fence, ${fence.status} · height unknown`,
+        anchor,
+      });
+    }
+  }
+  return group;
+}
+
+/** Build the three groups for a pack's structures section. Handles empty trees and fences. */
+export function buildMassing(
+  structures: Structures, footprints: { polygons: Point[][][] }[], ground: Ground, format: Format,
+): Massing {
+  const labels: MassingLabel[] = [];
+  const notes: string[] = [];
+  const unknown = structures.status === "unknown";
+  return {
+    house: houseGroup(structures, footprints, ground, format, labels, notes),
+    trees: unknown ? new THREE.Group() : treeGroup(structures.trees, structures.acquired, ground, format, labels, notes),
+    fences: unknown ? new THREE.Group() : fenceGroup(structures.fences, ground, labels),
+    labels,
+    notes,
+  };
+}
