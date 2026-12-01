@@ -162,6 +162,81 @@ class ExplorationLayout(_M):
         return self
 
 
+class PackBuilding(_M):
+    """Height of one City footprint above the accepted ground (ADR 0022)."""
+
+    footprint: int = Field(ge=0)  # index into layers.footprints
+    status: Literal["inferred", "unknown"]
+    basis: str
+    reason: str | None = None  # why the heights are unknown
+    lower_roof_m: float | None = None  # p25 of height inside the footprint
+    upper_roof_m: float | None = None  # p95
+    median_m: float | None = None  # context only
+    max_m: float | None = None  # context only
+    sigma_v_m: float | None = None
+    cells: int = Field(ge=0)
+    missing_cells: int = Field(ge=0)
+    prov: str | None = None  # "structures.building"
+
+    @model_validator(mode="after")
+    def _status_matches_numbers(self) -> "PackBuilding":
+        numbers = (self.lower_roof_m, self.upper_roof_m, self.median_m, self.max_m, self.sigma_v_m)
+        if self.status == "inferred":
+            if any(v is None for v in numbers) or self.prov is None or self.reason is not None:
+                raise ValueError("an inferred building needs its heights, sigma and provenance")
+        elif any(v is not None for v in numbers) or self.prov is not None or not self.reason:
+            raise ValueError("an unknown building has a reason and no numbers")
+        return self
+
+
+class PackTree(_M):
+    """A tree candidate: a local maximum of height, to be confirmed or removed by the user."""
+
+    x: float  # local metres
+    y: float
+    height_m: float  # above the accepted ground
+    crown_radius_m: float
+    sigma_v_m: float
+    status: Literal["inferred"] = "inferred"
+    prov: str  # "structures.tree"
+
+
+class PackFence(_M):
+    id: str
+    coords: list[Point]  # local metres
+    height_m: float | None = None
+    status: Literal["inferred", "user-confirmed", "designed"]
+    prov: str
+
+
+class Structures(_M):
+    """House massing and tree candidates, as heights over the accepted ground."""
+
+    status: Literal["inferred", "unknown"]
+    reason: str | None = None
+    project: str  # the federal pair the heights come from
+    acquired: str  # acquisition date of the pair, YYYY-MM-DD
+    vertical_accuracy_m: float | None = None  # the figure sigma is built from, if any
+    vertical_accuracy_source: str | None = None
+    ground_acquired: str | None = None  # acquisition of the accepted ground, as recorded
+    stale: bool = False  # the ground is newer than the heights
+    note: str | None = None
+    height_reference: Literal["accepted-ground"] = "accepted-ground"
+    buildings: list[PackBuilding] = []
+    trees: list[PackTree] = []
+    fences: list[PackFence] = []  # no source yet (docs/HOMEOWNER_PLAN.md P1)
+
+    @model_validator(mode="after")
+    def _unknown_holds_nothing(self) -> "Structures":
+        if self.status == "unknown" and (
+            not self.reason or self.buildings or self.trees or self.fences
+        ):
+            raise ValueError("unknown structures need a reason and hold no buildings or trees")
+        if self.status == "inferred" and self.reason is not None:
+            raise ValueError("inferred structures carry no reason")
+        return self
+
+
 class Pack(_M):
     version: Literal[1] = 1
     origin: Origin
@@ -176,6 +251,7 @@ class Pack(_M):
     alignment_scan: AlignmentScan | None = None
     exploration: ExplorationLayout | None = None
     observations: SurfaceObservations | None = None
+    structures: Structures | None = None
 
     @model_validator(mode="after")
     def _provenance_is_complete(self) -> "Pack":
@@ -188,8 +264,23 @@ class Pack(_M):
             layer, _, cls = item.prov.partition(".")
             if cls not in self.provenance.get(layer, {}):
                 raise ValueError(f"prov key {item.prov!r} does not resolve")
+        if self.structures is not None:
+            self._structures_have_provenance(self.structures)
         buffers = {b.name for b in self.heightfield.buffers}
         for layer, cb in self.class_buffers.items():
             if layer not in self.provenance or cb.buffer not in buffers:
                 raise ValueError(f"class buffer for {layer!r} points at nothing")
         return self
+
+    def _structures_have_provenance(self, structures: Structures) -> None:
+        records = self.provenance.get("structures", {})
+        for item in (*structures.buildings, *structures.trees, *structures.fences):
+            if item.prov is None:
+                continue
+            layer, _, cls = item.prov.partition(".")
+            if layer != "structures" or cls not in records:
+                raise ValueError(f"prov key {item.prov!r} does not resolve")
+        if structures.buildings and any(
+            b.footprint >= len(self.layers.footprints) for b in structures.buildings
+        ):
+            raise ValueError("a building points at a footprint that does not exist")

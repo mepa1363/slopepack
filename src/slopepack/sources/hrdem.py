@@ -29,6 +29,15 @@ LICENCE = "OGL-Canada-2.0"
 VERTICAL_DATUM_SOURCE = "STAC collection hrdem-lidar description (rasters carry no vertical CRS)"
 SEARCH_LIMIT = 50
 MAX_WINDOW_AREA_M2 = 1_000_000  # refuse absurd windows (a wrongly resolved lot): 1 km^2
+# Vertical accuracy of a lidar project, by STAC item id: (metres, where the figure came from).
+# The STAC item and collection carry no accuracy. NRCan publishes it per project in the
+# project metadata geodatabase (HRDEM Product Specification s7.5: "the accuracy value in the File
+# Geodatabase of the project metadata"), which the download host refuses to automated clients.
+# The product specification gives only a bound for the whole product ("generally better than
+# 1 m"), which is not a sigma. So this stays empty until a project's figure is read from its
+# metadata and recorded here with the file it came from. Heights then have no sigma and are
+# `unknown` (ADR 0022). Never put an estimate in this table.
+PROJECT_VERTICAL_ACCURACY_M: dict[str, tuple[float, str]] = {}
 _ID_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
 _GDAL_ENV = {
     "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",

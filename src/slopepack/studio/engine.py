@@ -8,12 +8,14 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 import httpx
+from rasterio.errors import RasterioError, RasterioIOError
 from shapely.geometry import shape
 
 from slopepack.env import get_secret
 from slopepack.gdalcli import GdalError
 from slopepack.geodesy import DatumMismatchError
 from slopepack.grids import GridError
+from slopepack.observation_schema import SurfaceObservations
 from slopepack.project import LotPaths, ProjectConfig, hash_files
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
 from slopepack.sources.hrdem import LICENCE, HrdemClient
@@ -24,6 +26,7 @@ from slopepack.steps.derive import derive
 from slopepack.steps.fuse import surface_inputs
 from slopepack.steps.package import FLOAT_RASTERS, package
 from slopepack.steps.resolve import resolve
+from slopepack.steps.surfaces import acquire_surfaces
 from slopepack.studio.core import Job, StudioError, Transaction, studio_dir, trusted, write_json
 
 VIEWER = Path(__file__).resolve().parents[3] / "viewer" / "dist" / "index.html"
@@ -46,6 +49,47 @@ def engine_errors():
         if "not found; install GDAL" in str(err):
             raise StudioError("setup", "GDAL is missing. Complete Studio setup and retry.") from err
         raise
+
+
+# Why a lot has no building heights is a property of the data, not a failure of the build.
+HEIGHT_DATA_ERRORS = (DemSelectionError, DatumMismatchError, GridError, RasterioError, ValueError)
+
+
+def acquire_structures(lot: LotPaths, hrdem: HrdemClient) -> dict:
+    """Take the federal DSM and DTM pair as a height bundle, or record why there is none.
+
+    Never raises for a data reason: the build goes on without structures and the result says
+    why (ADR 0022). A bundle bound to an earlier ground is removed, because the next pack would
+    refuse it.
+    """
+    bundle = lot.root / "observations"
+    try:
+        if bundle.is_dir():
+            try:
+                return _dsm_available(acquire_surfaces(lot, None, bundle))
+            except (ValueError, OSError, RasterioError):
+                # Bound to another ground revision or accuracy, or damaged: take it again.
+                shutil.rmtree(bundle)
+        return _dsm_available(acquire_surfaces(lot, hrdem, bundle))
+    except (httpx.HTTPError, RasterioIOError):
+        # RasterioIOError is how GDAL reports a remote COG it could not read (network or server).
+        return {
+            "status": "unavailable",
+            "reason": "The height source could not be reached. Retry the build to try again.",
+            "retryable": True,
+        }
+    except HEIGHT_DATA_ERRORS as err:
+        return {"status": "unavailable", "reason": str(err), "retryable": False}
+
+
+def _dsm_available(receipt: SurfaceObservations) -> dict:
+    return {
+        "status": "available",
+        "project": receipt.project,
+        "acquired": receipt.acquisition.isoformat(),
+        "mode": receipt.mode,
+        "vertical_accuracy_m": receipt.vertical_accuracy_m,
+    }
 
 
 def state(lot: LotPaths) -> dict:
@@ -328,6 +372,7 @@ def build(
             from slopepack.studio.design import rules_file
 
             job.step("Refresh engine checks", lambda: check(lot, rules_path=rules_file(lot)))
+        dsm = job.step("Acquire building heights", lambda: acquire_structures(lot, hrdem))
         job.step("Prepare site viewer", lambda: preview_pack(lot))
         preview_id = save_preview(lot)
         if candidate_id:
@@ -350,13 +395,14 @@ def build(
                 "surface_fingerprint": accepted_surface(lot, False),
                 "confirmed_candidate": candidate_id or current.get("confirmed_candidate"),
                 "dls": site["dls"],
+                "dsm": dsm,
                 "candidate_fit": None,
                 "alignment_id": None,
                 "qa_base": None,
                 "qa_fused": None,
             },
         )
-    return {"preview_id": preview_id, "dls": site["dls"]}
+    return {"preview_id": preview_id, "dls": site["dls"], "dsm": dsm}
 
 
 def adopt(lot: LotPaths, job: Job, expected: int) -> dict:

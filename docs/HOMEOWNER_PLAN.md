@@ -7,7 +7,7 @@ Decided 2026-11-30 by the owner (first user, a homeowner). Reasons are in ADR [0
 | Phase | Content | Acceptance |
 | --- | --- | --- |
 | P0 Decisions | ADRs 0021 to 0027, frozen-boundary test, doc updates. No product code. | Docs and the boundary test are in main. |
-| P1 Backyard in 3D | House massing and tree candidates from DSM minus DTM (ADR 0022). Change `acquire_surfaces` so a non-HRDEM ground can take heights. Fences: the source is not confirmed (the City data may not have fences; check before P1 starts, else the user draws them). Drawn in code. | The owner recognises their yard. Heights are `inferred` with sigma. First render stays within the T12 budget. |
+| P1 Backyard in 3D (P1a backend built, P1b viewer not started) | House massing and tree candidates from DSM minus DTM (ADR 0022). Change `acquire_surfaces` so a non-HRDEM ground can take heights. Fences: the source is not confirmed (the City data may not have fences; check before P1 starts, else the user draws them). Drawn in code. | The owner recognises their yard. Heights are `inferred` with sigma. First render stays within the T12 budget. |
 | P2 Object library | `objects` schema and migration (ADR 0023), parametric deck, pergola, fire pit, planting and fence, deck clearance in Python checks. Placeholder rules stay `unknown`. | Two alternatives made with no typed numbers; every value traceable. |
 | P3 Freehand drawing | Raycast, simplify, close, square, snap, with a correction report (ADR 0024). Ink interaction re-implemented in Studio. | Same as P2 for drawn shapes. |
 | P4 Options and chat | Up to three checked options A/B/C. Chat text to typed `EditOp` (ADR 0025), recorded fixtures only. | Same as P2 for chat-made edits; ungrounded numbers rejected. |
@@ -28,3 +28,11 @@ One GitHub issue per PR. The test with an exact answer comes first.
 4. **Tree candidate rule.** On the owner's lot, 667 of 927 paired cells outside the footprint are above 2 m. That is a count of cells, not of trees. A threshold alone is far too coarse, so P1 finds local maxima, tunes the rule and lets the user confirm or remove candidates.
 5. **Edge-mixing term for heights.** ADR 0022 gives sigma as sqrt(2) times the bundle accuracy plus an edge term. The term and the source of the accuracy figure (null in the spike bundle) are set in P1.
 6. **Stale heights.** The federal data is from 2020 and the City terrain from 2022 to 2024. P1 decides how to flag a likely change.
+
+## Status
+
+- **P1a (backend of backyard in 3D): built on branch `homeowner/p1a-structures`, PR pending.** `acquire_surfaces` takes a City 20 cm ground and returns a height bundle. `structures` in `pack.json` carries house heights (p25, p95) and tree candidates, `inferred` with sigma and provenance. Studio's build acquires heights when the catalogue offers a DSM and records `dsm: unavailable` with a reason when it does not. Details are in [SPEC.md](SPEC.md#homeowner-track-additions-p1a-built-the-rest-planned-p2-not-built).
+- **Decision 4 (tree rule):** built as local maxima in a 5 by 5 cell window (2 m half-width), at least 2 m high, at least 1 m from a footprint, on the parcel plus 2 m. The thresholds are named constants and assumed. User confirm or remove is P1b.
+- **Decision 5 (edge term and accuracy):** the edge term is `0.5 x cell_m` (assumed, owner decision still open). The vertical accuracy is not in the STAC catalogue, and the project metadata geodatabase is behind a host that refuses automated clients, so no figure is recorded. Until the owner reads it from the project metadata (Calgary West 2020 for the spike lot) and records it with its source, heights are `unknown`.
+- **Decision 6 (stale heights):** the pack flags `stale` when the ground's year is later than the heights' year, with a note. The viewer must show the acquisition date next to every height (P1b).
+- **Fences:** `fences` is `[]`. The City source was not checked in P1a.

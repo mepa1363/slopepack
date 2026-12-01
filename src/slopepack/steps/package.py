@@ -25,6 +25,7 @@ from slopepack.checkschema import ChecksDoc
 from slopepack.design import Surface
 from slopepack.observation_schema import FILES as SURFACE_FILES
 from slopepack.options import Options, load_options, refuse_unsaved_edits
+from slopepack.pack_structures import build_structures
 from slopepack.packschema import (
     MAX_PREVIEW_POINTS,
     AlignmentScan,
@@ -65,7 +66,7 @@ from slopepack.steps.sheet import write_sheet
 from slopepack.steps.surfaces import read_surfaces
 
 STEP = "package"
-STEP_VERSION = 11
+STEP_VERSION = 12
 ROUND_M = 0.01  # vector coordinates are rounded to a centimetre
 ORIGIN_METHOD = "parcel centroid rounded to 1 m; height = mean measured cell rounded to 1 m"
 FLOAT_RASTERS = {
@@ -95,6 +96,13 @@ def _same_grid(ds: Any, ref: tuple[Any, Any, tuple[int, int]]) -> None:
     """Every raster must sit on dem.tif's grid; otherwise a step was not rerun after `clip`."""
     if (ds.transform, ds.crs, ds.shape) != ref:
         raise ValueError(f"{Path(ds.name).name} is not on dem.tif's grid; rerun `slopepack derive`")
+
+
+def _ground_acquired(work: Path) -> str | None:
+    """Acquisition of the accepted ground as dem_sources.json records it (a date or a year)."""
+    sources = json.loads((work / "dem_sources.json").read_text(encoding="utf-8"))
+    value = sources.get("selected", {}).get("acquired")
+    return str(value) if value else None
 
 
 def exploration_platform(layout: ExplorationLayout, depth: float) -> Polygon:
@@ -285,6 +293,7 @@ def package(
     if observations is not None:
         receipt = read_surfaces(observations, surface_sha)
         inputs.extend(observations / name for name in (*SURFACE_FILES, "observations.json"))
+        inputs.append(work / "dem_sources.json")  # the ground's date feeds the stale flag
     if has_checks:
         rule_pack = rules or resolve_rules_path(
             ProjectConfig.load(lot.project_yaml).rules, lot.root
@@ -376,14 +385,20 @@ def package(
         ("derive_status", derive_status.astype("uint8")),
         ("flow_status", flow_status.astype("uint8")),
     ]
-    if observations is not None:
+    # The full-grid observed_* buffers serve the viewer's paired-surface layers, which assume the
+    # federal DTM is the ground. In height-over-ground mode the federal DTM is a different
+    # surface from the ground, so the buffers and the receipt are left out of the pack; the
+    # `structures` section carries the project, date and accuracy it needs.
+    show_observations = receipt is not None and receipt.mode == "hrdem-ground"
+    if observations is not None and show_observations:
         for name in ("dtm", "dsm", "height"):
             with rasterio.open(observations / f"{name}.tif") as src:
                 _same_grid(src, d_ref)
                 values = src.read(1)
                 values[values == src.nodata] = np.nan
                 arrays.append((f"observed_{name}", values))
-        read_surfaces(observations, surface_sha)
+    if observations is not None:
+        read_surfaces(observations, surface_sha)  # unchanged while it was read
     for name, tif in FLOAT_RASTERS.items():
         with rasterio.open(work / tif) as r:
             _same_grid(r, d_ref)
@@ -477,6 +492,19 @@ def package(
             keep_out.append(
                 PackKeep(id=k["id"], kind=k["kind"], polygons=_polygons(shape(k["geometry"]), e, n))
             )
+    structures = None
+    if receipt is not None and observations is not None:
+        structures, extra_provenance = build_structures(
+            observations,
+            receipt,
+            site["footprints"],
+            (e, n),
+            _ground_acquired(work),
+            parcel=parcel,
+            ground_status=mask,
+            ground_transform=transform,
+        )
+        provenance |= extra_provenance
     preview = None
     if alignment_scan and alignment_metadata:
         info = ScanInfo.model_validate_json(alignment_metadata.read_text())
@@ -530,14 +558,16 @@ def package(
         class_buffers=class_buffers,
         alignment_scan=preview,
         exploration=exploration,
-        observations=receipt,
+        observations=receipt if show_observations else None,
+        structures=structures,
     )  # fmt: skip
     exclude = {
         k
         for k, v in (
             ("alignment_scan", preview),
             ("exploration", exploration),
-            ("observations", receipt),
+            ("observations", receipt if show_observations else None),
+            ("structures", structures),
         )
         if v is None
     }

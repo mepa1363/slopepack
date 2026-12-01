@@ -1,6 +1,7 @@
 """Typer app: one sub-command per pipeline step."""
 
 import json
+import re
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -34,7 +35,7 @@ from slopepack.steps.package import write_scan_workspace
 from slopepack.steps.qa import qa as qa_step
 from slopepack.steps.resolve import resolve as resolve_step
 from slopepack.steps.scene import compile_scene
-from slopepack.steps.surfaces import acquire_surfaces
+from slopepack.steps.surfaces import VerticalAccuracy, acquire_surfaces
 from slopepack.writer import coordinated
 
 app = typer.Typer(help="Calgary address to slope-true site pack.", no_args_is_help=True)
@@ -223,11 +224,44 @@ def surfaces(
         Path, typer.Option(help="Directory for an immutable federal observation bundle.")
     ],
     lot: LotOpt = Path("."),
+    vertical_accuracy_m: Annotated[
+        float | None,
+        typer.Option(
+            help="Project vertical accuracy as 1 sigma in metres, converted as in ADR 0022 "
+            "(RMSE as is, 95 % divided by 1.96, 90 % divided by 1.645)."
+        ),
+    ] = None,
+    vertical_accuracy_source: Annotated[
+        str | None,
+        typer.Option(
+            help="Where the figure was read and which statistic it was (RMSE, LE90, LE95, "
+            "sigma). Required with it."
+        ),
+    ] = None,
 ) -> None:
-    """Fetch the selected HRDEM project's DSM and calculate signed height above source ground."""
+    """Fetch the HRDEM DSM and calculate signed height above ground.
+
+    A City 20 cm ground takes the height of the latest federal pair that covers the lot.
+    """
     try:
+        if (vertical_accuracy_m is None) != (vertical_accuracy_source is None):
+            raise ValueError("--vertical-accuracy-m and --vertical-accuracy-source go together")
+        if vertical_accuracy_source is not None and not re.search(
+            r"rmse|sigma|le ?90|le ?95|90 ?%|95 ?%|68 ?%", vertical_accuracy_source, re.I
+        ):
+            raise ValueError(
+                "--vertical-accuracy-source must name the statistic (RMSE, sigma, LE90, LE95) so "
+                "the conversion to 1 sigma can be checked"
+            )
+        figure = (
+            VerticalAccuracy(vertical_accuracy_m, vertical_accuracy_source)
+            if vertical_accuracy_m is not None and vertical_accuracy_source is not None
+            else None
+        )
         with httpx.Client(timeout=60) as http:
-            receipt = acquire_surfaces(LotPaths(lot), HrdemClient(http), output)
+            receipt = acquire_surfaces(
+                LotPaths(lot), HrdemClient(http), output, vertical_accuracy=figure
+            )
     except _STEP_ERRORS as error:
         typer.echo(f"surfaces failed: {error}", err=True)
         raise typer.Exit(code=1) from error

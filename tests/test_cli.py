@@ -157,3 +157,15 @@ def test_run_skips_check_without_options_and_runs_it_with_them(
     r = runner.invoke(app, ["run", "--lot", str(tmp_path)])
     assert r.exit_code == 0, r.output
     assert calls == ["resolve", "dem", "clip", "derive", "check", "package"]
+
+
+def test_surfaces_needs_the_accuracy_statistic_named(tmp_path: Path) -> None:
+    both = ["--vertical-accuracy-m", "0.3", "--vertical-accuracy-source"]
+    plain = runner.invoke(app, ["surfaces", "--output", str(tmp_path / "o"), *both, "metadata"])
+    assert plain.exit_code == 1 and "statistic" in plain.output
+    alone = runner.invoke(
+        app, ["surfaces", "--output", str(tmp_path / "o"), "--vertical-accuracy-m", "0.3"]
+    )
+    assert alone.exit_code == 1 and "go together" in alone.output
+    empty = runner.invoke(app, ["surfaces", "--output", str(tmp_path / "o"), *both, ""])
+    assert empty.exit_code == 1
