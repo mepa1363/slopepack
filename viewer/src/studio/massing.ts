@@ -16,9 +16,9 @@
 //  - When structures are `unknown`, nothing numeric is drawn: the footprint outline and the reason.
 import * as THREE from "three";
 import type { PackFence, PackTree, Point, Structures } from "../pack.ts";
-import { eaveOf, heightText, primaryBuilding, type Format } from "./structures-view.ts";
+import { eaveOf, heightText, isNeighbourTree, primaryBuilding, treeNote, type Format } from "./structures-view.ts";
 
-export { eaveOf, heightText, primaryBuilding };
+export { eaveOf, heightText, isNeighbourTree, primaryBuilding, treeNote };
 
 /** Relative ground height (m, relative to the pack origin) at a local point; NaN when unknown. */
 export type Ground = (x: number, y: number) => number;
@@ -295,7 +295,7 @@ export function treesToDraw(trees: PackTree[], showOutside: boolean): DrawnTree[
   const out: DrawnTree[] = [];
   for (const tree of trees) {
     if (tree.status === "removed") continue;
-    const neighbour = tree.outside_parcel_m != null && tree.status !== "user-confirmed";
+    const neighbour = isNeighbourTree(tree) && tree.status !== "user-confirmed";
     if (neighbour && !showOutside) continue;
     out.push({ tree, demoted: neighbour });
   }
@@ -317,7 +317,7 @@ function treeGroup(trees: PackTree[], acquired: string, ground: Ground, format: 
   labels: MassingLabel[], notes: string[], showOutside: boolean): THREE.Group {
   const group = new THREE.Group();
   group.name = "trees";
-  const hiddenNeighbours = trees.filter(t => t.status !== "removed" && t.outside_parcel_m != null && t.status !== "user-confirmed").length;
+  const hiddenNeighbours = trees.filter(t => t.status !== "removed" && isNeighbourTree(t) && t.status !== "user-confirmed").length;
   if (!showOutside && hiddenNeighbours) {
     notes.push(`${hiddenNeighbours} tree candidate${hiddenNeighbours === 1 ? " has its centre" : "s have their centre"} outside the parcel and ${hiddenNeighbours === 1 ? "is" : "are"} hidden. They are listed in the panel.`);
   }

@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildMassing, counterClockwise, declutterLabels, eaveOf, fenceGeometry, heightText, primaryBuilding, roofGeometry, treesToDraw, wallGeometry }
   from "../src/studio/massing.ts";
-import { fenceLayerState, type Format } from "../src/studio/structures-view.ts";
+import { fenceLayerState, groundSigmaText, isNeighbourTree, treeNote, type Format } from "../src/studio/structures-view.ts";
 import type { PackBuilding, PackFence, PackTree, Point, Structures } from "../src/pack.ts";
 
 const BOX: Point[] = [[0, 0], [10, 0], [10, 8], [0, 8], [0, 0]];
@@ -193,10 +193,10 @@ const decided = (x: number, y: number, over: Partial<PackTree>): PackTree => ({ 
 test("trees to draw: removed never; a centre off the parcel is hidden unless you show it or confirmed it", () => {
   const trees = [
     decided(0, 0, {}),
-    decided(10, 0, { outside_parcel_m: 1.3 }),
-    decided(20, 0, { outside_parcel_m: 1.0, status: "user-confirmed" }),
+    decided(10, 0, { outside_parcel_m: 1.3, parcel_sigma_h_m: 0.3 }),
+    decided(20, 0, { outside_parcel_m: 1.0, parcel_sigma_h_m: 0.3, status: "user-confirmed" }),
     decided(30, 0, { status: "removed" }),
-    decided(40, 0, { outside_parcel_m: 1.6, status: "removed" }),
+    decided(40, 0, { outside_parcel_m: 1.6, parcel_sigma_h_m: 0.3, status: "removed" }),
   ];
   const by = (show: boolean) => treesToDraw(trees, show).map(t => `${t.tree.x}${t.demoted ? "d" : ""}`);
   assert.deepEqual(by(false), ["0", "20"]);
@@ -204,7 +204,7 @@ test("trees to draw: removed never; a centre off the parcel is hidden unless you
 });
 
 test("neighbour trees are not drawn by default and a note says how many and where they are listed", () => {
-  const trees = [decided(20, 20, {}), decided(60, 20, { outside_parcel_m: 1.3 }), decided(80, 20, { outside_parcel_m: 1.6 })];
+  const trees = [decided(20, 20, {}), decided(60, 20, { outside_parcel_m: 1.3, parcel_sigma_h_m: 0.3 }), decided(80, 20, { outside_parcel_m: 1.6, parcel_sigma_h_m: 0.3 })];
   const m = buildMassing(section({ trees }), footprints, flat, fmt);
   assert.equal((m.trees.children[0] as THREE.InstancedMesh).count, 1);
   assert.deepEqual(m.notes, ["2 tree candidates have their centre outside the parcel and are hidden. They are listed in the panel."]);
@@ -243,4 +243,33 @@ test("with no fences the Fences toggle is disabled and says to draw one; with a 
   assert.deepEqual(fenceLayerState(section()), { disabled: true, message: "No fences found. Draw one to add it." });
   assert.deepEqual(fenceLayerState(section({ fences: [fence()] })), { disabled: false, message: null });
   assert.deepEqual(fenceLayerState(undefined), { disabled: false, message: null });
+});
+
+test("fences you designed are counted: none found in the data, but 2 in Design, says so", () => {
+  assert.deepEqual(fenceLayerState(section(), 2), { disabled: true,
+    message: "No fences found in the data. 2 fences you designed are in Design." });
+  assert.deepEqual(fenceLayerState(section(), 1), { disabled: true,
+    message: "No fences found in the data. 1 fence you designed is in Design." });
+  assert.deepEqual(fenceLayerState(section({ fences: [fence()] }), 3), { disabled: false, message: null });
+});
+
+test("a tree is a probable neighbour's only beyond 2 sigma of the parcel line; near it, it is drawn", () => {
+  const near = decided(10, 0, { outside_parcel_m: 1.3, parcel_sigma_h_m: 2 }); // 2 sigma is 4 m
+  const far = decided(20, 0, { outside_parcel_m: 4.1, parcel_sigma_h_m: 2 });
+  const unsure = decided(30, 0, { outside_parcel_m: 9, parcel_sigma_h_m: null });
+  assert.equal(isNeighbourTree(near), false);
+  assert.equal(isNeighbourTree(far), true);
+  assert.equal(isNeighbourTree(unsure), false); // no uncertainty recorded: no claim
+  assert.deepEqual(treesToDraw([near, far, unsure], false).map(t => t.tree.x), [10, 30]);
+  assert.equal(treeNote(near), "Centre 1.3 m outside the parcel line, within its uncertainty (2 sigma 4.0 m): near the line.");
+  assert.equal(treeNote(far), "Centre 4.1 m outside the parcel: probably a neighbour's tree.");
+  assert.equal(treeNote(unsure), "Centre 9.0 m outside the parcel; the parcel line's uncertainty is not recorded.");
+  assert.equal(treeNote(decided(0, 0, {})), null);
+});
+
+test("the ground sigma shown for an object is the one in the checks, and says when there are none", () => {
+  assert.equal(groundSigmaText("current", 0.0312), "Ground sigma 0.03 m (from the checks).");
+  assert.equal(groundSigmaText("current", null), "Ground sigma: unknown.");
+  assert.equal(groundSigmaText("stale", 0.03), "Ground sigma: not checked yet.");
+  assert.equal(groundSigmaText("missing", undefined), "Ground sigma: not checked yet.");
 });

@@ -3,6 +3,7 @@
 // module computes none of them. A check on a placeholder rule is labelled "placeholder" and shows
 // the indicative result next to `unknown`.
 import type { ObjectCheck, ObjectRuleCheck, Quantity } from "../pack";
+import { groundSigmaText } from "./structures-view.ts";
 import { KIND_LABEL, OBJECT_LIBRARY, ROTATE_STEP_DEG } from "./objects3d.ts";
 import type { DraftObject, ObjectKind } from "./types";
 import { action, el } from "./ui";
@@ -50,7 +51,8 @@ export interface PanelInput {
   onSelect: (id: string | null) => void;
   onTurn: (id: string, deltaDeg: number) => void;
   onDelete: (id: string) => void;
-  headings: Record<string, number>;
+  /** Ground sigma under each object, from the checks provenance (never from the draft). */
+  groundSigma: Record<string, number | null>;
 }
 
 export function libraryPanel(input: PanelInput): HTMLElement {
@@ -104,7 +106,7 @@ export function objectsPanel(input: PanelInput): HTMLElement {
     const card = el("article", `object-card ${picked ? "selected" : ""}`,
       el("div", "row", action(`${KIND_LABEL[o.kind]} ${i + 1}`, () => input.onSelect(picked ? null : o.id), `feature-select ${picked ? "selected-view" : ""}`),
         el("span", "badge designed", "Designed by you")),
-      el("small", "muted", `Sizes are defaults (none typed). Ground sigma ${o.provenance.sigma_v_m == null ? "unknown" : `${o.provenance.sigma_v_m.toFixed(2)} m`}. ${o.provenance.acquired}.`));
+      el("small", "muted", `Sizes are defaults (none typed). ${groundSigmaText(input.checksStatus, input.groundSigma[o.id])} Placed ${o.provenance.acquired}.`));
     if (picked) {
       card.append(el("div", "button-row",
         action("Turn left", () => input.onTurn(o.id, -ROTATE_STEP_DEG), "quiet"),

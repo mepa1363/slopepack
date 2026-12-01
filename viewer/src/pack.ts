@@ -96,7 +96,7 @@ export interface PackBuilding {
 export interface PackTree {
   x: number; y: number; height_m: number; crown_radius_m: number; sigma_v_m: number;
   status: "inferred" | "user-confirmed" | "removed"; prov: string;
-  fingerprint?: string | null; outside_parcel_m?: number | null; decided?: string | null;
+  fingerprint?: string | null; outside_parcel_m?: number | null; parcel_sigma_h_m?: number | null; decided?: string | null;
 }
 export interface PackFence {
   id: string; coords: Point[]; height_m: number | null; sigma_v_m?: number | null; dated?: string | null; status: "inferred" | "user-confirmed" | "designed"; prov: string;
@@ -106,6 +106,7 @@ export interface Structures {
   vertical_accuracy_m: number | null; vertical_accuracy_source: string | null;
   ground_acquired: string | null; stale: boolean; note: string | null; height_reference: "accepted-ground";
   unapplied_eaves?: { height_m: number; confirmed: string }[];
+  unapplied_trees?: { fingerprint: string; status: "user-confirmed" | "removed"; decided: string }[];
   buildings: PackBuilding[]; trees: PackTree[]; fences: PackFence[];
 }
 

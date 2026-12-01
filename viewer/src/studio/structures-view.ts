@@ -1,5 +1,5 @@
 // Pure helpers for showing structures (no three.js, so the panel code can load without it).
-import type { PackBuilding, Structures } from "../pack.ts";
+import type { PackBuilding, PackTree, Structures } from "../pack.ts";
 
 export type Format = (value: number, sigma: number) => string;
 
@@ -33,7 +33,39 @@ export function eaveOf(b: PackBuilding): { value: number; sigma: number; confirm
 
 /** The Fences layer toggle: with no fence to show it is off and disabled, and says what to do. */
 export const NO_FENCES_TEXT = "No fences found. Draw one to add it.";
-export function fenceLayerState(structures: Structures | null | undefined): { disabled: boolean; message: string | null } {
+export function fenceLayerState(
+  structures: Structures | null | undefined, designedFences = 0,
+): { disabled: boolean; message: string | null } {
   const none = structures != null && structures.fences.length === 0;
-  return { disabled: none, message: none ? NO_FENCES_TEXT : null };
+  if (!none) return { disabled: false, message: null };
+  if (designedFences > 0) {
+    const plural = designedFences === 1;
+    return { disabled: true,
+      message: `No fences found in the data. ${designedFences} fence${plural ? "" : "s"} you designed ${plural ? "is" : "are"} in Design.` };
+  }
+  return { disabled: true, message: NO_FENCES_TEXT };
+}
+
+/** How many sigma of the parcel line's position a tree must be off it to be called a neighbour's. */
+export const NEIGHBOUR_SIGMA = 2;
+
+/** Probably a neighbour's: outside the parcel by more than 2 sigma of the line. No recorded sigma, no claim. */
+export function isNeighbourTree(tree: PackTree): boolean {
+  const outside = tree.outside_parcel_m, sigma = tree.parcel_sigma_h_m;
+  return outside != null && sigma != null && outside > NEIGHBOUR_SIGMA * sigma;
+}
+
+export function treeNote(tree: PackTree): string | null {
+  const outside = tree.outside_parcel_m, sigma = tree.parcel_sigma_h_m;
+  if (outside == null) return null;
+  const at = `Centre ${outside.toFixed(1)} m outside the parcel`;
+  if (sigma == null) return `${at}; the parcel line's uncertainty is not recorded.`;
+  if (isNeighbourTree(tree)) return `${at}: probably a neighbour's tree.`;
+  return `${at} line, within its uncertainty (2 sigma ${(NEIGHBOUR_SIGMA * sigma).toFixed(1)} m): near the line.`;
+}
+
+/** The ground sigma under an object as the checks record it; without current checks, say so. */
+export function groundSigmaText(checksStatus: string, sigma: number | null | undefined): string {
+  if (checksStatus !== "current") return "Ground sigma: not checked yet.";
+  return sigma == null ? "Ground sigma: unknown." : `Ground sigma ${sigma.toFixed(2)} m (from the checks).`;
 }

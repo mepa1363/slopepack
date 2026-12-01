@@ -259,7 +259,7 @@ export function renderScene(
     const p = terrainAt(e);
     if (!p) return;
     if (objectScene?.tool) { objectScene.onPlace(p, null); return; } // a fence is placed by dragging
-    if (objectScene && !objectAt(e)) objectScene.onSelect(null);
+    if (objectScene && objectScene.selected !== null && !objectAt(e)) objectScene.onSelect(null);
     placeMarker(p);
     onPick(p);
   });

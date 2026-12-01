@@ -1,6 +1,7 @@
 import type { PackTree, Point, Pack, Structures } from "../pack";
 import { mountObservations } from "../observations";
-import { eaveOf, fenceLayerState, heightText, primaryBuilding } from "./structures-view.ts";
+import { eaveOf, fenceLayerState, heightText, primaryBuilding, treeNote } from "./structures-view.ts";
+import { deleteTarget, placeToolState, type SelectionKind } from "./selection.ts";
 import { formatHeight, readingAt } from "../probe";
 import type { Workspace, WorkspaceContext } from "./context";
 import { defaultLayers, designPack, layers, localPoint, structureLayers, probeCard, projectedPoint, renderPlan,
@@ -8,7 +9,7 @@ import { defaultLayers, designPack, layers, localPoint, structureLayers, probeCa
 import { libraryPanel, objectsPanel } from "./object-panel.ts";
 import { toLocalObjects, type ObjectScene } from "./objects3d.ts";
 import type { Draft, Feature, Kind, ObjectKind, Slot } from "./types";
-import { action, el, field, formAction, input, remember, replace, select, statusChip, store, toggle } from "./ui";
+import { action, el, field, formAction, input, remember, replace, select, sessionRemember, sessionStore, statusChip, store, toggle } from "./ui";
 
 type View = "3D" | "Plan" | "Section";
 type Measurement = "Distance" | "Area" | "Height difference" | "Section";
@@ -81,14 +82,15 @@ class Viewport {
   }
 
   layerPanel() {
-    const fenceState = fenceLayerState(this.pack.structures);
+    const designedFences = (this.ctx.draft?.draft.objects ?? []).filter(o => o.kind === "fence").length;
+    const fenceState = fenceLayerState(this.pack.structures, designedFences);
     return el("div", "layer-options", ...layers.filter(([key]) => this.pack.structures || !structureLayers.includes(key)).map(([key, name]) => {
       if (key === "fences" && fenceState.disabled) {
         // Nothing to show: the toggle is off and disabled, and says what to do instead.
         const box = toggle(name, false);
         box.querySelector("input")!.disabled = true;
         return el("div", "layer-empty", box, el("small", "muted", fenceState.message),
-          action("Draw a fence", () => { remember(`sp-place-tool-${this.ctx.project.id}`, "fence"); this.ctx.open("Design"); }, "quiet"));
+          action("Draw a fence", () => { sessionRemember(`sp-place-tool-${this.ctx.project.id}`, "fence"); this.ctx.open("Design"); }, "quiet"));
       }
       return toggle(name, this.visibility[key], visible => {
         this.visibility[key] = visible;
@@ -229,13 +231,13 @@ function treeList(ctx: WorkspaceContext, s: Structures): HTMLElement {
   const decide = (tree: PackTree, decision: "user-confirmed" | "removed" | null) =>
     void ctx.run("/trees", { fingerprint: tree.fingerprint, decision }, "PUT");
   s.trees.forEach((tree, i) => {
-    const neighbour = tree.outside_parcel_m != null;
+    const note = treeNote(tree);
     const state = tree.status === "user-confirmed" ? `Confirmed by you ${tree.decided ?? ""}`
       : tree.status === "removed" ? `Removed by you ${tree.decided ?? ""}` : "Not yet confirmed";
     const row = el("article", `tree-row ${tree.status}`,
       el("strong", "", `Tree ${i + 1} · ${heightText(tree.height_m, tree.sigma_v_m, formatHeight)} (estimated ${s.acquired})`),
       el("small", "muted", state),
-      neighbour ? el("small", "warning", `Centre ${tree.outside_parcel_m!.toFixed(1)} m outside the parcel: probably a neighbour's tree${tree.status === "inferred" ? ", hidden in 3D unless you show it" : ""}.`) : null);
+      note ? el("small", note.includes("probably") ? "warning" : "muted", note) : null);
     if (tree.fingerprint) {
       const buttons = el("div", "button-row");
       if (tree.status !== "user-confirmed") buttons.append(action("Confirm", () => decide(tree, "user-confirmed"), "quiet"));
@@ -245,6 +247,13 @@ function treeList(ctx: WorkspaceContext, s: Structures): HTMLElement {
     }
     list.append(row);
   });
+  const stale = s.unapplied_trees ?? [];
+  if (stale.length) {
+    list.append(el("p", "warning small", `${stale.length} choice${stale.length === 1 ? "" : "s"} of yours matches no tree candidate in this pack.`),
+      ...stale.map(item => el("div", "tree-row stale", el("small", "", `${item.status === "removed" ? "Removed" : "Confirmed"} ${item.decided}`),
+        action("Clear this choice", () => { void ctx.run("/trees", { fingerprint: item.fingerprint, decision: null }, "PUT"); }, "quiet"))),
+      action("Clear all my tree choices", () => { void ctx.run("/trees", { clear_all: true }, "PUT"); }, "quiet"));
+  }
   return list;
 }
 
@@ -541,12 +550,22 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   // Objects: placed by clicking the 3D yard; every dimension is an engine default (no typed numbers).
   const placeKey = `sp-place-tool-${ctx.project.id}`, pickKey = `sp-object-selection-${ctx.project.id}`;
   const optionObjects = (draft.objects ?? []).filter(o => o.option === slot);
-  const savedTool = store<ObjectKind | null>(placeKey, null);
-  let placing: ObjectKind | null = slot ? savedTool : null;
+  const armed = placeToolState(sessionStore<ObjectKind | null>(placeKey, null), slot);
+  if (armed.clear) sessionRemember(placeKey, null);
+  if (armed.hint) hint.textContent = armed.hint;
+  let placing: ObjectKind | null = armed.tool;
+  const lastKey = `sp-last-selected-${ctx.project.id}`; // this tab only: a stored choice from an earlier visit deletes nothing
+  let lastSelected = sessionStore<SelectionKind | null>(lastKey, null);
+  const setLast = (kind: SelectionKind | null) => { lastSelected = kind; sessionRemember(lastKey, kind); };
   let pickedObject = store<string | null>(pickKey, null);
   if (pickedObject && !optionObjects.some(o => o.id === pickedObject)) pickedObject = null;
   const checkedObjects = ctx.checks.status === "current"
     ? ctx.checks.document?.options.find(o => o.option === slot)?.objects ?? null : null;
+  const groundSigma: Record<string, number | null> = {};
+  for (const o of optionObjects) {
+    groundSigma[o.id] = ctx.checks.status === "current"
+      ? ctx.checks.document?.provenance[`object.${o.id}`]?.sigma_v_m ?? null : null;
+  }
   const floors: Record<string, number> = {};
   for (const c of checkedObjects ?? []) {
     if (c.floor_level_m?.value != null) floors[c.id] = c.floor_level_m.value - ctx.site.pack.origin.h;
@@ -559,7 +578,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   const objectDelete = (id: string) => { remember(pickKey, null); void ctx.run(`/objects/${id}`, {}, "DELETE"); };
   const objectInput = () => ({
     slot, objects: optionObjects, checks: checkedObjects, checksStatus: ctx.checks.status, placing,
-    selected: pickedObject, onTool: chooseTool, onSelect: pickObject, onTurn: objectTurn, onDelete: objectDelete, headings: {},
+    selected: pickedObject, onTool: chooseTool, onSelect: pickObject, onTurn: objectTurn, onDelete: objectDelete, groundSigma,
   });
   const refreshObjects = () => {
     replace(libraryHost, libraryPanel(objectInput()));
@@ -581,7 +600,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   }
   function chooseTool(kind: ObjectKind | null) {
     placing = slot ? kind : null;
-    remember(placeKey, placing);
+    sessionRemember(placeKey, placing);
     if (placing) { remember(pickKey, null); pickedObject = null; }
     viewport.objectScene = objectScene();
     refreshObjects();
@@ -590,6 +609,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   }
   function pickObject(id: string | null) {
     pickedObject = id;
+    if (id) setLast("object"); else if (lastSelected === "object") setLast(null);
     remember(pickKey, id);
     viewport.objectScene = objectScene();
     refreshObjects();
@@ -607,7 +627,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     left.append(action(`${capital(KIND_LABEL[f.kind])} ${i + 1} · ${capital(f.material)}${ctx.invalid[f.id] ? " · Review" : ""}`, () => chooseFeature(f.id),
       `feature-select ${selected?.id === f.id ? "selected-view" : ""} ${ctx.invalid[f.id] ? "danger" : ""}`));
   }
-  function chooseFeature(id: string) { remember(pref, id); ctx.open("Design", id); }
+  function chooseFeature(id: string) { remember(pref, id); remember(pickKey, null); setLast("feature"); ctx.open("Design", id); }
   function selectMaterial(kind: Kind, selected?: string) {
     material.replaceChildren(...FORMATS[kind].map(value => {
       const option = el("option", "", capital(value)); option.value = value; return option;
@@ -660,7 +680,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
 
   function start(kind: typeof tool) {
     tool = kind;
-    if (kind && placing) { placing = null; remember(placeKey, null); viewport.objectScene = objectScene(); refreshObjects(); }
+    if (kind && placing) { placing = null; sessionRemember(placeKey, null); viewport.objectScene = objectScene(); refreshObjects(); }
     viewport.onSelect = kind ? undefined : chooseFeature;
     viewport.onMove = kind ? undefined : moveVertex;
     viewport.setPoints([]);
@@ -751,8 +771,11 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
       event.preventDefault(); history(event.shiftKey ? "redo" : "undo");
     }
-    if (event.key === "Delete" && pickedObject) objectDelete(pickedObject);
-    else if (event.key === "Delete" && selected) deleteFeature();
+    if (event.key === "Delete") {
+      const target = deleteTarget(lastSelected, pickedObject, selected?.id ?? null);
+      if (target?.kind === "object") objectDelete(target.id);
+      else if (target?.kind === "feature") deleteFeature();
+    }
   };
   document.addEventListener("keydown", keys);
   return { node: spatialLayout("Design", "Draw terraces and walls, then set finished levels.",
