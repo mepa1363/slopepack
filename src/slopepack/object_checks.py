@@ -487,6 +487,8 @@ def check_objects(
 ) -> list[ObjectCheck]:
     """Values and checks for the objects of one option. Adds each object's provenance (and the
     parcel's and footprints', which the checks cite) to ``prov``."""
+    if not objs:
+        return []
     parcel = shape(site["parcel"]["geometry"])
     footprints = [shape(f["geometry"]) for f in site["footprints"]]
     roofs = unary_union(footprints) if footprints else None
