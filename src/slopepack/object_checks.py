@@ -192,7 +192,7 @@ def _rule_check(
     why_unknown: str,
     base: list[str],
 ) -> ObjectRuleCheck:
-    """A check against one rule; ``says`` states the measured value, e.g. "3.2 m to the lot line"."""
+    """A check against one rule; ``says`` states the measured value (e.g. 3.2 m to the lot line)."""
     rule = rules.get(rule_key)
     if rule is None:
         return ObjectRuleCheck(
