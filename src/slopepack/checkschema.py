@@ -165,6 +165,23 @@ class PublicationFinding(_M):
     prov: list[str] = Field(min_length=1)
 
 
+class CheckCounts(_M):
+    """Counts as `count` quantities, so each carries provenance like every other number."""
+
+    passed: Quantity
+    failed: Quantity
+    unknown: Quantity
+    placeholder: Quantity  # of the unknowns, those that rest on a placeholder rule
+
+
+class OptionSummary(_M):
+    """What a homeowner compares: soil to add (range), usable area, check counts (ADR 0028)."""
+
+    soil_to_add_m3: Quantity
+    usable_area_m2: Quantity
+    checks: CheckCounts
+
+
 class OptionChecks(_M):
     option: Literal["A", "B", "C"]
     terraces: list[TerraceCheck]
@@ -178,6 +195,7 @@ class OptionChecks(_M):
     drainage: Drainage
     takeoff: Takeoff
     objects: list[ObjectCheck] = Field(default_factory=list)
+    summary: OptionSummary | None = None
 
 
 class ChecksDoc(_M):

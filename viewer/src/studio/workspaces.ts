@@ -6,6 +6,7 @@ import { formatHeight, readingAt } from "../probe";
 import type { Workspace, WorkspaceContext } from "./context";
 import { defaultLayers, designPack, layers, localPoint, structureLayers, probeCard, projectedPoint, renderPlan,
   rings, section, type Visibility } from "./spatial";
+import { chatPanel } from "./chat-panel.ts";
 import { libraryPanel, objectsPanel } from "./object-panel.ts";
 import { toLocalObjects, type ObjectScene } from "./objects3d.ts";
 import type { Draft, Feature, Kind, ObjectKind, Slot } from "./types";
@@ -507,19 +508,13 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   };
   const choose = (next: Slot | null) => { ctx.option(next); remember(pref, null); ctx.open("Design"); };
   const candidate = SLOTS.find(s => !(s in draft.options));
+  const alternative = (path: string, payload: object, method = "POST") => { void ctx.run(path, payload, method); };
   const name = input(slot ? draft.options[slot] ?? "" : "", "text", "Option name");
+  // The engine creates, copies, renames and deletes options, so the checks stay current (P4).
   const newAlternative = async (copy: boolean) => {
     if (!candidate) return;
-    const next = structuredClone(draft);
-    next.options[candidate] = copy && slot ? `${draft.options[slot]} copy` : `Option ${candidate}`;
-    if (copy) {
-      next.features.push(...next.features.filter(f => f.option === slot)
-        .map(f => ({ ...f, id: uuid(), option: candidate })));
-      next.objects.push(...next.objects.filter(o => o.option === slot)
-        .map(o => ({ ...o, id: uuid(), option: candidate })));
-    }
     ctx.option(candidate);
-    await update(next);
+    alternative("/options", copy && slot ? { duplicate_of: slot } : {});
   };
   const choice = (label: string, selected: boolean, run: () => void) => {
     const button = action(label, run, selected ? "active-option" : "");
@@ -533,15 +528,11 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   const editOption = el("div", "option-edit", slot ? el("details", "option-settings", el("summary", "", "Option settings"),
     el("div", "option-edit-row", field("Option name", name), action("Rename", () => {
       if (!name.value.trim()) { ctx.report("Enter a name for this option."); return; }
-      void update({ ...draft, options: { ...draft.options, [slot]: name.value.trim() } });
+      alternative(`/options/${slot}`, { name: name.value.trim() }, "PUT");
     }), action("Delete option", () => {
       if (!window.confirm("Delete this option and its geometry? You can undo this edit.")) return;
-      const next = structuredClone(draft);
-      delete next.options[slot];
-      next.features = next.features.filter(f => f.option !== slot);
-      next.objects = next.objects.filter(o => o.option !== slot);
       ctx.option(null);
-      void update(next);
+      alternative(`/options/${slot}`, {}, "DELETE");
     }, "quiet danger"))) : null);
   const history = (which: "undo" | "redo") => {
     void ctx.save(null, which).then(saved => { if (saved) ctx.open("Design"); });
@@ -615,7 +606,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
     refreshObjects();
     viewport.render();
   }
-  const left = el("aside", "rail left", el("h2", "", "Draw"), tools, snap, hint, libraryHost,
+  const left = el("aside", "rail left", el("h2", "", "Draw"), tools, snap, hint, libraryHost, chatPanel(ctx, slot),
     el("div", "history", action("Undo", () => history("undo"), "", !ctx.draft.can_undo),
       action("Redo", () => history("redo"), "", !ctx.draft.can_redo)), el("h2", "", "In this option"));
   for (const kind of ["terrace", "wall", "keep", "section"] as const) {

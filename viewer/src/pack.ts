@@ -63,6 +63,9 @@ export interface ObjectCheck {
   soil_to_add_m3: Quantity | null;
   checks: ObjectRuleCheck[];
 }
+export interface CheckCounts { passed: Quantity; failed: Quantity; unknown: Quantity; placeholder: Quantity }
+/** What a homeowner compares, computed by the engine (ADR 0028). */
+export interface OptionSummary { soil_to_add_m3: Quantity; usable_area_m2: Quantity; checks: CheckCounts }
 export interface OptionCheck {
   option: string;
   cut_m3: Quantity;
@@ -75,6 +78,7 @@ export interface OptionCheck {
   drainage: DrainageCheck;
   takeoff: { block_courses: Quantity; base_gravel_m3: Quantity; backfill_m3: Quantity };
   objects?: ObjectCheck[];
+  summary?: OptionSummary | null;
 }
 export interface ChecksDoc {
   provenance: Record<string, Prov>;

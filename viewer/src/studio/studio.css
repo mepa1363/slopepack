@@ -355,3 +355,17 @@ button.compact-tools { display: none; }
 .massing-label.designed { background: #2b2b2b; color: #fff; }
 /* The viewport keeps its own height when a rail grows (long object checks); the page scrolls past it. */
 .spatial-grid > .viewport { align-self: start; position: sticky; top: 8px; height: min(690px, max(540px, calc(100dvh - 220px))); }
+
+/* P4: option cards and chat panel (no colour is a pass or fail signal on its own) */
+.option-card-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin: 1rem 0; }
+.option-card { border: 1px solid var(--line, #c9c9c9); border-radius: 8px; padding: 1rem; background: var(--panel, #fff); }
+.option-summary { display: grid; gap: .4rem; margin: .5rem 0; }
+.option-summary div { display: flex; justify-content: space-between; gap: 1rem; }
+.option-summary dt { color: var(--muted, #555); }
+.option-summary dd { margin: 0; font-weight: 600; text-align: right; }
+.chat-panel textarea { width: 100%; box-sizing: border-box; font: inherit; margin-top: .4rem; }
+.chat-log { display: grid; gap: .4rem; max-height: 14rem; overflow: auto; margin-bottom: .4rem; }
+.chat-user { justify-self: end; background: var(--soft, #eef2f6); border-radius: 8px; padding: .4rem .6rem; max-width: 90%; }
+.chat-reply { font-size: .9rem; }
+.chat-reply.refused { border-left: 3px solid var(--warn, #b26b00); padding-left: .5rem; }
+.chat-consent { display: block; margin: .4rem 0; }

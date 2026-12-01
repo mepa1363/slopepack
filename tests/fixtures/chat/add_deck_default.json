@@ -1,0 +1,27 @@
+{
+  "id": "msg_fixture",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-sonnet-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_fixture",
+      "name": "edit_ops",
+      "input": {
+        "ops": [
+          {
+            "op": "add_object",
+            "kind": "deck",
+            "near": "against_house"
+          }
+        ]
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+  }
+}

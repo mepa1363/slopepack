@@ -9,6 +9,7 @@ import re
 import secrets
 import shutil
 import webbrowser
+from collections.abc import Callable
 from functools import partial
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -17,12 +18,13 @@ from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from pydantic import Field, ValidationError, model_validator
+from pydantic import Field, StringConstraints, ValidationError, model_validator
 
 from slopepack import objects as design_objects
 from slopepack.options import OptionsError
 from slopepack.pack_structures import MAX_EAVE_M, MIN_EAVE_M
-from slopepack.studio import capture, delivery, design, engine
+from slopepack.sources import llm
+from slopepack.studio import capture, chat, delivery, design, engine, options_edit
 from slopepack.studio import objects as studio_objects
 from slopepack.studio.core import (
     CreateProject,
@@ -185,6 +187,25 @@ class ObjectUpdateRequest(RevisionRequest):
         return self
 
 
+class OptionCreateRequest(RevisionRequest):
+    """A new option in the first free slot, empty or a copy of another option."""
+
+    name: Label | None = None
+    duplicate_of: design.Slot | None = None
+
+
+class OptionRenameRequest(RevisionRequest):
+    name: Label
+
+
+class ChatRequest(RevisionRequest):
+    """One message about the option being edited. The homeowner must have agreed to send it."""
+
+    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    option: design.Slot
+    acknowledged: bool = False
+
+
 class DeliveryRequest(RevisionRequest):
     options: list[design.Slot] = Field(default_factory=list, max_length=3)
     formats: list[delivery.Format] = Field(min_length=1, max_length=4)
@@ -204,8 +225,15 @@ class JobBody(Request):
 class StudioServer(ThreadingHTTPServer):
     jobs: Jobs | None = None  # Unset when binding the port fails, so closing stays safe.
 
-    def __init__(self, root: Path, port: int, dist: Path = DIST):
+    def __init__(
+        self,
+        root: Path,
+        port: int,
+        dist: Path = DIST,
+        provider: Callable[[], llm.ChatProvider] = llm.AnthropicProvider,
+    ):
         super().__init__(("127.0.0.1", port), Handler)
+        self.chat_provider = provider  # built inside the job, so a missing key is a job error
         self.projects = Projects(root)
         self.jobs = Jobs(self.projects)
         self.session = secrets.token_urlsafe(32)
@@ -433,6 +461,61 @@ class Handler(BaseHTTPRequestHandler):
                     object_id=tail.rsplit("/", 1)[1],
                 ),
             )
+        elif tail == "/chat" and method == "GET":
+            self._json(chat.chat_status(lot))
+        elif tail == "/chat" and method == "POST":
+            req = self._body(ChatRequest)
+            self._start(
+                lot,
+                "chat",
+                partial(
+                    chat.run_chat,
+                    lot,
+                    expected=req.expected_revision,
+                    message=req.message,
+                    option=req.option,
+                    acknowledged=req.acknowledged,
+                    provider=self.server.chat_provider,
+                ),
+            )
+        elif tail == "/options" and method == "POST":
+            req = self._body(OptionCreateRequest)
+            self._start(
+                lot,
+                "options",
+                partial(
+                    options_edit.create_option,
+                    lot,
+                    expected=req.expected_revision,
+                    name=req.name,
+                    duplicate_of=req.duplicate_of,
+                ),
+            )
+        elif re.fullmatch(r"/options/[ABC]", tail) and method == "PUT":
+            req = self._body(OptionRenameRequest)
+            self._start(
+                lot,
+                "options",
+                partial(
+                    options_edit.rename_option,
+                    lot,
+                    expected=req.expected_revision,
+                    slot=tail[-1],
+                    name=req.name,
+                ),
+            )
+        elif re.fullmatch(r"/options/[ABC]", tail) and method == "DELETE":
+            req = self._body(RevisionRequest)
+            self._start(
+                lot,
+                "options",
+                partial(
+                    options_edit.delete_option,
+                    lot,
+                    expected=req.expected_revision,
+                    slot=tail[-1],
+                ),
+            )
         elif tail == "/alignment" and method == "GET":
             ident = engine.state(lot).get("alignment_id")
             if not ident:
@@ -629,8 +712,13 @@ class Handler(BaseHTTPRequestHandler):
     do_DELETE = _handle
 
 
-def make_server(root: Path, port: int = 0, dist: Path = DIST) -> StudioServer:
-    return StudioServer(root, port, dist)
+def make_server(
+    root: Path,
+    port: int = 0,
+    dist: Path = DIST,
+    provider: Callable[[], llm.ChatProvider] = llm.AnthropicProvider,
+) -> StudioServer:
+    return StudioServer(root, port, dist, provider)
 
 
 def launch(root: Path, port: int, open_browser: bool) -> None:

@@ -105,3 +105,13 @@ export type Delivery = {
   /** Server-computed: built from the current surface, checks and revision. */
   current: boolean;
 };
+
+export interface ChatLogEntry {
+  at: string; message: string; text: string; option: Slot;
+  outcome: "applied" | "refused" | "answered";
+  refusals: { code: string; message: string }[];
+}
+export interface ChatStatus {
+  available: boolean; reason: string | null; model: string;
+  sends: string[]; not_sent: string[]; log: ChatLogEntry[];
+}
