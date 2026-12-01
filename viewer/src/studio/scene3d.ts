@@ -207,6 +207,7 @@ export function renderScene(
     const p = terrainAt(e);
     if (p) addSample(ink.points, p); else ink.misses++;
     drawGhost(ink.points.length > 1 ? ink.points : [...ink.points, ...ink.points], false);
+    render();
   };
   type Drag = { mode: "move" | "rotate" | "fence"; object?: LocalObject; start: Point; offset: Point; current: Point };
   let drag: Drag | null = null;
@@ -238,6 +239,7 @@ export function renderScene(
     suppressClick = false;
     if (!objectScene) return;
     if (draw?.active) {
+      if (ink || !e.isPrimary) return; // a second finger (a pinch) must not restart the stroke
       ink = { points: [], misses: 0 };
       controls.enabled = false;
       canvas.setPointerCapture(e.pointerId);
@@ -259,7 +261,7 @@ export function renderScene(
   });
   const endInk = () => { ink = null; controls.enabled = true; clearGhost(); render(); };
   canvas.addEventListener("pointermove", e => {
-    if (ink) { sample(e); return; }
+    if (ink) { if (e.isPrimary) sample(e); return; }
     if (!drag) return;
     const p = terrainAt(e);
     if (p) { drag.current = p; updateGhost(drag); }

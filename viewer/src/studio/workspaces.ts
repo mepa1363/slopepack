@@ -582,9 +582,11 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
   // reports every change, the user says what the shape is. `stroke` is projected EPSG:2955 metres.
   const drawHost = el("div", "object-host");
   let drawing = false;
-  let drawn: { stroke: Point[]; preview: DrawPreview | null; cleanup: boolean; error: string | null; busy: boolean } | null = null;
+  let drawn: { stroke: Point[]; preview: DrawPreview | null; cleanup: boolean; busy: boolean } | null = null;
+  let drawError: string | null = null;
+  let reviewToken = 0; // only the newest stroke's answer may be shown
   const refreshDraw = () => replace(drawHost, drawPanel({
-    drawing, preview: drawn?.preview ?? null, cleanup: drawn?.cleanup ?? true, error: drawn?.error ?? null, busy: drawn?.busy ?? false,
+    drawing, preview: drawn?.preview ?? null, cleanup: drawn?.cleanup ?? true, error: drawError, busy: drawn?.busy ?? false,
     onKind: kind => {
       if (!drawn || !slot) return;
       const { stroke, cleanup } = drawn;
@@ -595,24 +597,29 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
       });
     },
     onCleanup: cleanup => void reviewStroke(cleanup),
-    onCancel: () => chooseDraw(drawing && !drawn ? false : true),
+    onAgain: () => { drawn = null; drawError = null; reviewToken++; viewport.objectScene = objectScene(); refreshDraw(); viewport.render(); },
+    onStop: () => chooseDraw(false),
   }));
   async function reviewStroke(cleanup: boolean) {
     if (!drawn || !slot) return;
-    drawn.busy = true; refreshDraw();
+    const token = ++reviewToken;
+    drawn.busy = true; drawError = null; refreshDraw();
     try {
       const out = await json<DrawPreview>(`/projects/${ctx.project.id}/drawings/preview`, "POST",
         { expected_revision: ctx.project.revision, option: slot, stroke: drawn.stroke, cleanup });
-      drawn = { ...drawn, preview: out, cleanup, error: null, busy: false };
+      if (token !== reviewToken || !drawn) return;
+      drawn = { ...drawn, preview: out, cleanup, busy: false };
     } catch (e) {
-      drawn = { ...drawn, preview: null, error: showError(e), busy: false };
+      if (token !== reviewToken) return;
+      drawn = null; // the pen stays armed: draw again
+      drawError = showError(e);
     }
     viewport.objectScene = objectScene(); refreshDraw(); viewport.render();
   }
   function chooseDraw(on: boolean) {
     drawing = slot ? on : false;
-    drawn = null;
-    if (drawing && placing) { placing = null; remember(placeKey, null); refreshObjects(); }
+    drawn = null; drawError = null; reviewToken++;
+    if (drawing && placing) { placing = null; sessionRemember(placeKey, null); refreshObjects(); }
     if (drawing) { tool = null; viewport.setPoints([]); remember(pickKey, null); pickedObject = null; activeHint("Drawing: press on the 3D yard, draw the outline and let go. Escape stops."); }
     viewport.objectScene = objectScene(); refreshObjects(); refreshDraw();
     if (drawing && viewport.view !== "3D") viewport.setView("3D"); else viewport.render();
@@ -644,15 +651,16 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
         onStroke: (points, misses) => {
           const why = strokeVerdict(points.length, misses);
           if (why) { activeHint(why); return; }
-          drawn = { stroke: points.map(project), preview: null, cleanup: true, error: null, busy: false };
+          drawn = { stroke: points.map(project), preview: null, cleanup: true, busy: false };
           viewport.objectScene = objectScene();
+          viewport.render(); // the pen is now disarmed: orbiting works while the stroke is reviewed
           void reviewStroke(true);
         },
       },
     };
   }
   function chooseTool(kind: ObjectKind | null) {
-    if (kind && drawing) { drawing = false; drawn = null; refreshDraw(); }
+    if (kind && drawing) { drawing = false; drawn = null; drawError = null; reviewToken++; refreshDraw(); }
     placing = slot ? kind : null;
     sessionRemember(placeKey, placing);
     if (placing) { remember(pickKey, null); pickedObject = null; }
@@ -734,7 +742,7 @@ export function designWorkspace(ctx: WorkspaceContext): Workspace {
 
   function start(kind: typeof tool) {
     tool = kind;
-    if (kind && drawing) { drawing = false; drawn = null; refreshDraw(); }
+    if (kind && drawing) { drawing = false; drawn = null; drawError = null; reviewToken++; refreshDraw(); }
     if (kind && placing) { placing = null; sessionRemember(placeKey, null); viewport.objectScene = objectScene(); refreshObjects(); }
     viewport.onSelect = kind ? undefined : chooseFeature;
     viewport.onMove = kind ? undefined : moveVertex;

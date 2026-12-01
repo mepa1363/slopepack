@@ -63,6 +63,19 @@ def frame_and_references(
     return drawing.house_frame(footprints), references
 
 
+STROKE_MARGIN_M = 100.0  # a stroke further than this from the lot is not a sketch of it (assumed)
+
+
+def _near_the_lot(lot: LotPaths, stroke: list[tuple[float, float]]) -> None:
+    west, south, east, north = shape(_site(lot)["parcel"]["geometry"]).bounds
+    m = STROKE_MARGIN_M
+    if any(not (west - m <= x <= east + m and south - m <= y <= north + m) for x, y in stroke):
+        raise StudioError(
+            "invalid_drawing",
+            f"Draw on or within {m:g} m of the lot. Part of that stroke is further.",
+        )
+
+
 def _clean(
     lot: LotPaths,
     draft: Draft,
@@ -71,6 +84,7 @@ def _clean(
     cleanup: bool,
     want: str | None,
 ) -> drawing.CleanResult:
+    _near_the_lot(lot, stroke)
     frame, references = frame_and_references(lot, draft, option)
     try:
         return drawing.clean_stroke(
@@ -151,7 +165,9 @@ def add_drawn_object(
             "Drawn freehand on the terrain in Studio (ADR 0024). "
             f"{report.headline} "
             + " ".join(c.words for c in report.corrections)
-            + " Sizes come from the drawn shape; other values are named defaults. "
+            + " Length and width are those of the drawn shape's bounding rectangle (a diameter, "
+            "for a fire pit, is that of the circle of equal area); other values are named "
+            "defaults. "
             "sigma_v_m is the vertical sigma of the ground under it."
         ).replace("  ", " ")
         placed = {

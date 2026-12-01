@@ -8,7 +8,7 @@ import math
 import random
 
 import pytest
-from shapely.geometry import LineString, Polygon
+from shapely.geometry import LineString, Point, Polygon
 
 from slopepack import drawing as d
 
@@ -374,3 +374,70 @@ def test_a_straight_stroke_has_a_length_and_no_width() -> None:
     result = d.clean_stroke(line, frame=None, want="line")
     assert result.report.sketch_width_m == 0.0
     assert result.report.headline == "Your sketch is 4.0 m long. We kept it as drawn."
+
+
+# ---- review fixes: real City data, overshoot, limits, change measured both ways -----------------
+
+
+def test_a_multipolygon_house_and_lot_work_like_polygons() -> None:
+    """The City's parcel and footprints arrive as MultiPolygon (steps/resolve.py)."""
+    from shapely.geometry import MultiPolygon
+
+    pts = rotate_about([(0, 0), (12, 0), (12, 8), (0, 8)], (0, 0), 20.0)
+    house = Polygon([(ORIGIN[0] + x, ORIGIN[1] + y) for x, y in pts])
+    assert d.house_frame([MultiPolygon([house])]) is not None
+    assert d.house_frame([MultiPolygon([house])]).heading_deg == pytest.approx(  # type: ignore[union-attr]
+        d.house_frame([house]).heading_deg,  # type: ignore[union-attr]
+        abs=1e-9,
+    )
+    lot = MultiPolygon([Polygon([(0, 0), (20, 0), (20, 20), (0, 20)])])
+    inside = [(1.0, 0.12), (4.0, 0.12), (4.0, 3.0), (1.0, 3.0)]  # 0.12 m inside the lot line
+    out, moves = d.attach(inside, [d.Reference("the lot line", lot)], closed=True)
+    assert out[0] == pytest.approx((1.0, 0.0)) and len(moves) == 2
+
+
+def overshoot_stroke(seed: int, along_first_edge: bool, noise_m: float = 0.03):
+    """From corner A round the 4 m by 6 m frame rectangle and 0.3 m past A."""
+    corners = frame_rect(2.0, 1.0, 6.0, 7.0)
+    pts = [*walk(corners, 0.5), corners[0]]
+    a, b, d_ = corners[0], corners[1], corners[3]
+    target = b if along_first_edge else (2 * a[0] - d_[0], 2 * a[1] - d_[1])  # on, or past, A
+    u = (target[0] - a[0], target[1] - a[1])
+    scale = 0.3 / math.hypot(*u)
+    pts.append((a[0] + u[0] * scale, a[1] + u[1] * scale))
+    rng = random.Random(seed)
+    return [
+        (x + rng.uniform(-noise_m, noise_m), y + rng.uniform(-noise_m, noise_m)) for x, y in pts
+    ]
+
+
+@pytest.mark.parametrize("along_first_edge", [True, False])
+def test_a_stroke_that_overshoots_its_start_still_comes_back_as_the_exact_rectangle(
+    along_first_edge: bool,
+) -> None:
+    for seed in range(40):
+        result = d.clean_stroke(overshoot_stroke(seed, along_first_edge), frame=FRAME)
+        assert result.closed, seed
+        assert ring_equal(result.geometry, frame_rect(2.0, 1.0, 6.0, 7.0)), seed  # type: ignore[arg-type]
+
+
+def test_an_overshoot_is_reported_as_ignored_points() -> None:
+    result = d.clean_stroke(overshoot_stroke(1, True), frame=FRAME)
+    close = next(c for c in result.report.corrections if c.step == "close")
+    assert "Ignored the last" in close.words and "past your start" in close.words
+
+
+def test_a_path_over_the_length_limit_is_refused() -> None:
+    zigzag = [(0.0 if i % 2 else 300.0, float(i)) for i in range(10)]  # 9 legs of about 300 m
+    with pytest.raises(d.DrawingError) as err:
+        d.clean_stroke(zigzag, frame=None)
+    assert err.value.code == "too_long"
+
+
+def test_the_reported_change_counts_a_corner_pushed_out_from_the_stroke() -> None:
+    """A stroke whose squaring moves a corner far from every raw point still reports it."""
+    stroke = [FRAME.from_frame(p) for p in [(0, 0), (6, 0.6), (6.3, 2.6), (0, 2.0), (0, 0.1)]]
+    result = d.clean_stroke(stroke, frame=FRAME)
+    to_result = max(result.geometry.boundary.distance(Point(p)) for p in stroke)
+    assert result.report.total_change_m >= to_result - 1e-9
+    assert result.report.total_change_m > 0.0

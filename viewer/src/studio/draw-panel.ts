@@ -14,7 +14,10 @@ export interface DrawPanelInput {
   busy: boolean;
   onKind: (kind: ObjectKind) => void;
   onCleanup: (cleanup: boolean) => void;
-  onCancel: () => void;
+  /** Forget this stroke and draw another; the pen stays armed. */
+  onAgain: () => void;
+  /** Put the pen down: stop drawing. */
+  onStop: () => void;
 }
 
 export function drawPanel(input: DrawPanelInput): HTMLElement {
@@ -24,7 +27,7 @@ export function drawPanel(input: DrawPanelInput): HTMLElement {
   if (input.error) section.append(el("p", "warning small", input.error));
   if (!p) {
     section.append(el("p", "muted small", input.error ? "Draw it again on the 3D yard." : "Press on the 3D yard, draw the outline and let go. Escape stops."));
-    section.append(action("Stop drawing", input.onCancel, "quiet"));
+    section.append(action("Stop drawing", input.onStop, "quiet"));
     return section;
   }
   section.append(el("p", "draw-headline", p.report.headline));
@@ -44,6 +47,6 @@ export function drawPanel(input: DrawPanelInput): HTMLElement {
     el("p", "muted small", p.closed
       ? "A closed shape can be a deck, pergola, fire pit or planting bed. Sizes come from your drawing."
       : "The ends are not within 0.5 m of each other, so this can only be a fence."),
-    action("Draw again", input.onCancel, "quiet"));
+    el("div", "button-row", action("Draw again", input.onAgain, "quiet"), action("Stop drawing", input.onStop, "quiet")));
   return section;
 }

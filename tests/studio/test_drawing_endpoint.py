@@ -1,5 +1,7 @@
 """Studio turns a freehand stroke into a design object (ADR 0024, P3); the engine checks it."""
 
+import json
+import math
 from datetime import date
 
 import pytest
@@ -79,7 +81,6 @@ def test_preview_cleans_the_stroke_and_changes_nothing_in_the_project(lot_at_2) 
     assert out["closed"] and out["allowed_kinds"] == ["deck", "pergola", "fire_pit", "planting"]
     assert shape(out["geometry"]).area == pytest.approx(12.0, abs=1e-6)
     assert out["report"]["headline"] == "Your sketch is 3.0 m wide. We cleaned the edges."
-    assert out["report"]["squared_edges"] == [] or out["report"]["snap_max_m"] >= 0
     raw = studio_drawing.preview(lot, before, option="A", stroke=STROKE, cleanup=False)
     assert raw["report"]["kept_raw"] and raw["report"]["headline"].endswith("as you drew it.")
     assert len(raw["geometry"]["coordinates"][0]) - 1 == len(STROKE)
@@ -162,3 +163,56 @@ def test_the_requests_bound_the_stroke() -> None:
     with pytest.raises(ValidationError):
         DrawnObjectRequest.model_validate({**ok, "kind": "gazebo"})
     assert DrawnObjectRequest.model_validate({**ok, "kind": "deck"}).cleanup is True
+
+
+def as_multipolygons(lot) -> None:
+    """The City's resolve step stores the parcel and footprints as MultiPolygon."""
+    path = lot.work / "site.json"
+    site = json.loads(path.read_text())
+    for item in (site["parcel"], *site["footprints"]):
+        g = item["geometry"]
+        item["geometry"] = {"type": "MultiPolygon", "coordinates": [g["coordinates"]]}
+    path.write_text(json.dumps(site))
+
+
+def test_a_multipolygon_house_gives_a_frame_and_the_stroke_is_squared_to_it(lot_at_2) -> None:
+    lot = lot_at_2
+    as_multipolygons(lot)
+    draft = studio_drawing._draft(lot, engine.state(lot))
+    frame, references = studio_drawing.frame_and_references(lot, draft, "A")
+    assert frame is not None and frame.heading_deg in (0.0, 90.0)
+    assert [r.name for r in references] == ["the lot line", "the house wall"]
+    # the same 4 m by 3 m shape drawn 3 degrees off the house: the engine turns all four edges
+    cx, cy = 705_024.0, 5_659_013.5
+    c, sn = math.cos(math.radians(3.0)), math.sin(math.radians(3.0))
+    turned = [
+        (cx + c * (x - cx) - sn * (y - cy), cy + sn * (x - cx) + c * (y - cy)) for x, y in SLOPPY
+    ]
+    out = studio_drawing.preview(
+        lot, 2, option="A", stroke=[*walk(turned), turned[0]], cleanup=True
+    )
+    assert len(out["report"]["squared_edges"]) == 4
+    assert shape(out["geometry"]).area == pytest.approx(12.0, abs=1e-6)
+    # a corner 0.1 m inside the lot line (easting 705030) lands on it (the grid holds it there too)
+    near = [
+        (705_026.0, 5_659_012.0),
+        (705_029.9, 5_659_012.0),
+        (705_029.9, 5_659_015.0),
+        (705_026.0, 5_659_015.0),
+    ]
+    out = studio_drawing.preview(lot, 2, option="A", stroke=[*walk(near), near[0]], cleanup=True)
+    assert max(x for x, _ in out["geometry"]["coordinates"][0]) == pytest.approx(
+        705_030.0, abs=1e-6
+    )
+
+
+def test_a_stroke_far_from_the_lot_is_refused(lot_at_2) -> None:
+    far = [
+        (705_900.0, 5_659_012.0),
+        (705_904.0, 5_659_012.0),
+        (705_904.0, 5_659_015.0),
+        (705_900.0, 5_659_015.0),
+    ]
+    with pytest.raises(StudioError) as err:
+        studio_drawing.preview(lot_at_2, 2, option="A", stroke=[*walk(far), far[0]], cleanup=True)
+    assert err.value.code == "invalid_drawing" and "within 100 m" in str(err.value)

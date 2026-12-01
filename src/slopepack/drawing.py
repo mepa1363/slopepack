@@ -33,6 +33,8 @@ ATTACH_M = 0.20
 MIN_AREA_M2 = 0.25
 MIN_LINE_M = 0.5
 MIN_POINTS = 3
+MAX_TRIM_POINTS = 4  # how many overshoot points a closing stroke may lose (assumed)
+MAX_STROKE_LENGTH_M = 500.0  # a longer path is not a yard sketch (assumed)
 POLYGON_KINDS = ("deck", "pergola", "fire_pit", "planting")
 LINE_KINDS = ("fence",)
 _EPS = 1e-9
@@ -76,10 +78,22 @@ class HouseFrame:
         )
 
 
-def house_frame(footprints: list[Polygon]) -> HouseFrame | None:
+def _polygons(geometry: BaseGeometry) -> list[Polygon]:
+    """The polygons of a Polygon, MultiPolygon or collection (City data comes as MultiPolygon)."""
+    if isinstance(geometry, Polygon):
+        return [] if geometry.is_empty else [geometry]
+    return [p for g in getattr(geometry, "geoms", []) for p in _polygons(g)]
+
+
+def _outline(geometry: BaseGeometry) -> BaseGeometry:
+    """The line to attach or measure to: a polygonal geometry's boundary, else the geometry."""
+    return geometry.boundary if _polygons(geometry) else geometry
+
+
+def house_frame(footprints: list[BaseGeometry]) -> HouseFrame | None:
     """The frame of the largest footprint: x along its longest edge, origin at its corner with
     the smallest (x, y) in that frame. None when there is no footprint."""
-    polygons = [g for g in footprints if isinstance(g, Polygon) and not g.is_empty]
+    polygons = [p for g in footprints for p in _polygons(g)]
     if not polygons:
         return None
     house = max(polygons, key=lambda g: g.area)
@@ -223,14 +237,34 @@ def _simplify_ring(ring: list[Pt], tolerance: float = SIMPLIFY_TOLERANCE_M) -> l
     return [*first[:-1], *second[:-1]]
 
 
-def close(points: list[Pt], max_gap: float = CLOSE_GAP_M) -> tuple[list[Pt] | None, float]:
+def close(
+    points: list[Pt], max_gap: float = CLOSE_GAP_M, *, trim: bool = False
+) -> tuple[list[Pt] | None, float]:
     """(ring, gap): the points as a ring when the end is within ``max_gap`` of the start, else
     (None, gap). A last point equal to the first is dropped; otherwise the gap becomes the
-    ring's closing edge. Fewer than three points never make a ring."""
+    ring's closing edge. Fewer than three points never make a ring.
+
+    With ``trim``, a stroke that overshoots its start (the pen runs on past where it began, so
+    the closing edge would run back over an edge) has its last points dropped, up to
+    ``MAX_TRIM_POINTS``, while the start lies within ``SIMPLIFY_TOLERANCE_M`` of the last
+    segment. ``gap`` is always measured from
+    the stroke's own start to its own end."""
     gap = math.dist(points[0], points[-1])
     if len(points) < MIN_POINTS or gap > max_gap:
         return None, gap
-    return (list(points[:-1]) if gap == 0.0 else list(points)), gap
+    if gap == 0.0:
+        return list(points[:-1]), gap
+    if trim:
+        keep = list(points)
+        # The pen ran past where it began when the start lies on the last stroke segment.
+        for _ in range(MAX_TRIM_POINTS):
+            if len(keep) <= MIN_POINTS:
+                break
+            if _segment_distance(keep[0], keep[-2], keep[-1]) > SIMPLIFY_TOLERANCE_M:
+                break
+            keep.pop()
+        return keep, gap
+    return list(points), gap
 
 
 def _angle_offset(deg: float) -> float:
@@ -324,7 +358,7 @@ def attach(
     for i, p in enumerate(points):
         best: tuple[float, Pt, str] | None = None
         for ref in references:
-            line = ref.geometry.boundary if isinstance(ref.geometry, Polygon) else ref.geometry
+            line = _outline(ref.geometry)
             if line.is_empty:
                 continue
             near = nearest_points(Point(p), line)[1]
@@ -350,6 +384,11 @@ def _checked(stroke: list[Pt]) -> list[Pt]:
         q = (float(p[0]), float(p[1]))
         if not pts or q != pts[-1]:
             pts.append(q)
+    if len(pts) >= MIN_POINTS and LineString(pts).length > MAX_STROKE_LENGTH_M:
+        raise DrawingError(
+            "too_long",
+            f"That stroke is longer than {MAX_STROKE_LENGTH_M:g} m. Draw one shape at a time.",
+        )
     if len(pts) < MIN_POINTS:
         raise DrawingError(
             "too_few_points", "That stroke is too short. Draw the shape again, a little slower."
@@ -384,7 +423,7 @@ def _problem(geometry: Polygon | LineString, closed: bool) -> DrawingError | Non
 
 
 def _distance_to(geometry: BaseGeometry, points: list[Pt]) -> float:
-    boundary = geometry.boundary if isinstance(geometry, Polygon) else geometry
+    boundary = _outline(geometry)
     return max((boundary.distance(Point(p)) for p in points), default=0.0)
 
 
@@ -396,6 +435,18 @@ def _densify(points: list[Pt], step: float = 0.05) -> list[Pt]:
     return [*out, points[-1]]
 
 
+def _largest_change(geometry: Polygon | LineString, raw: list[Pt]) -> float:
+    """The larger of: how far any point of your stroke is from the result, and how far any point
+    of the result is from your stroke (both ways, so a corner pushed out is counted)."""
+    stroke = LineString(raw)
+    result = geometry.exterior if isinstance(geometry, Polygon) else geometry
+    to_result = _distance_to(geometry, _densify(raw))
+    from_result = max(
+        (stroke.distance(Point(p)) for p in _densify(list(result.coords))), default=0.0
+    )
+    return max(to_result, from_result)
+
+
 def _dedupe(points: list[Pt], closed: bool) -> list[Pt]:
     out = [p for i, p in enumerate(points) if i == 0 or p != points[i - 1]]
     if closed and len(out) > 1 and out[0] == out[-1]:
@@ -405,8 +456,8 @@ def _dedupe(points: list[Pt], closed: bool) -> list[Pt]:
 
 def _bounding_rectangle(points: list[Pt]) -> tuple[float, float, float]:
     """(long side, short side, heading of the long side in [0, 180)) of the smallest rotated
-    rectangle around ``points``. Computed on offsets from the centroid: GEOS loses metres of
-    precision on 5.6 million northings, so shapely's own version is not used."""
+    rectangle around ``points``. Computed on offsets from the centroid: GEOS lost about
+    0.4 mm on 5.6 million northings in a test, so shapely's own version is not used."""
     cx = sum(p[0] for p in points) / len(points)
     cy = sum(p[1] for p in points) / len(points)
     local = [(p[0] - cx, p[1] - cy) for p in points]
@@ -457,7 +508,7 @@ def clean_stroke(
     corrections: list[Correction] = []
 
     simplified = simplify(raw) if cleanup else list(raw)
-    ring, gap = close(simplified, CLOSE_GAP_M) if want != "line" else (None, 0.0)
+    ring, gap = close(simplified, CLOSE_GAP_M, trim=cleanup) if want != "line" else (None, 0.0)
     if want == "line":
         gap = math.dist(simplified[0], simplified[-1])
     closed = ring is not None
@@ -492,9 +543,12 @@ def clean_stroke(
     else:
         dropped = 0
     if closed and gap > 0.0:
-        corrections.append(
-            Correction("close", f"Closed a {gap:.2f} m gap between your start and finish.", gap)
-        )
+        trimmed = len(simplified) - len(ring or [])
+        plural = "s" if trimmed != 1 else ""
+        words = f"Closed a {gap:.2f} m gap between your start and finish."
+        if trimmed:
+            words += f" Ignored the last {trimmed} point{plural}, drawn at or past your start."
+        corrections.append(Correction("close", words, gap))
     elif not closed and want != "line":
         corrections.append(
             Correction(
@@ -572,7 +626,7 @@ def clean_stroke(
     geometry: Polygon | LineString = _shape(pts, closed)
     if isinstance(geometry, Polygon):
         geometry = orient(geometry, 1.0)
-    total = _distance_to(geometry, _densify(raw)) if cleanup else 0.0
+    total = _largest_change(geometry, raw) if cleanup else 0.0
     width = _sketch_width(raw)
     flags = _flags(corrections, total)
     if not cleanup:
