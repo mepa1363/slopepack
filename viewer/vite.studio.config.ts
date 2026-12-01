@@ -9,7 +9,7 @@ export default defineConfig({
       output: {
         codeSplitting: {
           // three ships as one ES module (~526 kB minified, tree-shaken) so it cannot be split
-          // further; keeping it in its own chunk leaves app code small and cacheable.
+          // further (ceiling enforced by bundle-budget.json); keeping it in its own chunk leaves app code small and cacheable.
           groups: [{ name: "three", test: /node_modules[\\/]three[\\/]/ }],
         },
       },
