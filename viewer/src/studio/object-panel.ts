@@ -114,7 +114,7 @@ export function objectsPanel(input: PanelInput): HTMLElement {
     const card = el("article", `object-card ${picked ? "selected" : ""}`,
       el("div", "row", action(`${KIND_LABEL[o.kind]} ${i + 1}`, () => input.onSelect(picked ? null : o.id), `feature-select ${picked ? "selected-view" : ""}`),
         el("span", "badge designed", "Designed by you")),
-      el("small", "muted", `Sizes are defaults (none typed). ${groundSigmaText(input.checksStatus, input.groundSigma[o.id])} Placed ${o.provenance.acquired}.`));
+      el("small", "muted", `${Object.values(o.params).some(p => p.source === "user-set") ? "Size from your drawing; other values are defaults." : "Sizes are defaults (none typed)."} ${groundSigmaText(input.checksStatus, input.groundSigma[o.id])} Placed ${o.provenance.acquired}.`));
     if (picked) {
       card.append(el("div", "button-row",
         action("Turn left", () => input.onTurn(o.id, -ROTATE_STEP_DEG), "quiet"),

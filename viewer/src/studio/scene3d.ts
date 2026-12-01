@@ -196,17 +196,19 @@ export function renderScene(
     if (!points || points.length < 2) return;
     const vectors = points.map(([x, y]) => toThree(x, y, (Number.isFinite(groundAt(x, y)) ? groundAt(x, y) : 0) + 0.15));
     const geometry = new THREE.BufferGeometry().setFromPoints(vectors);
-    const material = new THREE.LineBasicMaterial({ color });
-    built.scene.add(closed ? new THREE.LineLoop(geometry, material) : new THREE.Line(geometry, material));
+    const material = new THREE.LineBasicMaterial({ color, depthTest: false });
+    const line = closed ? new THREE.LineLoop(geometry, material) : new THREE.Line(geometry, material);
+    line.renderOrder = 10;
+    built.scene.add(line);
   };
   const draw = objectScene?.draw;
-  if (draw) { reviewLine(draw.raw, false, 0x8a8f95); reviewLine(draw.cleaned, draw.closed, 0xffcc00); }
+  if (draw) { reviewLine(draw.raw, false, 0x2f3b45); reviewLine(draw.cleaned, draw.closed, 0xe8590c); }
   let ink: { points: Point[]; misses: number } | null = null;
   const sample = (e: MouseEvent) => {
     if (!ink) return;
     const p = terrainAt(e);
     if (p) addSample(ink.points, p); else ink.misses++;
-    drawGhost(ink.points.length > 1 ? ink.points : [...ink.points, ...ink.points], false);
+    drawGhost(ink.points.length > 1 ? ink.points : [...ink.points, ...ink.points], false, true);
     render();
   };
   type Drag = { mode: "move" | "rotate" | "fence"; object?: LocalObject; start: Point; offset: Point; current: Point };
@@ -216,12 +218,14 @@ export function renderScene(
   const clearGhost = () => {
     if (ghost) { built.scene.remove(ghost); ghost.geometry.dispose(); (ghost.material as THREE.Material).dispose(); ghost = null; }
   };
-  const drawGhost = (points: Point[], closed: boolean) => {
+  const drawGhost = (points: Point[], closed: boolean, overlay = false) => {
     clearGhost();
     const vectors = points.map(([x, y]) => toThree(x, y, (Number.isFinite(groundAt(x, y)) ? groundAt(x, y) : 0) + 0.2));
-    const material = new THREE.LineBasicMaterial({ color: 0xffcc00 });
+    // A sketch stays visible through the terrain's relief (it is a guide, not a surface).
+    const material = new THREE.LineBasicMaterial({ color: 0xffcc00, depthTest: !overlay });
     ghost = closed ? new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(vectors), material)
       : new THREE.Line(new THREE.BufferGeometry().setFromPoints(vectors), material);
+    ghost.renderOrder = overlay ? 10 : 0;
     built.scene.add(ghost);
   };
   const shape = (object: LocalObject): Point[] => object.ring ?? object.line!;
