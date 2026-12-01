@@ -131,7 +131,7 @@ export function renderScene(
   if (marker) placeMarker(marker);
   const failure = el("p", "webgl-failure", "3D context was lost. Switch to Plan while it recovers.");
   failure.setAttribute("role", "alert");
-  canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); lost = true; container.append(failure); });
+  canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); if (disposed) return; lost = true; container.append(failure); });
   canvas.addEventListener("webglcontextrestored", () => { lost = false; failure.remove(); render(); });
   let down: Point = [0, 0];
   canvas.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
