@@ -131,8 +131,18 @@ export function renderScene(
   if (marker) placeMarker(marker);
   const failure = el("p", "webgl-failure", "3D context was lost. Switch to Plan while it recovers.");
   failure.setAttribute("role", "alert");
-  canvas.addEventListener("webglcontextlost", event => { event.preventDefault(); lost = true; container.append(failure); });
-  canvas.addEventListener("webglcontextrestored", () => { lost = false; failure.remove(); render(); });
+  // Disposing this scene calls forceContextLoss, which fires webglcontextlost on the old canvas
+  // after a newer scene may already be mounted in the same container. A disposed scene must not
+  // raise the banner: the listeners come off in dispose, and a late event is ignored.
+  const onContextLost = (event: Event) => {
+    event.preventDefault();
+    if (disposed) return;
+    lost = true;
+    container.append(failure);
+  };
+  const onContextRestored = () => { if (disposed) return; lost = false; failure.remove(); render(); };
+  canvas.addEventListener("webglcontextlost", onContextLost);
+  canvas.addEventListener("webglcontextrestored", onContextRestored);
   let down: Point = [0, 0];
   canvas.addEventListener("pointerdown", e => { down = [e.clientX, e.clientY]; });
   canvas.addEventListener("click", e => {
@@ -150,6 +160,9 @@ export function renderScene(
   });
   return { fit: () => position(false), north: () => position(true), dispose: () => {
     disposed = true;
+    canvas.removeEventListener("webglcontextlost", onContextLost);
+    canvas.removeEventListener("webglcontextrestored", onContextRestored);
+    failure.remove();
     cancelAnimationFrame(frame);
     observer.disconnect();
     controls.dispose();
