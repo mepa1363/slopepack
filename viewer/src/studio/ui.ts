@@ -38,9 +38,10 @@ export function select<T extends string>(choices: [T, string][], value?: T): HTM
   return control;
 }
 
-export function toggle(label: string, initial: boolean, onChange?: (value: boolean) => void): HTMLLabelElement {
+export function toggle(label: string, initial: boolean, onChange?: (value: boolean) => void, disabled = false): HTMLLabelElement {
   const box = input("", "checkbox");
-  box.checked = initial;
+  box.checked = initial && !disabled;
+  box.disabled = disabled;
   if (onChange) box.addEventListener("change", () => onChange(box.checked));
   return el("label", "toggle", box, el("span", "", label));
 }

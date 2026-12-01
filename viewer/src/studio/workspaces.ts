@@ -77,11 +77,14 @@ class Viewport {
   }
 
   layerPanel() {
-    return el("div", "layer-options", ...layers.filter(([key]) => this.pack.structures || !structureLayers.includes(key)).map(([key, name]) => toggle(name, this.visibility[key], visible => {
-      this.visibility[key] = visible;
-      remember(this.prefs + "-layers", this.visibility);
-      this.render();
-    })));
+    return el("div", "layer-options", ...layers.filter(([key]) => this.pack.structures || !structureLayers.includes(key)).map(([key, name]) => {
+      const none = key === "fences" && !this.pack.structures?.fences.length;
+      return toggle(none ? `${name}: none recorded` : name, this.visibility[key], visible => {
+        this.visibility[key] = visible;
+        remember(this.prefs + "-layers", this.visibility);
+        this.render();
+      }, none);
+    }));
   }
 
   mark(point: Point) {
