@@ -3,6 +3,7 @@
 import json
 import shutil
 from contextlib import contextmanager
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -16,6 +17,7 @@ from slopepack.gdalcli import GdalError
 from slopepack.geodesy import DatumMismatchError
 from slopepack.grids import GridError
 from slopepack.observation_schema import SurfaceObservations
+from slopepack.pack_structures import clear_eave_confirmations, write_eave_confirmation
 from slopepack.project import LotPaths, ProjectConfig, hash_files
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
 from slopepack.sources.hrdem import LICENCE, HrdemClient
@@ -27,7 +29,15 @@ from slopepack.steps.fuse import surface_inputs
 from slopepack.steps.package import FLOAT_RASTERS, package
 from slopepack.steps.resolve import resolve
 from slopepack.steps.surfaces import acquire_surfaces
-from slopepack.studio.core import Job, StudioError, Transaction, studio_dir, trusted, write_json
+from slopepack.studio.core import (
+    Job,
+    StudioError,
+    Transaction,
+    preview_path,
+    studio_dir,
+    trusted,
+    write_json,
+)
 
 VIEWER = Path(__file__).resolve().parents[3] / "viewer" / "dist" / "index.html"
 
@@ -403,6 +413,71 @@ def build(
             },
         )
     return {"preview_id": preview_id, "dls": site["dls"], "dsm": dsm}
+
+
+def _preview_structures(lot: LotPaths, current: dict) -> dict | None:
+    path = preview_path(lot, current["preview_id"]) / "pack.json"
+    return json.loads(path.read_bytes()).get("structures")
+
+
+def confirm_eave(
+    lot: LotPaths,
+    job: Job,
+    expected: int,
+    footprint: int | None,
+    height_m: float | None,
+    *,
+    today: date | None = None,
+) -> dict:
+    """Store the homeowner's eave height, or with None clear it, and rebuild the preview.
+
+    Setting needs a footprint with an inferred height estimate: with unknown heights the pack
+    draws no numbers, so there is nothing to show instead. Clearing never needs heights, so a
+    stale confirmation can always be removed: with a footprint it removes that building's, with
+    None it removes all of them. The value is `user-confirmed` with an assumed sigma
+    (pack_structures.USER_EAVE_SIGMA_M).
+    """
+    trusted(lot)
+    current = require_revision(lot, expected)
+    if current.get("surface") == "fused":
+        raise StudioError(
+            "fused_surface",
+            "Building heights are not available on scan-refined terrain. "
+            "Switch to standard terrain, then confirm the eave.",
+        )
+    if not current.get("preview_id"):
+        raise StudioError("no_preview", "This project has no site preview yet. Build it first.")
+    section = _preview_structures(lot, current)
+    fingerprint, building = None, None
+    if footprint is not None:
+        building = next(
+            (b for b in (section or {}).get("buildings", []) if b["footprint"] == footprint), None
+        )
+        fingerprint = building and building.get("fingerprint")
+    if height_m is not None:
+        if section is None or section["status"] != "inferred":
+            why = (section or {}).get("reason") or "this project has no building heights"
+            raise StudioError(
+                "no_heights",
+                f"Building heights are unknown for this property, so there is no lower roof "
+                f"to show an eave instead of yet: {why}",
+            )
+        if footprint is None or not fingerprint or building["status"] != "inferred":
+            raise StudioError(
+                "no_heights", "There is no height estimate for that building to compare with."
+            )
+    with engine_errors(), Transaction(lot) as txn:
+        try:
+            if height_m is None and fingerprint is None:
+                clear_eave_confirmations(lot.root)
+            else:
+                write_eave_confirmation(lot.root, fingerprint, height_m, today or date.today())
+        except ValueError as err:
+            raise StudioError("invalid", str(err)) from err
+        job.step("Prepare site viewer", lambda: preview_pack(lot))
+        preview_id = save_preview(lot)
+        txn.publish(job, {**current, "revision": expected + 1, "preview_id": preview_id})
+    return {"preview_id": preview_id}
 
 
 def adopt(lot: LotPaths, job: Job, expected: int) -> dict:

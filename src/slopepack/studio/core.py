@@ -25,6 +25,7 @@ ENGINE_FILES = (
     "project.json",
     "options.gpkg",
     "observations",
+    "eave.json",
 )
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{32}$")]
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=256)]
@@ -256,7 +257,17 @@ class Cancelled(Exception):
 
 
 JobType = Literal[
-    "resolve", "build", "adopt", "check", "package", "fuse", "qa", "activate", "validate", "align"
+    "resolve",
+    "build",
+    "adopt",
+    "check",
+    "package",
+    "fuse",
+    "qa",
+    "activate",
+    "validate",
+    "align",
+    "eave",
 ]
 JobTask = Callable[["Job"], dict]
 

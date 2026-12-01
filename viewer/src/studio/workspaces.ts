@@ -1,8 +1,9 @@
 import type { Point, Pack } from "../pack";
 import { mountObservations } from "../observations";
+import { eaveOf, heightText, primaryBuilding } from "./structures-view.ts";
 import { formatHeight, readingAt } from "../probe";
 import type { Workspace, WorkspaceContext } from "./context";
-import { defaultLayers, designPack, layers, localPoint, probeCard, projectedPoint, renderPlan,
+import { defaultLayers, designPack, layers, localPoint, structureLayers, probeCard, projectedPoint, renderPlan,
   rings, section, type Visibility } from "./spatial";
 import type { Draft, Feature, Kind, Slot } from "./types";
 import { action, el, field, formAction, input, remember, replace, select, statusChip, store, toggle } from "./ui";
@@ -60,7 +61,8 @@ class Viewport {
     this.prefs = `sp-${kind}-${ctx.project.id}`;
     this.pack = pack;
     this.view = store<View>(this.prefs + "-view", kind === "site" ? "3D" : "Plan");
-    this.visibility = store(this.prefs + "-layers", defaultLayers);
+    // Saved choices from before a layer existed lack its key; defaults fill the gap.
+    this.visibility = { ...defaultLayers, ...store<Partial<Visibility>>(this.prefs + "-layers", {}) };
     const marker = store<Point | null>(`sp-probe-${ctx.project.id}`, null);
     if (marker) this.marker = localPoint(marker, pack.origin);
     const savedSection = store<Point[]>(`sp-section-${ctx.project.id}`, []);
@@ -75,7 +77,7 @@ class Viewport {
   }
 
   layerPanel() {
-    return el("div", "layer-options", ...layers.map(([key, name]) => toggle(name, this.visibility[key], visible => {
+    return el("div", "layer-options", ...layers.filter(([key]) => this.pack.structures || !structureLayers.includes(key)).map(([key, name]) => toggle(name, this.visibility[key], visible => {
       this.visibility[key] = visible;
       remember(this.prefs + "-layers", this.visibility);
       this.render();
@@ -204,6 +206,77 @@ function parsePoints(value: string): Point[] | null {
   return lines as Point[];
 }
 
+const year = (date: string) => date.slice(0, 4);
+
+/** House and trees: every height as value ± sigma with its source date; the eave can be confirmed. */
+function structuresCard(ctx: WorkspaceContext): HTMLElement {
+  const section = el("section", "evidence structures-card");
+  const s = ctx.site.pack.structures;
+  section.append(el("h3", "", "House and trees"));
+  if (!s) {
+    section.append(el("p", "muted small", "No building heights for this project."));
+    return section;
+  }
+  const unapplied = s.unapplied_eaves ?? [];
+  // A stored confirmation can match no building (or no estimate) any more; it can always be removed.
+  const removeStale = () => unapplied.length
+    ? action("Remove my eave height", () => { void ctx.run("/eave", { footprint: null, height_m: null }, "PUT"); }, "quiet")
+    : null;
+  if (s.status === "unknown") {
+    section.append(el("p", "warning small", `Heights unknown. ${s.reason ?? ""}`),
+      el("p", "muted small", "Only the house outline is drawn, with no height. The roof shape is not shown."));
+    if (s.note) section.append(el("p", "warning small", s.note));
+    const stale = removeStale();
+    if (stale) section.append(stale);
+    return section;
+  }
+  const house = primaryBuilding(s, ctx.site.pack.layers.footprints.map(f => f.area_m2));
+  const eave = house ? eaveOf(house) : null;
+  const fmt = formatHeight;
+  const dl = el("dl", "");
+  const row = (name: string, value: string, note: string) =>
+    dl.append(el("div", "", el("dt", "", name), el("dd", "", value, el("small", "", note))));
+  if (house && eave) {
+    const estimate = `Estimated from the ${year(s.acquired)} surface model (${s.acquired}).`;
+    if (house.eave) {
+      row("Eave", heightText(eave.value, eave.sigma, fmt), `Confirmed by you on ${house.eave.confirmed}; uncertainty assumed. ` +
+        `The surface model's lower roof (not the eave) was ${heightText(house.eave.estimate_m, house.sigma_v_m, fmt)}, ${s.acquired}.`);
+    } else row("Lower roof", heightText(eave.value, eave.sigma, fmt), estimate);
+    row("Upper roof", heightText(house.upper_roof_m!, house.sigma_v_m, fmt), estimate + " The roof shape is a schematic block.");
+  } else row("House", "Height unknown", "No usable height estimate for the house.");
+  row("Trees", s.trees.length ? `${s.trees.length} found` : "None found",
+    `Height estimated from the ${year(s.acquired)} surface model; crown size not measured. Candidates, not a survey.`);
+  section.append(dl);
+  for (const b of s.buildings) {
+    if (b.status === "unknown") section.append(el("p", "warning small", `Building ${b.footprint + 1}: height unknown. ${b.reason ?? ""}`));
+  }
+  if (s.note) section.append(el("p", "warning small", s.note));
+  if (s.stale && !s.note) section.append(el("p", "warning small", "The ground is newer than these heights, so the house or trees may have changed."));
+  const stale = removeStale();
+  if (stale) section.append(stale);
+  if (house) {
+    const value = input(house.eave ? String(house.eave.value_m) : "", "number", "e.g. 6.2");
+    value.step = "0.05";
+    value.min = "1.5";
+    value.max = "15";
+    const use = action("Use my height", () => {
+      const n = Number(value.value);
+      if (!value.value.trim() || !Number.isFinite(n) || n < 1.5 || n > 15) {
+        ctx.report("Enter an eave height between 1.5 m and 15 m."); return;
+      }
+      void ctx.run("/eave", { footprint: house.footprint, height_m: n }, "PUT");
+    }, "primary");
+    const form = el("div", "eave-form", el("p", "small", el("strong", "", "Fix a number? "),
+      "Tell us the real eave height and we will use yours."),
+      el("div", "row", field("Eave height (m)", value), use));
+    if (house.eave) form.append(action("Use the estimate again", () => {
+      void ctx.run("/eave", { footprint: house.footprint, height_m: null }, "PUT");
+    }, "quiet"));
+    section.append(form);
+  }
+  return section;
+}
+
 export function siteWorkspace(ctx: WorkspaceContext): Workspace {
   const { pack, terrain } = ctx.site;
   const viewport = new Viewport(ctx, "site", pack);
@@ -211,7 +284,9 @@ export function siteWorkspace(ctx: WorkspaceContext): Workspace {
   const boundaryLabel = boundary?.status === "designed" ? "Analysis window" : "Site boundary";
   const left = el("aside", "rail left", el("h2", "", "Map layers"), viewport.layerPanel(),
     el("div", "legend", el("span", "swatch measured"), "Measured ground",
-      el("span", "swatch inferred"), "Estimated ground (not measured)", el("span", "swatch outline"), boundaryLabel),
+      el("span", "swatch inferred"), "Estimated ground (not measured)", el("span", "swatch outline"), boundaryLabel,
+      ...(pack.structures ? [el("span", "swatch hatched"), "House and trees: estimated (hatched); roof shape schematic",
+        el("span", "swatch yours"), "Confirmed by you"] : [])),
     el("p", "muted small", "Building outlines are roof footprints. Flow shows modeled terrain flow."));
   const inspector = el("aside", "rail inspector");
   const observations = el("details", "source-observations",
@@ -316,7 +391,7 @@ export function siteWorkspace(ctx: WorkspaceContext): Workspace {
         el("p", "", valid ? `${(inferred / valid * 100).toFixed(1)}% of supported cells are inferred` : "No supported cells"),
         el("p", "", `${pack.layers.parcel.polygons.reduce((sum, polygon) => sum + area(polygon[0]) -
           polygon.slice(1).reduce((holes, ring) => holes + area(ring), 0), 0).toFixed(0)} m² · ${boundary?.source ?? boundaryLabel}`)),
-      sources);
+      structuresCard(ctx), sources);
   };
   replace(sources, el("summary", "", `Where these numbers come from · ${sourceNames.size} source${sourceNames.size === 1 ? "" : "s"}${ctx.project.dls?.reason ? " · DLS unknown" : ""}`),
     sourceList, observations,

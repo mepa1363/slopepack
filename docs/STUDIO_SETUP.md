@@ -21,7 +21,7 @@ On macOS, open **SlopePack Studio.command** in Finder after setup. The operator 
 
 Studio guides you through four steps: **Site**, **Design**, **Compare** and **Deliver**. One primary button at the top right always names the next action: **New project**, **Finish setup**, **Prepare for Studio**, **Start a design**, **Run checks**, **Create client pack** or **Download client pack**. Use the step tabs to go back to any earlier step.
 
-1. Select **New project** and search by a Calgary street address or parcel identifier. Review the boundary, roof footprint and coverage, then confirm the candidate and terrain project.
+1. Select **New project**, enter your Calgary street address or parcel identifier and select **Find my yard**. Review the boundary, roof footprint and coverage, then confirm the candidate and terrain project.
 2. **Site.** Use the terrain probe, evidence, measurements and sections. Saved annotations stay in this browser profile.
 3. **Design.** Create an alternative, draw terraces and enter absolute CGVD2013 grades. Draw walls along terrace edges and use Keep for protected areas. The inspector accepts projected coordinates as an alternative to pointer input. Use **Run checks** after committing draft edits.
 4. **Compare** and **Deliver.** Review quantities, ranges and rule evidence in **Compare**. Under **Deliver**, select the alternatives and formats, acknowledge the preliminary limitations, then generate and download the ZIP. Deselect all alternatives for an existing-conditions delivery. Open the generated client viewer and the PDF before sharing.

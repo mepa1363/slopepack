@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Pack, Point } from "../pack";
 import { designHeightAt } from "../options";
-import { relativeHeightAt } from "../probe";
+import { formatHeight, relativeHeightAt } from "../probe";
+import { buildMassing, type MassingLabel, type MassingLayer } from "./massing.ts";
 import { buildOptionGroups, buildScene, toThree } from "../scene";
 import type { Site, Slot } from "./types";
 import type { Visibility, Layer } from "./spatial";
@@ -48,6 +49,32 @@ export function renderScene(
       group.children[1].visible = visibility.buildings;
     } else group.visible = visibility[key as Layer];
   }
+  // House, trees and fences from the pack's structures section (empty or absent: nothing is added).
+  const labelLayer = el("div", "massing-labels");
+  const noteList = el("ul", "massing-notes");
+  noteList.hidden = true;
+  const massingLabels: { label: MassingLabel; node: HTMLElement }[] = [];
+  if (pack.structures) {
+    const massing = buildMassing(pack.structures, pack.layers.footprints,
+      (x, y) => relativeHeightAt(site.terrain, x, y), formatHeight);
+    const shown: Record<MassingLayer, boolean> = { house: visibility.house, trees: visibility.trees, fences: visibility.fences };
+    for (const layer of ["house", "trees", "fences"] as MassingLayer[]) {
+      massing[layer].visible = shown[layer];
+      built.scene.add(massing[layer]);
+    }
+    if (massing.notes.length) {
+      // What could not be drawn, in words, so a missing item is never silent.
+      noteList.append(...massing.notes.map(text => el("li", "", text)));
+      noteList.hidden = false;
+    }
+    for (const label of massing.labels) {
+      if (!shown[label.layer]) continue;
+      const node = el("span", `massing-label ${label.tone}`, label.text);
+      labelLayer.append(node);
+      massingLabels.push({ label, node });
+    }
+  }
+  container.append(labelLayer, noteList);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
   const controls = new OrbitControls(camera, canvas);
   const compass = el("div", "north-indicator", "↑ N");
@@ -66,6 +93,13 @@ export function renderScene(
       const b = built.center.clone().add(new THREE.Vector3(0, 0, -10)).project(camera);
       const angle = Math.atan2((b.x - a.x) * canvas.clientWidth, (b.y - a.y) * canvas.clientHeight);
       compass.style.transform = `rotate(${angle}rad)`;
+      for (const { label, node } of massingLabels) {
+        const p = label.anchor.clone().project(camera);
+        const visible = p.z > -1 && p.z < 1;
+        node.hidden = !visible;
+        if (visible) node.style.transform =
+          `translate(${(p.x + 1) / 2 * canvas.clientWidth}px, ${(1 - p.y) / 2 * canvas.clientHeight}px) translate(-50%, -100%)`;
+      }
     });
   };
   const position = (north: boolean) => {

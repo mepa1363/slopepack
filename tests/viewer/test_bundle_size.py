@@ -40,7 +40,9 @@ def test_studio_chunk_under_500_kb(chunk: Path):
     assert size < LIMIT, f"{chunk.name} is {size} bytes; the limit is {LIMIT}"
 
 
-THREE_GROWTH_CEILING = 540_000  # measured 526,201; fails if added three imports grow the chunk
+THREE_GROWTH_CEILING = (
+    540_000  # measured 532,565 (P1b massing); fails if added three imports grow the chunk
+)
 
 
 def test_three_chunk_does_not_grow():

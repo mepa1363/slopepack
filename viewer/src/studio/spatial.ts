@@ -5,14 +5,18 @@ import type { Feature, Geometry, Site, Slot } from "./types";
 import type { DesignIssue, IssueGeometry } from "./types";
 import { el, svg } from "./ui";
 
-export type Layer = "terrain" | "contours" | "parcel" | "buildings" | "flow" | "spots";
+export type Layer = "terrain" | "contours" | "parcel" | "buildings" | "flow" | "spots" | "house" | "trees" | "fences";
+/** Layers drawn only in 3D, from the pack's structures section. */
+export const structureLayers: Layer[] = ["house", "trees", "fences"];
 export const layers: [Layer, string][] = [
   ["terrain", "Terrain"], ["contours", "Contours"], ["parcel", "Parcel boundary"],
   ["buildings", "Building outlines"], ["flow", "Modeled flow"], ["spots", "Spot heights"],
+  ["house", "House (3D)"], ["trees", "Trees (3D, estimated)"], ["fences", "Fences (3D)"],
 ];
 export type Visibility = Record<Layer, boolean>;
 export const defaultLayers: Visibility = {
   terrain: true, contours: true, parcel: true, buildings: true, flow: false, spots: false,
+  house: true, trees: true, fences: true,
 };
 
 export function rings(geometry: IssueGeometry): Point[][] {

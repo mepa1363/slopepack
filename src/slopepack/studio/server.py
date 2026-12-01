@@ -15,9 +15,10 @@ from pathlib import Path
 from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, ValidationError
+from pydantic import Field, ValidationError, model_validator
 
 from slopepack.options import OptionsError
+from slopepack.pack_structures import MAX_EAVE_M, MIN_EAVE_M
 from slopepack.studio import capture, delivery, design, engine
 from slopepack.studio.core import (
     CreateProject,
@@ -98,6 +99,20 @@ class ArchiveRequest(RevisionRequest):
 
 class SurfaceRequest(RevisionRequest):
     surface: Literal["base", "fused"]
+
+
+class EaveRequest(RevisionRequest):
+    """The homeowner's eave height of one building. height_m null clears it; with no footprint
+    it clears every stored confirmation (including ones that match no building any more)."""
+
+    footprint: Annotated[int, Field(strict=True, ge=0, le=1000)] | None = None
+    height_m: Annotated[float, Field(ge=MIN_EAVE_M, le=MAX_EAVE_M)] | None
+
+    @model_validator(mode="after")
+    def _a_height_needs_a_building(self) -> "EaveRequest":
+        if self.height_m is not None and self.footprint is None:
+            raise ValueError("a height needs the footprint it belongs to")
+        return self
 
 
 class DeliveryRequest(RevisionRequest):
@@ -274,6 +289,19 @@ class Handler(BaseHTTPRequestHandler):
                 lot,
                 "activate",
                 partial(capture.activate, lot, expected=req.expected_revision, surface=req.surface),
+            )
+        elif tail == "/eave" and method == "PUT":
+            req = self._body(EaveRequest)
+            self._start(
+                lot,
+                "eave",
+                partial(
+                    engine.confirm_eave,
+                    lot,
+                    expected=req.expected_revision,
+                    footprint=req.footprint,
+                    height_m=req.height_m,
+                ),
             )
         elif tail == "/alignment" and method == "GET":
             ident = engine.state(lot).get("alignment_id")
