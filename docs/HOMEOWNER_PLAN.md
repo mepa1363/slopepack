@@ -24,7 +24,7 @@ One GitHub issue per PR. The test with an exact answer comes first.
 
 1. **LLM provider for chat (P4).** Decided 2026-11-30: Anthropic Sonnet (`claude-sonnet-5-5`) through the `anthropic` SDK, key from `ANTHROPIC_API_KEY` only. The data sent and the key handling are in ADR 0025.
 2. **Deck, pergola and fire-pit rules.** Setback, rail height, maximum height and clearances are PLACEHOLDER. They need the owner's confirmation, and a citation, date and reviewer, before they can show anything but `unknown`.
-3. **Phone performance headroom.** The three.js chunk is 526 kB against a 540 kB ceiling. So visuals are drawn in code and instanced, with no GLTF assets. If a phase needs more, raise the ceiling as a recorded decision, not silently.
+3. **Phone performance headroom.** The three.js chunk is 532.56 kB against a 540 kB ceiling, in raw minified bytes (not gzip). `viewer/scripts/check-bundle.mjs` enforces it from `viewer/bundle-budget.json` in `npm run build`. So visuals are drawn in code and instanced, with no GLTF assets. If a phase needs more, raise the ceiling as a recorded decision, not silently.
 4. **Tree candidate rule.** On the owner's lot, 667 of 927 paired cells outside the footprint are above 2 m. That is a count of cells, not of trees. A threshold alone is far too coarse, so P1 finds local maxima, tunes the rule and lets the user confirm or remove candidates.
 5. **Edge-mixing term for heights.** ADR 0022 gives sigma as sqrt(2) times the bundle accuracy plus an edge term. The term and the source of the accuracy figure (null in the spike bundle) are set in P1.
 6. **Stale heights.** The federal data is from 2020 and the City terrain from 2022 to 2024. P1 decides how to flag a likely change.
