@@ -356,3 +356,8 @@ button.compact-tools { display: none; }
 .massing-label.designed { background: #2b2b2b; color: #fff; }
 /* The viewport keeps its own height when a rail grows (long object checks); the page scrolls past it. */
 .spatial-grid > .viewport { align-self: start; position: sticky; top: 8px; height: min(690px, max(540px, calc(100dvh - 220px))); }
+
+/* Freehand drawing review (P3) */
+.draw-panel .draw-headline { font-weight: 600; margin: 4px 0; }
+.draw-panel .draw-changes { margin: 4px 0 6px; padding-left: 18px; }
+.draw-panel .button-row { display: flex; gap: 5px; flex-wrap: wrap; margin: 6px 0; }

@@ -23,6 +23,7 @@ from slopepack import objects as design_objects
 from slopepack.options import OptionsError
 from slopepack.pack_structures import MAX_EAVE_M, MIN_EAVE_M
 from slopepack.studio import capture, delivery, design, engine
+from slopepack.studio import drawing as studio_drawing
 from slopepack.studio import objects as studio_objects
 from slopepack.studio.core import (
     CreateProject,
@@ -183,6 +184,23 @@ class ObjectUpdateRequest(RevisionRequest):
         if self.x is None and self.heading_deg is None:
             raise ValueError("nothing to change: give x and y, or heading_deg")
         return self
+
+
+Stroke = Annotated[list[tuple[Easting, Northing]], Field(min_length=3, max_length=2000)]
+
+
+class DrawingPreviewRequest(RevisionRequest):
+    """A stroke the viewer raycast onto the terrain (EPSG:2955); say what cleaning would do."""
+
+    option: design.Slot
+    stroke: Stroke
+    cleanup: bool = True
+
+
+class DrawnObjectRequest(DrawingPreviewRequest):
+    """Make the drawn shape an object of this kind. The server cleans the raw stroke itself."""
+
+    kind: design_objects.Kind
 
 
 class DeliveryRequest(RevisionRequest):
@@ -403,6 +421,33 @@ class Handler(BaseHTTPRequestHandler):
                     y=req.y,
                     heading_deg=req.heading_deg,
                     end=end,
+                    object_id=uuid4().hex,
+                ),
+            )
+        elif tail == "/drawings/preview" and method == "POST":
+            req = self._body(DrawingPreviewRequest)
+            self._json(
+                studio_drawing.preview(
+                    lot,
+                    req.expected_revision,
+                    option=req.option,
+                    stroke=req.stroke,
+                    cleanup=req.cleanup,
+                )
+            )
+        elif tail == "/objects/drawn" and method == "POST":
+            req = self._body(DrawnObjectRequest)
+            self._start(
+                lot,
+                "objects",
+                partial(
+                    studio_drawing.add_drawn_object,
+                    lot,
+                    expected=req.expected_revision,
+                    kind=req.kind,
+                    option=req.option,
+                    stroke=req.stroke,
+                    cleanup=req.cleanup,
                     object_id=uuid4().hex,
                 ),
             )
