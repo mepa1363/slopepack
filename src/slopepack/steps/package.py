@@ -25,7 +25,7 @@ from slopepack.checkschema import ChecksDoc
 from slopepack.design import Surface
 from slopepack.observation_schema import FILES as SURFACE_FILES
 from slopepack.options import Options, load_options, refuse_unsaved_edits
-from slopepack.pack_structures import build_structures
+from slopepack.pack_structures import EAVE_FILE, build_structures, read_eave_confirmations
 from slopepack.packschema import (
     MAX_PREVIEW_POINTS,
     AlignmentScan,
@@ -294,6 +294,8 @@ def package(
         receipt = read_surfaces(observations, surface_sha)
         inputs.extend(observations / name for name in (*SURFACE_FILES, "observations.json"))
         inputs.append(work / "dem_sources.json")  # the ground's date feeds the stale flag
+        if (lot.root / EAVE_FILE).is_file():
+            inputs.append(lot.root / EAVE_FILE)  # the homeowner's confirmed eave heights
     if has_checks:
         rule_pack = rules or resolve_rules_path(
             ProjectConfig.load(lot.project_yaml).rules, lot.root
@@ -503,6 +505,7 @@ def package(
             parcel=parcel,
             ground_status=mask,
             ground_transform=transform,
+            confirmed=read_eave_confirmations(lot.root),
         )
         provenance |= extra_provenance
     preview = None

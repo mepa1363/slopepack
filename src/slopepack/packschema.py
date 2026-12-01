@@ -162,6 +162,18 @@ class ExplorationLayout(_M):
         return self
 
 
+class PackEave(_M):
+    """An eave height the homeowner confirmed. It replaces the p25 estimate on screen; the
+    estimate stays beside it. The sigma is an assumed constant, not a measurement."""
+
+    value_m: float  # above the accepted ground
+    sigma_v_m: float
+    status: Literal["user-confirmed"] = "user-confirmed"
+    confirmed: str  # date, YYYY-MM-DD
+    estimate_m: float  # the inferred lower roof (p25) this replaces
+    prov: str  # "structures.eave"
+
+
 class PackBuilding(_M):
     """Height of one City footprint above the accepted ground (ADR 0022)."""
 
@@ -177,6 +189,7 @@ class PackBuilding(_M):
     cells: int = Field(ge=0)
     missing_cells: int = Field(ge=0)
     prov: str | None = None  # "structures.building"
+    eave: PackEave | None = None  # set only when the user confirmed an eave height
 
     @model_validator(mode="after")
     def _status_matches_numbers(self) -> "PackBuilding":
@@ -184,7 +197,12 @@ class PackBuilding(_M):
         if self.status == "inferred":
             if any(v is None for v in numbers) or self.prov is None or self.reason is not None:
                 raise ValueError("an inferred building needs its heights, sigma and provenance")
-        elif any(v is not None for v in numbers) or self.prov is not None or not self.reason:
+        elif (
+            any(v is not None for v in numbers)
+            or self.prov is not None
+            or self.eave is not None
+            or not self.reason
+        ):
             raise ValueError("an unknown building has a reason and no numbers")
         return self
 
@@ -274,7 +292,8 @@ class Pack(_M):
 
     def _structures_have_provenance(self, structures: Structures) -> None:
         records = self.provenance.get("structures", {})
-        for item in (*structures.buildings, *structures.trees, *structures.fences):
+        eaves = [b.eave for b in structures.buildings if b.eave is not None]
+        for item in (*structures.buildings, *structures.trees, *structures.fences, *eaves):
             if item.prov is None:
                 continue
             layer, _, cls = item.prov.partition(".")
