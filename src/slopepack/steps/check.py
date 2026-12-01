@@ -353,8 +353,11 @@ def check(
                 walls=wall_checks,
                 conflicts=conflicts,
                 publication_findings=publication_findings,
-                drainage=_drainage_model(
-                    dr, set(prov), "foundation_drainage.foundation_offset_m" in flat
+                drainage=_with_objects(
+                    _drainage_model(
+                        dr, set(prov), "foundation_drainage.foundation_offset_m" in flat
+                    ),
+                    has_objects=any(o.option == opt for o in options.objects),
                 ),
                 takeoff=takeoff_q,
                 objects=check_objects(
@@ -408,6 +411,26 @@ def check(
     atomic_write(out_surface, surface_sha)
     lock.record(STEP, fp, produced)
     return {"skipped": False, "notes": options.warnings}
+
+
+OBJECTS_NOT_IN_DRAINAGE = (
+    "Design objects (deck, pergola, fire pit, planting, fence) are not in the drainage model, so "
+    "a pass cannot be given for an option that has them."
+)
+
+
+def _with_objects(model: Drainage, *, has_objects: bool) -> Drainage:
+    """The drainage model knows terraces and keep areas only. For an option with objects a fail
+    stands (objects cannot cure it) and anything else is `unknown`, saying why."""
+    if not has_objects:
+        return model
+    reason = " ".join(t for t in (model.reason, OBJECTS_NOT_IN_DRAINAGE) if t)
+    if model.status == "fail":
+        return model.model_copy(update={"reason": reason})
+    indicative = None if model.indicative == "pass" else model.indicative
+    return model.model_copy(
+        update={"status": "unknown", "reason": reason, "indicative": indicative}
+    )
 
 
 def _dr_rules(flat: dict[str, Any]) -> DrainageRulesIn:

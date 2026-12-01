@@ -201,7 +201,26 @@ class ChecksDoc(_M):
                 )
                 if not known:
                     raise ValueError(f"provenance key {key!r} does not resolve")
+        for option in self.options:
+            for obj in option.objects:
+                for c in obj.checks:
+                    self._rule_check_matches_rules(c)
         return self
+
+    def _rule_check_matches_rules(self, c: "ObjectRuleCheck") -> None:
+        """The rule a check cites must be in the rules and carry the status the check says; a
+        check on a placeholder rule must be unknown (never pass)."""
+        if c.rule is None:
+            return
+        rule = self.rules.get(c.rule)
+        if rule is None:
+            raise ValueError(f"{c.name}: rule {c.rule!r} is not in the rules")
+        if c.rule_status != rule.status:
+            raise ValueError(
+                f"{c.name}: says its rule is {c.rule_status}, the rules say {rule.status}"
+            )
+        if rule.status == "placeholder" and c.status != "unknown":
+            raise ValueError(f"{c.name}: a check on a placeholder rule must be unknown")
 
 
 def _quantities(node: object) -> list[Quantity]:

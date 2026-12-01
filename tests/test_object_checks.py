@@ -35,11 +35,18 @@ def place(kind, x, y, heading=0.0, option="A", end=None, **params):
     return object_feature(kind, g, option, params=p, sigma_v_m=0.1) | {"_kind": kind}
 
 
-def run(lot, *features, rules=None, site=None):
+def tight(doc) -> None:
+    """Parcel and house outlines good to 0.1 m (the fixture says 2 m, as the City data do)."""
+    for name in ("parcel", "footprints"):
+        doc["provenance"][name]["sigma_h_m"] = 0.1
+
+
+def run(lot, *features, rules=None, site=tight):
     make_plane_lot(lot, a=0.5, b=0.0)
     if site:
         path = lot.work / "site.json"
         doc = json.loads(path.read_text())
+        tight(doc)
         site(doc)
         path.write_text(json.dumps(doc))
     items = [{k: v for k, v in f.items() if k != "_kind"} for f in features]
@@ -257,3 +264,98 @@ def test_objects_share_an_option_with_terraces(lot) -> None:
     doc = ChecksDoc.model_validate_json((lot.work / "checks.json").read_text())
     (option,) = doc.options
     assert len(option.terraces) == 1 and len(option.objects) == 1
+
+
+def test_a_deck_half_off_the_terrain_has_no_drop_no_clearance_and_no_pass(lot) -> None:
+    import rasterio
+
+    make_plane_lot(lot, a=0.5, b=0.0)
+    with rasterio.open(lot.work / "dem.tif") as d:
+        east = d.bounds.right
+    doc = run(lot, place("deck", east, 5_659_030.0, heading=90.0, top_m_above_ground=4.0))
+    (deck,) = doc.options[0].objects
+    assert deck.ground_drop_m.value is None and "have no ground data" in deck.ground_drop_m.reason
+    assert deck.clearance_min_m.value is None and "guess" in deck.clearance_min_m.reason
+    assert (
+        deck.ground_height_m.value is not None
+    )  # the edge midpoint nearest the house is on the terrain
+    assert by_name(deck, "deck_above_ground").status == "unknown"
+    assert by_name(deck, "ground_under_object").status == "unknown"
+
+
+def test_inside_the_lot_is_decided_only_outside_the_outline_uncertainty(lot) -> None:
+    near_line = place(
+        "planting", 705_028.3, 5_659_020.0, heading=90.0
+    )  # long side east: to 705029.8
+    far_in = place("planting", 705_010.0, 5_659_030.0)
+    out = place("deck", 705_029.0, 5_659_025.0)  # 0.8 m past the line
+    wide = run(
+        lot,
+        near_line,
+        far_in,
+        out,
+        site=lambda doc: doc["provenance"]["parcel"].update(sigma_h_m=2.0),
+    )
+    a, b, c = wide.options[0].objects
+    assert by_name(a, "inside_lot").status == "unknown"  # 0.2 m inside, 2 sigma is 4 m
+    assert "cannot be decided" in by_name(a, "inside_lot").reason
+    assert by_name(b, "inside_lot").status == "pass"  # 10 m inside is clear of 4 m
+    assert by_name(c, "inside_lot").status == "unknown"  # 0.8 m past the line, still within 4 m
+
+
+def test_a_margin_beyond_two_sigma_is_pass_or_fail(lot) -> None:
+    near_line = place("planting", 705_028.3, 5_659_020.0, heading=90.0)  # 0.2 m inside
+    far_in = place("planting", 705_010.0, 5_659_030.0)  # 10 m inside
+    out = place("deck", 705_029.0, 5_659_025.0)  # 0.8 m past the line
+    doc = run(lot, near_line, far_in, out)  # sigma_h 0.1: 2 sigma is 0.2 m
+    a, b, c = doc.options[0].objects
+    assert by_name(a, "inside_lot").status == "unknown"  # 0.2 m inside is not past 0.2 m
+    assert by_name(b, "inside_lot").status == "pass"
+    assert by_name(c, "inside_lot").status == "fail"
+    assert "3.84 m²" in by_name(c, "inside_lot").reason
+
+
+def test_a_clearance_from_the_house_is_decided_the_same_way(lot) -> None:
+    touching = place(
+        "planting", 705_021.0, 5_659_015.0, heading=0.0
+    )  # 0.4 m wide strip past the wall
+    clear = place("planting", 705_025.0, 5_659_015.0)
+    inside = place("planting", 705_015.0, 5_659_015.0)
+    doc = run(lot, touching, clear, inside)
+    a, b, c = doc.options[0].objects
+    assert by_name(b, "clear_of_house").status == "pass"
+    assert by_name(c, "clear_of_house").status == "fail"
+    assert by_name(a, "clear_of_house").status == "pass"  # 0.4 m gap against 2 sigma of 0.2 m
+
+
+def test_the_document_refuses_a_check_whose_rule_status_disagrees_with_the_rules(lot) -> None:
+    doc = run(lot, DECK)
+    raw = json.loads(doc.model_dump_json())
+    check = next(
+        c for c in raw["options"][0]["objects"][0]["checks"] if c["name"] == "deck_min_setback"
+    )
+    ChecksDoc.model_validate(raw)  # as written, it is valid
+    check["rule_status"] = "confirmed"
+    check["indicative"] = None
+    with pytest.raises(ValidationError, match="the rules say placeholder"):
+        ChecksDoc.model_validate(raw)
+    check["rule_status"] = "placeholder"
+    check["rule"] = "deck.not_a_rule"
+    with pytest.raises(ValidationError, match="not in the rules"):
+        ChecksDoc.model_validate(raw)
+    # a rules entry changed to placeholder under a check that passed is refused too
+    raw2 = json.loads(doc.model_dump_json())
+    raw2["rules"]["deck.min_setback_m"]["status"] = "confirmed"
+    raw2["rules"]["deck.min_setback_m"].update(
+        confirmed_on="2026-12-01", confirmed_by="x", citation="y"
+    )
+    with pytest.raises(ValidationError, match="the rules say confirmed"):
+        ChecksDoc.model_validate(raw2)
+
+
+def test_an_option_with_objects_says_the_drainage_model_does_not_include_them(lot) -> None:
+    doc = run(lot, DECK)
+    drainage = doc.options[0].drainage
+    assert drainage.status == "unknown"
+    assert "not in the drainage model" in drainage.reason
+    assert drainage.indicative != "pass"

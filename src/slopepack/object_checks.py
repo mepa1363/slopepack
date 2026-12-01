@@ -279,8 +279,15 @@ def _ground_values(
     inferred = ground.n_inferred > 0
     near_xy, far_xy = _reference_points(o.geometry, roofs, o.kind == "deck")
     near = sample_point(ground.surface, *near_xy)
-    z_known = [s.z for s in ground.known]
     no_ground = "no ground data under the object, so there is no height to give"
+    partial = ground.n_missing > 0 and bool(ground.known)
+    partial_why = (
+        f"{ground.n_missing} of {len(ground.samples)} sample points have no ground data, so a "
+        "value from the rest of the footprint would be a guess"
+    )
+    # A drop or a clearance over the whole footprint needs every sample: part of it is not enough.
+    z_known = [] if ground.n_missing else [s.z for s in ground.known]
+    why_footprint = partial_why if partial else no_ground
     ref_sigma = ground.sigma_of(near) if math.isfinite(near.z) else None
     ref_method = (
         "bilinear ground height at the edge midpoint nearest the house (ADR 0014)"
@@ -296,7 +303,7 @@ def _ground_values(
     drop = (max(z_known) - min(z_known)) if z_known and ground.sigma is not None else None
     if drop is None:
         out["ground_drop_m"] = _quantity(
-            None, "m", "highest minus lowest ground under it", prov, reason=no_ground
+            None, "m", "highest minus lowest ground under it", prov, reason=why_footprint
         )
     else:
         spread = math.hypot(ground.sigma, ground.sigma)  # type: ignore[arg-type]
@@ -318,12 +325,14 @@ def _ground_values(
         no_ground,
     )
     diff_sigma = (
-        math.hypot(ref_sigma, ground.sigma) if ref_sigma is not None and ground.sigma else None
+        math.hypot(ref_sigma, ground.sigma)
+        if ref_sigma is not None and ground.sigma is not None
+        else None
     )
     out["clearance_min_m"] = _z_quantity(
         floor - max(z_known) if floor is not None and z_known else None,
         "deck floor minus the highest ground under the footprint (ADR 0014, full footprint)",
-        prov, diff_sigma, inferred, no_ground,
+        prov, diff_sigma, inferred, why_footprint,
     )  # fmt: skip
     far = sample_point(ground.surface, *far_xy) if far_xy else None
     far_ok = far is not None and math.isfinite(far.z) and floor is not None
@@ -356,37 +365,101 @@ def _site_sigma_h(site: dict, name: str) -> float | None:
     return float(value) if value is not None else None
 
 
+def _margin_inside(geometry: BaseGeometry, region: BaseGeometry) -> float:
+    """Signed distance (m): how far the object is inside ``region`` (positive: its closest
+    approach to the edge) or outside it (negative: its farthest point from the region)."""
+    outside = geometry.difference(region)
+    if _size(outside) <= OUTSIDE_TOL:
+        return float(region.boundary.distance(geometry))
+    points = [Point(c[:2]) for part in getattr(outside, "geoms", [outside]) for c in _coords(part)]
+    return -float(max(region.distance(p) for p in points))
+
+
+def _margin_clear(geometry: BaseGeometry, roofs: BaseGeometry) -> float:
+    """Signed distance (m): positive is the gap to ``roofs``; negative is how deep the object
+    reaches into them (its deepest vertex from the roof edge)."""
+    overlap = geometry.intersection(roofs)
+    if _size(overlap) <= OVERLAP_TOL_M2:
+        return float(geometry.distance(roofs))
+    points = [Point(c[:2]) for part in getattr(overlap, "geoms", [overlap]) for c in _coords(part)]
+    return -float(max(roofs.boundary.distance(p) for p in points))
+
+
+def _coords(part: BaseGeometry) -> list[tuple[float, ...]]:
+    if isinstance(part, LineString):
+        return list(part.coords)
+    return list(part.exterior.coords) if hasattr(part, "exterior") else []
+
+
 def _geometry_checks(
-    o: DesignObject, parcel: BaseGeometry, roofs: BaseGeometry | None, key: str, has_roofs: bool
+    o: DesignObject,
+    parcel: BaseGeometry,
+    roofs: BaseGeometry | None,
+    key: str,
+    has_roofs: bool,
+    site: dict,
 ) -> list[ObjectRuleCheck]:
+    """Inside the lot and clear of the house. The parcel and roof outlines are good only to
+    `sigma_h_m`, so a result within 2 sigma of the line is `unknown`, like every other check."""
     unit = _unit(o.geometry)
-    outside = _size(o.geometry.difference(parcel))
-    inside = ObjectRuleCheck(
-        name="inside_lot",
-        status="pass" if outside <= OUTSIDE_TOL else "fail",
-        reason="Entirely inside the parcel."
-        if outside <= OUTSIDE_TOL
-        else f"{outside:.2f} {unit} of it lies outside the parcel.",
-        prov=[key, "parcel"],
-    )
+    margin = _margin_inside(o.geometry, parcel)
+    inside = _margin_check(
+        "inside_lot", margin, _site_sigma_h(site, "parcel"), [key, "parcel"],
+        pass_text=f"Inside the parcel, {margin:.2f} m from the nearest line",
+        fail_text=f"{_size(o.geometry.difference(parcel)):.2f} {unit} of it lies outside the "
+        f"parcel (up to {-margin:.2f} m past the line)",
+        what="the parcel line",
+    )  # fmt: skip
     if roofs is None or roofs.is_empty:
-        clear = ObjectRuleCheck(
-            name="clear_of_house", status="unknown", prov=[key],
-            reason="There is no house outline in the site data to check against.",
-        )  # fmt: skip
-    else:
-        overlap = _size(o.geometry.intersection(roofs))
-        bad = overlap > OVERLAP_TOL_M2
-        clear = ObjectRuleCheck(
-            name="clear_of_house",
-            status="fail" if bad else "pass",
-            reason=f"{overlap:.2f} {unit} of it is inside the house outline (the roof outline, "
-            "eaves included)."
-            if bad
-            else "Clear of the house outline.",
-            prov=[key, "footprints"] if has_roofs else [key],
-        )
+        return [
+            inside,
+            ObjectRuleCheck(
+                name="clear_of_house", status="unknown", prov=[key],
+                reason="There is no house outline in the site data to check against.",
+            ),
+        ]  # fmt: skip
+    gap = _margin_clear(o.geometry, roofs)
+    overlap = _size(o.geometry.intersection(roofs))
+    clear = _margin_check(
+        "clear_of_house", gap, _site_sigma_h(site, "footprints"),
+        [key, "footprints"] if has_roofs else [key],
+        pass_text=f"Clear of the house outline by {gap:.2f} m",
+        fail_text=f"{overlap:.2f} {unit} of it is inside the house outline (the roof outline, "
+        f"eaves included), up to {-gap:.2f} m deep",
+        what="the house outline",
+    )  # fmt: skip
     return [inside, clear]
+
+
+def _margin_check(
+    name: str,
+    margin: float,
+    sigma_h: float | None,
+    prov: list[str],
+    *,
+    pass_text: str,
+    fail_text: str,
+    what: str,
+) -> ObjectRuleCheck:
+    """pass or fail only when ``margin`` (metres, positive is the good side) is clear of 0 by
+    2 sigma of the outline's position; otherwise, or with no sigma recorded, `unknown`."""
+    if sigma_h is None:
+        return ObjectRuleCheck(
+            name=name, status="unknown", prov=prov,
+            reason=f"The position of {what} has no recorded uncertainty, so the margin "
+            f"({margin:+.2f} m) is not decided.",
+        )  # fmt: skip
+    status = _decide(margin, 0.0, sigma_h, True)
+    if status == "pass":
+        reason = f"{pass_text} (2 sigma {2 * sigma_h:.2f} m)."
+    elif status == "fail":
+        reason = f"{fail_text} (2 sigma {2 * sigma_h:.2f} m)."
+    else:
+        reason = (
+            f"Within 2 sigma ({2 * sigma_h:.2f} m) of {what}: {margin:+.2f} m, so it cannot be "
+            "decided."
+        )
+    return ObjectRuleCheck(name=name, status=status, prov=prov, reason=reason)  # type: ignore[arg-type]
 
 
 def _ground_check(o: DesignObject, ground: Ground, key: str) -> ObjectRuleCheck:
@@ -511,7 +584,7 @@ def check_objects(
             "length of the drawn line" if is_line else "polygon area of the footprint", [key],
         )  # fmt: skip
         checks = [
-            *_geometry_checks(o, parcel, roofs, key, has_roofs),
+            *_geometry_checks(o, parcel, roofs, key, has_roofs, site),
             _ground_check(o, ground, key),
         ]
         if o.kind == "deck":
