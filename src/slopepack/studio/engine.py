@@ -3,6 +3,7 @@
 import json
 import shutil
 from contextlib import contextmanager
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -16,6 +17,7 @@ from slopepack.gdalcli import GdalError
 from slopepack.geodesy import DatumMismatchError
 from slopepack.grids import GridError
 from slopepack.observation_schema import SurfaceObservations
+from slopepack.pack_structures import write_eave_confirmation
 from slopepack.project import LotPaths, ProjectConfig, hash_files
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
 from slopepack.sources.hrdem import LICENCE, HrdemClient
@@ -27,7 +29,15 @@ from slopepack.steps.fuse import surface_inputs
 from slopepack.steps.package import FLOAT_RASTERS, package
 from slopepack.steps.resolve import resolve
 from slopepack.steps.surfaces import acquire_surfaces
-from slopepack.studio.core import Job, StudioError, Transaction, studio_dir, trusted, write_json
+from slopepack.studio.core import (
+    Job,
+    StudioError,
+    Transaction,
+    preview_path,
+    studio_dir,
+    trusted,
+    write_json,
+)
 
 VIEWER = Path(__file__).resolve().parents[3] / "viewer" / "dist" / "index.html"
 
@@ -403,6 +413,50 @@ def build(
             },
         )
     return {"preview_id": preview_id, "dls": site["dls"], "dsm": dsm}
+
+
+def _preview_structures(lot: LotPaths, current: dict) -> dict | None:
+    path = preview_path(lot, current.get("preview_id")) / "pack.json"
+    return json.loads(path.read_bytes()).get("structures")
+
+
+def confirm_eave(
+    lot: LotPaths,
+    job: Job,
+    expected: int,
+    footprint: int,
+    height_m: float | None,
+    *,
+    today: date | None = None,
+) -> dict:
+    """Store the homeowner's eave height (or with None, clear it) and rebuild the preview.
+
+    Only a footprint that has an inferred height estimate can be confirmed: with unknown heights
+    the pack draws no numbers, so there is nothing to replace. The value is `user-confirmed`
+    with an assumed sigma (pack_structures.USER_EAVE_SIGMA_M).
+    """
+    trusted(lot)
+    current = require_revision(lot, expected)
+    section = _preview_structures(lot, current)
+    if section is None or section["status"] != "inferred":
+        why = (section or {}).get("reason") or "this project has no building heights"
+        raise StudioError(
+            "no_heights",
+            f"Building heights are unknown for this property, so there is no eave "
+            f"to confirm yet: {why}",
+        )
+    building = next((b for b in section["buildings"] if b["footprint"] == footprint), None)
+    if building is None or building["status"] != "inferred":
+        raise StudioError("no_heights", "There is no height estimate for that building to replace.")
+    with engine_errors(), Transaction(lot) as txn:
+        try:
+            write_eave_confirmation(lot.root, footprint, height_m, today or date.today())
+        except ValueError as err:
+            raise StudioError("invalid", str(err)) from err
+        job.step("Prepare site viewer", lambda: preview_pack(lot))
+        preview_id = save_preview(lot)
+        txn.publish(job, {**current, "revision": expected + 1, "preview_id": preview_id})
+    return {"preview_id": preview_id}
 
 
 def adopt(lot: LotPaths, job: Job, expected: int) -> dict:

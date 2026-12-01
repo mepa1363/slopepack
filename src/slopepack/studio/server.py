@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from pydantic import Field, ValidationError
 
 from slopepack.options import OptionsError
+from slopepack.pack_structures import MAX_EAVE_M, MIN_EAVE_M
 from slopepack.studio import capture, delivery, design, engine
 from slopepack.studio.core import (
     CreateProject,
@@ -98,6 +99,13 @@ class ArchiveRequest(RevisionRequest):
 
 class SurfaceRequest(RevisionRequest):
     surface: Literal["base", "fused"]
+
+
+class EaveRequest(RevisionRequest):
+    """The homeowner's eave height of one building; null clears it."""
+
+    footprint: Annotated[int, Field(strict=True, ge=0, le=1000)]
+    height_m: Annotated[float, Field(ge=MIN_EAVE_M, le=MAX_EAVE_M)] | None
 
 
 class DeliveryRequest(RevisionRequest):
@@ -274,6 +282,19 @@ class Handler(BaseHTTPRequestHandler):
                 lot,
                 "activate",
                 partial(capture.activate, lot, expected=req.expected_revision, surface=req.surface),
+            )
+        elif tail == "/eave" and method == "PUT":
+            req = self._body(EaveRequest)
+            self._start(
+                lot,
+                "eave",
+                partial(
+                    engine.confirm_eave,
+                    lot,
+                    expected=req.expected_revision,
+                    footprint=req.footprint,
+                    height_m=req.height_m,
+                ),
             )
         elif tail == "/alignment" and method == "GET":
             ident = engine.state(lot).get("alignment_id")
