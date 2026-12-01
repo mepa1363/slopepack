@@ -1,0 +1,202 @@
+"""Design objects: deck, pergola, fire pit, planting and fence (ADR 0023, homeowner P2).
+
+An object is a designed thing placed on the terrain. Its footprint is a polygon (a line for a
+fence) in EPSG:2955 metres, built here from named constants. Every one of those dimensions is a
+DEFAULT, not a rule and not a measurement, and each param records whether it is `default` or
+`user-set`. Nothing here reads files or the terrain: the numbers that depend on the ground live
+in `object_checks`.
+
+Heading is the direction of the long side in degrees clockwise from north (0 = north, 90 = east).
+"""
+
+import math
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+from shapely import affinity
+from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry.base import BaseGeometry
+
+KINDS = ("deck", "pergola", "fire_pit", "planting", "fence")
+Kind = Literal["deck", "pergola", "fire_pit", "planting", "fence"]
+SOURCES = ("user-set", "default")
+FENCE = "fence"
+
+# Default sizes, metres. Defaults only: a homeowner's first guess, never a rule.
+DECK_LENGTH_M = 4.8
+DECK_WIDTH_M = 3.6
+DECK_TOP_M_ABOVE_GROUND = 0.6  # deck floor above the ground at its near edge
+DECK_RAIL_DEFAULT = True
+DECK_RAIL_HEIGHT_M = 0.9
+PERGOLA_LENGTH_M = 4.0
+PERGOLA_WIDTH_M = 3.0
+PERGOLA_HEIGHT_M = 2.4
+PERGOLA_POST_SPACING_M = 2.0
+FIRE_PIT_DIAMETER_M = 1.0
+PLANTING_LENGTH_M = 3.0
+PLANTING_WIDTH_M = 1.2
+PLANTING_MATURE_HEIGHT_M = 1.0
+PLANTING_SPECIES_CLASS = "shrub"
+PLANTING_BED_DEPTH_M = 0.30  # soil laid over the existing ground; a default, confirm with a contractor
+PLANTING_BED_DEPTH_TOLERANCE_M = 0.05  # assumed spread of the depth, for the low/high range
+FENCE_HEIGHT_M = 1.8
+FENCE_DEFAULT_LENGTH_M = 3.0  # when a fence is placed by a click, not a drag
+CIRCLE_SEGMENTS = 32  # the fire pit circle is this many straight sides
+
+_RECT = ("length_m", "width_m")
+_PARAMS: dict[str, dict[str, Any]] = {
+    "deck": {
+        "length_m": DECK_LENGTH_M,
+        "width_m": DECK_WIDTH_M,
+        "top_m_above_ground": DECK_TOP_M_ABOVE_GROUND,
+        "rail": DECK_RAIL_DEFAULT,
+        "rail_height_m": DECK_RAIL_HEIGHT_M,
+    },
+    "pergola": {
+        "length_m": PERGOLA_LENGTH_M,
+        "width_m": PERGOLA_WIDTH_M,
+        "height_m": PERGOLA_HEIGHT_M,
+        "post_spacing_m": PERGOLA_POST_SPACING_M,
+    },
+    "fire_pit": {"diameter_m": FIRE_PIT_DIAMETER_M},
+    "planting": {
+        "length_m": PLANTING_LENGTH_M,
+        "width_m": PLANTING_WIDTH_M,
+        "species_class": PLANTING_SPECIES_CLASS,
+        "mature_height_m": PLANTING_MATURE_HEIGHT_M,
+    },
+    "fence": {"height_m": FENCE_HEIGHT_M},
+}
+
+
+class ObjectProvenance(BaseModel):
+    """Source, method, date and status of an object, with the sigma of the ground under it."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    source: Literal["studio"]
+    method: str = Field(min_length=1)
+    acquired: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    status: Literal["designed"]
+    sigma_v_m: float | None = Field(None, ge=0)  # None: no ground data under the object
+
+
+@dataclass(frozen=True)
+class DesignObject:
+    id: str
+    fid: int
+    kind: str
+    option: str
+    heading_deg: float
+    params: dict[str, dict[str, Any]]
+    geometry: BaseGeometry
+    provenance: ObjectProvenance
+    studio_id: str | None = None
+
+
+def default_params(kind: str) -> dict[str, dict[str, Any]]:
+    """Every param of a kind at its named default, each marked `default`."""
+    return {name: {"value": v, "source": "default"} for name, v in _PARAMS[kind].items()}
+
+
+def params_problems(kind: str, params: dict[str, Any]) -> list[str]:
+    """Why ``params`` is not a valid set for ``kind``; empty when it is."""
+    problems: list[str] = []
+    expected = _PARAMS[kind]
+    for name in params:
+        if name not in expected:
+            problems.append(f"`{name}` is not a {kind} param")
+    for name, default in expected.items():
+        if name not in params:
+            problems.append(f"{kind} param `{name}` is missing")
+            continue
+        entry = params[name]
+        if not isinstance(entry, dict) or set(entry) != {"value", "source"}:
+            problems.append(f"{kind} param `{name}` must be {{value, source}}")
+            continue
+        if entry["source"] not in SOURCES:
+            problems.append(f"{kind} param `{name}` source must be user-set or default")
+        value = entry["value"]
+        if isinstance(default, bool):
+            if not isinstance(value, bool):
+                problems.append(f"{kind} param `{name}` must be true or false")
+        elif isinstance(default, str):
+            if not isinstance(value, str) or not value.strip():
+                problems.append(f"{kind} param `{name}` must be text")
+        elif isinstance(value, bool) or not isinstance(value, (int, float)):
+            problems.append(f"{kind} param `{name}` must be a number")
+        elif not math.isfinite(value):
+            problems.append(f"{kind} param `{name}` must be finite")
+        elif value <= 0:
+            problems.append(f"{kind} param `{name}` must be positive")
+    return problems
+
+
+def normal_heading(deg: float) -> float:
+    """Degrees clockwise from north in [0, 360)."""
+    return deg % 360.0
+
+
+def _value(params: dict[str, Any], name: str) -> float:
+    return float(params[name]["value"])
+
+
+def line_heading_deg(line: BaseGeometry) -> float:
+    (x0, y0), (x1, y1) = line.coords[0][:2], line.coords[-1][:2]
+    return normal_heading(math.degrees(math.atan2(x1 - x0, y1 - y0)))
+
+
+def build_geometry(
+    kind: str,
+    x: float,
+    y: float,
+    heading_deg: float,
+    params: dict[str, Any],
+    end: tuple[float, float] | None = None,
+) -> BaseGeometry:
+    """The footprint of a new object centred at (x, y); a fence starts at (x, y) instead.
+
+    A fence runs to ``end`` when given, else FENCE_DEFAULT_LENGTH_M along the heading.
+    """
+    if kind == FENCE:
+        if end is None:
+            h = math.radians(heading_deg)
+            end = (
+                x + FENCE_DEFAULT_LENGTH_M * math.sin(h),
+                y + FENCE_DEFAULT_LENGTH_M * math.cos(h),
+            )
+        if math.dist((x, y), end) <= 0:
+            raise ValueError("a fence has no length: the start and end points are the same")
+        return LineString([(x, y), end])
+    if kind == "fire_pit":
+        r = _value(params, "diameter_m") / 2
+        return Point(x, y).buffer(r, quad_segs=CIRCLE_SEGMENTS // 4)
+    half_long, half_short = _value(params, "length_m") / 2, _value(params, "width_m") / 2
+    h = math.radians(heading_deg)
+    along, across = (math.sin(h), math.cos(h)), (math.cos(h), -math.sin(h))
+    corners = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+    ring = [
+        (
+            x + sl * half_long * along[0] + ss * half_short * across[0],
+            y + sl * half_long * along[1] + ss * half_short * across[1],
+        )
+        for sl, ss in corners
+    ]
+    return Polygon(ring)
+
+
+def centre(geometry: BaseGeometry) -> tuple[float, float]:
+    c = geometry.centroid
+    return c.x, c.y
+
+
+def move_geometry(geometry: BaseGeometry, x: float, y: float) -> BaseGeometry:
+    """The same shape with its centre (the midpoint of a fence) at (x, y)."""
+    cx, cy = centre(geometry)
+    return affinity.translate(geometry, x - cx, y - cy)
+
+
+def rotate_geometry(geometry: BaseGeometry, old_deg: float, new_deg: float) -> BaseGeometry:
+    """Turn the shape clockwise about its centre by new - old degrees."""
+    return affinity.rotate(geometry, -(new_deg - old_deg), origin=centre(geometry))
