@@ -31,6 +31,7 @@ def write_pair(
     dsm_tag: str | None = None,
     nodata_dsm: bool = False,
     tree: tuple[float, float, float] | None = None,
+    neighbour: bool = False,
 ) -> tuple[Path, Path]:
     """A 1 m DTM (plane + offset) and DSM (DTM plus a 6 m roof) around the lot, in ``epsg``."""
     to_native = get_transformer("EPSG:2955", f"EPSG:{epsg}")
@@ -46,6 +47,9 @@ def write_pair(
         tx, ty, peak = tree
         r = np.hypot(xs - tx, ys - ty)
         dsm = (dsm + np.where(r < 5, peak * (1 - r / 5), 0.0)).astype("float32")
+    if neighbour:  # another house's roof, east of the parcel (parcel ends at easting 705030)
+        roof = (xs > 705_036) & (xs < 705_046) & (ys > 5_659_010) & (ys < 5_659_020)
+        dsm = np.where(roof, dtm + ROOF_M, dsm).astype("float32")
     if nodata_dsm:
         dsm[:] = NODATA
     paths = []
@@ -87,6 +91,15 @@ def city_lot(lot, tmp_path, monkeypatch):
     doc["selected"]["id"] = "CALGARY-DEM20-S0000000"
     path.write_text(json.dumps(doc))
     clip(lot)
+
+    real_open = rasterio.open
+
+    def offline_only(fp, *args, **kwargs):
+        if isinstance(fp, str) and fp.startswith(("http://", "https://", "/vsicurl")):
+            raise AssertionError(f"a test tried to read the network: {fp}")
+        return real_open(fp, *args, **kwargs)
+
+    monkeypatch.setattr(rasterio, "open", offline_only)
 
     def serve(offset: float = 3.0, epsg: int = 3979, **fault):
         dtm, dsm = write_pair(tmp_path, epsg, offset, **fault)

@@ -61,6 +61,46 @@ def test_a_network_failure_is_recorded_as_retryable(city_lot) -> None:
     assert "could not be reached" in result["reason"]
 
 
+def test_a_recorded_accuracy_that_differs_from_the_cached_bundle_re_acquires(
+    city_lot, monkeypatch
+) -> None:
+    from slopepack.sources import hrdem
+
+    lot, serve = city_lot
+    first = engine.acquire_structures(lot, serve())
+    assert first["vertical_accuracy_m"] is None
+    monkeypatch.setitem(
+        hrdem.PROJECT_VERTICAL_ACCURACY_M, first["project"], (0.25, "project metadata RMSE")
+    )
+    second = engine.acquire_structures(lot, serve())
+    assert second["status"] == "available" and second["vertical_accuracy_m"] == 0.25
+
+
+@pytest.mark.parametrize("damage", ["garbage", "missing"])
+def test_a_damaged_bundle_is_replaced(city_lot, damage) -> None:
+    lot, serve = city_lot
+    engine.acquire_structures(lot, serve())
+    receipt = lot.root / "observations" / "observations.json"
+    if damage == "garbage":
+        receipt.write_text("{not json")
+    else:
+        receipt.unlink()
+    assert engine.acquire_structures(lot, serve())["status"] == "available"
+
+
+def test_a_gdal_read_failure_is_retryable(city_lot) -> None:
+    from rasterio.errors import RasterioIOError
+
+    lot, _ = city_lot
+
+    class Broken(Catalogue):
+        def search(self, bbox):
+            raise RasterioIOError("HTTP error 503")
+
+    result = engine.acquire_structures(lot, Broken([]))
+    assert result["status"] == "unavailable" and result["retryable"] is True
+
+
 def test_a_bundle_for_an_older_ground_is_replaced(city_lot) -> None:
     lot, serve = city_lot
     engine.acquire_structures(lot, serve())

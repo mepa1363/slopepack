@@ -8,13 +8,14 @@ from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 import httpx
-from rasterio.errors import RasterioError
+from rasterio.errors import RasterioError, RasterioIOError
 from shapely.geometry import shape
 
 from slopepack.env import get_secret
 from slopepack.gdalcli import GdalError
 from slopepack.geodesy import DatumMismatchError
 from slopepack.grids import GridError
+from slopepack.observation_schema import SurfaceObservations
 from slopepack.project import LotPaths, ProjectConfig, hash_files
 from slopepack.sources.calgary import CalgaryClient, CalgaryLookupError
 from slopepack.sources.hrdem import LICENCE, HrdemClient
@@ -66,10 +67,12 @@ def acquire_structures(lot: LotPaths, hrdem: HrdemClient) -> dict:
         if bundle.is_dir():
             try:
                 return _dsm_available(acquire_surfaces(lot, None, bundle))
-            except ValueError:  # bound to another ground revision or damaged: take it again
+            except (ValueError, OSError, RasterioError):
+                # Bound to another ground revision or accuracy, or damaged: take it again.
                 shutil.rmtree(bundle)
         return _dsm_available(acquire_surfaces(lot, hrdem, bundle))
-    except httpx.HTTPError:
+    except (httpx.HTTPError, RasterioIOError):
+        # RasterioIOError is how GDAL reports a remote COG it could not read (network or server).
         return {
             "status": "unavailable",
             "reason": "The height source could not be reached. Retry the build to try again.",
@@ -79,7 +82,7 @@ def acquire_structures(lot: LotPaths, hrdem: HrdemClient) -> dict:
         return {"status": "unavailable", "reason": str(err), "retryable": False}
 
 
-def _dsm_available(receipt) -> dict:
+def _dsm_available(receipt: SurfaceObservations) -> dict:
     return {
         "status": "available",
         "project": receipt.project,

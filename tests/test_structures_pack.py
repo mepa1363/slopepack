@@ -18,7 +18,9 @@ TREE = (705_026.5, 5_659_031.5, 5.0)  # a 5 m cone on a cell centre, outside the
 
 def build(lot, serve, tmp_path, accuracy: VerticalAccuracy | None) -> dict:
     bundle = tmp_path / "bundle"
-    acquire_surfaces(lot, serve(epsg=2955, tree=TREE), bundle, vertical_accuracy=accuracy)
+    acquire_surfaces(
+        lot, serve(epsg=2955, tree=TREE, neighbour=True), bundle, vertical_accuracy=accuracy
+    )
     derive(lot)
     package(lot, no_pdf=True, observations=bundle)
     return json.loads((lot.pack / "pack.json").read_bytes())
@@ -43,7 +45,7 @@ def test_inferred_heights_carry_sigma_and_provenance(city_lot, tmp_path: Path) -
     assert house["upper_roof_m"] == pytest.approx(ROOF_M, abs=1e-6)
     assert house["cells"] == 100 and house["missing_cells"] == 0
     assert house["sigma_v_m"] == pytest.approx(sigma, abs=1e-4)
-    (tree,) = section["trees"]
+    (tree,) = section["trees"]  # the neighbour's roof, off the parcel, is not a second tree
     assert (tree["x"], tree["y"]) == (TREE[0] - ORIGIN[0], TREE[1] - ORIGIN[1])
     assert tree["height_m"] == pytest.approx(5.0, abs=1e-6)
     assert tree["status"] == "inferred"
@@ -68,11 +70,8 @@ def test_without_a_vertical_accuracy_heights_are_unknown_with_a_reason(
     section = pack["structures"]
     assert section["status"] == "unknown"
     assert "vertical accuracy" in section["reason"]
-    (house,) = section["buildings"]
-    assert house["status"] == "unknown" and house["basis"] == "unavailable"
-    assert house["lower_roof_m"] is None and house["sigma_v_m"] is None
-    assert house["prov"] is None
-    assert section["trees"] == []
+    assert section["buildings"] == [] and section["trees"] == [] and section["fences"] == []
+    assert section["vertical_accuracy_m"] is None
     assert "structures" not in pack["provenance"]  # no number, so no provenance record
     Pack.model_validate(pack)
 
@@ -116,3 +115,14 @@ def test_heights_from_the_same_year_are_not_flagged(city_lot, tmp_path: Path) ->
     pack = build(lot, serve, tmp_path, VerticalAccuracy(0.3, "t"))
     assert pack["structures"]["ground_acquired"] == "2020-10-08"
     assert pack["structures"]["stale"] is False
+
+
+def test_height_over_ground_leaves_the_viewer_paired_surface_layers_out(
+    city_lot, tmp_path: Path
+) -> None:
+    lot, serve = city_lot
+    pack = build(lot, serve, tmp_path, VerticalAccuracy(0.3, "RMSE note"))
+    assert "observations" not in pack
+    assert not [b for b in pack["heightfield"]["buffers"] if b["name"].startswith("observed_")]
+    assert pack["structures"]["vertical_accuracy_m"] == 0.3
+    assert pack["structures"]["vertical_accuracy_source"] == "RMSE note"

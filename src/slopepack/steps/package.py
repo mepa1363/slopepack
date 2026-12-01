@@ -385,14 +385,20 @@ def package(
         ("derive_status", derive_status.astype("uint8")),
         ("flow_status", flow_status.astype("uint8")),
     ]
-    if observations is not None:
+    # The full-grid observed_* buffers serve the viewer's paired-surface layers, which assume the
+    # federal DTM is the ground. In height-over-ground mode the federal DTM is a different
+    # surface from the ground, so the buffers and the receipt are left out of the pack; the
+    # `structures` section carries the project, date and accuracy it needs.
+    show_observations = receipt is not None and receipt.mode == "hrdem-ground"
+    if observations is not None and show_observations:
         for name in ("dtm", "dsm", "height"):
             with rasterio.open(observations / f"{name}.tif") as src:
                 _same_grid(src, d_ref)
                 values = src.read(1)
                 values[values == src.nodata] = np.nan
                 arrays.append((f"observed_{name}", values))
-        read_surfaces(observations, surface_sha)
+    if observations is not None:
+        read_surfaces(observations, surface_sha)  # unchanged while it was read
     for name, tif in FLOAT_RASTERS.items():
         with rasterio.open(work / tif) as r:
             _same_grid(r, d_ref)
@@ -489,7 +495,14 @@ def package(
     structures = None
     if receipt is not None and observations is not None:
         structures, extra_provenance = build_structures(
-            observations, receipt, site["footprints"], (e, n), _ground_acquired(work)
+            observations,
+            receipt,
+            site["footprints"],
+            (e, n),
+            _ground_acquired(work),
+            parcel=parcel,
+            ground_status=mask,
+            ground_transform=transform,
         )
         provenance |= extra_provenance
     preview = None
@@ -545,7 +558,7 @@ def package(
         class_buffers=class_buffers,
         alignment_scan=preview,
         exploration=exploration,
-        observations=receipt,
+        observations=receipt if show_observations else None,
         structures=structures,
     )  # fmt: skip
     exclude = {
@@ -553,7 +566,7 @@ def package(
         for k, v in (
             ("alignment_scan", preview),
             ("exploration", exploration),
-            ("observations", receipt),
+            ("observations", receipt if show_observations else None),
             ("structures", structures),
         )
         if v is None

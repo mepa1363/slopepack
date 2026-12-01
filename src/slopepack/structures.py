@@ -38,6 +38,10 @@ CROWN_HEIGHT_FRACTION = 0.5  # crown = cells at least this share of the peak hei
 # The City roofline is uncertain by about a metre (clip.FOOTPRINT_MARGIN_M): cells this close
 # to a footprint are the roof rim, not trees.
 FOOTPRINT_EXCLUSION_M = 1.0
+# Trees are searched on the parcel plus this margin, not over the whole native window (which holds
+# the neighbours' roofs and crowns). Assumed: the City parcel and roofline positions are uncertain
+# by about 2 m (clip.py records sigma_h 2 m for City sources), and a crown may overhang the line.
+TREE_PARCEL_BUFFER_M = 2.0
 
 BASIS = "HRDEM DSM minus DTM of one federal pair; p25 and p95 of native cells inside the footprint"
 TREE_BASIS = "HRDEM DSM minus DTM of one federal pair; local maxima outside footprints"
@@ -144,13 +148,50 @@ def building_heights(footprint: BaseGeometry, raster: HeightRaster | None) -> Bu
     )
 
 
+def tree_search_area(
+    raster: HeightRaster,
+    parcel: BaseGeometry,
+    ground_status: np.ndarray,
+    ground_transform: Affine,
+) -> np.ndarray:
+    """Native cells whose centre is on the parcel plus TREE_PARCEL_BUFFER_M (EPSG:2955 parcel)
+    and on a cell of the accepted ground grid that has data (status above 0)."""
+    area = _in_raster_crs(parcel.buffer(TREE_PARCEL_BUFFER_M), raster)
+    on_parcel = geometry_mask(
+        [area.__geo_interface__],
+        out_shape=raster.values.shape,
+        transform=raster.transform,
+        invert=True,
+    )
+    rows, cols = np.indices(raster.values.shape)
+    xs, ys = raster.transform @ (cols + 0.5, rows + 0.5)
+    if raster.epsg != int(WORKING_CRS.split(":")[1]):
+        xs, ys = get_transformer(f"EPSG:{raster.epsg}", WORKING_CRS).transform(
+            xs, ys, errcheck=True
+        )
+    ground_col, ground_row = ~ground_transform @ (xs, ys)
+    ground_col, ground_row = np.floor(ground_col).astype(int), np.floor(ground_row).astype(int)
+    height, width = ground_status.shape
+    inside = (ground_col >= 0) & (ground_col < width) & (ground_row >= 0) & (ground_row < height)
+    covered = np.zeros(raster.values.shape, dtype=bool)
+    covered[inside] = ground_status[ground_row[inside], ground_col[inside]] > 0
+    return on_parcel & covered
+
+
 def tree_candidates(
-    raster: HeightRaster, mask: np.ndarray, min_h: float = MIN_TREE_HEIGHT_M
+    raster: HeightRaster,
+    mask: np.ndarray,
+    min_h: float = MIN_TREE_HEIGHT_M,
+    *,
+    allowed: np.ndarray | None = None,
 ) -> list[TreeCandidate]:
     """Local maxima of height at least ``min_h`` that are not on or beside a footprint.
 
-    ``mask`` is True inside footprints (see ``footprint_mask``). These are candidates, not a
-    tree inventory: the user confirms or removes each one.
+    ``mask`` is True inside footprints (see ``footprint_mask``). ``allowed`` limits where a peak
+    may be (see ``tree_search_area``); None allows the whole raster. A peak whose search window
+    reaches the raster edge or a cell without data is dropped: its crown may be cut, so its
+    top is unknown. These are candidates, not a tree inventory: the user confirms or removes
+    each one.
     """
     accuracy = raster.vertical_accuracy_m
     if accuracy is None:
@@ -160,11 +201,19 @@ def tree_candidates(
     cell = raster.cell_m
     margin = math.ceil(FOOTPRINT_EXCLUSION_M / cell)
     excluded = ndimage.binary_dilation(mask, structure=np.ones((3, 3), bool), iterations=margin)
-    height = np.where(np.isfinite(raster.values) & ~excluded, raster.values, -np.inf)
+    if allowed is not None and allowed.shape != raster.values.shape:
+        raise ValueError("search area and height raster differ in shape")
+    finite = np.isfinite(raster.values)
+    height = np.where(finite & ~excluded, raster.values, -np.inf)
+    # Missing data and the raster edge count as higher than any peak, so no peak can sit within
+    # the window of either (the footprint cells stay at -inf: a tree beside a roof is a peak).
+    blocked = np.where(finite, height, np.inf)
     size = 2 * math.ceil(TREE_WINDOW_RADIUS_M / cell) + 1
-    peaks = (height == ndimage.maximum_filter(height, size=size, mode="constant", cval=-np.inf)) & (
+    peaks = (height == ndimage.maximum_filter(blocked, size=size, mode="constant", cval=np.inf)) & (
         height >= min_h
     )
+    if allowed is not None:
+        peaks &= allowed
     labels, count = ndimage.label(peaks, structure=np.ones((3, 3), bool))
     if count == 0:
         return []

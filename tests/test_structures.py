@@ -8,16 +8,21 @@ import math
 
 import numpy as np
 import pytest
+import rasterio
 from rasterio.transform import from_origin
 from shapely.geometry import Polygon, box
 
+from slopepack.observation_schema import FILES, SurfaceObservations
+from slopepack.pack_structures import build_structures
 from slopepack.structures import (
     EDGE_MIXING_PITCH,
     HeightRaster,
     building_heights,
     footprint_mask,
     height_sigma_m,
+    read_height_raster,
     tree_candidates,
+    tree_search_area,
 )
 
 X0, Y0 = 705_000.0, 5_659_100.0  # north-west corner of every synthetic raster
@@ -79,18 +84,6 @@ def test_flat_box_has_equal_lower_and_upper_roof() -> None:
     assert result.upper_roof_m == 6.0
     assert result.median_m == 6.0 and result.max_m == 6.0
     assert result.cells == 100 and result.missing_cells == 0
-
-
-def test_a_common_offset_in_dsm_and_dtm_cannot_enter_the_height() -> None:
-    # The raster is DSM minus DTM, so a shared bias never reaches this module. Pin that the
-    # result depends on the values only: the same roof gives the same answer on any raster
-    # whose height is the same.
-    values = np.zeros((30, 30))
-    values[5:15, 5:15] = 6.0
-    footprint = box(X0 + 5, Y0 - 15, X0 + 15, Y0 - 5)
-    a = building_heights(footprint, raster(values))
-    b = building_heights(footprint, raster(values.copy()))
-    assert a == b
 
 
 def test_sigma_is_root_two_accuracy_plus_the_edge_term() -> None:
@@ -235,3 +228,109 @@ def test_positions_are_transformed_from_the_native_crs_to_epsg_2955() -> None:
     back = get_transformer("EPSG:3979", "EPSG:2955").transform(west + 12.5, north - 10.5)
     assert (tree.x, tree.y) == pytest.approx(back, abs=1e-6)
     assert tree.height_m == 5.0
+
+
+def write_native_pair(folder, offset: float, *, shift_dsm: bool = False):
+    """A 1 m DTM and DSM (DTM plus a 6 m roof on cells 5:15) with ``offset`` added to both."""
+    folder.mkdir()
+    dtm = 1000.0 + 0.1 * np.arange(30)[None, :] + np.zeros((30, 30)) + offset
+    dsm = dtm.copy()
+    dsm[5:15, 5:15] += 6.0
+    for name, data in (("dtm", dtm), ("dsm", dsm)):
+        west = X0 + (0.5 if name == "dsm" and shift_dsm else 0.0)
+        with rasterio.open(
+            folder / f"{name}-native.tif", "w", driver="GTiff", width=30, height=30, count=1,
+            dtype="float32", crs="EPSG:2955", nodata=-32767.0,
+            transform=from_origin(west, Y0, 1, 1),
+        ) as out:  # fmt: skip
+            out.write(data.astype("float32"), 1)
+    return folder
+
+
+def receipt(accuracy: float | None = 0.3) -> SurfaceObservations:
+    return SurfaceObservations(
+        project="NRCAN-Test_utm11_2020-1m",
+        acquisition="2020-10-08",
+        source_epsg=2955,
+        dtm_source="https://example.org/dtm.tif",
+        dsm_source="https://example.org/dsm.tif",
+        accepted_ground="a" * 64,
+        paired_cells=900,
+        missing_cells=0,
+        negative_cells=0,
+        hashes={name: "b" * 64 for name in FILES},
+        vertical_accuracy_m=accuracy,
+        vertical_accuracy_source="test statistic RMSE" if accuracy else None,
+    )
+
+
+HOUSE = {"geometry": box(X0 + 5, Y0 - 15, X0 + 15, Y0 - 5).__geo_interface__}
+PARCEL = box(X0, Y0 - 30, X0 + 30, Y0)
+
+
+def build(bundle):
+    return build_structures(
+        bundle,
+        receipt(),
+        [HOUSE],
+        (X0, Y0),
+        None,
+        parcel=PARCEL,
+        ground_status=np.ones((30, 30), dtype="uint8"),
+        ground_transform=from_origin(X0, Y0, 1, 1),
+    )
+
+
+def test_a_common_offset_on_both_native_rasters_cannot_reach_the_height(tmp_path) -> None:
+    low = write_native_pair(tmp_path / "low", 3.0)
+    high = write_native_pair(tmp_path / "high", 250.0)
+    a, b = read_height_raster(low, 0.3), read_height_raster(high, 0.3)
+    assert np.array_equal(a.values, b.values)
+    assert a.values[10, 10] == 6.0 and a.values[0, 0] == 0.0
+    section_low, prov_low = build(low)
+    section_high, prov_high = build(high)
+    assert section_low == section_high and prov_low == prov_high
+    assert section_low.buildings[0].lower_roof_m == 6.0
+
+
+def test_native_rasters_on_different_grids_give_unknown_not_an_error(tmp_path) -> None:
+    section, provenance = build(write_native_pair(tmp_path / "bad", 3.0, shift_dsm=True))
+    assert section.status == "unknown" and "same grid" in (section.reason or "")
+    assert section.buildings == [] and section.trees == [] and provenance == {}
+
+
+def test_a_neighbours_roof_outside_the_search_area_is_not_a_tree() -> None:
+    values = np.zeros((40, 40))
+    values[20:30, 20:30] = 6.0  # a neighbour's flat roof, not one of this lot's footprints
+    no_footprints = np.zeros((40, 40), dtype=bool)
+    allowed = np.zeros((40, 40), dtype=bool)
+    allowed[:, :15] = True  # the parcel plus margin lies to the west
+    found = tree_candidates(raster(values), no_footprints, allowed=allowed)
+    assert found == []
+    assert len(tree_candidates(raster(values), no_footprints)) == 1  # without the area: a "tree"
+
+
+def test_a_crown_cut_by_the_window_edge_is_not_a_peak() -> None:
+    values = cone((40, 40), 10, 0, 6.0, 5.0)  # the crown continues west of the window
+    assert tree_candidates(raster(values), np.zeros((40, 40), dtype=bool)) == []
+    near_edge = cone((40, 40), 10, 1, 6.0, 5.0)  # peak within the 2 m window of the edge
+    assert tree_candidates(raster(near_edge), np.zeros((40, 40), dtype=bool)) == []
+
+
+def test_a_peak_beside_a_hole_in_the_data_is_not_a_tree() -> None:
+    values = cone((40, 40), 10, 12, 5.0, 5.0)
+    values[10, 14] = np.nan  # a void two cells from the peak
+    assert tree_candidates(raster(values), np.zeros((40, 40), dtype=bool)) == []
+
+
+def test_the_search_area_is_the_buffered_parcel_on_measured_ground() -> None:
+    values = np.zeros((40, 40))
+    parcel = box(X0 + 10, Y0 - 30, X0 + 30, Y0 - 10)  # x 10..30, 10 m to 30 m south
+    status = np.ones((40, 40), dtype="uint8")
+    status[:, 20:] = 0  # no accepted ground east of column 20
+    area = tree_search_area(raster(values), parcel, status, from_origin(X0, Y0, 1, 1))
+    assert area[20, 15]  # inside the parcel, on ground
+    assert area[20, 8]  # two metres west of the parcel: inside the 2 m buffer
+    assert not area[20, 7]  # beyond the buffer
+    assert not area[20, 25]  # inside the parcel but off the accepted ground
+    assert not area[5, 15]  # north of the parcel

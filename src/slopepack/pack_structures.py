@@ -3,7 +3,11 @@
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+from affine import Affine
+from rasterio.errors import RasterioError
 from shapely.geometry import shape
+from shapely.geometry.base import BaseGeometry
 
 from slopepack.geodesy import WORKING_CRS
 from slopepack.observation_schema import SurfaceObservations
@@ -20,6 +24,7 @@ from slopepack.structures import (
     height_sigma_m,
     read_height_raster,
     tree_candidates,
+    tree_search_area,
 )
 
 SOURCE = f"HRDEM DSM minus DTM, one federal pair (NRCan CanElevation, {COLLECTION})"
@@ -59,45 +64,71 @@ def _provenance(receipt: SurfaceObservations, cell_m: float, what: str, sigma: f
     )
 
 
+def _unknown(receipt: SurfaceObservations, ground_acquired: str | None, reason: str) -> Structures:
+    return Structures(
+        status="unknown",
+        reason=reason,
+        project=receipt.project,
+        acquired=receipt.acquisition.isoformat(),
+        ground_acquired=ground_acquired,
+        vertical_accuracy_m=receipt.vertical_accuracy_m,
+        vertical_accuracy_source=receipt.vertical_accuracy_source,
+    )
+
+
 def build_structures(
     bundle: Path,
     receipt: SurfaceObservations,
     footprints: list[dict[str, Any]],
     origin: tuple[float, float],
     ground_acquired: str | None,
+    *,
+    parcel: BaseGeometry,
+    ground_status: np.ndarray,
+    ground_transform: Affine,
 ) -> tuple[Structures, dict[str, dict[str, Provenance]]]:
-    """The section plus its provenance records (none when heights are unknown)."""
-    raster: HeightRaster = read_height_raster(bundle, receipt.vertical_accuracy_m)
+    """The section plus its provenance records (none when heights are unknown).
+
+    Never raises for a data reason: an unusable bundle or a missing accuracy gives an unknown
+    section with its reason, with no buildings and no trees.
+    """
+    if receipt.vertical_accuracy_m is None:
+        return _unknown(receipt, ground_acquired, NO_ACCURACY), {}
+    try:
+        raster: HeightRaster = read_height_raster(bundle, receipt.vertical_accuracy_m)
+    except (ValueError, RasterioError) as err:
+        return _unknown(
+            receipt, ground_acquired, f"the paired native rasters are unusable: {err}"
+        ), {}
     geometries = [shape(f["geometry"]) for f in footprints]
     heights = [building_heights(g, raster) for g in geometries]
-    known = raster.vertical_accuracy_m is not None
-    records: dict[str, dict[str, Provenance]] = {}
-    trees: list[PackTree] = []
-    if known:
-        sigma = height_sigma_m(raster.vertical_accuracy_m or 0.0, raster.cell_m)
-        records["building"] = _provenance(
+    sigma = height_sigma_m(receipt.vertical_accuracy_m, raster.cell_m)
+    records = {
+        "building": _provenance(
             receipt,
             raster.cell_m,
             f"p25 and p95 of native cells inside the footprint. {BASIS}",
             sigma,
-        )
-        records["tree"] = _provenance(
+        ),
+        "tree": _provenance(
             receipt,
             raster.cell_m,
             f"local maxima of height outside footprints. {TREE_BASIS}",
             sigma,
+        ),
+    }
+    area = tree_search_area(raster, parcel, ground_status, ground_transform)
+    trees = [
+        PackTree(
+            x=round(tree.x - origin[0], 2),
+            y=round(tree.y - origin[1], 2),
+            height_m=round(tree.height_m, 3),
+            crown_radius_m=round(tree.crown_radius_m, 2),
+            sigma_v_m=round(tree.sigma_v_m, 4),
+            prov="structures.tree",
         )
-        for tree in tree_candidates(raster, footprint_mask(geometries, raster)):
-            trees.append(
-                PackTree(
-                    x=round(tree.x - origin[0], 2),
-                    y=round(tree.y - origin[1], 2),
-                    height_m=round(tree.height_m, 3),
-                    crown_radius_m=round(tree.crown_radius_m, 2),
-                    sigma_v_m=round(tree.sigma_v_m, 4),
-                    prov="structures.tree",
-                )
-            )
+        for tree in tree_candidates(raster, footprint_mask(geometries, raster), allowed=area)
+    ]
     buildings = [
         PackBuilding(
             footprint=index,
@@ -125,14 +156,15 @@ def build_structures(
         else None
     )
     section = Structures(
-        status="inferred" if known else "unknown",
-        reason=None if known else NO_ACCURACY,
+        status="inferred",
         project=receipt.project,
         acquired=receipt.acquisition.isoformat(),
         ground_acquired=ground_acquired,
+        vertical_accuracy_m=receipt.vertical_accuracy_m,
+        vertical_accuracy_source=receipt.vertical_accuracy_source,
         stale=stale,
         note=note,
         buildings=buildings,
         trees=trees,
     )
-    return section, ({"structures": records} if records else {})
+    return section, {"structures": records}

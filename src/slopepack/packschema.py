@@ -216,6 +216,8 @@ class Structures(_M):
     reason: str | None = None
     project: str  # the federal pair the heights come from
     acquired: str  # acquisition date of the pair, YYYY-MM-DD
+    vertical_accuracy_m: float | None = None  # the figure sigma is built from, if any
+    vertical_accuracy_source: str | None = None
     ground_acquired: str | None = None  # acquisition of the accepted ground, as recorded
     stale: bool = False  # the ground is newer than the heights
     note: str | None = None
@@ -223,6 +225,16 @@ class Structures(_M):
     buildings: list[PackBuilding] = []
     trees: list[PackTree] = []
     fences: list[PackFence] = []  # no source yet (docs/HOMEOWNER_PLAN.md P1)
+
+    @model_validator(mode="after")
+    def _unknown_holds_nothing(self) -> "Structures":
+        if self.status == "unknown" and (
+            not self.reason or self.buildings or self.trees or self.fences
+        ):
+            raise ValueError("unknown structures need a reason and hold no buildings or trees")
+        if self.status == "inferred" and self.reason is not None:
+            raise ValueError("inferred structures carry no reason")
+        return self
 
 
 class Pack(_M):
@@ -268,8 +280,6 @@ class Pack(_M):
             layer, _, cls = item.prov.partition(".")
             if layer != "structures" or cls not in records:
                 raise ValueError(f"prov key {item.prov!r} does not resolve")
-        if structures.status == "unknown" and not structures.reason:
-            raise ValueError("unknown structures need a reason")
         if structures.buildings and any(
             b.footprint >= len(self.layers.footprints) for b in structures.buildings
         ):

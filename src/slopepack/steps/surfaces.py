@@ -11,6 +11,7 @@ import numpy as np
 import rasterio
 from pydantic import HttpUrl
 from shapely.geometry import shape
+from shapely.geometry.base import BaseGeometry
 
 from slopepack.geodesy import (
     NAD83_CSRS_GEOGRAPHIC,
@@ -132,6 +133,7 @@ def acquire_surfaces(
             selected["epsg"],
         ) or cached.hashes["dtm-native.tif"] != content_sha256(native):
             raise ValueError("cached surface observations belong to another source project")
+        _require_same_accuracy(cached, vertical_accuracy)
         return cached
     item = client.item(selected["id"])
     if (item.id, item.acquired, item.epsg, _source_url(item.dtm_href)) != (
@@ -158,14 +160,19 @@ def acquire_surfaces(
             transform, size = dst.transform, dst.shape
             excluded = status.read(1) == 0
         grids = []
+        native_grids = []
         for filename in FILES[:2]:
             with rasterio.open(stage / filename) as src:
                 _check_grid(src, item.epsg, resolution)
+                native_grids.append((src.transform, src.shape))
                 values = bilinear_resample(
                     src.read(1), src.transform, src.nodata, f"EPSG:{item.epsg}", transform, size
                 )
             values[excluded | ~np.isfinite(values)] = NODATA
             grids.append(values)
+        if native_grids[0] != native_grids[1]:
+            # Heights are differenced on one grid (structures.read_height_raster needs it too).
+            raise ValueError("paired native DTM and DSM are not on the same grid")
         dtm, dsm = grids
         paired = (dtm != NODATA) & (dsm != NODATA)
         if not paired.any():
@@ -196,6 +203,20 @@ def _accuracy(project: str, supplied: VerticalAccuracy | None) -> VerticalAccura
     if project in PROJECT_VERTICAL_ACCURACY_M:
         return VerticalAccuracy(*PROJECT_VERTICAL_ACCURACY_M[project])
     return None
+
+
+def _require_same_accuracy(cached: SurfaceObservations, supplied: VerticalAccuracy | None) -> None:
+    """Refuse a cached bundle whose recorded accuracy differs from the figure now in force."""
+    figure = _accuracy(cached.project, supplied)
+    if figure is not None and (cached.vertical_accuracy_m, cached.vertical_accuracy_source) != (
+        figure.value_m,
+        figure.source,
+    ):
+        raise ValueError(
+            "the cached surface observations record a different vertical accuracy "
+            f"({cached.vertical_accuracy_m} m, {cached.vertical_accuracy_source}) from the one now "
+            f"given ({figure.value_m} m, {figure.source}); remove the bundle to take it again"
+        )
 
 
 def _accuracy_fields(figure: VerticalAccuracy | None) -> dict:
@@ -250,6 +271,7 @@ def _acquire_height(
         cached = read_surfaces(output, ground_revision)
         if cached.mode != "height-over-ground":
             raise ValueError("the cached surface observations were not acquired as a height")
+        _require_same_accuracy(cached, vertical_accuracy)
         return cached
     if client is None:
         raise ValueError("an HRDEM client is required to acquire building heights")
@@ -335,14 +357,16 @@ def _acquire_height(
         return _publish(lot, accepted, ground_revision, stage, output, receipt, resolution)
 
 
-def _latest_covering(items: list[HrdemItem], area, window) -> HrdemItem:
+def _latest_covering(
+    items: list[HrdemItem], area: BaseGeometry, window: tuple[float, float, float, float]
+) -> HrdemItem:
     """The most recent project whose DTM and DSM both cover the whole parcel plus buffer.
 
     Projects are not edge-matched (ADR 0001), so a project that covers only part of the lot is
-    never chosen. Ties on date go to the finer resolution.
+    never chosen. Order: newest acquisition, then finer resolution, then item id. The first
+    covering project in that order wins, so coverage is read only until it is found.
     """
-    covering = []
-    for item in items:
+    for item in sorted(items, key=lambda i: (_descending(i.acquired), i.resolution_m, i.id)):
         crs = f"EPSG:{item.epsg}"
         native_area = reproject_geometry(area, WORKING_CRS, crs)
         native_window = transform_bounds(window, WORKING_CRS, crs)
@@ -351,9 +375,12 @@ def _latest_covering(items: list[HrdemItem], area, window) -> HrdemItem:
             for href in (item.dtm_href, item.dsm_href or "")
         )
         if coverage >= MIN_COVERAGE:
-            covering.append(item)
-    if not covering:
-        raise DemSelectionError(
-            "no HRDEM project with both a DTM and a DSM covers all of parcel + buffer"
-        )
-    return max(covering, key=lambda item: (item.acquired, -item.resolution_m))
+            return item
+    raise DemSelectionError(
+        "no HRDEM project with both a DTM and a DSM covers all of parcel + buffer"
+    )
+
+
+def _descending(date: str) -> tuple[int, ...]:
+    """Sort key that puts the later YYYY-MM-DD first."""
+    return tuple(-ord(c) for c in date)

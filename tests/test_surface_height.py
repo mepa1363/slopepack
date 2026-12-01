@@ -180,3 +180,84 @@ def test_a_stale_ground_revision_refuses_the_cached_bundle(city_lot, tmp_path) -
         read_surfaces(output, "0" * 64)
     assert receipt.accepted_ground != "0" * 64
     shutil.rmtree(output)
+
+
+def test_the_newest_project_is_skipped_when_it_covers_only_part_of_the_lot(
+    city_lot, tmp_path, monkeypatch
+) -> None:
+    lot, serve = city_lot
+    catalogue = serve()
+    older = catalogue.items[0]  # 2020, served hrefs
+    newer = replace(
+        older,
+        id="NRCAN-Newer_utm11_2023-1m",
+        acquired="2023-06-01",
+        dtm_href="https://example.org/newer-dtm.tif",
+        dsm_href="https://example.org/newer-dsm.tif",
+    )
+    catalogue.items = [older, newer]
+    asked: list[str] = []
+
+    def coverage(href, *args, **kwargs):
+        asked.append(href)
+        return 0.5 if "newer" in href else 1.0
+
+    monkeypatch.setattr("slopepack.steps.surfaces.coverage_fraction", coverage)
+    assert acquire_surfaces(lot, catalogue, tmp_path / "bundle").project == older.id
+    assert asked[0].startswith("https://example.org/newer")  # the newest was tried first
+
+
+def test_selection_stops_at_the_first_covering_project(city_lot, tmp_path, monkeypatch) -> None:
+    lot, serve = city_lot
+    catalogue = serve()
+    first = catalogue.items[0]
+    other = replace(first, id="NRCAN-Old_utm11_2012-1m", acquired="2012-01-01")
+    catalogue.items = [other, first]
+    asked: list[str] = []
+    monkeypatch.setattr(
+        "slopepack.steps.surfaces.coverage_fraction",
+        lambda href, *a, **k: asked.append(href) or 1.0,
+    )
+    acquire_surfaces(lot, catalogue, tmp_path / "bundle")
+    assert len(asked) == 2  # DTM and DSM of the newest project only
+
+
+def test_a_date_tie_goes_to_the_finer_grid_then_the_id(city_lot, tmp_path, monkeypatch) -> None:
+    lot, serve = city_lot
+    catalogue = serve()
+    fine = catalogue.items[0]
+    coarse = replace(
+        fine, id="NRCAN-Coarse_utm11_2020-2m", resolution_m=2.0,
+        dtm_href="https://example.org/coarse-dtm.tif", dsm_href="https://example.org/coarse-dsm.tif",
+    )  # fmt: skip
+    catalogue.items = [coarse, fine]
+    assert acquire_surfaces(lot, catalogue, tmp_path / "a").project == fine.id
+    twin = replace(fine, id="NRCAN-A-twin_utm11_2020-1m")  # same date and grid, earlier id
+    catalogue.items = [fine, twin]
+    assert acquire_surfaces(lot, catalogue, tmp_path / "b").project == twin.id
+
+
+def test_a_cached_bundle_is_refused_when_the_accuracy_in_force_differs(
+    city_lot, tmp_path, monkeypatch
+) -> None:
+    from slopepack.steps.surfaces import VerticalAccuracy
+
+    lot, serve = city_lot
+    output = tmp_path / "bundle"
+    receipt = acquire_surfaces(lot, serve(), output)  # no figure recorded
+    assert acquire_surfaces(lot, None, output) == receipt  # nothing new in force: reuse
+    with pytest.raises(ValueError, match="different vertical accuracy"):
+        acquire_surfaces(lot, None, output, vertical_accuracy=VerticalAccuracy(0.3, "RMSE note"))
+    monkeypatch.setitem(
+        __import__("slopepack.sources.hrdem", fromlist=["x"]).PROJECT_VERTICAL_ACCURACY_M,
+        receipt.project,
+        (0.25, "project metadata RMSE"),
+    )
+    with pytest.raises(ValueError, match="different vertical accuracy"):
+        acquire_surfaces(lot, None, output)
+    again = tmp_path / "again"
+    figure = VerticalAccuracy(0.2, "RMSE note")
+    kept = acquire_surfaces(lot, serve(), again, vertical_accuracy=figure)
+    assert acquire_surfaces(lot, None, again, vertical_accuracy=figure) == kept
+    with pytest.raises(ValueError, match="different vertical accuracy"):
+        acquire_surfaces(lot, None, again, vertical_accuracy=VerticalAccuracy(0.4, "RMSE note"))

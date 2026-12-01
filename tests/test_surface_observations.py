@@ -199,3 +199,42 @@ def test_hrdem_ground_receipt_has_no_accuracy_unless_one_is_recorded(
         0.25,
         "project metadata (test record)",
     )
+
+
+def test_hrdem_ground_cached_bundle_is_refused_when_the_accuracy_differs(
+    lot, recorded_pair, monkeypatch
+):
+    from slopepack.steps.surfaces import VerticalAccuracy
+
+    client, item, _, output = recorded_pair
+    receipt = acquire_surfaces(lot, client, output)
+    assert acquire_surfaces(lot, None, output) == receipt
+    with pytest.raises(ValueError, match="different vertical accuracy"):
+        acquire_surfaces(lot, None, output, vertical_accuracy=VerticalAccuracy(0.3, "RMSE note"))
+    monkeypatch.setitem(
+        __import__("slopepack.sources.hrdem", fromlist=["x"]).PROJECT_VERTICAL_ACCURACY_M,
+        item.id,
+        (0.25, "project metadata RMSE"),
+    )
+    with pytest.raises(ValueError, match="different vertical accuracy"):
+        acquire_surfaces(lot, None, output)
+
+
+def test_hrdem_ground_pair_on_different_grids_does_not_publish(lot, recorded_pair):
+    client, _, top, output = recorded_pair
+    with rasterio.open(top, "r+") as src:  # same 1 m cells, shifted by a whole cell
+        src.transform = src.transform @ Affine.translation(1, 0)
+    with pytest.raises(ValueError, match="same grid"):
+        acquire_surfaces(lot, client, output)
+    assert not output.exists()
+
+
+def test_hrdem_ground_pack_keeps_the_paired_surface_layers(lot, recorded_pair):
+    # The viewer's paired-surface layers need the federal DTM to be the ground (unchanged).
+    client, _, _, output = recorded_pair
+    acquire_surfaces(lot, client, output)
+    derive(lot)
+    package(lot, no_pdf=True, observations=output)
+    pack = json.loads((lot.pack / "pack.json").read_bytes())
+    assert "observations" in pack and pack["structures"]["status"] == "unknown"
+    assert pack["structures"]["buildings"] == []

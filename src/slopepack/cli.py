@@ -1,6 +1,7 @@
 """Typer app: one sub-command per pipeline step."""
 
 import json
+import re
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -225,10 +226,17 @@ def surfaces(
     lot: LotOpt = Path("."),
     vertical_accuracy_m: Annotated[
         float | None,
-        typer.Option(help="Project vertical accuracy (1 sigma, m), read from NRCan's metadata."),
+        typer.Option(
+            help="Project vertical accuracy as 1 sigma in metres, converted as in ADR 0022 "
+            "(RMSE as is, 95 % divided by 1.96, 90 % divided by 1.645)."
+        ),
     ] = None,
     vertical_accuracy_source: Annotated[
-        str | None, typer.Option(help="Where that accuracy figure was read (required with it).")
+        str | None,
+        typer.Option(
+            help="Where the figure was read and which statistic it was (RMSE, LE90, LE95, "
+            "sigma). Required with it."
+        ),
     ] = None,
 ) -> None:
     """Fetch the HRDEM DSM and calculate signed height above ground.
@@ -238,6 +246,13 @@ def surfaces(
     try:
         if (vertical_accuracy_m is None) != (vertical_accuracy_source is None):
             raise ValueError("--vertical-accuracy-m and --vertical-accuracy-source go together")
+        if vertical_accuracy_source is not None and not re.search(
+            r"rmse|sigma|le ?90|le ?95|90 ?%|95 ?%|68 ?%", vertical_accuracy_source, re.I
+        ):
+            raise ValueError(
+                "--vertical-accuracy-source must name the statistic (RMSE, sigma, LE90, LE95) so "
+                "the conversion to 1 sigma can be checked"
+            )
         figure = (
             VerticalAccuracy(vertical_accuracy_m, vertical_accuracy_source)
             if vertical_accuracy_m is not None and vertical_accuracy_source is not None
