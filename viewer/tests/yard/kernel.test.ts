@@ -65,8 +65,11 @@ test("raster helpers have exact answers (non-square grid, plane z = 0.3x + 0.2y 
       const [x, y] = cellCentre(grid, r, c);
       z[r * grid.nx + c] = f(x, y);
     }
-  for (const [x, y] of [[3.3, 2.7], [0.5, 0.5], [6.5, 4.5], [1.2, 4.4]])
+  for (const [x, y] of [[3.3, 2.7], [0.5, 4.5], [1.2, 4.4], [5.9, 1.6]])
     assert.ok(Math.abs(sampleBilinear(z, grid, x, y) - f(x, y)) < 1e-12, `${x},${y}`);
+  // the last row/column of centres has no 4th neighbour: NaN, exactly as terrain.sample_bilinear
+  assert.ok(Number.isNaN(sampleBilinear(z, grid, 6.5, 2)));
+  assert.ok(Number.isNaN(sampleBilinear(z, grid, 3, 0.5)));
   // outside the hull of cell centres: NaN, never a guess
   assert.ok(Number.isNaN(sampleBilinear(z, grid, 0.2, 2)));
   assert.ok(Number.isNaN(sampleBilinear(z, grid, -50, 2)));
