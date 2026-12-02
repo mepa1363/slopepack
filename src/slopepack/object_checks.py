@@ -384,8 +384,8 @@ def _pad_values(o: DesignObject, ground: Ground, key: str) -> dict[str, Quantity
             "pad_fill_m3": _quantity(None, "m3", "fill to the pad level", prov, reason=why),
         }
     level = float((frac * zs).sum() / frac.sum())
-    inferred = ground.n_inferred > 0
     vol = cut_fill(surface, Terrace(o.id, o.fid, o.option, level, "pad", geom), None)  # type: ignore[arg-type]
+    inferred = vol.inferred_area > 0  # the pad's own cells, margin included
     status = "inferred" if inferred else "designed"
     out = {"pad_level_m": _z_quantity(level, what, prov, ground.sigma, inferred, "no ground")}
     for name, v, sig, rng, unit in (
@@ -435,30 +435,38 @@ def _fence_values(o: DesignObject, ground: Ground, key: str) -> dict:
                 height, "m", "rake fence follows the ground: height_m everywhere", prov, sigma=0.0
             )
         }
-    tops, worst, sigma = [], 0.0, ground.sigma
+    tops, worst, sigma, inferred = [], 0.0, ground.sigma, False
+    step = ground.surface.cell / 2
     for a, b in obj.fence_panels(o.geometry.length, panel_m):
         pa, pb = (o.geometry.interpolate(d) for d in (a, b))
         za, zb = (sample_point(ground.surface, p.x, p.y) for p in (pa, pb))
-        if not (math.isfinite(za.z) and math.isfinite(zb.z)) or sigma is None:
+        # lowest ground along the panel, every half cell: a swale between posts counts
+        n = max(1, math.ceil((b - a) / step))
+        pts = [o.geometry.interpolate(a + (b - a) * k / n) for k in range(n + 1)]
+        along = [sample_point(ground.surface, p.x, p.y) for p in pts]
+        if not all(math.isfinite(s.z) for s in along) or sigma is None:
             why = "no ground data at a fence post, so panel tops are unknown"
             return {
                 "panel_tops_m": None,
                 "max_height_above_ground_m": _quantity(None, "m", method, prov, reason=why),
             }
         top = max(za.z, zb.z) + height  # level top: the uphill post sets it
+        panel_inferred = any(s.inferred for s in along)
+        inferred = inferred or panel_inferred
         tops.append(
             _quantity(top, "m", "level top of a panel: ground at its uphill post + height_m",
-                      prov, sigma=sigma, status="designed")
+                      prov, sigma=sigma, status="inferred" if panel_inferred else "designed")
         )  # fmt: skip
-        worst = max(worst, top - min(za.z, zb.z))
+        worst = max(worst, top - min(s.z for s in along))
     return {
         "panel_tops_m": tops,
         "max_height_above_ground_m": _quantity(
             worst,
             "m",
-            method + "; highest over the downhill post",
+            method + "; highest above the lowest ground sampled under a panel",
             prov,
             sigma=math.hypot(sigma, sigma),
+            status="inferred" if inferred else "designed",
         ),
     }
 

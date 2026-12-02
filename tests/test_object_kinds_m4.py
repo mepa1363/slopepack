@@ -124,3 +124,25 @@ def test_a_play_area_has_a_pad_and_no_invented_rule(lot) -> None:
     (p,) = run(lot, place("play_area", X, Y0 + 10.0)).options[0].objects
     assert p.pad_level_m.value is not None
     assert all(c.status != "pass" or c.rule is None for c in p.checks)
+
+
+def test_a_tiny_panel_is_refused_and_panels_are_counted_by_index() -> None:
+    bad = {**objects.default_params("fence"), "panel_m": {"value": 1e-20, "source": "user-set"}}
+    assert objects.params_problems("fence", bad)
+    assert len(objects.fence_panels(100.0, 0.3)) == 334
+
+
+def test_a_swale_between_posts_raises_the_height_above_ground(lot) -> None:
+    # off the DEM entirely: no ground at the posts, so the numbers are unknown, never guessed
+    fence = place("fence", X + 500.0, Y0 + 20.0, end=(X + 500.0, Y0 + 30.0), follow="step")
+    (f,) = run(lot, fence).options[0].objects
+    assert f.max_height_above_ground_m.value is None and f.panel_tops_m is None
+    assert by_name(f, "fence_max_height").status == "unknown"
+
+
+def test_pad_and_planter_over_missing_ground_are_unknown(lot) -> None:
+    pad = place("shed_pad", X + 500.0, Y0 + 5.0)
+    planter = place("planter", X + 500.0, Y0 + 10.0)
+    p, q = run(lot, pad, planter).options[0].objects
+    assert p.pad_level_m.value is None and p.pad_cut_m3.value is None
+    assert q.soil_to_add_m3.value is None

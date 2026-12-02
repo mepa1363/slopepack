@@ -51,6 +51,7 @@ PLANTING_BED_DEPTH_TOLERANCE_M = 0.05  # assumed spread of the depth, for the lo
 FENCE_HEIGHT_M = 1.8
 FENCE_PANEL_M = 2.4  # default panel length; a default, confirm with a contractor
 FENCE_FOLLOW = ("step", "rake")
+FENCE_PANEL_MIN_M = 0.3  # shortest panel a request may ask for (bounds the work per fence)
 FIRE_PIT_PAD_MARGIN_M = 0.3  # the implicit pad reaches this far past the pit; a default
 PLANTER_LENGTH_M, PLANTER_WIDTH_M, PLANTER_HEIGHT_M = 2.0, 1.0, 0.4
 BENCH_LENGTH_M, BENCH_WIDTH_M, BENCH_HEIGHT_M = 1.5, 0.5, 0.45
@@ -167,6 +168,8 @@ def params_problems(kind: str, params: dict[str, Any]) -> list[str]:
             problems.append(f"{kind} param `{name}` must be finite")
         elif value <= 0:
             problems.append(f"{kind} param `{name}` must be positive")
+        elif name == "panel_m" and value < FENCE_PANEL_MIN_M:
+            problems.append(f"{kind} param `panel_m` must be at least {FENCE_PANEL_MIN_M:g}")
         elif value > OBJECT_MAX_VALUE_M:
             problems.append(f"{kind} param `{name}` must be at most {OBJECT_MAX_VALUE_M:g}")
     return problems
@@ -174,13 +177,8 @@ def params_problems(kind: str, params: dict[str, Any]) -> list[str]:
 
 def fence_panels(length_m: float, panel_m: float) -> list[tuple[float, float]]:
     """(start, end) chainage of each panel along a fence: whole panels, then a short last one."""
-    out: list[tuple[float, float]] = []
-    start = 0.0
-    while length_m - start > 1e-9:
-        end = min(start + panel_m, length_m)
-        out.append((start, end))
-        start = end
-    return out
+    n = math.ceil(length_m / panel_m - 1e-9)
+    return [(i * panel_m, min((i + 1) * panel_m, length_m)) for i in range(n)]
 
 
 def pad_geometry(o: "DesignObject") -> BaseGeometry | None:

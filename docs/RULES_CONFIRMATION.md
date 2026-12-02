@@ -61,6 +61,6 @@ Confirming a rule does not change the engine's wording rules: Studio and the she
 | `shed_pad.max_area_m2` | 10.0 m² | placeholder | Largest shed that needs no permit. |
 | `shed_pad.min_setback_m` | 0.6 m | placeholder | Shed setback from the lot line. |
 
-The five object rules (homeowner P2, ADR 0023) hold working numbers only so a check can show an `indicative` result next to `unknown`. They are not City values. Until each has a citation, a date and a reviewer, a check that depends on one is always `unknown`, in Studio and in `checks.json`.
+The eight object rules (homeowner P2, ADR 0023) hold working numbers only so a check can show an `indicative` result next to `unknown`. They are not City values. Until each has a citation, a date and a reviewer, a check that depends on one is always `unknown`, in Studio and in `checks.json`.
 
 Candidate City sources are listed in [the Studio verification report](verification/STUDIO_V0_REPORT.md). They are candidates only, not confirmations.
