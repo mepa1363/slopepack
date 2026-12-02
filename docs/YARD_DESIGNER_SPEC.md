@@ -280,7 +280,7 @@ The stamps are the truth and the design raster is derived from them. The engine
 rasterizes in doubles (`grading.py`). The kernel rasterizes the same stamps in a Worker
 for preview, and a parity test bounds the difference (§6.4).
 
-### 4.3 EditOp
+### 4.3 DesignOp
 
 There is one closed schema, `schema/design_ops.schema.json`, for every change to a draft.
 The P4 chat replies (`editops.py`: `add_object`, `move_object`, `resize_object`,
@@ -288,9 +288,10 @@ The P4 chat replies (`editops.py`: `add_object`, `move_object`, `resize_object`,
 compiled into design ops after validation. Hand edits, chat edits and template generation all produce the same ops.
 
 ```jsonc
-// Common envelope
+// Common envelope (ADR 0029 D14: ids are 32 hex, minted by the client)
 { "op": "add" | "update" | "remove" | "set_option" | "paint" | "batch",
-  "id": "stamp:terrace:7",           // stable, source-scoped (ADR 0015 ID rules)
+  "op_id": "<32 hex>", "at": "YYYY-MM-DD", "note": "…",   // note becomes provenance.method
+  "id": "<32 hex>",
   "origin": "hand" | "chat" | "template" | "migration",
   "values": { "<param>": { "v": 1092.4, "src": "user" | "default" | "engine" | "text",
                             "text": "…" } } }   // text = original user words for chat (ADR 0025)
@@ -302,10 +303,10 @@ compiled into design ops after validation. Hand edits, chat edits and template g
 | `update` | any id | Partial values. Relative deltas use `delta_*` and are summed by the engine (ADR 0025). |
 | `remove` | any id | Leaves a tombstone so undo restores the same id. |
 | `paint` | paint raster | Brush stroke: polyline, radius, class. Stored as a stroke so it can be replayed. |
-| `set_option` | options | Branch, rename, copy A→B. |
+| `set_option` | options | Create, rename, copy A→B or delete an option slot (ADR 0029 D10). |
 | `batch` | many | Atomic. One undo step. |
 
-**Rules.** The schema has `additionalProperties: false` everywhere. Unknown op → reject.
+**Rules.** The schema has `additionalProperties: false` everywhere except two maps (`values` and `id_map`), whose entries are checked. Null is never allowed. Unknown op → reject.
 An `add` without geometry → reject. A chat-origin number not grounded per ADR 0025 → reject with
 `ungrounded_number`.
 

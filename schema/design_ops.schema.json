@@ -28,7 +28,7 @@
       "title": "Day",
       "description": "The day the op was made, YYYY-MM-DD. It keeps apply deterministic.",
       "type": "string",
-      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
     },
     "Note": {
       "title": "Note",
@@ -53,7 +53,7 @@
     },
     "Values": {
       "title": "Values",
-      "description": "Parameter name to Value. The only map in the schema.",
+      "description": "Parameter name to Value. A map: the keys are free, the values are checked.",
       "type": "object",
       "maxProperties": 16,
       "additionalProperties": { "$ref": "#/$defs/Value" }
@@ -195,6 +195,7 @@
         "id_map": {
           "type": "object",
           "maxProperties": 500,
+          "propertyNames": { "pattern": "^[a-f0-9]{32}$" },
           "additionalProperties": { "$ref": "#/$defs/Id" }
         }
       }

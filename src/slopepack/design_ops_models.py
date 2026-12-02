@@ -6,12 +6,21 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    RootModel,
+    StrictBool,
+    StrictFloat,
+    StrictStr,
+    StringConstraints,
+)
 
 
-class Id(RootModel[str]):
+class Id(RootModel[StrictStr]):
     root: Annotated[
-        str,
+        StrictStr,
         Field(
             description="A 32-character lowercase hex id, minted by the client.",
             pattern="^[a-f0-9]{32}$",
@@ -33,20 +42,20 @@ class Origin(StrEnum):
     migration = "migration"
 
 
-class Day(RootModel[str]):
+class Day(RootModel[StrictStr]):
     root: Annotated[
-        str,
+        StrictStr,
         Field(
             description="The day the op was made, YYYY-MM-DD. It keeps apply deterministic.",
-            pattern="^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            pattern="^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
             title="Day",
         ),
     ]
 
 
-class Note(RootModel[str]):
+class Note(RootModel[StrictStr]):
     root: Annotated[
-        str,
+        StrictStr,
         Field(
             description="Becomes provenance.method of the thing the op creates.",
             max_length=200,
@@ -56,8 +65,8 @@ class Note(RootModel[str]):
     ]
 
 
-class V(RootModel[str]):
-    root: Annotated[str, Field(max_length=80)]
+class V(RootModel[StrictStr]):
+    root: Annotated[StrictStr, Field(max_length=80)]
 
 
 class Src(StrEnum):
@@ -71,18 +80,18 @@ class Value(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
     )
-    v: float | V | bool
+    v: StrictFloat | V | StrictBool
     src: Src
-    text: Annotated[str | None, Field(max_length=500, min_length=1)] = None
+    text: Annotated[StrictStr | None, Field(max_length=500, min_length=1)] = None
 
 
 class Values(RootModel[dict[str, Value]]):
     root: Annotated[dict[str, Value], Field(max_length=16)]
 
 
-class Position(RootModel[list[float]]):
+class Position(RootModel[list[StrictFloat]]):
     root: Annotated[
-        list[float],
+        list[StrictFloat],
         Field(
             description="East, north in EPSG:2955 metres.",
             max_length=2,
@@ -148,9 +157,12 @@ class SetOptionOp(BaseModel):
     note: Note | None = None
     action: Action
     slot: Slot
-    name: Annotated[str | None, Field(max_length=256, min_length=1)] = None
+    name: Annotated[StrictStr | None, Field(max_length=256, min_length=1)] = None
     from_slot: Slot | None = None
-    id_map: Annotated[dict[str, Id] | None, Field(max_length=500)] = None
+    id_map: Annotated[
+        dict[Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{32}$", strict=True)], Id] | None,
+        Field(max_length=500),
+    ] = None
 
 
 class Stroke(BaseModel):
@@ -158,8 +170,8 @@ class Stroke(BaseModel):
         extra="forbid",
     )
     points: Annotated[list[Position], Field(max_length=2000, min_length=1)]
-    radius_m: Annotated[float, Field(gt=0.0, le=20.0)]
-    paint_class: Annotated[str, Field(pattern="^[a-z_]{1,40}$")]
+    radius_m: Annotated[StrictFloat, Field(gt=0.0, le=20.0)]
+    paint_class: Annotated[StrictStr, Field(pattern="^[a-z_]{1,40}$")]
 
 
 class PaintOp(BaseModel):
@@ -197,10 +209,10 @@ class AddOp(BaseModel):
     note: Note | None = None
     target: Target
     id: Id
-    kind: Annotated[str, Field(pattern="^[a-z_]{1,40}$")]
+    kind: Annotated[StrictStr, Field(pattern="^[a-z_]{1,40}$")]
     option: Slot
     geometry_projected: Geometry
-    heading_deg: Annotated[float | None, Field(ge=0.0, lt=360.0)] = None
+    heading_deg: Annotated[StrictFloat | None, Field(ge=0.0, lt=360.0)] = None
     bed_id: Id | None = None
     values: Values
 
@@ -217,7 +229,7 @@ class UpdateOp(BaseModel):
     id: Id
     option: Slot | None = None
     geometry_projected: Geometry | None = None
-    heading_deg: Annotated[float | None, Field(ge=0.0, lt=360.0)] = None
+    heading_deg: Annotated[StrictFloat | None, Field(ge=0.0, lt=360.0)] = None
     bed_id: Id | None = None
     values: Values | None = None
 

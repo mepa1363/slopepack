@@ -72,7 +72,7 @@ type: "Polygon"
 coordinates: [[Position, Position, Position, Position, ...(Position)[]], ...([Position, Position, Position, Position, ...(Position)[]])[]]
 }
 /**
- * Parameter name to Value. The only map in the schema.
+ * Parameter name to Value. A map: the keys are free, the values are checked.
  */
 export interface Values {
 [k: string]: Value

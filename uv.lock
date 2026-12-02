@@ -2196,7 +2196,7 @@ provides-extras = ["scan"]
 dev = [
     { name = "datamodel-code-generator", specifier = "==0.107.0" },
     { name = "pytest", specifier = ">=8" },
-    { name = "ruff", specifier = ">=0.6" },
+    { name = "ruff", specifier = "==0.17.6" },
 ]
 
 [[package]]

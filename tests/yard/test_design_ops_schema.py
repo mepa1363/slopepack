@@ -4,9 +4,8 @@ import json
 from pathlib import Path
 
 import pytest
-from pydantic import ValidationError
 
-from slopepack.design_ops_models import DesignOp
+from slopepack.design_ops import OpInvalid, parse_op
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "yard" / "schema"
 
@@ -16,10 +15,28 @@ def load(name: str) -> dict:
 
 
 def test_valid_add_is_accepted():
-    assert DesignOp.model_validate(load("valid_add")).root.op == "add"
+    assert parse_op(load("valid_add")) == load("valid_add")
 
 
 @pytest.mark.parametrize("name", ["extra_field", "unknown_op", "add_without_geometry"])
 def test_bad_fixture_is_rejected(name):
-    with pytest.raises(ValidationError):
-        DesignOp.model_validate(load(name))
+    with pytest.raises(OpInvalid):
+        parse_op(load(name))
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"constructor": 1},
+        {"heading_deg": "45"},
+        {"heading_deg": True},
+        {"note": None},
+        {"at": "2026-13-45"},
+        {"values": {"constructor": "garbage"}},
+        {"geometry_projected": {"type": "Point", "coordinates": ["700000", "5660000"]}},
+        {"geometry_projected": {"type": "Point", "coordinates": [float("inf"), 1]}},
+    ],
+)
+def test_hostile_ops_are_rejected_like_the_typescript_validator(change):
+    with pytest.raises(OpInvalid):
+        parse_op({**load("valid_add"), **change})
