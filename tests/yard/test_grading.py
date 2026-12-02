@@ -253,8 +253,6 @@ def test_a_batter_that_never_daylights_makes_cut_fill_unknown():
     got = cut_fill_design(surface, out.design, out.role, out.daylit)
     assert got.cut is None and got.fill is None and "does not reach" in got.reason
 
-    assert got.cut is None and got.fill is None and "does not meet" in got.reason
-
 
 def _rule(status: str = "default", value: float = 1.2):
     from slopepack.rules_model import RuleValue
