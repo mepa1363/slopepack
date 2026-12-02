@@ -1,0 +1,69 @@
+{
+ "note": "Plan M3-03. Flat ground z=0; 4x4 pad x,y in [0,4] raised to 1.0; all edges batter 3:1 (H:V). Cell 0.1 m so cell centres sit 1.5 m out on the midline.",
+ "grid": {
+  "x0": -5.0,
+  "yTop": 9.0,
+  "cell": 0.1,
+  "nx": 140,
+  "ny": 140
+ },
+ "plane": {
+  "a": 0.0,
+  "b": 0.0,
+  "c": 0.0
+ },
+ "stamps": [
+  {
+   "id": "b1",
+   "kind": "terrace",
+   "role": "designed",
+   "ring": [
+    [
+     0,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     0,
+     4
+    ]
+   ],
+   "level_m": 1.0,
+   "edges": "bbbb",
+   "batter_ratio": 3.0
+  }
+ ],
+ "expected": {
+  "probe": {
+   "x": -1.45,
+   "y": 2.05,
+   "design": 0.5166666666666666,
+   "note": "d = 1.45 m out; level - d/ratio"
+  },
+  "midline_y": 2.05,
+  "last_changed_x": -2.95,
+  "first_unchanged_x": -3.05,
+  "mixed": {
+   "edges": "wbbb",
+   "wall_side_probe": {
+    "x": 2.05,
+    "y": -1.45,
+    "design": 0.0
+   },
+   "batter_side_probe": {
+    "x": 2.05,
+    "y": 5.45,
+    "design": 0.5166666666666666
+   }
+  },
+  "design_sum": 4942.511483461169,
+  "changed_cells": 9228
+ }
+}

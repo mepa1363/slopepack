@@ -19,7 +19,9 @@ function planeOf(fx: any, g: Grid): Float64Array {
 }
 
 const specsOf = (fx: any): TerraceSpec[] =>
-  fx.stamps.map((s: any) => ({ id: s.id, ring: s.ring, level_m: s.level_m, role: s.role }));
+  fx.stamps.map((s: any) => ({
+    id: s.id, ring: s.ring, level_m: s.level_m, role: s.role, edges: s.edges, batter_ratio: s.batter_ratio,
+  }));
 
 function probe(g: Grid, z: ArrayLike<number>, x: number, y: number): number {
   const col = Math.round((x - g.x0) / g.cell - 0.5);
@@ -77,4 +79,37 @@ test("bad stamps are refused", () => {
   const z = new Float64Array(100);
   assert.throws(() => rasterizeStamps(z, g, [{ id: "t", ring: [[0, 0], [1, 1]], level_m: 1, role: "designed" }]));
   assert.throws(() => rasterizeStamps(z, g, [{ id: "t", ring: [[0, 0], [4, 0], [4, 4]], level_m: NaN, role: "designed" }]));
+});
+
+test("batter daylights at the ratio and stops at 3 m; wall edges get none (shared fixture)", () => {
+  const fx = load("batter_flat.json");
+  const g: Grid = fx.grid;
+  const existing = planeOf(fx, g);
+  const out = rasterizeStamps(existing, g, specsOf(fx));
+  const e = fx.expected;
+  assert.ok(Math.abs(probe(g, out.design, e.probe.x, e.probe.y) - e.probe.design) < 1e-9);
+  assert.ok(probe(g, out.design, e.last_changed_x, e.midline_y) > 0);
+  assert.equal(probe(g, out.design, e.first_unchanged_x, e.midline_y), 0);
+
+  const mixed = specsOf(fx).map((s) => ({ ...s, edges: e.mixed.edges }));
+  const m = rasterizeStamps(existing, g, mixed);
+  assert.equal(probe(g, m.design, e.mixed.wall_side_probe.x, e.mixed.wall_side_probe.y), 0);
+  assert.ok(Math.abs(probe(g, m.design, e.mixed.batter_side_probe.x, e.mixed.batter_side_probe.y) - e.mixed.batter_side_probe.design) < 1e-9);
+});
+
+test("whole-raster checksums equal the Python values in the shared fixtures (1e-9)", () => {
+  for (const name of ["terrace_plane.json", "batter_flat.json"]) {
+    const fx = load(name);
+    const g: Grid = fx.grid;
+    const existing = planeOf(fx, g);
+    const out = rasterizeStamps(existing, g, specsOf(fx));
+    let sum = 0;
+    let changed = 0;
+    for (let i = 0; i < existing.length; i++) {
+      sum += out.design[i];
+      if (out.design[i] !== existing[i]) changed++;
+    }
+    assert.ok(Math.abs(sum - fx.expected.design_sum) < 1e-9, `${name} sum ${sum} vs ${fx.expected.design_sum}`);
+    assert.equal(changed, fx.expected.changed_cells, name);
+  }
 });

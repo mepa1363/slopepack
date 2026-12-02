@@ -32,6 +32,8 @@ def specs_of(fx: dict) -> list[TerraceSpec]:
             ring=[tuple(p) for p in s["ring"]],
             level_m=s["level_m"],
             role=s["role"],
+            edges=s.get("edges"),
+            batter_ratio=s.get("batter_ratio", 3.0),
         )
         for s in fx["stamps"]
         if s["kind"] == "terrace"
@@ -80,3 +82,47 @@ def test_bad_stamps_are_refused():
         rasterize_stamps(z, grid, [TerraceSpec("t", [(0, 0), (1, 1)], 1.0)])
     with pytest.raises(ValueError):
         rasterize_stamps(z, grid, [TerraceSpec("t", [(0, 0), (4, 0), (4, 4)], float("nan"))])
+
+
+def test_batter_daylights_at_the_ratio_and_stops_at_three_metres():
+    fx = load("batter_flat.json")
+    grid = grid_of(fx)
+    existing = plane(fx, grid)
+    out = rasterize_stamps(existing, grid, specs_of(fx))
+    e = fx["expected"]
+    pr = e["probe"]
+    assert abs(probe(grid, out.design, pr["x"], pr["y"]) - pr["design"]) < 1e-9
+    y = e["midline_y"]
+    assert probe(grid, out.design, e["last_changed_x"], y) > 0.0
+    assert probe(grid, out.design, e["first_unchanged_x"], y) == 0.0
+    # batter cells are designed but own no pad cell
+    assert out.role[out.design != existing].min() == 1
+
+
+def test_wall_edge_has_no_batter_and_batter_edge_still_does():
+    fx = load("batter_flat.json")
+    grid = grid_of(fx)
+    existing = plane(fx, grid)
+    spec = specs_of(fx)[0]
+    mixed = TerraceSpec(
+        id=spec.id,
+        ring=spec.ring,
+        level_m=spec.level_m,
+        edges=fx["expected"]["mixed"]["edges"],
+        batter_ratio=spec.batter_ratio,
+    )
+    out = rasterize_stamps(existing, grid, [mixed])
+    w = fx["expected"]["mixed"]["wall_side_probe"]
+    b = fx["expected"]["mixed"]["batter_side_probe"]
+    assert probe(grid, out.design, w["x"], w["y"]) == w["design"]
+    assert abs(probe(grid, out.design, b["x"], b["y"]) - b["design"]) < 1e-9
+
+
+def test_whole_raster_checksums_match_the_shared_fixture():
+    for name in ("terrace_plane.json", "batter_flat.json"):
+        fx = load(name)
+        grid = grid_of(fx)
+        existing = plane(fx, grid)
+        out = rasterize_stamps(existing, grid, specs_of(fx))
+        assert abs(float(out.design.sum()) - fx["expected"]["design_sum"]) < 1e-9
+        assert int((out.design != existing).sum()) == fx["expected"]["changed_cells"]

@@ -1,6 +1,6 @@
 // Grading stamps rasterised onto a height grid. Mirrors src/slopepack/grading.py (the authority).
 // Preview only: the engine value replaces anything computed here.
-import { cellCentre, pointInRing, type Grid, type HeightArray } from "./raster.ts";
+import { cellCentre, distToSegment, pointInRing, type Grid, type HeightArray } from "./raster.ts";
 
 export type Role = "designed" | "concept";
 export const ROLE_INHERITED = 0;
@@ -12,6 +12,10 @@ export interface TerraceSpec {
   ring: [number, number][];
   level_m: number;
   role: Role;
+  /** One letter per ring edge: "w" retaining wall, "b" batter. Undefined means all walls. */
+  edges?: string;
+  /** H:V; default 3. */
+  batter_ratio?: number;
 }
 
 export interface Rasterized {
@@ -35,14 +39,40 @@ export function rasterizeStamps(existing: HeightArray, g: Grid, specs: TerraceSp
     .sort((a, b) => Number(specs[a].role === "concept") - Number(specs[b].role === "concept") || a - b);
   for (const index of order) {
     const spec = specs[index];
+    const n = spec.ring.length;
+    const edges = spec.edges ?? "w".repeat(n);
+    if (edges.length !== n || /[^wb]/.test(edges))
+      throw new Error(`edges "${edges}" do not describe the ${n} edges of ${spec.id}`);
+    const ratio = spec.batter_ratio ?? 3;
+    const mark = spec.role === "concept" ? ROLE_CONCEPT : ROLE_DESIGNED;
+    const hasBatter = edges.includes("b");
     for (let r = 0; r < g.ny; r++)
       for (let c = 0; c < g.nx; c++) {
         const [x, y] = cellCentre(g, r, c);
-        if (!pointInRing(x, y, spec.ring)) continue;
         const i = r * g.nx + c;
-        design[i] = spec.level_m;
-        role[i] = spec.role === "concept" ? ROLE_CONCEPT : ROLE_DESIGNED;
-        owner[i] = index;
+        if (pointInRing(x, y, spec.ring)) {
+          design[i] = spec.level_m;
+          role[i] = mark;
+          owner[i] = index;
+          continue;
+        }
+        if (!hasBatter) continue;
+        let nearest = Infinity;
+        let batterD = Infinity;
+        for (let k = 0; k < n; k++) {
+          const a = spec.ring[k];
+          const b = spec.ring[(k + 1) % n];
+          const d = distToSegment(x, y, a[0], a[1], b[0], b[1]);
+          if (d < nearest) nearest = d;
+          if (edges[k] === "b" && d < batterD) batterD = d;
+        }
+        if (batterD > nearest + 1e-9) continue;
+        const slope = batterD / ratio;
+        const ex = existing[i];
+        const shaped = ex <= spec.level_m ? Math.max(ex, spec.level_m - slope) : Math.min(ex, spec.level_m + slope);
+        if (shaped === ex) continue;
+        design[i] = shaped;
+        role[i] = mark;
       }
   }
   return { design, role, owner };
