@@ -95,6 +95,20 @@ priority 1) and the smallest change to built work.
 | D3 | **Heights render at true scale by default.** "Make slopes easier to see" (1×, 1.5×, 2×) is an optional, render-only view setting with a visible "heights × N" tag (UI guide §3.4). | Accuracy first: a default exaggeration would make every slope look steeper than it is, in the place homeowners judge their yard. The mockups' 1.5× was for legibility on a small SVG. |
 | D4 | **The hand-edit op log is `design_ops`.** P4 chat replies (`editops.py`) stay exactly as ADR 0025 defines them and compile into design ops. | No churn to the built and tested chat path. One op log for undo, branches and history. |
 
+### M0 gate decisions (owner delegated: "take the lead", 2026-12-02)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D5 | **The decision-2 comparator is WebGPURenderer on its WebGL 2 backend**, not the classic `WebGLRenderer`. If WebGPU is more than 10 % worse on frame time on any test phone, the default becomes `forceWebGL` on the same renderer. | Spec §8.1 writes every new shader in TSL. Classic `WebGLRenderer` cannot run TSL node materials, so it cannot be the fallback without a second shader path for everything. The WebGL 2 backend is also exactly what a phone without WebGPU gets. Veto this if you want the classic renderer measured as well. |
+| D6 | **The bake-off terrain stays a synthetic slope.** The owner's lot terrain arrives with M2-01. | The bake-off measures rendering cost at 512 x 512 cells; the cost does not depend on the lot's shape. The scene is identical on every device, which a per-lot terrain would not be. |
+| D7 | **GPU memory is an estimate** (buffer sizes, shadow map, render targets), plus the JS heap where the browser offers it. Frame time decides the 10 % rule. | A page cannot read device GPU memory. The estimate is the same on both backends by construction, so it cannot separate them; it is there to catch growth, not to pick a backend. |
+| D8 | **The initial budget is locked at 308,000 B gzip** (measured 279,756 B + 10 %), on the **first-3D-frame set**: the Studio entry, its static imports, and the 3D scene's chunk with its static imports. The lazy budget stays 200,000 B per chunk. | Spec §9.1 budgets what is downloaded before the first terrain frame, not just the entry. Counting only the entry (101 kB) would hide the 167 kB renderer chunk the first frame needs. |
+| D9 | **Only Studio's scene moves renderer in M0.** The packaged viewer and the golden renderer stay on `WebGLRenderer` until M2-09. | They rely on `readPixels`, local clip planes and `ShaderMaterial`. Moving the packaged viewer is its own task, because phones get it. |
+
+Backend default: **not decided.** On an Apple M1 laptop (headed, real GPU) WebGPU was not worse
+than the WebGL 2 backend at any load tried (see `docs/verification/yard-bakeoff.md`), so there is
+no evidence against `auto` so far. The rule is "on any test phone", so the phone runs still decide.
+
 ## Unfreezing schedule (ADR 0021 boundary)
 
 | Module | Unfreezes in | Why |

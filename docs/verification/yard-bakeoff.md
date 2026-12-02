@@ -1,15 +1,14 @@
 # Yard Designer M0-05 bake-off
 
-Status: **prepared, not run on devices.** Every hardware verdict below is `unknown` until the
-owner runs the page on real devices. Nothing here is a pass. CI and emulators cannot record one:
-software WebGL, headless browsers and emulated phones are `unknown` by the harness's own rule
-(`docs/PERFORMANCE_RUNBOOK.md`).
+Status: **laptop run done, phones not run.** The laptop rows below were measured on a real GPU.
+Every phone row is `unknown` until the owner runs the page on the phones. CI and emulators cannot
+record a verdict: software WebGL, headless browsers and emulated phones are `unknown` by the
+harness's own rule (`docs/PERFORMANCE_RUNBOOK.md`).
 
 ## What runs
 
 `viewer/bakeoff.html` draws the same scene on every device: a 512 x 512 terrain (a synthetic
-20 % slope with a swell; **it stands in for the owner's lot, which the plan asks for. The owner
-needs to say whether that is acceptable or whether the real lot's terrain should be loaded**), house massing, 200 plants (10 species,
+20 % slope with a swell; it stands in for the owner's lot, decision D6 in ADR 0029), house massing, 200 plants (10 species,
 10 instanced meshes), a 50k-blade TSL grass patch, one 2048 shadow map and GTAO. It orbits for
 `seconds` (default 10) and records every frame interval, draw calls, triangles, memory counts and
 the GPU name. Through `createRenderer` it asks for `?renderer=webgpu` (automatic: WebGPU, falling
@@ -52,34 +51,54 @@ looks like one (a mobile user agent or touch points, and not an automated browse
 shows the JSON in a text box; a result that was only copied by hand has no verdict, because the
 harness takes results only from the page's own post.
 
-## Results (fill in from the JSON files)
+## Results
+
+**Laptop: run on 2026-12-02**, Apple M1, headed Chromium 159 on the real GPU (Metal), at 1200 x 800,
+pixel ratio 1, the page in a secure context (127.0.0.1). The harness's host rules gave a verdict.
+
+At the default scene (50k blades) both backends sit on the 60 Hz display's frame cap, so frame
+time cannot separate them. `--blades N` adds grass load until they separate:
+
+| Blades | Backend asked | Backend used | fps | p50 ms | p95 ms | Runs |
+| --- | --- | --- | --- | --- | --- | --- |
+| 50,000 | webgpu | webgpu | 59.99 | 16.7 | 17.3 | 1 |
+| 50,000 | webgl | webgl2 | 60.00 | 16.7 | 17.3 | 1 |
+| 500,000 | webgpu | webgpu | 45.68 | 16.8 | 33.8 | 1 |
+| 500,000 | webgl | webgl2 | 33.68 | 33.3 | 34.2 | 1 |
+| 1,000,000 | webgpu | webgpu | 29.75 (27.57 to 30.13) | 50.0 | 50.0 | 3, median |
+| 1,000,000 | webgl | webgl2 | 27.74 (26.11 to 27.88) | 50.0 | 50.0 | 3, median |
+| 2,000,000 | webgpu | webgpu | 14.75 | 66.6 | 84.2 | 1 |
+| 2,000,000 | webgl | webgl2 | 15.63 | 66.6 | 83.3 | 1 |
+
+Read: WebGPU was equal or faster up to 1 million blades (about 7 % at 1 million, 36 % at 500k).
+At 2 million the single runs differ by 6 % the other way with equal p50, which is inside the
+run-to-run spread seen at 1 million, so it is not a finding. Draw calls (42) and triangles
+(1.19 million at the default scene) are identical on both. JS heap: 83 to 108 MB (WebGPU) against
+87 to 88 MB (WebGL 2) at 1 million blades. The GPU memory estimate is the same on both backends
+by construction (D7), so it does not separate them.
+
+**Phones: not run.** These rows are the owner's, and the ADR rule ("on any test phone") needs them.
 
 | Device | Backend asked | Backend used | fps | p95 frame ms | Draw calls | Heap MB | GPU | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Laptop | webgpu | | | | | | | unknown |
-| Laptop | webgl | | | | | | | unknown |
 | iPhone, iOS 26 | webgpu | | | | | | | unknown |
 | iPhone, iOS 26 | webgl | | | | | | | unknown |
 | Android 13, mid-range | webgpu | | | | | | | unknown |
 | Android 13, mid-range | webgl | | | | | | | unknown |
 | iPhone, pre-iOS 26 | webgl (WebGPU absent) | | | | | | | unknown |
 
+On a phone, add `--blades` only if the default scene sits on the frame cap (60 fps for both):
+the default scene is the one the budgets are written against, the extra load only separates
+backends.
+
 ## Decisions this feeds (ADR 0029)
 
-1. **Backend default.** Decision 2 says WebGPU stays the default unless it is more than 10 %
-   worse than `WebGLRenderer` on frame time or memory on any test phone. The page measures
-   WebGPURenderer on both of its backends. It does not measure the classic `WebGLRenderer`, so the
-   "WebGL" rows are WebGPURenderer's WebGL 2 path. A classic run is possible (`GTAOPass` exists
-   for it) but needs the TSL grass ported to a classic material. **The owner needs to decide**
-   whether the WebGPURenderer-on-WebGL2 comparison is enough, or whether to build a classic variant.
-   Memory: the page records the JS heap (`performance.memory`, Chrome only, so absent on iPhones)
-   and three's own resource counts. It cannot read GPU memory, so the 10 % memory test cannot be
-   run from this page alone.
-2. **Initial budget.** Lock the 300 kB provisional budget at measured + 10 %. Two figures exist
-   (ADR 0029, "M0-04 renderer wiring"): the initial set (101.4 kB gzip) and everything the first
-   3D frame needs (about 278 kB gzip). Pick which one the budget covers.
-3. **Tier numbers.** `viewer/src/yard/render/tiers.ts` holds provisional tier settings. Fit them
-   to these results.
+Decided on the owner's behalf on 2026-12-02 (ADR 0029, D5 to D9): the comparator is
+WebGPURenderer's own WebGL 2 backend; the terrain stays synthetic; GPU memory is an estimate; the
+initial budget is locked at 308,000 B gzip on the first-3D-frame set; only Studio's scene moved.
+**Still open:** the backend default. The laptop shows no evidence against WebGPU; the rule is
+"on any test phone", so the phone rows decide. Tier numbers in `tiers.ts` stay provisional until
+those rows are in.
 
 ## Measured in CI-like conditions (not a verdict)
 

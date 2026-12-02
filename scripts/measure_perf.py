@@ -691,6 +691,10 @@ class BakeoffMeasured(Strict):
     geometries: int
     textures: int
     heap_mb: float | None
+    estimated_gpu_mb: float | None = Field(
+        default=None,
+        description="An estimate from buffer sizes, not a reading of device memory.",
+    )
     gpu: str | None
     user_agent: str
     device_pixel_ratio: float
@@ -725,6 +729,7 @@ def bakeoff_report(
         gpu=(raw.get("gpu") or "").strip() or None,
         user_agent=raw["userAgent"], device_pixel_ratio=raw["devicePixelRatio"],
         viewport=list(raw["viewport"]), scene=raw["scene"],
+        estimated_gpu_mb=raw.get("estimatedGpuMB"),
         secure_context=raw.get("secureContext"), pixel_ratio=raw.get("pixelRatio"),
         drawing_buffer=raw.get("drawingBuffer"), max_touch_points=raw.get("maxTouchPoints"),
         webdriver=raw.get("webdriver"),
@@ -842,14 +847,21 @@ def _static_server(
     return server
 
 
+def _bakeoff_url(base: str, renderer: str, seconds: float, blades: int | None) -> str:
+    url = f"{base}?renderer={renderer}&seconds={seconds:g}"
+    return url if blades is None else f"{url}&blades={blades}"
+
+
 def measure_bakeoff(args: argparse.Namespace) -> BakeoffReport | None:
     """Run the page once in a local Chromium. Returns None if the browser cannot run it."""
     result: dict[str, Any] = {}
     server = _static_server("127.0.0.1", 0, on_result=result.update)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = (
-        f"http://127.0.0.1:{server.server_address[1]}/bakeoff.html"
-        f"?renderer={args.renderer}&seconds={args.orbit_seconds}"
+    url = _bakeoff_url(
+        f"http://127.0.0.1:{server.server_address[1]}/bakeoff.html",
+        args.renderer,
+        args.orbit_seconds,
+        args.blades,
     )
     try:
         with sync_playwright() as pw:
@@ -972,6 +984,9 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--serve", action="store_true", help="Serve the bake-off page for other devices."
     )
+    p.add_argument(
+        "--blades", type=int, help="Bake-off: grass blades (default 50000), to add load."
+    )
     p.add_argument("--lan", action="store_true", help="With --serve: listen on the local network.")
     p.add_argument("--cert", type=Path, help="With --serve: TLS certificate (WebGPU needs https).")
     p.add_argument("--key", type=Path, help="With --serve: TLS private key for --cert.")
@@ -1077,6 +1092,9 @@ def _main_bakeoff(args: argparse.Namespace) -> int:
         return 2
     if args.orbit_seconds <= 0:
         print("measure_perf: --orbit-seconds must be positive", file=sys.stderr)
+        return 2
+    if args.blades is not None and args.blades <= 0:
+        print("measure_perf: --blades must be positive", file=sys.stderr)
         return 2
     if args.phone_emulation:
         print(

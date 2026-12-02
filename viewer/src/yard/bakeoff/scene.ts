@@ -69,7 +69,7 @@ export function buildPlants(): THREE.Group {
 }
 
 /** 50k blades placed and swayed entirely on the GPU: positions come from a hash of the instance index. */
-export function buildGrass(): THREE.InstancedMesh {
+export function buildGrass(blades: number = GRASS_BLADES): THREE.InstancedMesh {
   const blade = new THREE.BufferGeometry();
   blade.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0, 1, 0], 3));
   const material = new MeshLambertNodeMaterial({ color: 0x5f9a45, side: THREE.DoubleSide });
@@ -79,9 +79,9 @@ export function buildGrass(): THREE.InstancedMesh {
   const height = hash(instanceIndex.add(104729)).mul(0.25).add(0.25);
   const sway = sin(time.mul(2).add(gx)).mul(positionLocal.y).mul(0.08);
   material.positionNode = vec3(gx, groundNode, gz).add(vec3(positionLocal.x.mul(0.05).add(sway), positionLocal.y.mul(height), float(0)));
-  const mesh = new THREE.InstancedMesh(blade, material, GRASS_BLADES);
+  const mesh = new THREE.InstancedMesh(blade, material, blades);
   const identity = new THREE.Matrix4();
-  for (let i = 0; i < GRASS_BLADES; i++) mesh.setMatrixAt(i, identity);
+  for (let i = 0; i < blades; i++) mesh.setMatrixAt(i, identity);
   mesh.frustumCulled = false;
   return mesh;
 }
