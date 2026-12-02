@@ -138,6 +138,12 @@ words) stays in `editops.py`/`grounding.py`, and the M1-07 compile step is where
 `engine` and `text` sources are stored as `user-set` params. A paint stroke is refused
 `not_implemented` until M5.
 
+### M2 decisions (owner delegated: start M2, 2026-12-02)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D16 | **Proposed, needs the owner's OK:** `three-mesh-bvh` and `camera-controls` load as lazy chunks (`yard-interact`) right after the first terrain frame, not in the initial set as spec §10 says. `suncalc` (about 3 kB) stays initial. | The first-frame set is 280,153 B of the 308,000 B budget (D8), so 27.8 kB is left. `three-mesh-bvh` is about 64 kB gzip before tree-shaking and `camera-controls` about 12 kB, so loading them initially breaks D8. The camera and picking wait about one frame. The alternative is raising D8. Nothing imports either package yet (M2-00), so nothing depends on the answer until M2-01. |
+
 ## Unfreezing schedule (ADR 0021 boundary)
 
 | Module | Unfreezes in | Why |

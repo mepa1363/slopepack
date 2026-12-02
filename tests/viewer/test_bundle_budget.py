@@ -113,6 +113,15 @@ def test_studio_build_is_inside_its_budgets() -> None:
         f"initial set {result.initial_bytes} B gzip; lazy {result.lazy_bytes}"
     )  # M0-05 reads this
     assert result.failures == [], "; ".join(str(f) for f in result.failures)
+    # M2: these chunk groups (vite.studio.config.ts) are lazy-only; a static import would put one in
+    # the first-frame set. Naming them makes the config comment a checked rule.
+    first_frame = initial_files(manifest, BUDGET.first_frame_entry)
+    pulled = sorted(
+        f
+        for f in first_frame
+        if Path(f).name.startswith(("three-post", "yard-interact", "instanced-mesh"))
+    )
+    assert pulled == [], f"lazy-only chunks are in the first-frame set: {pulled}"
 
 
 def test_a_first_frame_entry_that_is_not_in_the_manifest_is_an_error() -> None:
