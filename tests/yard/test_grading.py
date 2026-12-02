@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from slopepack.grading import Grid, TerraceSpec, rasterize_stamps
+from slopepack.grading import Grid, TerraceSpec, cut_fill_design, rasterize_stamps
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "yard" / "grading"
 
@@ -179,3 +179,76 @@ def row_of(grid: Grid, y: float) -> int:
 
 def col_of(grid: Grid, x: float) -> int:
     return round((x - grid.x0) / grid.cell - 0.5)
+
+
+def surface_of(fx: dict, grid: Grid):
+    from affine import Affine
+
+    from slopepack.design import Sigmas, Surface
+
+    z = plane(fx, grid)
+    return Surface(
+        z=z,
+        mask=np.ones(z.shape, dtype=int),
+        transform=Affine(grid.cell, 0, grid.x0, 0, -grid.cell, grid.y_top),
+        sigmas=Sigmas(0.05, 0.03, 0.15, 0.08),
+    )
+
+
+def test_cut_and_fill_are_exactly_3_600_m3_and_match_the_engine_terrace_volume():
+    from shapely.geometry import Polygon as ShapelyPolygon
+
+    from slopepack.design import cut_fill
+    from slopepack.options import Terrace
+
+    fx = load("terrace_plane.json")
+    grid = grid_of(fx)
+    surface = surface_of(fx, grid)
+    spec = specs_of(fx)[0]
+    out = rasterize_stamps(surface.z, grid, [spec])
+    got = cut_fill_design(surface, out.design, out.role, out.daylit)
+    assert abs(got.cut - fx["expected"]["cut_m3"]) < 1e-9
+    assert abs(got.fill - fx["expected"]["fill_m3"]) < 1e-9
+    # the same pad run through the engine's polygon method gives the same value and range
+    ref = cut_fill(
+        surface, Terrace("T", 1, "A", spec.level_m, "lawn", ShapelyPolygon(spec.ring)), None
+    )
+    assert abs(got.cut - ref.cut) < 1e-9 and abs(got.fill - ref.fill) < 1e-9
+    assert np.allclose(got.cut_range, ref.cut_range, atol=1e-9)
+    assert np.allclose(got.fill_range, ref.fill_range, atol=1e-9)
+
+
+def test_concept_cells_are_excluded_from_cut_and_fill_with_the_reason():
+
+    fx = load("terrace_plane.json")
+    grid = grid_of(fx)
+    surface = surface_of(fx, grid)
+    spec = specs_of(fx)[0]
+    concept = TerraceSpec(id="c", ring=spec.ring, level_m=spec.level_m, role="concept")
+    out = rasterize_stamps(surface.z, grid, [concept])
+    got = cut_fill_design(surface, out.design, out.role, out.daylit)
+    assert (got.cut, got.fill) == (0.0, 0.0)
+    assert got.details["concept_cells"] == 600 and got.reason.startswith("concept")
+
+
+def test_engine_values_recorded_in_the_shared_fixtures_are_current():
+    """The TS preview is held to these recorded engine values (cutfill.test.ts)."""
+    tol = json.loads((FIXTURES.parent / "tolerances.json").read_text())
+
+    for name in ("terrace_plane.json", "batter_flat.json"):
+        fx = load(name)
+        grid = grid_of(fx)
+        surface = surface_of(fx, grid)
+        out = rasterize_stamps(surface.z, grid, specs_of(fx))
+        got = cut_fill_design(surface, out.design, out.role, out.daylit)
+        assert abs(got.cut - fx["expected"]["engine_cut_m3"]) < tol["exact"]
+        assert abs(got.fill - fx["expected"]["engine_fill_m3"]) < tol["exact"]
+
+
+def test_a_batter_that_never_daylights_makes_cut_fill_unknown():
+    fx = load("batter_steep.json")
+    grid = grid_of(fx)
+    surface = surface_of(fx, grid)
+    out = rasterize_stamps(surface.z, grid, specs_of(fx))
+    got = cut_fill_design(surface, out.design, out.role, out.daylit)
+    assert got.cut is None and got.fill is None and "does not reach" in got.reason

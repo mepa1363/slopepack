@@ -1,0 +1,7 @@
+{
+  "note": "Spec 6.4: preview (TS kernel) vs authoritative (engine) tolerances. `exact` is for pure-logic parity on shared grids (same arithmetic in both languages).",
+  "cut_fill": {"abs_m3": 0.05, "rel": 0.01},
+  "slope_pp": 0.1,
+  "wall_m": 0.005,
+  "exact": 1e-9
+}

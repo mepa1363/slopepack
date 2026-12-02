@@ -10,7 +10,16 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from test_grading import FIXTURES, grid_of, load, plane, rasterize_stamps, specs_of  # noqa: E402
+from test_grading import (  # noqa: E402
+    FIXTURES,
+    cut_fill_design,
+    grid_of,
+    load,
+    plane,
+    rasterize_stamps,
+    specs_of,
+    surface_of,
+)
 
 for name in ("terrace_plane.json", "batter_flat.json"):
     fx = load(name)
@@ -19,5 +28,9 @@ for name in ("terrace_plane.json", "batter_flat.json"):
     out = rasterize_stamps(existing, grid, specs_of(fx))
     fx["expected"]["design_sum"] = float(out.design.sum())
     fx["expected"]["changed_cells"] = int((out.design != existing).sum())
+    surface = surface_of(fx, grid)
+    got = cut_fill_design(surface, out.design, out.role, out.daylit)
+    fx["expected"]["engine_cut_m3"] = got.cut
+    fx["expected"]["engine_fill_m3"] = got.fill
     (FIXTURES / name).write_text(json.dumps(fx, indent=1) + "\n")
     print(name, fx["expected"]["design_sum"], fx["expected"]["changed_cells"])
