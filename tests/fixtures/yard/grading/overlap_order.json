@@ -1,0 +1,19 @@
+{
+  "note": "Concept listed FIRST must still be applied last and win where it overlaps designed pads; designed pads: document order, last wins. 1 m cells, flat ground z=0.",
+  "grid": {"x0": 0.0, "yTop": 10.0, "cell": 1.0, "nx": 10, "ny": 10},
+  "plane": {"a": 0.0, "b": 0.0, "c": 0.0},
+  "stamps": [
+    {"id": "C", "kind": "terrace", "role": "concept",  "ring": [[0, 0], [4, 0], [4, 4], [0, 4]], "level_m": 9.0},
+    {"id": "A", "kind": "terrace", "role": "designed", "ring": [[2, 2], [6, 2], [6, 6], [2, 6]], "level_m": 1.0},
+    {"id": "B", "kind": "terrace", "role": "designed", "ring": [[4, 4], [8, 4], [8, 8], [4, 8]], "level_m": 2.0}
+  ],
+  "expected": {
+    "owner_counts": {"0": 16, "1": 8, "2": 16},
+    "role_counts": {"concept": 16, "designed": 24},
+    "probes": [
+      {"x": 2.5, "y": 2.5, "design": 9.0, "owner": 0, "role": 2},
+      {"x": 4.5, "y": 4.5, "design": 2.0, "owner": 2, "role": 1},
+      {"x": 5.5, "y": 2.5, "design": 1.0, "owner": 1, "role": 1}
+    ]
+  }
+}

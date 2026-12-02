@@ -1,0 +1,72 @@
+{
+ "note": "Two stamps: pad A [0,4]^2 at 2.0 (walls) and pad B [5,9]x[0,4] at 0.5 with a west batter. B's batter must not touch A's cells (owner==k implies design==level_k).",
+ "grid": {
+  "x0": -5.0,
+  "yTop": 9.0,
+  "cell": 0.2,
+  "nx": 75,
+  "ny": 70
+ },
+ "plane": {
+  "a": 0.0,
+  "b": 0.0,
+  "c": 0.0
+ },
+ "stamps": [
+  {
+   "id": "A",
+   "kind": "terrace",
+   "role": "designed",
+   "ring": [
+    [
+     0,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     0,
+     4
+    ]
+   ],
+   "level_m": 2.0,
+   "edges": "wwww"
+  },
+  {
+   "id": "B",
+   "kind": "terrace",
+   "role": "designed",
+   "ring": [
+    [
+     5,
+     0
+    ],
+    [
+     9,
+     0
+    ],
+    [
+     9,
+     4
+    ],
+    [
+     5,
+     4
+    ]
+   ],
+   "level_m": 0.5,
+   "edges": "wwwb",
+   "batter_ratio": 3.0
+  }
+ ],
+ "expected": {
+  "a_cells": 400,
+  "b_cells": 400
+ }
+}

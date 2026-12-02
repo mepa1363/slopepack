@@ -135,8 +135,8 @@ footprint in the same op" (`length_m`, `width_m` and `diameter_m` change only to
 `geometry_projected`). The chat grounding check in `validate` only requires that `text` is present
 (and refuses `src: "user"` from chat). The full ADR 0025 rule (the number appears in the user's
 words) stays in `editops.py`/`grounding.py`, and the M1-07 compile step is where it is enforced.
-`engine` and `text` sources are stored as `user-set` params. A paint stroke is refused
-`not_implemented` until M5.
+`engine` and `text` sources are stored as `user-set` params. A paint stroke was refused
+`not_implemented` until M5-03 (see below).
 
 ### M2 decisions (owner delegated: start M2, 2026-12-02)
 
@@ -220,12 +220,42 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
 
 **M2-07 notes (labels, TruthChip).** `chip-model.ts` holds every string (tested); `TruthChip.tsx` draws it (mounted and clicked in headless Chromium); `render/labels.ts` is the CSS2D layer, untested and not wired into Studio; styles come with tokens.css (M2-10). A known value cannot carry status `unknown`; one effective status feeds badge and popover. Open: UI guide §6.1 says chip heights use 1 decimal but the M2-12 formatter gives `2.40 ± 0.15 m` (spec §11: ± sigma) — owner to settle; the popover lacks date and sigma rows (needs a date field in the quantity); the "checking…/checked" state line is M2-10; `statusBadge` throws on a bad engine status, so wiring needs an error boundary. CSS2DRenderer lands in the shared `three` chunk (about 1 kB gzip).
 
+**M2-10 notes (HUD shell).** Built: `tokens.css` (all UI §2.1/§2.4 tokens; a test pins the hex values to the guide and checks 14 text/background pairs at WCAG ≥ 4.5), `Shell.tsx` (AppHeader with the option tabs written inline, VerbRail with the six verbs; there is no separate OptionRibbons component yet) and a Playwright layout test (390×844: verb grid in the bottom 160 px as 2×3, no horizontal overflow; 1280×800: 76 px rail; 44 px targets). **Not built:** the phone A/B/C pill row (options just wrap), keys 1–6 (so no `aria-keyshortcuts`), the mockups' icon paths and the stepped-slope glyph in the wordmark, the self-hosted Young Serif and Atkinson Hyperlegible woff2 files and the `assets/manifest.json` entries — downloading needs the owner's explicit OK (sources: fontsource on jsDelivr, OFL.txt from google/fonts), so `tokens.css` falls back to Georgia and `system-ui` as UI §2.3 allows. Also not built: the tablet bottom sheet, option context menu, keys 1–6, undo/redo state, the wiring to `yard/doc` and the runtime "rendered text must be a copy string" check (the static scan in `test_hud_copy.py` covers views); no screenshots yet (the shell is not mounted in Studio).
+
+### M5-03 notes: the paint raster (spec deviation, owner to confirm)
+
+- Spec §4.1 and §6.5 describe `paint` as a reference to a PNG with a sidecar. Apply must be a pure
+  function of the document and the op, in both languages, so the document now carries the raster:
+  `paint = {raster_sha256, classes, cell_m: 0.1, runs}`. `runs` are sorted, merged
+  `[row j, first column i, length, class index]` rows of a sparse lattice; `raster_sha256` is the
+  SHA-256 of `canonical_json(runs)`; `classes` lists the classes that still have cells, in the fixed
+  order `lawn, mulch, gravel, pavers, flagstone, soil`. A PNG is an export of the runs, not the truth.
+- The lattice is global: cell (i, j) covers [i h, (i+1) h) in EPSG:2955 metres, h = 0.10 m, centre
+  ((i + 0.5) h, (j + 0.5) h). Assumption to check against the terrain grid: it lines up with a
+  terrain whose origin is a multiple of 0.10 m. The 1.0 m disk test counts cells in integers
+  ((2i+1)² + (2j+1)² ≤ 400, 316 cells, no ties because the sum is 2 mod 8).
+- A stroke marks cells whose centre is within `radius_m` of its polyline; later strokes overwrite;
+  there is no eraser yet. A stroke that marks no cell leaves `paint` null. Python and TypeScript use
+  the same operation order (no hypot, no fused multiply-add); `paint.json` holds the bytes.
+- Limits (a refusal, code `invalid`, in both languages): at most 1,000,000 cell centres tested per
+  stroke, at most 200,000 runs, stroke points in 0 to 10,000,000 m. A chat-origin `paint` op is refused
+  (`ungrounded_number`) until a grounding rule for strokes exists.
+- Provenance: the paint layer has no provenance record of its own yet. It is a `designed` layer by
+  construction (every cell comes from a user stroke, none from measurement) and never edits the
+  measured ground; a provenance record per stroke is an open decision.
+- Open for the owner: `paint` is one raster for the whole draft, not per option (spec §4.1 has one
+  `paint`; options are tags on items, D10). Painting in option B shows in A, and copying an option
+  does not copy paint. A per-option layer needs `option` on the `paint` op and a schema change.
+  Stroke points are range-checked to 0..1e7 only, not to the lot (the plan's test paints at the origin).
+
 ### M2-01 notes
 
 - The terrain grid is capped per tier and every vertex is a real source cell. When it is decimated (low tier: 128 per side), a quad is drawn only if every source cell in its span has data. The inferred wash-out is decided per sampled cell, so a one- or two-cell inferred strip can show as measured on a decimated tier (open; only the low tier is affected for lots under 25 m).
 - Markers and draped lines are placed with the full-resolution heights (plus 0.12 to 0.2 m); on a decimated tier of a rough lot they can sink under the drawn grid. Numbers are unaffected: they come from the full-resolution Terrain, never from the mesh or the mirror.
 - `setHeights` updates the height texture only. M3 must also refresh normals, bounds and the no-data index.
 - Deferred: the HRDEM context skirt (a data-pipeline change: `steps/dem.py`, `package.py`, `packschema.py`; owner question on whether it shows in Orbit) and a WebGPU pixel check (headless has no usable WebGPU).
+
+**M2-08 notes (measure).** `interact/measure.ts` is the maths only (full-resolution Terrain, bilinear, `unknown` with a reason, slope sigma, `basis: inferred` when an end rests on an interpolated cell). The Plan/Orbit pick-two-points tool and the on-canvas readout are not built; they need the M2-07 TruthChip and M2-04 wiring. Heights are relative to the pack origin; the UI adds `origin.h`. The exact-answer test was written together with the implementation, not shown failing first.
 
 **M2-03 notes (massing port).** `studio/massing.ts` moved unchanged to `yard/scene/massing.ts` (imports updated only; `massing.test.ts`, `objects3d.test.ts`, `legacy.test.ts` pass). Two deviations from the plan, for the owner:
 1. **Trees stay on `THREE.InstancedMesh`, not `InstancedMesh2`.** `@three.ez/instanced-mesh` 0.3.x `InstancedMesh2` extends `Mesh` with `instancesCount`; its `count` is the number rendered last frame (the total is `instancesCount`) and `instanceMatrix` is an empty internal stub (matrices live in `matricesTexture`, read with `getMatrixAt`), so `massing.test.ts` assertions on both cannot hold unchanged, yet the plan says the test passes with imports updated only. Swap later with the test updated, or keep as is; owner's call. Not spiked on a GPU backend.

@@ -27,6 +27,10 @@ pergola:
 fire_pit:
   min_clearance_to_house_m: {value: 3.0, status: placeholder, source: "PLACEHOLDER: not a City value; confirm the clearance from the house"}
   min_clearance_to_fence_m: {value: 3.0, status: placeholder, source: "PLACEHOLDER: not a City value; confirm the clearance from a fence"}
+# Yard Designer grading stamps (M3). PLACEHOLDER: a working number to show an `indicative` result,
+# not a City value; the riser check is `unknown` until the owner confirms it with a citation.
+steps:
+  max_riser_m: {value: 0.17, status: placeholder, source: "PLACEHOLDER: not a City value; confirm the maximum riser height"}
 # M4 kinds: also PLACEHOLDER, same rule as above.
 fence:
   max_height_m: {value: 2.0, status: placeholder, source: "PLACEHOLDER: not a City value; confirm the maximum fence height"}

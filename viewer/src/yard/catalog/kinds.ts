@@ -2,7 +2,7 @@
 // accepts (tests/yard/test_catalog_kinds.py compares them); SCENE_KINDS are surfaces that only
 // the renderer knows (UI guide §2.2); the feature materials map to kinds in registry.ts. Geometry names a kind; the MaterialRegistry picks the look.
 export const STAMP_KINDS = ["terrace"] as const;
-export const OBJECT_KINDS = ["deck", "pergola", "fire_pit", "planting", "fence"] as const;
+export const OBJECT_KINDS = ["deck", "pergola", "fire_pit", "planting", "fence", "planter", "bench", "shed_pad", "play_area"] as const;
 export const PAINT_CLASSES = ["lawn", "mulch", "gravel", "pavers", "flagstone", "soil"] as const;
 // Draft v1/v2 `features` (src/slopepack/studio/design.py Feature): the migrated drafts still carry them,
 // and the renderer shows each by its `material`. A feature's kind (terrace, wall, keep) is a geometry

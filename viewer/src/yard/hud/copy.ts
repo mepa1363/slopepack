@@ -61,3 +61,18 @@ export const chipLabelStatus = "Status";
 export const chipLabelSource = "Source";
 export const chipLabelMethod = "Method";
 export const chipAriaLabel = (words: string, text: string): string => `${words}: ${text}`;
+
+// HUD shell (M2-10, UI guide §5.1-5.3)
+export const verbShape = "Shape";
+export const verbBuild = "Build";
+export const verbPlant = "Plant";
+export const verbPaint = "Paint";
+export const verbLight = "Light";
+export const verbCompare = "Compare";
+export const optionsNavLabel = "Design options";
+export const verbsNavLabel = "What to do";
+export const optionNew = "New option";
+export const undo = "Undo";
+export const redo = "Redo";
+export const exportForContractor = "Export for a contractor";
+export const wordmark = "slopepack";

@@ -76,6 +76,36 @@ LotOpt = Annotated[Path, typer.Option("--lot", help="Lot folder (default: curren
 
 
 @app.command()
+def serve(
+    lot: LotOpt = Path("."),
+    lan: Annotated[bool, typer.Option("--lan", help="Listen on the local network.")] = False,
+    port: Annotated[int, typer.Option(help="Port (0 picks a free one).")] = 8765,
+) -> None:
+    """Serve the packaged viewer read-only, with a token in the link."""
+    from slopepack import serve as serve_mod
+
+    index = LotPaths(lot).pack / "index.html"
+    if not index.is_file():
+        typer.echo(f"{index} not found: run `slopepack package` first", err=True)
+        raise typer.Exit(code=1)
+    token = serve_mod.new_token()
+    host = serve_mod.lan_address() if lan else "127.0.0.1"
+    httpd = serve_mod.make_server(
+        LotPaths(lot).pack, "0.0.0.0" if lan else "127.0.0.1", port, token, extra_hosts=(host,)
+    )
+    typer.echo(
+        "Read-only. Anyone on this network with the link can open the pack; Ctrl-C stops it."
+    )
+    typer.echo(serve_mod.lan_url(host, httpd.server_address[1], token))
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        httpd.server_close()
+
+
+@app.command()
 def init(
     address: str,
     name: str = "lot-001",

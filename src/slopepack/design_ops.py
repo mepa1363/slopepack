@@ -7,6 +7,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from slopepack import objects as _objects
+from slopepack import paint as _paint
 from slopepack.design_ops_models import DesignOp
 
 
@@ -388,7 +389,19 @@ def _set_option(doc: dict, op: dict) -> None:
 def _apply_leaf(doc: dict, op: dict) -> None:
     kind = op["op"]
     if kind == "paint":
-        raise _refuse("not_implemented", "Painting arrives with milestone M5.")
+        if op["origin"] == "chat":
+            raise _refuse(
+                "ungrounded_number",
+                "Chat cannot paint yet: a stroke's numbers have no grounding rule.",
+            )
+        stroke = op["stroke"]
+        try:
+            doc["paint"] = _paint.paint_stroke(
+                doc["paint"], stroke["points"], stroke["radius_m"], stroke["paint_class"]
+            )
+        except _paint.PaintRefused as err:
+            raise _refuse("invalid", str(err)) from err
+        return
     {"add": _add, "update": _update, "remove": _remove, "set_option": _set_option}[kind](doc, op)
 
 
