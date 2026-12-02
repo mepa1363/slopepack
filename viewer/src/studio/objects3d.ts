@@ -11,7 +11,7 @@
 // tested under plain node (viewer/tests/objects3d.test.ts).
 import * as THREE from "three";
 import type { Point } from "../pack.ts";
-import { counterClockwise, fenceGeometry, roofGeometry, wallGeometry, type Ground, type MassingLabel } from "./massing.ts";
+import { counterClockwise, fenceGeometry, roofGeometry, wallGeometry, type Ground, type MassingLabel } from "../yard/scene/massing.ts";
 import type { DraftObject, ObjectKind, ObjectParam, Slot } from "./types.ts";
 
 export interface LocalObject {

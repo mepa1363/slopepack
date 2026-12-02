@@ -60,3 +60,4 @@ export const makeThePicture = "Make the picture";
 export const chipLabelStatus = "Status";
 export const chipLabelSource = "Source";
 export const chipLabelMethod = "Method";
+export const chipAriaLabel = (words: string, text: string): string => `${words}: ${text}`;
