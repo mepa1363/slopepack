@@ -218,7 +218,6 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
   (`tests/studio/test_chat_p4_goldens.py`) sets sigma and `tombstones` aside; everything else, and
   every reply sentence, is identical to the P4 goldens.
 
-<<<<<<< HEAD
 ### M5-03 notes: the paint raster (spec deviation, owner to confirm)
 
 - Spec §4.1 and §6.5 describe `paint` as a reference to a PNG with a sidecar. Apply must be a pure
@@ -244,7 +243,7 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
   `paint`; options are tags on items, D10). Painting in option B shows in A, and copying an option
   does not copy paint. A per-option layer needs `option` on the `paint` op and a schema change.
   Stroke points are range-checked to 0..1e7 only, not to the lot (the plan's test paints at the origin).
-=======
+
 ### M2-01 notes
 
 - The terrain grid is capped per tier and every vertex is a real source cell. When it is decimated (low tier: 128 per side), a quad is drawn only if every source cell in its span has data. The inferred wash-out is decided per sampled cell, so a one- or two-cell inferred strip can show as measured on a decimated tier (open; only the low tier is affected for lots under 25 m).
@@ -258,4 +257,3 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
 `yard/scene/massing.ts` imports `studio/structures-view.ts`; that module must move with it when `studio/` is removed (M4). `render/legacy.ts` stays: `objects3d.ts` and the node-material upgrade still depend on it until M4.
 
 **M2-04 notes (cameras).** `interact/frames.ts` (tested maths) and `interact/rig.ts` (camera-controls rig, lazy) are built and driven in a real browser, but **not yet wired into Studio**, which still runs `OrbitControls` in `scene3d.ts`: swapping it needs the on-demand frame loop to call `rig.update()` and the owner's OK on D16 (spec §10 lists camera-controls as initial). Known gaps, not hidden: no virtual stick (Walk looks by dragging, moves by WASD only); orbit clamp is relative to a flat plane through the target, so on a steep slope the camera can dip under uphill ground (clamp to `groundAt(camera)` is the follow-up); Plan has no animated transition (instant ortho cut); `smoothTime` is fixed; `resize` in Plan resets pan/zoom. Walk eye height reads the design ground from `groundAt`; off-terrain it falls back to y = 1.6.
->>>>>>> origin/main
