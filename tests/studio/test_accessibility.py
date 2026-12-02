@@ -335,6 +335,8 @@ def test_scene_renders_through_the_adapter_on_each_backend(studio, request):
         "data-frames", re.compile(r"^[1-9][0-9]*$")
     )  # a frame was drawn
     backend = canvas.get_attribute("data-backend")
+    assert canvas.get_attribute("data-tier") in {"low", "medium", "high"}
+    assert float(canvas.get_attribute("data-dpr")) >= 1.0
     if request.node.callspec.id == "webgl":
         assert backend == "webgl2"
     else:

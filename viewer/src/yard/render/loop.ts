@@ -32,17 +32,22 @@ export function createLoop(
   let id: number | null = null;
   let frames = 0;
   let last = clock.now();
+  let requestedAt = last;
   let disposed = false;
   const tweens = new Set<(now: number) => boolean>();
 
   const schedule = (): void => {
-    if (id === null && !disposed) id = clock.request(frame);
+    if (id === null && !disposed) {
+      requestedAt = clock.now();
+      id = clock.request(frame);
+    }
   };
 
   function frame(now: number): void {
     id = null;
     for (const step of [...tweens]) if (!step(now)) tweens.delete(step);
-    render(now, now - last);
+    // The wait since the frame was asked for, so idle time before a request never counts.
+    render(now, now - Math.max(last, requestedAt));
     last = now;
     frames++;
     if (tweens.size > 0) schedule();

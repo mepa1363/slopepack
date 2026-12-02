@@ -27,6 +27,7 @@ export interface RenderAdapter {
   readonly renderer: WebGPURenderer;
   readonly backend: Backend;
   setSize(width: number, height: number): void;
+  setPixelRatio(ratio: number): void;
   render(scene: Scene, camera: Camera): void;
   onLost(listener: (info: LostInfo) => void): void;
   dispose(options?: { releaseContext?: boolean }): Promise<void>;
@@ -58,6 +59,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Adapter
     renderer,
     backend,
     setSize: (width, height) => renderer.setSize(width, height, false),
+    setPixelRatio: ratio => renderer.setPixelRatio(ratio),
     render: (scene, camera) => renderer.render(scene, camera),
     onLost: listener => void listeners.push(listener),
     async dispose({ releaseContext = true } = {}) {
