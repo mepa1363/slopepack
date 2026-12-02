@@ -68,3 +68,7 @@ test("a single plant is one add op with a point geometry", () => {
   assert.deepEqual(op.geometry_projected, { type: "Point", coordinates: [5, 6] });
   assert.deepEqual(op.values, {});
 });
+
+test("a species that is not in the catalogue is refused before any op is made", () => {
+  assert.throws(() => singlePlantOp({ species: "oak_typo", option: "A", at: [0, 0] }, mint, meta), /not in the species catalogue/);
+});

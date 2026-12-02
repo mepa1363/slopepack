@@ -2,6 +2,7 @@
 // target "plant", or a batch of them) and never touches a document. Ids come from `mint` so the
 // result is deterministic under test. A plant stays a plant: no params, species is the op kind.
 import type { Doc, DesignOp } from "./document.ts";
+import { speciesById } from "../catalog/species.ts";
 
 type Slot = "A" | "B" | "C";
 type XY = [number, number];
@@ -13,6 +14,10 @@ export interface Meta {
 export const MAX_PLANTS_PER_ACTION = 200;
 const EPS = 1e-9;
 const round6 = (v: number): number => Math.round(v * 1e6) / 1e6;
+
+const known = (species: string): void => {
+  if (!speciesById(species)) throw new Error(`\`${species}\` is not in the species catalogue.`);
+};
 
 function addOp(species: string, option: Slot, at: XY, mint: () => string, meta: Meta, note: string, bed_id?: string) {
   return {
@@ -32,11 +37,13 @@ function finish(adds: ReturnType<typeof addOp>[], mint: () => string, meta: Meta
 }
 
 export function singlePlantOp(p: { species: string; option: Slot; at: XY }, mint: () => string, meta: Meta): DesignOp {
+  known(p.species);
   return addOp(p.species, p.option, p.at, mint, meta, "single plant") as unknown as DesignOp;
 }
 
 /** Plants along a line, `spacing_m` apart by arc length, the first at the start: floor(L / s) + 1 plants. */
 export function hedgeOp(p: { species: string; option: Slot; line: XY[]; spacing_m: number; bed_id?: string }, mint: () => string, meta: Meta): DesignOp {
+  known(p.species);
   if (!(p.spacing_m > 0) || !Number.isFinite(p.spacing_m)) throw new Error("The spacing must be a number above 0 m.");
   const seg = p.line.slice(1).map((b, i) => Math.hypot(b[0] - p.line[i][0], b[1] - p.line[i][1]));
   const total = seg.reduce((a, b) => a + b, 0);
@@ -72,6 +79,7 @@ function inside(rings: XY[][], x: number, y: number): boolean {
 
 /** Plants on a square grid of spacing 1 / sqrt(density), cell-centred from the bounding box minimum, strictly inside `rings` (the first is the outline). */
 export function massOp(p: { species: string; option: Slot; ring: XY[]; holes?: XY[][]; density_per_m2: number; bed_id?: string }, mint: () => string, meta: Meta): DesignOp {
+  known(p.species);
   if (!(p.density_per_m2 > 0) || !Number.isFinite(p.density_per_m2)) throw new Error("The density must be a number above 0 plants per m2.");
   const step = 1 / Math.sqrt(p.density_per_m2);
   const xs = p.ring.map((q) => q[0]);
