@@ -261,7 +261,8 @@ Draft v3
 ├─ objects[]         structures (§6.2)                               status: designed
 ├─ plants[]          species instances (§6.3)                        status: designed
 ├─ paint             splat-map reference: {raster_sha256, classes[], cell_m}
-├─ options           { A: {name, created, op_cursor}, B: …, C: … }
+├─ options           { A: <name>, B: <name>, C: <name> }   (tags on items, ADR 0029 D10)
+├─ tombstones[]      ids that were removed and are never reused (ADR 0029 D15)
 └─ provenance[]      shared records, referenced by id
 ```
 
@@ -313,7 +314,7 @@ An `add` without geometry → reject. A chat-origin number not grounded per ADR 
 - The document is `fold(applyOp, migrate(base), ops[0..cursor])`. Undo moves the cursor.
   Redo moves it forward. A new op after an undo truncates the redo tail, and the history
   panel shows this.
-- Options are branches: an option records a parent option and an op cursor. "Copy A to B" forks.
+- Options are tags on items (ADR 0029 D10). There is one linear log with one cursor. `set_option` ops create, rename, copy or delete a slot, and the client's `optionView(doc, slot)` shows one option. "Copy A to B" is a `set_option` copy with a new id for every copied item.
 - Snapshots are taken every 50 ops, so applying the log is O(50) at worst.
 - The server stores the log with the draft (`design/oplog.jsonl`) and a revision number.
   The client sends `expected_revision`. A conflict returns 409 with the current revision,

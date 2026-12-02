@@ -8,8 +8,9 @@
     "build": "tsc --noEmit && vite build && vite build --config vite.studio.config.ts && vite build --config vite.bakeoff.config.ts",
     "typecheck": "tsc --noEmit",
     "build:spatial": "tsc --noEmit && vite build --config vite.spatial.config.ts",
-    "test": "node --test tests/massing.test.ts tests/objects3d.test.ts tests/selection.test.ts tests/drawing.test.ts tests/summary-text.test.ts tests/yard/loop.test.ts tests/yard/adapter.test.ts tests/yard/legacy.test.ts tests/yard/tiers.test.ts",
-    "build:bakeoff": "tsc --noEmit && vite build --config vite.bakeoff.config.ts"
+    "test": "node --test tests/massing.test.ts tests/objects3d.test.ts tests/selection.test.ts tests/drawing.test.ts tests/summary-text.test.ts tests/yard/loop.test.ts tests/yard/adapter.test.ts tests/yard/legacy.test.ts tests/yard/tiers.test.ts tests/yard/schema.test.ts",
+    "build:bakeoff": "tsc --noEmit && vite build --config vite.bakeoff.config.ts",
+    "gen:ops": "node scripts/gen-ops.mjs"
   },
   "dependencies": {
     "@solidjs/web": "2.0.4",
@@ -21,6 +22,7 @@
   "devDependencies": {
     "@solidjs/vite-plugin": "3.0.1",
     "@types/three": "0.187.0",
+    "json-schema-to-typescript": "16.0.0",
     "stats-gl": "4.2.3",
     "typescript": "5.6.3",
     "vite": "8.4.0"
