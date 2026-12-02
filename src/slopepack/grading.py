@@ -21,6 +21,8 @@ from typing import Literal
 
 import numpy as np
 
+from slopepack.design import Surface, VolumeResult, volume_result
+
 Role = Literal["designed", "concept"]
 ROLE_INHERITED, ROLE_DESIGNED, ROLE_CONCEPT = 0, 1, 2
 Point = tuple[float, float]
@@ -161,3 +163,26 @@ def rasterize_stamps(existing: np.ndarray, grid: Grid, specs: list[TerraceSpec])
         role[pad] = mark
         owner[pad] = index
     return Rasterized(design=design, role=role, owner=owner, daylit=daylit)
+
+
+def cut_fill_design(surface: Surface, design: np.ndarray, role: np.ndarray) -> VolumeResult:
+    """Cut and fill of a design raster against the existing surface, with 2-sigma ranges.
+
+    Reuses the engine's volume method (`design.volume_result`, the one `design.cut_fill` runs
+    for a terrace). Only `designed` cells count; `concept` cells are excluded from every check
+    and reported in `details["concept_cells"]`.
+    """
+    if design.shape != surface.z.shape or role.shape != design.shape:
+        raise ValueError("design, role and surface must share one grid")
+    rows, cols = np.nonzero(role == ROLE_DESIGNED)
+    concept = int((role == ROLE_CONCEPT).sum())
+    if rows.size == 0:
+        result = VolumeResult(0.0, 0.0, 0.0, 0.0, (0.0, 0.0), (0.0, 0.0), 0.0, 0.0, 0.0)
+        if concept:
+            result.reason = f"concept: {concept} cells are concept ground and excluded from checks"
+    else:
+        result = volume_result(
+            surface, rows, cols, np.ones(rows.size), design[rows, cols], "the design"
+        )
+    result.details["concept_cells"] = float(concept)
+    return result

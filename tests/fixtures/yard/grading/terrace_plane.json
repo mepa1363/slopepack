@@ -44,6 +44,8 @@
   "cut_m3": 3.6,
   "fill_m3": 3.6,
   "design_sum": 3000.0,
-  "changed_cells": 600
+  "changed_cells": 600,
+  "engine_cut_m3": 3.6000000000000023,
+  "engine_fill_m3": 3.6000000000000005
  }
 }

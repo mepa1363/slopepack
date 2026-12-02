@@ -64,6 +64,8 @@
    }
   },
   "design_sum": 1235.624376589562,
-  "changed_cells": 2316
+  "changed_cells": 2316,
+  "engine_cut_m3": 0.0,
+  "engine_fill_m3": 49.42497506358249
  }
 }
