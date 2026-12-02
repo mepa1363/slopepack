@@ -155,6 +155,9 @@ OBJECT_PLACEHOLDERS = (
     "pergola.max_height_m",
     "fire_pit.min_clearance_to_house_m",
     "fire_pit.min_clearance_to_fence_m",
+    "fence.max_height_m",
+    "shed_pad.max_area_m2",
+    "shed_pad.min_setback_m",
 )
 
 
@@ -170,7 +173,7 @@ def test_the_object_rules_are_placeholders_with_a_source_and_no_confirmation() -
 
 def test_a_rules_file_from_before_the_object_rules_still_loads(tmp_path) -> None:
     def drop(d):
-        for group in ("deck", "pergola", "fire_pit"):
+        for group in ("deck", "pergola", "fire_pit", "fence", "shed_pad"):
             del d[group]
 
     flat = load_rules(_write(tmp_path, drop)).flat()

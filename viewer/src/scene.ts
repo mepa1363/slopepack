@@ -14,7 +14,7 @@ export interface Built {
   marker: THREE.Mesh;
 }
 
-function slopeColor(slopePct: number): [number, number, number] {
+export function slopeColor(slopePct: number): [number, number, number] {
   if (!Number.isFinite(slopePct)) return [0.62, 0.62, 0.6];
   const t = Math.min(1, slopePct / 40);
   // green (flat) -> yellow -> red (steep)

@@ -24,6 +24,7 @@
     "vite.config.ts",
     "vite.studio.config.ts",
     "vite.losstest.config.ts",
-    "vite.bakeoff.config.ts"
+    "vite.bakeoff.config.ts",
+    "vite.yardtest.config.ts"
   ]
 }

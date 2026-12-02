@@ -3,7 +3,7 @@ import * as THREE from "three";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildMassing, counterClockwise, declutterLabels, eaveOf, fenceGeometry, heightText, primaryBuilding, roofGeometry, treesToDraw, wallGeometry }
-  from "../src/studio/massing.ts";
+  from "../src/yard/scene/massing.ts";
 import { fenceLayerState, groundSigmaText, isNeighbourTree, treeNote, type Format } from "../src/studio/structures-view.ts";
 import type { PackBuilding, PackFence, PackTree, Point, Structures } from "../src/pack.ts";
 
