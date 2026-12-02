@@ -358,3 +358,47 @@ def test_a_concept_terrace_has_no_walls_and_feeds_no_check():
     line = [tuple(p) for p in fx["wall_line"]]
     rep = wall_report(surface, line, [concept], _rule())
     assert rep.result.max_height == 0.0  # concept is ignored: nothing to retain, not a guess
+
+
+def test_step_layout_1_02_m_rise_gives_six_risers_of_0_170_and_five_treads():
+    from slopepack.grading import step_layout
+
+    lay = step_layout(1.02, max_riser_m=0.17, tread_m=0.30)
+    assert lay.risers == 6
+    assert round(lay.riser_m, 3) == 0.170
+    assert lay.treads == 5
+    assert abs(lay.run_m - 1.50) < 1e-9
+    assert lay.landings == 0
+    assert step_layout(1.02, 0.17, 0.30, landing_every_n=4).landings == 1  # after riser 4 only
+    assert step_layout(-1.02, 0.17, 0.30).risers == 6  # direction does not matter
+    assert step_layout(0.0, 0.17, 0.30).risers == 0
+
+
+def test_riser_rule_chip_is_unknown_while_the_rule_is_a_placeholder():
+    from slopepack.grading import step_layout, steps_status
+
+    lay = step_layout(1.02, 0.17, 0.30)
+    assert steps_status(lay, _rule("placeholder", 0.17)) == "unknown"
+    assert steps_status(lay, _rule("default", 0.17)) == "pass"
+    assert steps_status(lay, _rule("default", 0.16)) == "fail"
+
+
+def test_steps_stamp_rise_comes_from_the_design_raster_ends():
+    from slopepack.grading import StepsSpec, steps_report
+
+    fx = load("terrace_plane.json")  # z = 0.2 y
+    grid = grid_of(fx)
+    z = plane(fx, grid)
+    spec = StepsSpec(id="s", line=[(0.0, 6.0), (0.0, 11.1)], max_riser_m=0.17, tread_m=0.30)
+    rep = steps_report(z, grid, spec, _rule("placeholder", 0.17))
+    assert abs(rep.rise_m - 1.02) < 1e-9 and rep.layout.risers == 6
+    assert rep.status == "unknown" and rep.rule_status == "placeholder"
+
+
+def test_step_layout_matches_the_shared_fixture():
+    from slopepack.grading import step_layout
+
+    for c in load("steps.json")["cases"]:
+        lay = step_layout(c["rise_m"], c["max_riser_m"], c["tread_m"], c["landing_every_n"])
+        assert (lay.risers, lay.treads, lay.landings) == (c["risers"], c["treads"], c["landings"])
+        assert abs(lay.riser_m - c["riser_m"]) < 1e-9 and abs(lay.run_m - c["run_m"]) < 1e-9

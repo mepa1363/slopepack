@@ -20,11 +20,13 @@ from dataclasses import dataclass
 from typing import Literal
 
 import numpy as np
+from affine import Affine
 from shapely.geometry import LineString, Polygon
 
 from slopepack.design import Surface, VolumeResult, WallResult, volume_result, wall_heights
 from slopepack.options import Terrace, Wall
 from slopepack.rules_model import RuleValue
+from slopepack.terrain import sample_bilinear
 
 Role = Literal["designed", "concept"]
 ROLE_INHERITED, ROLE_DESIGNED, ROLE_CONCEPT = 0, 1, 2
@@ -38,6 +40,10 @@ class Grid:
     cell: float
     nx: int
     ny: int
+
+    @property
+    def transform(self) -> Affine:
+        return Affine(self.cell, 0.0, self.x0, 0.0, -self.cell, self.y_top)
 
     def centres(self) -> tuple[np.ndarray, np.ndarray]:
         """x and y of every cell centre, each shaped (ny, nx)."""
@@ -274,3 +280,74 @@ def wall_report(
     return WallReport(
         result, status, label, result.reason or "", rule.status, rule.value, None, prov
     )
+
+
+# --- steps (M3-07) -------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class StepsSpec:
+    id: str
+    line: list[Point]  # start (low or high) to end; direction does not matter for the layout
+    max_riser_m: float
+    tread_m: float
+    width_m: float = 1.0
+    landing_every_n: int = 0  # a landing after every n risers (not at the top); 0 = none
+    role: Role = "designed"
+
+
+@dataclass(frozen=True)
+class StepLayout:
+    risers: int
+    riser_m: float  # equal risers, never above the maximum
+    treads: int  # one fewer than the risers: the top is the upper level
+    run_m: float
+    landings: int
+
+
+def step_layout(
+    rise_m: float, max_riser_m: float, tread_m: float, landing_every_n: int = 0
+) -> StepLayout:
+    """Equal risers no taller than `max_riser_m` that cover `rise_m` (spec 5.1)."""
+    if max_riser_m <= 0 or tread_m <= 0 or landing_every_n < 0:
+        raise ValueError("max_riser_m and tread_m must be above 0")
+    dh = abs(rise_m)
+    risers = math.ceil(dh / max_riser_m - 1e-9) if dh > 1e-9 else 0
+    riser = dh / risers if risers else 0.0
+    treads = max(risers - 1, 0)
+    landings = (risers - 1) // landing_every_n if landing_every_n and risers else 0
+    return StepLayout(risers, riser, treads, treads * tread_m, landings)
+
+
+def steps_status(layout: StepLayout, rule: RuleValue) -> Literal["pass", "fail", "unknown"]:
+    """The riser against `steps.max_riser_m`. A placeholder rule is never a pass."""
+    if rule.status == "placeholder":
+        return "unknown"
+    return "pass" if layout.riser_m <= rule.value + 1e-9 else "fail"
+
+
+@dataclass(frozen=True)
+class StepsReport:
+    rise_m: float
+    layout: StepLayout
+    status: Literal["pass", "fail", "unknown"]
+    rule_status: str
+    reason: str
+
+
+def steps_report(design: np.ndarray, grid: Grid, spec: StepsSpec, rule: RuleValue) -> StepsReport:
+    """Rise between the two ends of the line on the design raster, laid out in equal risers."""
+    (ax, ay), (bx, by) = spec.line[0], spec.line[-1]
+    za = sample_bilinear(design, grid.transform, ax, ay)
+    zb = sample_bilinear(design, grid.transform, bx, by)
+    if not (math.isfinite(za) and math.isfinite(zb)):
+        raise ValueError(f"no design height at an end of {spec.id}")
+    rise = abs(zb - za)
+    layout = step_layout(rise, spec.max_riser_m, spec.tread_m, spec.landing_every_n)
+    status = steps_status(layout, rule)
+    why = {
+        "unknown": "the riser rule is a placeholder; not confirmed",
+        "pass": f"riser {layout.riser_m:.3f} m is within {rule.value:g} m",
+        "fail": f"riser {layout.riser_m:.3f} m is above {rule.value:g} m",
+    }[status]
+    return StepsReport(rise, layout, status, rule.status, why)

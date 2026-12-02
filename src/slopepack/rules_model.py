@@ -112,6 +112,12 @@ class FirePitRules(BaseModel):
     min_clearance_to_fence_m: RuleValue
 
 
+class StepsRules(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    max_riser_m: RuleValue
+
+
 class Rules(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -123,6 +129,8 @@ class Rules(BaseModel):
     deck: DeckRules | None = None
     pergola: PergolaRules | None = None
     fire_pit: FirePitRules | None = None
+    # Yard Designer grading stamps (M3). Optional, same rule: absent means `unknown`.
+    steps: StepsRules | None = None
 
     def flat(self) -> dict[str, RuleValue]:
         """Every rule value by a dotted name, e.g. ``retaining_wall.permit_height_m``."""
@@ -134,6 +142,7 @@ class Rules(BaseModel):
             ("deck", self.deck),
             ("pergola", self.pergola),
             ("fire_pit", self.fire_pit),
+            ("steps", self.steps),
         ):
             if model is None:
                 continue
