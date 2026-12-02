@@ -29,8 +29,6 @@ export async function renderScene(
   canvas.setAttribute("aria-label", "Interactive 3D terrain. Use Plan for numeric and pointer editing.");
   container.append(canvas);
   const rendererOptions = { choice: rendererChoice(location.search), clearColor: SCENE_BACKGROUND };
-  let adapter: RenderAdapter = await createRenderer(canvas, rendererOptions);
-  canvas.dataset.backend = adapter.backend;
   const built = buildScene(pack, site.terrain);
   const groups = buildOptionGroups(pack, (o, x, y) => designHeightAt(pack, site.terrain, o, x, y));
   for (const [key, group] of groups) {
@@ -98,20 +96,27 @@ export async function renderScene(
     }
   }
   upgradeLegacy(built.scene);
+  // Created last, so an error while building the scene cannot leak a GPU context.
+  let adapter: RenderAdapter = await createRenderer(canvas, rendererOptions);
+  canvas.dataset.backend = adapter.backend;
   container.append(labelLayer, noteList);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
   const controls = new OrbitControls(camera, canvas);
   const compass = el("div", "north-indicator", "↑ N");
   container.append(compass);
-  let disposed = false, lost = false;
+  let disposed = false, lost = false, drawn = 0, sizedW = 0, sizedH = 0, sizedBy: RenderAdapter | null = null;
   const drawFrame = () => {
     if (disposed || lost) return;
     if (!canvas.clientWidth || !canvas.clientHeight) return;
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
     camera.updateProjectionMatrix();
-    adapter.setSize(canvas.clientWidth, canvas.clientHeight);
+    // Resizing rebuilds the GPU targets, so only when the size or the adapter changed.
+    if (sizedBy !== adapter || sizedW !== canvas.clientWidth || sizedH !== canvas.clientHeight) {
+      adapter.setSize(canvas.clientWidth, canvas.clientHeight);
+      sizedBy = adapter; sizedW = canvas.clientWidth; sizedH = canvas.clientHeight;
+    }
     adapter.render(built.scene, camera);
-    canvas.dataset.frames = String(loop.frames + 1);
+    canvas.dataset.frames = String(++drawn);
     const a = built.center.clone().project(camera);
     const b = built.center.clone().add(new THREE.Vector3(0, 0, -10)).project(camera);
     const angle = Math.atan2((b.x - a.x) * canvas.clientWidth, (b.y - a.y) * canvas.clientHeight);
@@ -168,7 +173,14 @@ export async function renderScene(
   const onContextRestored = async () => {
     if (disposed) return;
     const stale = adapter;
-    const fresh = await createRenderer(canvas, rendererOptions);
+    let fresh: RenderAdapter;
+    try {
+      // The canvas already holds a WebGL 2 context, so a WebGL scene must stay on WebGL.
+      fresh = await createRenderer(canvas, { ...rendererOptions, choice: stale.backend === "webgl2" ? "webgl" : "auto" });
+    } catch (error) {
+      console.error("3D renderer could not be recreated", error);
+      return;
+    }
     if (disposed) { await fresh.dispose({ releaseContext: false }); return; }
     adapter = fresh;
     canvas.dataset.backend = fresh.backend;
@@ -325,6 +337,10 @@ export async function renderScene(
     clearGhost();
     canvas.removeEventListener("webglcontextrestored", onContextRestored);
     failure.remove();
+    labelLayer.remove();
+    noteList.remove();
+    compass.remove();
+    canvas.remove();
     loop.dispose();
     observer.disconnect();
     controls.dispose();

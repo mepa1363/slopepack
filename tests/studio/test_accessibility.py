@@ -307,7 +307,7 @@ def test_no_horizontal_scroll_at_1024_and_one_next_step(studio):
 @pytest.mark.parametrize("studio", ["?renderer=webgl"], indirect=True)
 def test_webgl_context_loss_shows_text_fallback_and_recovers(studio):
     page, _server, _tmp = studio
-    canvas = page.locator("canvas.three-map")
+    canvas = page.locator("canvas.three-map[data-frames]")  # the renderer exists and has drawn
     expect(canvas).to_be_visible()
     page.evaluate(
         """() => {
@@ -331,7 +331,9 @@ def test_scene_renders_through_the_adapter_on_each_backend(studio, request):
     page, _server, _tmp = studio
     canvas = page.locator("canvas.three-map[data-backend]")
     expect(canvas).to_be_visible()
-    expect(canvas).not_to_have_attribute("data-frames", "0")
+    expect(canvas).to_have_attribute(
+        "data-frames", re.compile(r"^[1-9][0-9]*$")
+    )  # a frame was drawn
     backend = canvas.get_attribute("data-backend")
     if request.node.callspec.id == "webgl":
         assert backend == "webgl2"

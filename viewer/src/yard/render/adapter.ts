@@ -48,7 +48,9 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Adapter
   const backend = backendOf(renderer);
   const listeners: ((info: LostInfo) => void)[] = [];
   const defaultLost = renderer.onDeviceLost;
+  let disposing = false;
   renderer.onDeviceLost = info => {
+    if (disposing) return; // releasing the context on purpose is not a loss
     defaultLost.call(renderer, info);
     for (const listener of listeners) listener({ api: info.api, message: info.message });
   };
@@ -60,6 +62,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Adapter
     onLost: listener => void listeners.push(listener),
     async dispose({ releaseContext = true } = {}) {
       listeners.length = 0;
+      disposing = true;
       if (releaseContext) {
         if (backend === "webgl2") {
           (renderer.getContext() as WebGL2RenderingContext).getExtension("WEBGL_lose_context")?.loseContext();
@@ -67,7 +70,7 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Adapter
           (renderer.backend as { device?: { destroy(): void } }).device?.destroy();
         }
       }
-      renderer.dispose();
+      await renderer.dispose();
     },
   };
 }

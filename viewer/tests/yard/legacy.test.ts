@@ -41,3 +41,28 @@ test("sized points become instanced sprites with the same count and parent", () 
   assert.equal(sprite.name, "spots");
   assert.equal(isNode(sprite.material), true);
 });
+
+test("the node material keeps the hatch tag, so a leftover can be detected", () => {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), inferredMaterial(0x888888));
+  upgradeLegacy(new THREE.Group().add(mesh));
+  assert.equal((mesh.material as THREE.Material).userData.hatch, true);
+});
+
+test("a hatched material inside a material array is upgraded too", () => {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [inferredMaterial(0x888888), inferredMaterial(0x444444)]);
+  upgradeLegacy(new THREE.Group().add(mesh));
+  assert.equal((mesh.material as THREE.Material[]).every(isNode), true);
+});
+
+test("a hatched material that cannot be upgraded is an error, never a silent solid", () => {
+  const line = new THREE.Line(new THREE.BufferGeometry(), inferredMaterial(0x888888));
+  assert.throws(() => upgradeLegacy(new THREE.Group().add(line)), /hatch/);
+});
+
+test("points with no positions are dropped, not turned into an empty sprite", () => {
+  const empty = new THREE.Points(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([], 3)),
+    new THREE.PointsMaterial({ size: 7, sizeAttenuation: false }));
+  const group = new THREE.Group().add(empty);
+  upgradeLegacy(group);
+  assert.equal(group.children.length, 0);
+});
