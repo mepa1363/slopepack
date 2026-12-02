@@ -1,0 +1,57 @@
+// Every user-facing string of the Yard HUD, keyed (UI guide §7). A string the HUD shows that is not
+// here is a bug (tests/viewer/test_hud_copy.py scans the views). Sentence case, active verbs,
+// homeowner words: engine names stay in code and in the Precise panel. Functions take the variable
+// part only; numbers are formatted by format.ts, never here.
+
+// Status badges (UI guide §6.2)
+export const badgeMeasured = "Measured";
+export const badgeConfirmed = "You confirmed";
+export const badgeEstimated = "Estimated";
+export const badgeDesigned = "Your design";
+export const badgeNotConfirmed = "Not confirmed";
+export const badgeIdeaOnly = "Idea only";
+export const badgeAiImpression = "AI impression, not to scale";
+export const badgePreview = "Checking…";
+
+// Check results, in words next to the glyph (colour is never the only signal)
+export const resultPass = "Looks fine";
+export const resultWarning = "Check this";
+export const resultFail = "Needs attention";
+export const resultUnknown = "Not known";
+
+// Chip state (UI guide §5.7)
+export const stateChecking = "checking…";
+export const stateChecked = "checked";
+
+// Unknown values: the word, never a dash or a zero
+export const rangeNotKnown = "(range not known)";
+export const sigmaNotKnown = "(± not known)";
+export const noReason = "no reason given";
+export const unknown = (reason: string): string => `Not known: ${reason}`;
+export const plusMinus = (value: string, sigma: string, unit: string): string => `${value} ± ${sigma} ${unit}`;
+export const likely = (lo: string, hi: string, unit: string): string => `likely ${lo} to ${hi} ${unit}`;
+
+// Vocabulary (UI guide §7)
+export const soilDug = "Soil dug out";
+export const soilFilled = "Soil filled in";
+export const chipDig = "Dig";
+export const chipFill = "Fill";
+export const balanced = "Balanced: the soil you dig out fills the low side, so nothing is trucked away.";
+export const haulAway = (volume: string): string => `About ${volume} of extra soil to truck away.`;
+export const haulIn = (volume: string): string => `About ${volume} of extra soil to bring in.`;
+export const toolTerrace = "Level terrace";
+export const objectTerrace = "Lawn terrace";
+export const gentleEdge = "Gentle slope edge";
+export const moundOrSwale = "Mound or swale";
+export const roughSketch = "Rough sketch (idea only)";
+export const levelHeight = "Height (above the lowest corner of the lot)";
+export const showSteep = "Show how steep";
+export const showDigFill = "Show dig and fill";
+export const cameraOrbit = "Look around";
+export const cameraPlan = "From above";
+export const cameraWalk = "Walk";
+export const permitHeight = "the height where Calgary usually asks for a permit";
+export const optionName = (letter: string): string => `Option ${letter}`;
+export const changeWord = "change";
+export const makeItReal = "Make it real";
+export const makeThePicture = "Make the picture";

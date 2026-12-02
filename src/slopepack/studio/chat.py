@@ -50,6 +50,10 @@ LABEL = {
     "fire_pit": "Fire pit",
     "planting": "Planting",
     "fence": "Fence",
+    "planter": "Planter",
+    "bench": "Bench",
+    "shed_pad": "Shed pad",
+    "play_area": "Play area",
 }
 SENT = [
     "Your message, as you typed it.",
@@ -121,7 +125,9 @@ def build_payload(message: str, facts: Facts, slot: str) -> dict:
     """The exact request body sent to the provider. Nothing else leaves the machine."""
     content = {
         "message": message,
-        "kinds": {k: list(v) for k, v in object_edits.RESIZABLE.items()},
+        "kinds": {
+            k: list(v) for k, v in object_edits.RESIZABLE.items() if k in design_objects.CHAT_KINDS
+        },
         "facts": facts.sent | {"free_option_slots": facts.free_slots},
         "active_option": slot,
         "objects": [{"ref": ref, "kind": ref.rsplit("-", 1)[0]} for ref in facts.refs],
