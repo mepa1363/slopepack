@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build && vite build --config vite.studio.config.ts && vite build --config vite.bakeoff.config.ts && vite build --config vite.hatchtest.config.ts && vite build --config vite.losstest.config.ts",
     "typecheck": "tsc --noEmit",
     "build:spatial": "tsc --noEmit && vite build --config vite.spatial.config.ts",
-    "test": "node --test tests/massing.test.ts tests/objects3d.test.ts tests/selection.test.ts tests/drawing.test.ts tests/summary-text.test.ts tests/yard/loop.test.ts tests/yard/adapter.test.ts tests/yard/legacy.test.ts tests/yard/tiers.test.ts tests/yard/schema.test.ts tests/yard/parity.test.ts tests/yard/history.test.ts tests/yard/sync.test.ts tests/yard/recovery.test.ts",
+    "test": "node --test tests/massing.test.ts tests/objects3d.test.ts tests/selection.test.ts tests/drawing.test.ts tests/summary-text.test.ts tests/yard/loop.test.ts tests/yard/adapter.test.ts tests/yard/legacy.test.ts tests/yard/tiers.test.ts tests/yard/schema.test.ts tests/yard/parity.test.ts tests/yard/history.test.ts tests/yard/sync.test.ts tests/yard/recovery.test.ts tests/yard/species.test.ts tests/yard/growth.test.ts",
     "build:bakeoff": "tsc --noEmit && vite build --config vite.bakeoff.config.ts",
     "build:losstest": "tsc --noEmit && vite build --config vite.losstest.config.ts",
     "build:hatchtest": "tsc --noEmit && vite build --config vite.hatchtest.config.ts",
