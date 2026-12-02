@@ -86,7 +86,7 @@ class SetSize(_Strict):
 
 class AddObject(_Strict):
     op: Literal["add_object"]
-    kind: objects.Kind
+    kind: objects.ChatKind
     near: Anchor = "yard_centre"
     ref: ObjectRef | None = None  # the object it goes next to
     sizes: list[SetSize] = Field(default_factory=list, max_length=4)

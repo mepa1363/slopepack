@@ -50,7 +50,8 @@ export interface Plant {
   status: "designed";
   provenance: Provenance;
 }
-export interface PaintRef { raster_sha256: string; classes: string[]; cell_m: 0.1 }
+/** The paint raster: sorted runs [row, first column, length, class index] on the global 0.10 m lattice. */
+export interface PaintRef { raster_sha256: string; classes: string[]; cell_m: 0.1; runs: [number, number, number, number][] }
 export interface Draft {
   version: 3;
   units: "m";

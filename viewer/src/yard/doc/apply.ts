@@ -1,6 +1,7 @@
 // Apply a design op to a document (spec 4.3). The same semantics as src/slopepack/design_ops.py;
 // tests/fixtures/yard/ops run through both. Pure: the input document is never changed.
 import { validateOp } from "./validate.ts";
+import { PaintRefused, paintStroke } from "./paint.ts";
 import { OpRefused, liveIds, type Doc, type OpCode } from "./document.ts";
 import type { DesignOp } from "./ops.ts";
 
@@ -14,6 +15,10 @@ export const OBJECT_PARAMS: Record<string, Record<string, ParamKind>> = {
   fire_pit: { diameter_m: "number" },
   planting: { length_m: "number", width_m: "number", species_class: "text", mature_height_m: "number" },
   fence: { height_m: "number" },
+  planter: { length_m: "number", width_m: "number", height_m: "number" },
+  bench: { length_m: "number", width_m: "number", height_m: "number" },
+  shed_pad: { length_m: "number", width_m: "number" },
+  play_area: { length_m: "number", width_m: "number" },
 };
 const OBJECT_MAX_VALUE_M = 100;
 const LISTS = ["features", "objects", "stamps", "plants"] as const;
@@ -239,9 +244,20 @@ function setOption(doc: Json, op: Json): void {
   }
 }
 
+function paintOp(doc: Json, op: Json): void {
+  if (op.origin === "chat") throw refuse("ungrounded_number", "Chat cannot paint yet: a stroke's numbers have no grounding rule.");
+  const stroke = op.stroke;
+  try {
+    doc.paint = paintStroke(doc.paint, stroke.points, stroke.radius_m, stroke.paint_class);
+  } catch (err) {
+    if (err instanceof PaintRefused) throw refuse("invalid", err.message);
+    throw err;
+  }
+}
+
 function applyLeaf(doc: Json, op: Json): void {
   switch (op.op) {
-    case "paint": throw refuse("not_implemented", "Painting arrives with milestone M5.");
+    case "paint": return paintOp(doc, op);
     case "add": return add(doc, op);
     case "update": return update(doc, op);
     case "remove": return remove(doc, op);

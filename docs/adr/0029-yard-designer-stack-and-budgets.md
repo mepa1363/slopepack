@@ -135,8 +135,8 @@ footprint in the same op" (`length_m`, `width_m` and `diameter_m` change only to
 `geometry_projected`). The chat grounding check in `validate` only requires that `text` is present
 (and refuses `src: "user"` from chat). The full ADR 0025 rule (the number appears in the user's
 words) stays in `editops.py`/`grounding.py`, and the M1-07 compile step is where it is enforced.
-`engine` and `text` sources are stored as `user-set` params. A paint stroke is refused
-`not_implemented` until M5.
+`engine` and `text` sources are stored as `user-set` params. A paint stroke was refused
+`not_implemented` until M5-03 (see below).
 
 ### M2 decisions (owner delegated: start M2, 2026-12-02)
 
@@ -218,6 +218,32 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
   (`tests/studio/test_chat_p4_goldens.py`) sets sigma and `tombstones` aside; everything else, and
   every reply sentence, is identical to the P4 goldens.
 
+### M5-03 notes: the paint raster (spec deviation, owner to confirm)
+
+- Spec §4.1 and §6.5 describe `paint` as a reference to a PNG with a sidecar. Apply must be a pure
+  function of the document and the op, in both languages, so the document now carries the raster:
+  `paint = {raster_sha256, classes, cell_m: 0.1, runs}`. `runs` are sorted, merged
+  `[row j, first column i, length, class index]` rows of a sparse lattice; `raster_sha256` is the
+  SHA-256 of `canonical_json(runs)`; `classes` lists the classes that still have cells, in the fixed
+  order `lawn, mulch, gravel, pavers, flagstone, soil`. A PNG is an export of the runs, not the truth.
+- The lattice is global: cell (i, j) covers [i h, (i+1) h) in EPSG:2955 metres, h = 0.10 m, centre
+  ((i + 0.5) h, (j + 0.5) h). Assumption to check against the terrain grid: it lines up with a
+  terrain whose origin is a multiple of 0.10 m. The 1.0 m disk test counts cells in integers
+  ((2i+1)² + (2j+1)² ≤ 400, 316 cells, no ties because the sum is 2 mod 8).
+- A stroke marks cells whose centre is within `radius_m` of its polyline; later strokes overwrite;
+  there is no eraser yet. A stroke that marks no cell leaves `paint` null. Python and TypeScript use
+  the same operation order (no hypot, no fused multiply-add); `paint.json` holds the bytes.
+- Limits (a refusal, code `invalid`, in both languages): at most 1,000,000 cell centres tested per
+  stroke, at most 200,000 runs, stroke points in 0 to 10,000,000 m. A chat-origin `paint` op is refused
+  (`ungrounded_number`) until a grounding rule for strokes exists.
+- Provenance: the paint layer has no provenance record of its own yet. It is a `designed` layer by
+  construction (every cell comes from a user stroke, none from measurement) and never edits the
+  measured ground; a provenance record per stroke is an open decision.
+- Open for the owner: `paint` is one raster for the whole draft, not per option (spec §4.1 has one
+  `paint`; options are tags on items, D10). Painting in option B shows in A, and copying an option
+  does not copy paint. A per-option layer needs `option` on the `paint` op and a schema change.
+  Stroke points are range-checked to 0..1e7 only, not to the lot (the plan's test paints at the origin).
+
 ### M2-01 notes
 
 - The terrain grid is capped per tier and every vertex is a real source cell. When it is decimated (low tier: 128 per side), a quad is drawn only if every source cell in its span has data. The inferred wash-out is decided per sampled cell, so a one- or two-cell inferred strip can show as measured on a decimated tier (open; only the low tier is affected for lots under 25 m).
@@ -226,3 +252,10 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
 - Deferred: the HRDEM context skirt (a data-pipeline change: `steps/dem.py`, `package.py`, `packschema.py`; owner question on whether it shows in Orbit) and a WebGPU pixel check (headless has no usable WebGPU).
 
 **M2-06 notes (post).** `render/post.ts` builds a `RenderPipeline`: scene pass with GTAO (AO target at half resolution; the depth/normal pre-pass is full resolution, so medium/high do three scene renders per frame — pre, scene, mask — and low does two plus the composite; halving the pre-pass is untried), a selection mask pass (objects on layer 1 via `PassNode.setLayers`, flat white, `samples: 0`, ignoring background, fog and clear colour), a disc dilation of exactly 2 px minus the object, composited in `--ink`, and SMAA imported lazily via `enableSmaa()`. The `low` tier keeps only the outline. Test (WebGL 2, headless, DPR 1, antialias off, light clear colour, camera moved after creation): the GPU ring equals a Python dilation of the GPU mask pixel for pixel on both tiers, and no gold pixel lies outside the mask. `render/dilate.ts` is a Node-tested reference of the same kernel, not shared with the pixel test. **Deviations and unknowns:** the mask is the selected object's whole silhouette, not depth-tested, so a hidden part of a selected object still gets a ring (no occluder fixture); the width is 2 device px (UI §3 states CSS px and a 2.5 px gold outline outside an ink line: owner to decide); the override material drops `positionNode` and alpha, so displaced or alpha-tested objects (wind, foliage cards) need their own mask material; not wired into the Studio loop; the WebGPU backend is unrun; GTAO and SMAA pixel output is not asserted and SMAA is not exercised; the `three-post` chunk-group budget check is not added (nothing imports `post.ts`); the pixel-test uses a fixture, not Studio, so MSAA (the production default) is untested end to end.
+
+**M2-03 notes (massing port).** `studio/massing.ts` moved unchanged to `yard/scene/massing.ts` (imports updated only; `massing.test.ts`, `objects3d.test.ts`, `legacy.test.ts` pass). Two deviations from the plan, for the owner:
+1. **Trees stay on `THREE.InstancedMesh`, not `InstancedMesh2`.** `@three.ez/instanced-mesh` 0.3.x `InstancedMesh2` extends `Mesh` with `instancesCount`; its `count` is the number rendered last frame (the total is `instancesCount`) and `instanceMatrix` is an empty internal stub (matrices live in `matricesTexture`, read with `getMatrixAt`), so `massing.test.ts` assertions on both cannot hold unchanged, yet the plan says the test passes with imports updated only. Swap later with the test updated, or keep as is; owner's call. Not spiked on a GPU backend.
+2. **massing.ts still has 5 material construction sites**, which the M2-02 layering rule forbids in `yard/scene`. A ratchet in `tests/viewer/test_yard_layering.py` allows exactly those 5 and no more; moving them behind the registry needs the tests' colour/opacity assertions rewritten.
+`yard/scene/massing.ts` imports `studio/structures-view.ts`; that module must move with it when `studio/` is removed (M4). `render/legacy.ts` stays: `objects3d.ts` and the node-material upgrade still depend on it until M4.
+
+**M2-04 notes (cameras).** `interact/frames.ts` (tested maths) and `interact/rig.ts` (camera-controls rig, lazy) are built and driven in a real browser, but **not yet wired into Studio**, which still runs `OrbitControls` in `scene3d.ts`: swapping it needs the on-demand frame loop to call `rig.update()` and the owner's OK on D16 (spec §10 lists camera-controls as initial). Known gaps, not hidden: no virtual stick (Walk looks by dragging, moves by WASD only); orbit clamp is relative to a flat plane through the target, so on a steep slope the camera can dip under uphill ground (clamp to `groundAt(camera)` is the follow-up); Plan has no animated transition (instant ortho cut); `smoothTime` is fixed; `resize` in Plan resets pan/zoom. Walk eye height reads the design ground from `groundAt`; off-terrain it falls back to y = 1.6.
