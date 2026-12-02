@@ -14,7 +14,7 @@ YARD_DOCS = [
     DOCS / "YARD_DESIGNER_PLAN.md",
     DOCS / "adr" / "0029-yard-designer-stack-and-budgets.md",
 ]
-LINK = re.compile(r"(?<!\!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)|^\[[^\]]+\]:\s*(\S+)", re.M)
 FENCE = re.compile(r"^```.*?^```", re.S | re.M)
 
 
@@ -23,7 +23,7 @@ def _headings(path: Path) -> set[str]:
     for line in FENCE.sub("", path.read_text()).splitlines():
         m = re.match(r"#{1,6}\s+(.*)", line)
         if m:
-            text = re.sub(r"[`*_]", "", m.group(1)).strip().lower()
+            text = re.sub(r"[`*]", "", m.group(1)).strip().lower()
             text = re.sub(r"[^\w\s-]", "", text)
             out.add(re.sub(r"\s", "-", text))
     return out
@@ -31,7 +31,8 @@ def _headings(path: Path) -> set[str]:
 
 def _broken(doc: Path) -> list[str]:
     bad: list[str] = []
-    for target in LINK.findall(FENCE.sub("", doc.read_text())):
+    for inline, ref in LINK.findall(FENCE.sub("", doc.read_text())):
+        target = inline or ref
         if re.match(r"[a-z]+:", target):
             continue
         rel, _, anchor = target.partition("#")

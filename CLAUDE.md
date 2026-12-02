@@ -2,7 +2,7 @@
 
 A local browser studio and command-line pipeline that turn a Calgary residential address into a **slope-true site pack** for landscape, hardscape and retaining-wall contractors. The pack is a 3D browser viewer, a one-page PDF, a georeferenced DXF and the data behind them, and it checks the contractor's terrace options against real terrain.
 
-Engine specification is in `docs/SPEC.md`. The homeowner Yard Designer is specified in `docs/YARD_DESIGNER_SPEC.md` (plan: `docs/YARD_DESIGNER_PLAN.md`, UI: `docs/YARD_DESIGNER_UI.md`, decisions: `docs/adr/0029-yard-designer-stack-and-budgets.md`); read those before changing it. Approved Studio scope, screen requirements and acceptance gates are in `docs/STUDIO_V0.md`. Read both before changing Studio.
+Engine specification is in `docs/SPEC.md`. The homeowner Yard Designer is specified in `docs/YARD_DESIGNER_SPEC.md` (plan: `docs/YARD_DESIGNER_PLAN.md`, UI: `docs/YARD_DESIGNER_UI.md`, decisions: `docs/adr/0029-yard-designer-stack-and-budgets.md`); read those before changing it. Approved Studio scope, screen requirements and acceptance gates are in `docs/STUDIO_V0.md`. Read `docs/SPEC.md` and `docs/STUDIO_V0.md` before changing Studio.
 
 ## Priorities (in this order)
 
@@ -23,7 +23,7 @@ Engine specification is in `docs/SPEC.md`. The homeowner Yard Designer is specif
 
 - Python 3.12, `uv`, Typer (CLI), pydantic (schemas), rasterio/GDAL, pyproj, shapely, numpy/scipy, WhiteboxTools, Open3D (ICP, M4 only), ezdxf, Playwright (PDF).
 - Viewer: `viewer/`, Vite + TypeScript + Three.js, built to a single `index.html` plus a binary sidecar. Yard Designer code lives in `viewer/src/yard/`; the HUD is Solid 2.
-- Yard Designer dependencies pre-approved by ADR 0029 (spec §10): `three@0.187.x` (via `three/webgpu`, WebGL 2 fallback), `three-mesh-bvh`, `camera-controls`, `@three.ez/instanced-mesh`, `suncalc`, `manifold-3d` (lazy), `stats-gl` (dev only), and build-time only `@dgreenheck/ez-tree`, `@gltf-transform/cli`, `json-schema-to-typescript`, `datamodel-code-generator`. Anything else needs a line in ADR 0029 first.
+- Yard Designer dependencies pre-approved by ADR 0029 (spec §10): `three@0.187.x` (via `three/webgpu` with WebGL 2 fallback; the default backend is set by the M0 bake-off, ADR 0029), `three-mesh-bvh`, `camera-controls`, `@three.ez/instanced-mesh`, `suncalc`, `manifold-3d` (lazy), `stats-gl` (dev only), and build-time only `@dgreenheck/ez-tree`, `@gltf-transform/cli`, `json-schema-to-typescript`, `datamodel-code-generator`. Anything else needs the owner's OK and a line in ADR 0029 in the same PR.
 - Viewer size is a gzip budget per chunk (initial and lazy), enforced in CI and changed only by editing ADR 0029. The old 540 kB raw three.js ceiling is retired once M0-03 lands.
 - Tests: pytest, with synthetic fixtures that have exact answers. Lint and format with ruff. CI runs on GitHub Actions.
 
