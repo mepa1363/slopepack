@@ -15,8 +15,8 @@
 //    confirmed eave makes the walls solid, while the roof stays hatched (its height is estimated).
 //  - When structures are `unknown`, nothing numeric is drawn: the footprint outline and the reason.
 import * as THREE from "three";
-import type { PackFence, PackTree, Point, Structures } from "../pack.ts";
-import { eaveOf, heightText, isNeighbourTree, primaryBuilding, treeNote, type Format } from "./structures-view.ts";
+import type { PackFence, PackTree, Point, Structures } from "../../pack.ts";
+import { eaveOf, heightText, isNeighbourTree, primaryBuilding, treeNote, type Format } from "../../studio/structures-view.ts";
 
 export { eaveOf, heightText, isNeighbourTree, primaryBuilding, treeNote };
 
