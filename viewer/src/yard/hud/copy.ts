@@ -55,3 +55,18 @@ export const optionName = (letter: string): string => `Option ${letter}`;
 export const changeWord = "change";
 export const makeItReal = "Make it real";
 export const makeThePicture = "Make the picture";
+
+// HUD shell (M2-10, UI guide §5.1-5.3)
+export const verbShape = "Shape";
+export const verbBuild = "Build";
+export const verbPlant = "Plant";
+export const verbPaint = "Paint";
+export const verbLight = "Light";
+export const verbCompare = "Compare";
+export const optionsNavLabel = "Design options";
+export const verbsNavLabel = "What to do";
+export const optionNew = "New option";
+export const undo = "Undo";
+export const redo = "Redo";
+export const exportForContractor = "Export for a contractor";
+export const wordmark = "slopepack";
