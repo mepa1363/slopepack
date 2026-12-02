@@ -1,0 +1,9 @@
+{
+  "note": "Plan M3-07. Rise 1.02 m, max riser 0.17, tread 0.30: 6 risers of 0.170, 5 treads, run 1.50 m. Landing after every n risers, never at the top.",
+  "cases": [
+    {"rise_m": 1.02, "max_riser_m": 0.17, "tread_m": 0.30, "landing_every_n": 0, "risers": 6, "riser_m": 0.17, "treads": 5, "run_m": 1.5, "landings": 0},
+    {"rise_m": -1.02, "max_riser_m": 0.17, "tread_m": 0.30, "landing_every_n": 4, "risers": 6, "riser_m": 0.17, "treads": 5, "run_m": 1.5, "landings": 1},
+    {"rise_m": 0.0, "max_riser_m": 0.17, "tread_m": 0.30, "landing_every_n": 0, "risers": 0, "riser_m": 0.0, "treads": 0, "run_m": 0.0, "landings": 0},
+    {"rise_m": 0.5, "max_riser_m": 0.2, "tread_m": 0.28, "landing_every_n": 0, "risers": 3, "riser_m": 0.16666666666666666, "treads": 2, "run_m": 0.56, "landings": 0}
+  ]
+}

@@ -1,0 +1,144 @@
+{
+ "note": "Plan M3-08. Plane z = 0.2*y (20 %). Path along x: cross 20.0 %, long 0.0 %. Path along y: long 20.0 %, cross 0.0 %. Targets are the stamp's own params (default cross 2 %), not City rules.",
+ "grid": {
+  "x0": -6.0,
+  "yTop": 12.0,
+  "cell": 0.2,
+  "nx": 60,
+  "ny": 60
+ },
+ "plane": {
+  "a": 0.0,
+  "b": 0.2,
+  "c": 0.0
+ },
+ "stamps": [],
+ "cases": [
+  {
+   "name": "along_x",
+   "line": [
+    [
+     -3,
+     5
+    ],
+    [
+     3,
+     5
+    ]
+   ],
+   "width_m": 1.2,
+   "max_cross_slope_pct": 2.0,
+   "max_long_slope_pct": null,
+   "cross_pct": 20.0,
+   "long_pct": 0.0,
+   "over_target": true
+  },
+  {
+   "name": "along_y",
+   "line": [
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     9
+    ]
+   ],
+   "width_m": 1.2,
+   "max_cross_slope_pct": 2.0,
+   "max_long_slope_pct": null,
+   "cross_pct": 0.0,
+   "long_pct": 20.0,
+   "over_target": false
+  },
+  {
+   "name": "along_y_ada",
+   "line": [
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     9
+    ]
+   ],
+   "width_m": 1.2,
+   "max_cross_slope_pct": 2.0,
+   "max_long_slope_pct": 8.33,
+   "cross_pct": 0.0,
+   "long_pct": 20.0,
+   "over_target": true,
+   "over_stretches": [
+    [
+     0.0,
+     6.0
+    ]
+   ]
+  }
+ ],
+ "regrade": {
+  "line": [
+   [
+    -3,
+    5
+   ],
+   [
+    3,
+    5
+   ]
+  ],
+  "width_m": 1.2,
+  "ribbon_height_m": 1.0
+ },
+ "regrade_diagonal": {
+  "line": [
+   [
+    -3,
+    3
+   ],
+   [
+    3,
+    9
+   ]
+  ],
+  "width_m": 1.2,
+  "max_ratio_after_before": 0.25
+ },
+ "regrade_after_pad": {
+  "pad": {
+   "id": "pad",
+   "ring": [
+    [
+     -4,
+     4
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     -4,
+     6
+    ]
+   ],
+   "level_m": 3.0
+  },
+  "line": [
+   [
+    -3,
+    5
+   ],
+   [
+    3,
+    5
+   ]
+  ],
+  "width_m": 1.2
+ }
+}
