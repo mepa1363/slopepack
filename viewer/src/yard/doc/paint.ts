@@ -78,15 +78,44 @@ function segmentCells(a: [number, number], b: [number, number], r: number, into:
   return spent;
 }
 
+/** Cells whose centre is inside the ring (even-odd, half-open). Mirrors paint.py. */
+function ringCells(ring: [number, number][], into: Set<string>): void {
+  const h = CELL_M;
+  const i0 = Math.floor(Math.min(...ring.map((p) => p[0])) / h) - 1;
+  const i1 = Math.floor(Math.max(...ring.map((p) => p[0])) / h) + 1;
+  const j0 = Math.floor(Math.min(...ring.map((p) => p[1])) / h) - 1;
+  const j1 = Math.floor(Math.max(...ring.map((p) => p[1])) / h) + 1;
+  if ((i1 - i0 + 1) * (j1 - j0 + 1) > MAX_EVALUATIONS) throw new PaintRefused("That shape covers too much ground at once. Fill it in parts.");
+  const edges = ring.map((p, n) => [p, ring[(n + 1) % ring.length]] as const);
+  for (let j = j0; j <= j1; j++) {
+    const cy = (j + 0.5) * h;
+    const crossings: number[] = [];
+    for (const [[px, py], [qx, qy]] of edges) {
+      if (py > cy !== qy > cy) crossings.push(px + ((cy - py) * (qx - px)) / (qy - py));
+    }
+    crossings.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < crossings.length; k += 2) {
+      const lo = Math.ceil(crossings[k] / h - 0.5);
+      const hi = Math.ceil(crossings[k + 1] / h - 0.5) - 1;
+      for (let i = lo - 1; i <= hi + 1; i++) {
+        const cx = (i + 0.5) * h;
+        if (crossings[k] <= cx && cx < crossings[k + 1]) into.add(key(i, j));
+      }
+    }
+  }
+}
+
 /** The document's `paint` after one stroke (null when nothing is painted at all). */
-export function paintStroke(paint: Paint | null, points: number[][], radiusM: number, paintClass: string): Paint | null {
+export function paintStroke(paint: Paint | null, points: number[][], radiusM: number, paintClass: string, mode: "brush" | "fill" = "brush"): Paint | null {
   const index = (CLASSES as readonly string[]).indexOf(paintClass);
   if (index < 0) throw new PaintRefused(`\`${paintClass}\` is not a paint class; use one of ${CLASSES.join(", ")}.`);
   if (!points.every((p) => p.slice(0, 2).every((v) => v >= 0 && v <= MAX_COORD_M))) throw new PaintRefused("Stroke points must be EPSG:2955 metres (0 to 10,000,000).");
   const cells = paint ? decode(paint.runs) : new Map<string, number>();
   const marked = new Set<string>();
   const pts = points.map((p) => [p[0], p[1]] as [number, number]);
-  const pairs = pts.length > 1 ? pts.slice(0, -1).map((p, n) => [p, pts[n + 1]] as const) : [[pts[0], pts[0]] as const];
+  if (mode === "fill" && pts.length < 3) throw new PaintRefused("A fill needs a ring of at least 3 points.");
+  if (mode === "fill") ringCells(pts, marked);
+  const pairs = mode === "fill" ? pts.map((p, n) => [p, pts[(n + 1) % pts.length]] as const) : pts.length > 1 ? pts.slice(0, -1).map((p, n) => [p, pts[n + 1]] as const) : [[pts[0], pts[0]] as const];
   let budget = MAX_EVALUATIONS;
   for (const [a, b] of pairs) budget -= segmentCells(a, b, radiusM, marked, budget);
   for (const k of marked) cells.set(k, index);

@@ -420,7 +420,7 @@ export const designOpsSchema = {
     },
     "PaintOp": {
       "title": "PaintOp",
-      "description": "A brush stroke on the paint raster. Stored as a stroke so it can be replayed. Applying it arrives with M5.",
+      "description": "A brush stroke on the paint raster. Stored as a stroke so it can be replayed.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -471,6 +471,13 @@ export const designOpsSchema = {
             "paint_class": {
               "type": "string",
               "pattern": "^[a-z_]{1,40}$"
+            },
+            "mode": {
+              "description": "brush (default): cells within radius_m of the polyline. fill: the points are a ring; cells inside it (even-odd) plus a band of radius_m around its edge.",
+              "enum": [
+                "brush",
+                "fill"
+              ]
             }
           }
         }

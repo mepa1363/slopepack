@@ -137,3 +137,21 @@ def test_far_points_chat_origin_and_too_many_runs_are_refused() -> None:
         with pytest.raises(OpRefused) as refused:
             apply(EMPTY, op)
         assert refused.value.code == code
+
+
+def test_a_fill_marks_the_cells_inside_a_ring_exactly() -> None:
+    # 4 m x 6 m rectangle on the 0.1 m lattice: centres sit 0.05 m inside each edge, so 40 x 60 cells.
+    ring = [[1.0, 2.0], [5.0, 2.0], [5.0, 8.0], [1.0, 8.0]]
+    op = _stroke(ring, 0.01, "pavers")
+    op["stroke"]["mode"] = "fill"
+    cells = _cells_of(apply(EMPTY, op))
+    assert set(cells) == {(i, j) for i in range(10, 50) for j in range(20, 80)}
+    assert len(cells) == 2400
+
+
+def test_a_fill_needs_three_points() -> None:
+    op = _stroke([[1.0, 2.0], [5.0, 2.0]], 0.01, "pavers")
+    op["stroke"]["mode"] = "fill"
+    with pytest.raises(OpRefused) as refused:
+        apply(EMPTY, op)
+    assert refused.value.code == "invalid"

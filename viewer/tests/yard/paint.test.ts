@@ -94,3 +94,14 @@ test("far points and a chat-origin stroke are refused like Python", () => {
   assert.equal(refusalCode(() => applyOp(empty, stroke([[-1, 0]], 1) as never)), "invalid");
   assert.equal(refusalCode(() => applyOp(empty, { ...stroke([[0, 0]], 1), origin: "chat" } as never)), "ungrounded_number");
 });
+
+test("a fill marks the cells inside a ring exactly, and needs three points", () => {
+  const ring = [[1, 2], [5, 2], [5, 8], [1, 8]];
+  const op = { ...stroke(ring, 0.01, "pavers"), stroke: { points: ring, radius_m: 0.01, paint_class: "pavers", mode: "fill" } };
+  const cells = new Set(decode(paintOf(applyOp(empty, op as never)).runs).keys());
+  const expected = new Set<string>();
+  for (let i = 10; i < 50; i++) for (let j = 20; j < 80; j++) expected.add(`${i},${j}`);
+  assert.deepEqual(cells, expected);
+  const two = { ...op, stroke: { ...op.stroke, points: ring.slice(0, 2) } };
+  assert.equal(refusalCode(() => applyOp(empty, two as never)), "invalid");
+});
