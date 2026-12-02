@@ -21,7 +21,7 @@ test("berm: centreline 0.500, edge 0.000, cosine in between, unchanged beyond (s
   assert.ok(Math.abs(probe(out.design, e.ends_open.x, e.ends_open.y) - e.ends_open.design) < 1e-9);
   let sum = 0;
   let changed = 0;
-  for (const v of out.design) { sum += v; if (v !== 0) changed++; }
+  for (const v of out.design) { sum += v; if (Math.abs(v) > 1e-9) changed++; }
   assert.ok(Math.abs(sum - e.design_sum) < 1e-9);
   assert.equal(changed, e.changed_cells);
 });
@@ -34,4 +34,10 @@ test("swale digs the same profile", () => {
 test("bad berms are refused", () => {
   assert.throws(() => rasterizeStamps(flat, g, [{ ...specs()[0], width_m: 0 }]));
   assert.throws(() => rasterizeStamps(flat, g, [{ ...specs()[0], height_m: NaN }]));
+});
+
+test("a berm listed before a pad still adds on top of it", () => {
+  const oc = fx.expected.order_case;
+  const out = rasterizeStamps(flat, g, [...specs(), { id: oc.pad.id, ring: oc.pad.ring, level_m: oc.pad.level_m, role: "designed" }]);
+  assert.ok(Math.abs(probe(out.design, oc.probe.x, oc.probe.y) - oc.probe.design) < 1e-9);
 });

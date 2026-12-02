@@ -1,5 +1,5 @@
 {
- "note": "Plan M3-09. Flat ground z=0, 0.2 m cells. Berm height 0.5, width 2.0 along y=5.1 (a cell-centre row): cosine profile h*(1+cos(pi*d/half))/2, half = 1.0. Centreline 0.500, d=1.0 gives 0.000, beyond unchanged. The swale is the same with height -0.5.",
+ "note": "Plan M3-09. Flat ground z=0, 0.2 m cells. Berm height 0.5, width 2.0 along y=5.1 (a cell-centre row): cosine profile h*(1+cos(pi*d/half))/2, half = 1.0. Centreline 0.500, d=1.0 gives 0.000, beyond unchanged. The swale is the same with height -0.5. changed_cells counts |design| > 1e-9 so a cell exactly on the edge (d = 1.0, float tie) cannot flip it.",
  "grid": {
   "x0": -6.0,
   "yTop": 12.0,
@@ -64,6 +64,36 @@
    "design": 0.0
   },
   "design_sum": 86.67680896886611,
-  "changed_cells": 348
+  "changed_cells": 348,
+  "order_case": {
+   "pad": {
+    "id": "pad",
+    "ring": [
+     [
+      -4,
+      4
+     ],
+     [
+      4,
+      4
+     ],
+     [
+      4,
+      7
+     ],
+     [
+      -4,
+      7
+     ]
+    ],
+    "level_m": 2.0
+   },
+   "probe": {
+    "x": 0.1,
+    "y": 5.1,
+    "design": 2.5
+   },
+   "note": "the berm is listed BEFORE the pad but still adds on top of it: 2.0 + 0.5"
+  }
  }
 }

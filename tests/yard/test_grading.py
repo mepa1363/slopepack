@@ -573,4 +573,29 @@ def test_berm_whole_raster_checksum_matches_the_shared_fixture():
     grid = grid_of(fx)
     out = rasterize_stamps(plane(fx, grid), grid, _berm_specs(fx))
     assert abs(float(out.design.sum()) - fx["expected"]["design_sum"]) < 1e-9
-    assert int((out.design != 0).sum()) == fx["expected"]["changed_cells"]
+    assert int((abs(out.design) > 1e-9).sum()) == fx["expected"]["changed_cells"]
+
+
+def test_a_berm_listed_before_a_pad_still_adds_on_top_of_it():
+    fx = load("berm_flat.json")
+    grid = grid_of(fx)
+    oc = fx["expected"]["order_case"]
+    pad = TerraceSpec(oc["pad"]["id"], [tuple(p) for p in oc["pad"]["ring"]], oc["pad"]["level_m"])
+    out = rasterize_stamps(plane(fx, grid), grid, [*_berm_specs(fx), pad])
+    assert (
+        abs(probe(grid, out.design, oc["probe"]["x"], oc["probe"]["y"]) - oc["probe"]["design"])
+        < 1e-9
+    )
+
+
+def test_a_concept_berm_is_excluded_from_cut_and_fill():
+    from slopepack.grading import BermSpec, cut_fill_design
+
+    fx = load("berm_flat.json")
+    grid = grid_of(fx)
+    surface = surface_of(fx, grid)
+    s = _berm_specs(fx)[0]
+    concept = BermSpec(s.id, s.line, s.height_m, s.width_m, role="concept")
+    out = rasterize_stamps(surface.z, grid, [concept])
+    v = cut_fill_design(surface, out.design, out.role, out.daylit)
+    assert (v.cut, v.fill) == (0.0, 0.0) and v.details["concept_cells"] > 0

@@ -49,7 +49,7 @@ const isPath = (s: StampSpec): s is PathSpec => "line" in s && !("height_m" in s
 export interface Rasterized {
   design: Float64Array; // always float64: an absolute level (~1050 m) loses mm in float32
   role: Uint8Array; // 0 inherited, 1 designed, 2 concept
-  owner: Int32Array; // index of the stamp whose pad set the cell, or -1 (batter cells: -1)
+  owner: Int32Array; // index of the stamp whose pad or ribbon set the cell, or -1 (batter, berm: -1)
   /** false when the stamp's batter ran to the grid border without reaching the ground */
   daylit: boolean[];
 }
@@ -102,7 +102,12 @@ export function rasterizeStamps(existing: HeightArray, g: Grid, specs: StampSpec
   // `concept`; within a role, document order, last wins.
   const order = specs
     .map((_, i) => i)
-    .sort((a, b) => Number(specs[a].role === "concept") - Number(specs[b].role === "concept") || a - b);
+    .sort(
+      (a, b) =>
+        Number(specs[a].role === "concept") - Number(specs[b].role === "concept") ||
+        Number(isBerm(specs[a])) - Number(isBerm(specs[b])) || // berms and swales add on top (spec 5.2)
+        a - b,
+    );
   for (const index of order) {
     const spec = specs[index];
     if (isBerm(spec)) {
