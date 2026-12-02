@@ -14,6 +14,8 @@ would show no background and these tests would fail.
 
 import functools
 import http.server
+import math
+import os
 import threading
 from pathlib import Path
 
@@ -25,15 +27,23 @@ CUT_FRACTION = 0.38  # 1 - 0.62
 TOLERANCE = 0.06  # pixel sampling on a 2 x 2 m face at 60 px/m, edges inset
 
 if not (DIST / "hatchtest.html").exists():
-    pytest.fail("viewer/hatchtest-dist is not built (cd viewer && npm run build:hatchtest)")
+    if os.environ.get("CI"):
+        raise RuntimeError("CI must build the viewer (npm run build) before the hatch pixel test")
+    pytest.skip(
+        "viewer/hatchtest-dist not built (cd viewer && npm run build:hatchtest)",
+        allow_module_level=True,
+    )
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
 
 @pytest.fixture(scope="module")
 def result():
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(DIST))
-    handler.log_message = lambda *args: None
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args) -> None:
+            pass
+
+    handler = functools.partial(Quiet, directory=str(DIST))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
@@ -52,6 +62,7 @@ def result():
             browser.close()
     finally:
         server.shutdown()
+        server.server_close()
     assert errors == [], errors
     assert data.get("error") is None, data
     return data
@@ -82,3 +93,28 @@ def test_solid_box_has_no_background_in_its_region(result) -> None:
     region = result["regions"]["solidBox"]
     assert region["pixels"] > 1000
     assert region["background"] == 0
+
+
+# Pixel-exact: the stripes are world-anchored, not just the right share (an object-relative mask or
+# a moved threshold keeps the share near 0.38 but moves the pixels). Pixel centre -> world with the
+# page's camera: 60 px/m, x right, z down the screen, top face at y = +0.625.
+PX_PER_M, WIDTH, HEIGHT, TOP_Y = 60, 720, 240, 0.625
+
+
+def _expected_cut(px: int, py: int) -> bool:
+    x = (px + 0.5 - WIDTH / 2) / PX_PER_M
+    z = (py + 0.5 - HEIGHT / 2) / PX_PER_M
+    value = (x + TOP_Y + z) * 1.6
+    return value - math.floor(value) > 0.62
+
+
+@pytest.mark.parametrize("name", ["hatchedBox", "hatchedInstanceA", "hatchedInstanceB"])
+def test_the_stripes_sit_where_the_world_space_rule_puts_them(result, name) -> None:
+    region = result["regions"][name]
+    same = total = 0
+    for dy, row in enumerate(region["rows"]):
+        for dx, cell in enumerate(row):
+            total += 1
+            same += (cell == "1") == _expected_cut(region["left"] + dx, region["top"] + dy)
+    assert total == region["pixels"]
+    assert same / total >= 0.99, (name, same / total)

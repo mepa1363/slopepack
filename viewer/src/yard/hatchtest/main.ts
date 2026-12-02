@@ -10,21 +10,27 @@ import { inferredMaterial } from "../../studio/massing";
 const WIDTH = 720, HEIGHT = 240, PX_PER_M = 60, HEIGHT_M = 1.25, SIZE_M = 2, INSET_PX = 6;
 const CLEAR = 0xff00ff; // pure magenta, never a lit colour of the boxes
 
-interface Region { pixels: number; background: number }
+interface Region { pixels: number; background: number; left: number; top: number; rows: string[] }
 const out = ((window as unknown as { __hatch: Record<string, unknown> }).__hatch = { ready: false });
 
 function region(data: ImageData, centerX: number): Region {
   const half = (SIZE_M * PX_PER_M) / 2 - INSET_PX;
   const cy = HEIGHT / 2;
+  const left = Math.round(centerX - half), top = Math.round(cy - half);
+  const rows: string[] = [];
   let pixels = 0, background = 0;
-  for (let y = Math.round(cy - half); y < cy + half; y++) {
-    for (let x = Math.round(centerX - half); x < centerX + half; x++) {
+  for (let y = top; y < cy + half; y++) {
+    let row = "";
+    for (let x = left; x < centerX + half; x++) {
       const i = (y * WIDTH + x) * 4;
       pixels++;
-      if (data.data[i] === 255 && data.data[i + 1] === 0 && data.data[i + 2] === 255) background++;
+      const isBackground = data.data[i] === 255 && data.data[i + 1] === 0 && data.data[i + 2] === 255;
+      if (isBackground) background++;
+      row += isBackground ? "1" : "0";
     }
+    rows.push(row);
   }
-  return { pixels, background };
+  return { pixels, background, left, top, rows };
 }
 
 async function main(): Promise<void> {
