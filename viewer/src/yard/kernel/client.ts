@@ -19,6 +19,7 @@ export class KernelClient {
 
   constructor(port: PortLike) {
     this.port = port;
+    port.onmessageerror = () => this.rejectAll(new KernelError("internal", "message could not be decoded"));
     port.onmessage = (e) => {
       const res = e.data as KernelResponse;
       const p = this.pending.get(res.id);
@@ -29,12 +30,19 @@ export class KernelClient {
     };
   }
 
-  /** Sends `data` to the worker and back. The input buffer is transferred, so it is detached here. */
+  /** Rejects every waiting request, e.g. when the worker dies. */
+  rejectAll(err: Error): void {
+    for (const p of this.pending.values()) p.reject(err);
+    this.pending.clear();
+  }
+
+  /** Sends `data` to the worker and back. The input buffer is transferred, so it is detached here;
+   * a subarray view detaches its whole underlying buffer. */
   echo(data: HeightArray): Promise<HeightArray> {
     return new Promise((resolve, reject) => {
       const id = this.next++;
-      this.pending.set(id, { resolve, reject });
       this.port.postMessage({ v: PROTOCOL_VERSION, id, op: "echo", data }, [data.buffer]);
+      this.pending.set(id, { resolve, reject });
     });
   }
 }

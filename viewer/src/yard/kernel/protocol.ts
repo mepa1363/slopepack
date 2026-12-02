@@ -6,7 +6,7 @@ export const PROTOCOL_VERSION = 1;
 
 export type KernelRequest = { v: number; id: number; op: "echo"; data: HeightArray };
 
-export type KernelErrorCode = "protocol_version" | "bad_request";
+export type KernelErrorCode = "protocol_version" | "bad_request" | "internal";
 
 export type KernelResponse =
   | { v: number; id: number; ok: true; data: HeightArray }

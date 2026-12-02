@@ -48,18 +48,43 @@ test("a wrong protocol version is refused with a coded error", async () => {
   ch.port2.close();
 });
 
-const grid: Grid = { x0: 0, yTop: 10, cell: 1, nx: 10, ny: 10 };
+const grid: Grid = { x0: 0, yTop: 5, cell: 1, nx: 7, ny: 5 };
 
-test("raster helpers have exact answers", () => {
-  assert.deepEqual(cellCentre(grid, 0, 0), [0.5, 9.5]);
-  assert.deepEqual(cellCentre(grid, 9, 2), [2.5, 0.5]);
+test("raster helpers have exact answers (non-square grid, plane z = 0.3x + 0.2y + 1)", () => {
+  assert.deepEqual(cellCentre(grid, 0, 0), [0.5, 4.5]);
+  assert.deepEqual(cellCentre(grid, 4, 6), [6.5, 0.5]);
   const sq: [number, number][] = [[0, 0], [4, 0], [4, 4], [0, 4]];
   assert.equal(pointInRing(2, 2, sq), true);
   assert.equal(pointInRing(5, 2, sq), false);
   assert.equal(distToSegment(2, 3, 0, 0, 4, 0), 3);
   assert.equal(distToSegment(-3, 4, 0, 0, 4, 0), 5);
-  // plane z = 0.2*y sampled at cell centres: bilinear is exact on a plane
-  const z = new Float64Array(100);
-  for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) z[r * 10 + c] = 0.2 * cellCentre(grid, r, c)[1];
-  assert.ok(Math.abs(sampleBilinear(z, grid, 3.3, 4.7) - 0.2 * 4.7) < 1e-12);
+  const f = (x: number, y: number) => 0.3 * x + 0.2 * y + 1;
+  const z = new Float64Array(grid.nx * grid.ny);
+  for (let r = 0; r < grid.ny; r++)
+    for (let c = 0; c < grid.nx; c++) {
+      const [x, y] = cellCentre(grid, r, c);
+      z[r * grid.nx + c] = f(x, y);
+    }
+  for (const [x, y] of [[3.3, 2.7], [0.5, 0.5], [6.5, 4.5], [1.2, 4.4]])
+    assert.ok(Math.abs(sampleBilinear(z, grid, x, y) - f(x, y)) < 1e-12, `${x},${y}`);
+  // outside the hull of cell centres: NaN, never a guess
+  assert.ok(Number.isNaN(sampleBilinear(z, grid, 0.2, 2)));
+  assert.ok(Number.isNaN(sampleBilinear(z, grid, -50, 2)));
+  assert.ok(Number.isNaN(sampleBilinear(z, grid, 1e6, 2)));
+  // a non-finite neighbour gives NaN
+  z[2 * grid.nx + 3] = NaN;
+  assert.ok(Number.isNaN(sampleBilinear(z, grid, 3.4, 2.6)));
+});
+
+test("a malformed request gets a coded reply instead of silence", async () => {
+  const ch = new MessageChannel();
+  bindKernel(ch.port1 as never);
+  const reply = new Promise<{ ok: boolean; code?: string; id?: number }>((resolve) => {
+    ch.port2.onmessage = (e) => resolve(e.data);
+  });
+  ch.port2.postMessage({ v: PROTOCOL_VERSION, id: 7, op: "echo" });
+  const r = await reply;
+  assert.deepEqual([r.ok, r.code, r.id], [false, "bad_request", 7]);
+  ch.port1.close();
+  ch.port2.close();
 });
