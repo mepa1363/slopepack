@@ -55,6 +55,13 @@ export function pickDown(mirror: GroundMirror, east: number, north: number): Gro
   return pickGround(mirror, { x: east, y: 1e4, z: -north }, { x: 0, y: -1, z: 0 });
 }
 
-export function disposeMirror(mirror: GroundMirror): void {
-  mirror.geometry.dispose();
+
+// One mirror per Terrain: the scene is rebuilt on every layer toggle and view switch, and a pick made
+// right after a rebuild must not wait for a new BVH (spec §8.2: the previous BVH is used until ready).
+const mirrors = new WeakMap<Terrain, GroundMirror>();
+
+export function groundMirrorFor(t: Terrain): GroundMirror {
+  let mirror = mirrors.get(t);
+  if (!mirror) { mirror = buildGroundMirror(t); mirrors.set(t, mirror); }
+  return mirror;
 }

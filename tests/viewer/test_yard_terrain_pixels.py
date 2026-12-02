@@ -1,9 +1,10 @@
 """M2-01: the GPU terrain's displacement (height texture + positionNode) matches the CPU mirror.
 
-Plane z = 0.2 * north seen from the east and slightly above, orthographic at 80 px/m (WebGL 2,
-software GL). The plane is edge-on from exactly the east, so the camera is tilted. For each probe
-column the band's top and bottom pixel rows must sit within 1.5 px of the rows the mirror's height
-gives. If the positionNode were dropped the grid would be flat at height 0 and every probe fails.
+Plane z = 0.2 * north + 0.1 * east, seen from the east and slightly above, orthographic at
+80 px/m (WebGL 2, software GL). The camera is tilted so the plane is not edge-on. For each
+probe column the band's top and bottom pixel rows must sit within 1.5 px of the rows the
+mirror's height gives. Without the positionNode the grid would be flat at height 0 and every
+probe would fail.
 """
 
 import pytest

@@ -122,6 +122,12 @@ def test_studio_build_is_inside_its_budgets() -> None:
         if Path(f).name.startswith(("three-post", "yard-interact", "instanced-mesh", "raycast"))
     )
     assert pulled == [], f"lazy-only chunks are in the first-frame set: {pulled}"
+    # The picking module is a dynamic entry and nothing static reaches its chunk or its imports.
+    raycast = manifest.get("src/yard/interact/raycast.ts")
+    if raycast is not None:
+        assert raycast.get("isDynamicEntry"), "raycast.ts must be a dynamic entry"
+        # its imports are the shared three chunks (already first-frame); its own chunk must not be
+        assert raycast["file"] not in first_frame, "the picking chunk is in the first-frame set"
 
 
 def test_a_first_frame_entry_that_is_not_in_the_manifest_is_an_error() -> None:

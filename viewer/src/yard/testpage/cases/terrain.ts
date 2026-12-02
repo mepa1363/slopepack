@@ -1,4 +1,4 @@
-// M2-01: the GPU terrain (height texture + positionNode) next to the CPU mirror. Plane z = 0.2 * north,
+// M2-01: the GPU terrain (height texture + positionNode) next to the CPU mirror. Plane z = 0.2 * north + 0.1 * east,
 // seen from the east with an orthographic camera at 80 px/m: for each probe column the topmost
 // terrain pixel row must be where the mirror's height puts it. Reports the rows for the Python test.
 import * as THREE from "three";
@@ -12,7 +12,7 @@ const CLEAR = [255, 0, 255];
 
 function plane(n: number, cell: number): Terrain {
   const z = new Float32Array(n * n), status = new Uint8Array(n * n).fill(1), zeros = new Float32Array(n * n);
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) z[r * n + c] = 0.2 * (10 - r * cell);
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) z[r * n + c] = 0.2 * (10 - r * cell) + 0.1 * (c * cell); // both axes, so a flipped column or row fails
   return { width: n, height: n, cell, x0: 0, y0: 10, z, status, deriveStatus: status.slice(), flowStatus: status.slice(),
     slope: new Float32Array(n * n).fill(20), aspect: zeros, flowDir: zeros, flowAcc: zeros };
 }
@@ -37,8 +37,8 @@ export function run({ canvas, adapter }: CaseContext): CaseResult {
   const data = context.getImageData(0, 0, W, H).data;
   const mirror = buildGroundMirror(t);
   camera.updateMatrixWorld();
-  // Orthographic, tilted a little from the east: in a column of constant north the band's top edge is
-  // the far (x = 0) edge and its bottom edge the near (x = 10) edge, both at the mirror's height there.
+  // Orthographic, tilted a little from the east: in a column of constant north the band's two edges are the
+  // far (x = 0) and near (x = 10) edges, at the mirror's height there.
   const rowOf = (east: number, north: number): number => {
     const hit = pickDown(mirror, east, north);
     if (!hit) return NaN;
@@ -52,7 +52,8 @@ export function run({ canvas, adapter }: CaseContext): CaseResult {
       const clear = data[i] === CLEAR[0] && data[i + 1] === CLEAR[1] && data[i + 2] === CLEAR[2];
       if (!clear) { if (top < 0) top = y; bottom = y; }
     }
-    return { north, px, top, bottom, expectedTop: rowOf(0.01, north), expectedBottom: rowOf(9.99, north) };
+    const far = rowOf(0.01, north), near = rowOf(9.99, north); // which one is on top depends on the east slope
+    return { north, px, top, bottom, expectedTop: Math.min(far, near), expectedBottom: Math.max(far, near) };
   });
   return { probes, grid: terrain.grid };
 }

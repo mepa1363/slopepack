@@ -14,7 +14,7 @@ export interface GpuTerrain {
   mesh: THREE.Mesh;
   /** Grid vertices per side actually drawn. */
   grid: { nx: number; ny: number };
-  /** Replace every height (M3 live grading). Same size as the source grid. */
+  /** Replace every height (M3 live grading). Texture only: M3 must also refresh normals, bounds and the no-data index. */
   setHeights(z: Float32Array): void;
   dispose(): void;
 }
@@ -46,11 +46,17 @@ export function buildGpuTerrain(t: Terrain, capPerSide: number): GpuTerrain {
     }
   }
   const index: number[] = [];
+  // A quad is drawn only if every source cell in its span has data. When the grid is decimated a quad
+  // covers several cells, and bridging a hole between two good corners would draw ground where there is none.
+  const spanOk = (i: number, j: number): boolean => {
+    for (let r = rows[j]!; r <= rows[j + 1]!; r++)
+      for (let c = cols[i]!; c <= cols[i + 1]!; c++) if (!finite(r * t.width + c)) return false;
+    return true;
+  };
   for (let j = 0; j < ny - 1; j++) {
     for (let i = 0; i < nx - 1; i++) {
       const a = j * nx + i, b = a + 1, d = a + nx, e = d + 1;
-      const src = (v: number): number => rows[Math.floor(v / nx)]! * t.width + cols[v % nx]!;
-      if (finite(src(a)) && finite(src(b)) && finite(src(d)) && finite(src(e))) index.push(a, d, b, b, d, e);
+      if (spanOk(i, j)) index.push(a, d, b, b, d, e);
     }
   }
   const geometry = new THREE.BufferGeometry();
