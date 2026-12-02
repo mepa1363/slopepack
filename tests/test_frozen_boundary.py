@@ -67,7 +67,9 @@ OTHER = frozenset(
         "slopepack.design_ops_models",
         "slopepack.field_evidence",
         "slopepack.grading",
+        "slopepack.paint",
         "slopepack.rules",
+        "slopepack.serve",
     }
 )
 
