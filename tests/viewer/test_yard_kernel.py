@@ -7,7 +7,12 @@ from pathlib import Path
 import pytest
 
 VIEWER = Path(__file__).resolve().parents[2] / "viewer"
-TESTS = ["tests/yard/kernel.test.ts", "tests/yard/stamps.test.ts", "tests/yard/cutfill.test.ts"]
+TESTS = [
+    "tests/yard/kernel.test.ts",
+    "tests/yard/stamps.test.ts",
+    "tests/yard/cutfill.test.ts",
+    "tests/yard/walls.test.ts",
+]
 
 
 def test_yard_kernel_unit_tests_pass():
