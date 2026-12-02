@@ -41,6 +41,21 @@ def test_initial_set_is_the_entry_plus_its_static_imports_only() -> None:
     assert initial_files(manifest) == {"assets/app.js", "assets/vendor.js", "assets/shared.js"}
 
 
+def test_the_first_frame_set_adds_the_scene_entry_and_its_static_imports() -> None:
+    manifest, sizes = _fixture()
+    assert initial_files(manifest, "src/small.ts") == {
+        "assets/app.js",
+        "assets/vendor.js",
+        "assets/shared.js",
+        "assets/small.js",
+    }
+    result = evaluate(manifest, sizes, Budget(301_000, 200_000, "src/small.ts"))
+    assert result.initial_bytes == 301_000  # 100 + 100 + 1 + 100 kB
+    assert [f.file for f in result.failures] == ["assets/big.js"]  # big is still lazy
+    over = evaluate(manifest, sizes, Budget(300_999, 400_000, "src/small.ts"))
+    assert [(f.kind, f.bytes) for f in over.failures] == [("initial", 301_000)]
+
+
 def test_initial_total_over_budget_is_one_failure_naming_the_set() -> None:
     manifest, sizes = _fixture()
     result = evaluate(manifest, sizes, Budget(initial_gzip_bytes=150_000, lazy_gzip_bytes=400_000))
@@ -63,19 +78,23 @@ def test_wasm_and_other_assets_are_not_lazy_js_chunks() -> None:
     manifest, sizes = _fixture()
     manifest["x.wasm"] = {"file": "assets/x.wasm"}
     sizes["assets/x.wasm"] = 900_000
-    assert [f.file for f in evaluate(manifest, sizes, BUDGET).failures] == ["assets/big.js"]
+    assert [f.file for f in evaluate(manifest, sizes, Budget(300_000, 200_000)).failures] == [
+        "assets/big.js"
+    ]
 
 
 def test_a_chunk_missing_from_the_sizes_is_an_error_not_a_pass() -> None:
     manifest, sizes = _fixture()
     del sizes["assets/small.js"]
     with pytest.raises(KeyError, match="assets/small.js"):
-        evaluate(manifest, sizes, BUDGET)
+        evaluate(manifest, sizes, Budget(300_000, 200_000))
 
 
 def test_budget_file_follows_adr_0029() -> None:
-    assert BUDGET.initial_gzip_bytes == 300_000
+    # D8: locked at measured + 10 % on the first-3D-frame set (279,756 B gzip at M0).
+    assert BUDGET.initial_gzip_bytes == 308_000
     assert BUDGET.lazy_gzip_bytes == 200_000
+    assert BUDGET.first_frame_entry == "src/studio/scene3d.ts"
 
 
 def test_studio_build_is_inside_its_budgets() -> None:
@@ -94,3 +113,9 @@ def test_studio_build_is_inside_its_budgets() -> None:
         f"initial set {result.initial_bytes} B gzip; lazy {result.lazy_bytes}"
     )  # M0-05 reads this
     assert result.failures == [], "; ".join(str(f) for f in result.failures)
+
+
+def test_a_first_frame_entry_that_is_not_in_the_manifest_is_an_error() -> None:
+    manifest, sizes = _fixture()
+    with pytest.raises(KeyError, match="src/gone.ts"):
+        evaluate(manifest, sizes, Budget(300_000, 200_000, "src/gone.ts"))

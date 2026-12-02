@@ -9,9 +9,9 @@ two of them need the owner:
 
 | Gate condition | Status |
 | --- | --- |
-| The bake-off recorded | **Not done.** The page and harness are ready; the runs on a real laptop, an iPhone on iOS 26, an Android 13 phone and an older iPhone are the owner's. Every row is `unknown`. |
-| The backend decided | **Not done.** Depends on the bake-off. `DEFAULT_CHOICE` in `adapter.ts` is `auto` (WebGPU, falling back to WebGL 2) until then. |
-| Budgets locked in ADR 0029 | **Not done.** Provisional budgets are enforced; locking at measured + 10 % needs the device numbers. |
+| The bake-off recorded | **Half done.** The laptop (Apple M1, real GPU) is recorded in [yard-bakeoff.md](yard-bakeoff.md): WebGPU was equal or faster than the WebGL 2 backend at every load up to 1 million grass blades. The phone runs (iPhone on iOS 26, Android 13, an older iPhone) are the owner's and remain `unknown`. |
+| The backend decided | **Not decided.** The rule is "on any test phone", so the phones decide. The laptop shows no evidence against `auto`, which stays the default. |
+| Budgets locked in ADR 0029 | **Initial budget locked** (D8): 308,000 B gzip on the first-3D-frame set (measured 279,756 B + 10 %), lazy 200,000 B per chunk. Tier numbers stay provisional until the phone rows exist. |
 | Nothing regressed | See the last section. |
 
 ## Pull requests (a stack: each is based on the one before)
@@ -78,20 +78,15 @@ The bake-off scene (terrain, house, 200 plants, 50k TSL grass blades, shadow map
 
 - ![bake-off scene](yard-m0/bakeoff-scene.png)
 
-## What the owner needs to do or decide
+## What is still the owner's
 
-1. **Run the bake-off** on the four devices. Commands and the results table are in
-   [yard-bakeoff.md](yard-bakeoff.md). WebGPU on a phone needs https or `adb reverse`.
-2. **Decide**: (a) a synthetic slope is used, not the owner's lot terrain; (b) the comparison is
-   WebGPURenderer on WebGPU against its own WebGL 2 backend, not the classic `WebGLRenderer`;
-   (c) GPU memory cannot be read from the page, so the 10 % memory rule needs another source.
-3. **Confirm scope**: only Studio's scene moved to the new renderer. The packaged viewer
-   (`src/main.ts`) and the golden renderer (`spatial-renderer.ts`) stay on `WebGLRenderer`
-   because they use `readPixels`, local clip planes and `ShaderMaterial`. Spec §9.4 says phones
-   get "the same renderer" through the packaged viewer, so moving it needs a task (M2-09 is the
-   natural home).
-4. **Bundle budget meaning**: lock the 300 kB at the initial set (101 kB) or at everything the
-   first 3D frame needs (278 kB).
+1. **Run the bake-off on the phones** (an iPhone on iOS 26, an Android 13 phone, one older
+   iPhone). Commands and the results table are in [yard-bakeoff.md](yard-bakeoff.md). WebGPU on a
+   phone needs https or `adb reverse`. These rows decide the backend default and the tier numbers.
+2. **Veto any of D5 to D9** in ADR 0029 that you disagree with. They were decided on your behalf
+   on 2026-12-02: the comparator is WebGPURenderer's own WebGL 2 backend (D5); the terrain stays
+   synthetic (D6); GPU memory is an estimate and frame time decides (D7); the initial budget is
+   308,000 B on the first-3D-frame set (D8); only Studio's scene moved renderer until M2-09 (D9).
 
 ## Known gaps
 

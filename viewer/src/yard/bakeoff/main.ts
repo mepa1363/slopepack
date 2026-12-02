@@ -27,6 +27,8 @@ interface BakeoffResult {
   geometries: number;
   textures: number;
   heapMB: number | null;
+  /** Sum of geometry bytes, the shadow map and the render targets. An estimate, not a reading. */
+  estimatedGpuMB: number;
   gpu: string | null;
   userAgent: string;
   maxTouchPoints: number;
@@ -66,12 +68,37 @@ async function gpuName(backend: "webgpu" | "webgl2", gl: WebGL2RenderingContext 
   }
 }
 
+/**
+ * A rough GPU footprint: every geometry's buffers once, instance matrices, the shadow map, and
+ * six drawing-buffer-sized targets for the colour, depth and ambient-occlusion passes. It is an
+ * estimate for comparing backends on one scene, not a reading of the device's memory.
+ */
+function estimateGpuMB(scene: THREE.Scene, canvas: HTMLCanvasElement): number {
+  const seen = new Set<THREE.BufferGeometry>();
+  let bytes = 0;
+  scene.traverse(object => {
+    const mesh = object as THREE.Mesh;
+    if (mesh.geometry && !seen.has(mesh.geometry)) {
+      seen.add(mesh.geometry);
+      for (const attribute of Object.values(mesh.geometry.attributes)) bytes += (attribute.array as ArrayLike<number> & { byteLength: number }).byteLength;
+      if (mesh.geometry.index) bytes += (mesh.geometry.index.array as { byteLength: number }).byteLength;
+    }
+    const instanced = object as THREE.InstancedMesh;
+    if (instanced.isInstancedMesh) bytes += instanced.instanceMatrix.array.byteLength;
+  });
+  bytes += SHADOW_MAP * SHADOW_MAP * 4;
+  bytes += canvas.width * canvas.height * 4 * 6;
+  return Math.round((bytes / 1048576) * 10) / 10;
+}
+
 async function run(): Promise<void> {
   const params = new URLSearchParams(location.search);
   const requested: Requested = params.get("renderer") === "webgl" ? "webgl" : "webgpu";
   const asked = Number(params.get("seconds") ?? 10);
   const seconds = Number.isFinite(asked) ? Math.max(1, asked) : 10;
   const token = params.get("token");
+  const askedBlades = Number(params.get("blades") ?? GRASS_BLADES);
+  const blades = Number.isFinite(askedBlades) && askedBlades > 0 ? Math.floor(askedBlades) : GRASS_BLADES;
   const card = document.getElementById("card") as HTMLElement;
   const canvas = document.getElementById("c") as HTMLCanvasElement;
   window.__bakeoff = { ready: false, done: false };
@@ -81,7 +108,7 @@ async function run(): Promise<void> {
   renderer.shadowMap.enabled = true;
 
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x556b3f, 0.9), buildSun(), buildTerrain(), buildHouse(), buildPlants(), buildGrass());
+  scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x556b3f, 0.9), buildSun(), buildTerrain(), buildHouse(), buildPlants(), buildGrass(blades));
   const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 400);
 
   // GTAO: a normal + depth pre-pass, then the scene pass lit with the occlusion.
@@ -146,6 +173,7 @@ async function run(): Promise<void> {
     geometries: info.memory.geometries,
     textures: info.memory.textures,
     heapMB: heap === undefined ? null : Math.round(heap / 1048576),
+    estimatedGpuMB: estimateGpuMB(scene, canvas),
     gpu: await gpuName(adapter.backend, gl),
     userAgent: navigator.userAgent,
     maxTouchPoints: navigator.maxTouchPoints,
@@ -155,7 +183,7 @@ async function run(): Promise<void> {
     pixelRatio: renderer.getPixelRatio(),
     drawingBuffer: [canvas.width, canvas.height],
     viewport: [innerWidth, innerHeight],
-    scene: { terrainCells: TERRAIN_CELLS, plants: PLANTS, species: SPECIES, grassBlades: GRASS_BLADES, shadowMap: SHADOW_MAP, gtao: true },
+    scene: { terrainCells: TERRAIN_CELLS, plants: PLANTS, species: SPECIES, grassBlades: blades, shadowMap: SHADOW_MAP, gtao: true },
   };
   window.__bakeoff = { ready: true, done: true, result };
   const json = JSON.stringify(result, null, 2);

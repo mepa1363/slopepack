@@ -1,7 +1,8 @@
 {
-  "unit": "bytes of gzip (level 9) per Vite chunk; the initial set is the entry plus its static imports",
+  "unit": "bytes of gzip (level 9) per Vite chunk; the initial set is the entry, its static imports, and the first 3D frame's chunk with its static imports",
   "policy": "Raising a budget is a recorded decision: change it here and in docs/adr/0029-yard-designer-stack-and-budgets.md (decision 3) in the same PR, with the reason.",
-  "initial_gzip_bytes": 300000,
+  "initial_gzip_bytes": 308000,
   "lazy_gzip_bytes": 200000,
-  "decision": "docs/adr/0029-yard-designer-stack-and-budgets.md decision 3 (initial provisional; M0-05 locks it at measured + 10 %)"
+  "decision": "docs/adr/0029-yard-designer-stack-and-budgets.md decision D8 (locked at measured + 10 %: 279,756 B gzip at M0)",
+  "first_frame_entry": "src/studio/scene3d.ts"
 }

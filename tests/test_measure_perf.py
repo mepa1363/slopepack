@@ -677,3 +677,27 @@ def test_bakeoff_flags_that_would_be_ignored_are_refused(tmp_path) -> None:
     assert perf.main(["--page", "bakeoff", "--out", out, "--device", "phone"]) == 2
     assert perf.main(["--page", "bakeoff", "--out", out, "--real-device"]) == 2
     assert perf.main(["--page", "bakeoff", "--serve", "--out", out]) == 2  # --device is required
+
+
+# ---- bake-off stress and memory estimate -------------------------------------------------------
+
+
+def test_bakeoff_url_carries_the_renderer_seconds_and_optional_blades() -> None:
+    base = "http://127.0.0.1:1/bakeoff.html"
+    assert perf._bakeoff_url(base, "webgpu", 10, None) == f"{base}?renderer=webgpu&seconds=10"
+    assert (
+        perf._bakeoff_url(base, "webgl", 5, 400000)
+        == f"{base}?renderer=webgl&seconds=5&blades=400000"
+    )
+
+
+def test_bakeoff_report_keeps_the_gpu_memory_estimate_labelled_as_one(monkeypatch) -> None:
+    _no_ci(monkeypatch)
+    report = perf.bakeoff_report(_bakeoff_raw(estimatedGpuMB=96.5), **REAL)
+    assert report.measured.estimated_gpu_mb == 96.5
+    assert "estimate" in perf.BakeoffMeasured.model_fields["estimated_gpu_mb"].description.lower()
+
+
+def test_bakeoff_blades_must_be_a_positive_number(tmp_path) -> None:
+    out = str(tmp_path / "x.json")
+    assert perf.main(["--page", "bakeoff", "--out", out, "--blades", "0"]) == 2
