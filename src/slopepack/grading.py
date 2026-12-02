@@ -7,12 +7,14 @@ Layout is the same on both sides: row-major, row 0 is the north edge, heights li
 centres, and a cell is inside a polygon when its centre is (crossing number). Coordinates are
 local metres, float64, in the projected working CRS (EPSG:2955) relative to a pack origin.
 Heights are in the vertical datum of the existing raster (CGVD2013 for HRDEM); this module
-never converts datums, it only subtracts and replaces heights on one grid.
+never converts datums, it only subtracts and replaces heights on one grid. `level_m` and the
+existing raster must share that one reference (the caller converts explicitly or refuses).
 
 Order of effect (spec 5.2): terraces set heights in document order, the last one wins.
 Cells set by a `concept` stamp are labelled so and are excluded from every check.
 """
 
+import math
 from dataclasses import dataclass
 from typing import Literal
 
@@ -50,7 +52,7 @@ class TerraceSpec:
 class Rasterized:
     design: np.ndarray  # float64 (ny, nx): the designed surface
     role: np.ndarray  # uint8: 0 inherited, 1 designed, 2 concept
-    owner: np.ndarray  # int16: index of the stamp that set the cell, or -1
+    owner: np.ndarray  # int32: index of the stamp that set the cell, or -1
 
 
 def points_in_ring(x: np.ndarray, y: np.ndarray, ring: list[Point]) -> np.ndarray:
@@ -73,11 +75,15 @@ def rasterize_stamps(existing: np.ndarray, grid: Grid, specs: list[TerraceSpec])
     """Apply terrace stamps to `existing`. Cells outside every pad keep their existing height."""
     if existing.shape != (grid.ny, grid.nx):
         raise ValueError(f"existing is {existing.shape}, grid is {(grid.ny, grid.nx)}")
+    for spec in specs:
+        if len(spec.ring) < 3 or not math.isfinite(spec.level_m):
+            raise ValueError(f"stamp {spec.id} needs a ring of 3+ points and a finite level_m")
     design = np.array(existing, dtype=np.float64, copy=True)
     role = np.zeros(existing.shape, dtype=np.uint8)
-    owner = np.full(existing.shape, -1, dtype=np.int16)
+    owner = np.full(existing.shape, -1, dtype=np.int32)
     x, y = grid.centres()
-    # concept goes last (spec 5.2), so a designed stamp is never overwritten by a brush
+    # concept goes last (spec 5.2): it overwrites designed cells under it and relabels them
+    # `concept`, so those cells never reach a check. Within a role, document order, last wins.
     order = sorted(range(len(specs)), key=lambda i: specs[i].role == "concept")
     for index in order:
         spec = specs[index]
