@@ -1,0 +1,68 @@
+{
+  "objects": [
+    {
+      "geometry_projected": {
+        "coordinates": [
+          [
+            [
+              705023.5048,
+              5659027.6
+            ],
+            [
+              705023.5048,
+              5659032.4
+            ],
+            [
+              705026.4952,
+              5659032.4
+            ],
+            [
+              705026.4952,
+              5659027.6
+            ],
+            [
+              705023.5048,
+              5659027.6
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "heading_deg": 0.0,
+      "id": "dddddddddddddddddddddddddddddddd",
+      "kind": "deck",
+      "option": "A",
+      "params": {
+        "length_m": {
+          "source": "default",
+          "value": 4.8
+        },
+        "rail": {
+          "source": "default",
+          "value": true
+        },
+        "rail_height_m": {
+          "source": "default",
+          "value": 0.9
+        },
+        "top_m_above_ground": {
+          "source": "default",
+          "value": 0.6
+        },
+        "width_m": {
+          "source": "user-set",
+          "value": 2.9904
+        }
+      },
+      "provenance": {
+        "acquired": "2026-12-01",
+        "method": "Placed on the terrain by clicking in Studio. Footprint from named default dimensions; except the sizes noted below, nothing was typed. sigma_v_m is the vertical sigma of the ground under it. Sizes set in chat: width_m = 2.9904 m.",
+        "sigma_v_m": 0.026,
+        "source": "studio",
+        "status": "designed"
+      },
+      "status": "designed"
+    }
+  ],
+  "text": "I changed Deck 1: width_m 3.60 m - 0.61 m = 2.99 m (2 feet at 0.3048 m per foot (exact)). Checks: 3 pass, 0 fail, 3 unknown. deck_min_setback is unknown: I do not have that rule (deck.min_setback_m is a placeholder). deck_rail_height is unknown: I do not have that rule (deck.rail_height_m is a placeholder)."
+}
