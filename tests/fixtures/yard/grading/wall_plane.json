@@ -1,0 +1,72 @@
+{
+ "note": "Plan M3-05. Plane z = 0.2*y. Pad x in [-4,4], y in [0,5]; downhill wall at y=0 (pad edge e0). Rule 1.2 m (default). Every sample along the wall equals the step (1.0 / 1.4 m): the side points at both ends sit exactly on the pad's x=-4 / x=4 edges, which count as inside (engine `covers`).",
+ "grid": {
+  "x0": -6.0,
+  "yTop": 10.0,
+  "cell": 0.2,
+  "nx": 60,
+  "ny": 75
+ },
+ "plane": {
+  "a": 0.0,
+  "b": 0.2,
+  "c": 0.0
+ },
+ "stamps": [
+  {
+   "id": "t1",
+   "kind": "terrace",
+   "role": "designed",
+   "ring": [
+    [
+     -4,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     4,
+     5
+    ],
+    [
+     -4,
+     5
+    ]
+   ],
+   "level_m": 1.0,
+   "edges": "wwww"
+  }
+ ],
+ "wall_line": [
+  [
+   -4,
+   0
+  ],
+  [
+   4,
+   0
+  ]
+ ],
+ "cases": [
+  {
+   "level_m": 1.0,
+   "height_m": 1.0,
+   "status": "pass",
+   "rule_status": "default",
+   "per_sample_m": 1.0
+  },
+  {
+   "level_m": 1.4,
+   "height_m": 1.4,
+   "status": "fail",
+   "label": "needs a permit / professional review",
+   "per_sample_m": 1.4
+  }
+ ],
+ "band_case": {
+  "level_m": 1.2,
+  "status": "unknown"
+ }
+}

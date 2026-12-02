@@ -112,6 +112,10 @@ class FirePitRules(BaseModel):
     min_clearance_to_fence_m: RuleValue
 
 
+class StepsRules(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    max_riser_m: RuleValue
 class FenceRules(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -136,6 +140,8 @@ class Rules(BaseModel):
     deck: DeckRules | None = None
     pergola: PergolaRules | None = None
     fire_pit: FirePitRules | None = None
+    # Yard Designer grading stamps (M3). Optional, same rule: absent means `unknown`.
+    steps: StepsRules | None = None
     fence: FenceRules | None = None
     shed_pad: ShedPadRules | None = None
 
@@ -149,6 +155,7 @@ class Rules(BaseModel):
             ("deck", self.deck),
             ("pergola", self.pergola),
             ("fire_pit", self.fire_pit),
+            ("steps", self.steps),
             ("fence", self.fence),
             ("shed_pad", self.shed_pad),
         ):
