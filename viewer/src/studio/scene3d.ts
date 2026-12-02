@@ -15,6 +15,7 @@ import type { Visibility, Layer } from "./spatial";
 import { el } from "./ui";
 import { createLoop } from "../yard/render/loop";
 import { createRenderer, rendererChoice, type RenderAdapter } from "../yard/render/adapter";
+import { LAPTOP_DPR, PHONE_DPR, chooseTier, createDprController } from "../yard/render/tiers";
 import { upgradeLegacy } from "../yard/render/legacy";
 import { Sprite } from "three/webgpu";
 
@@ -99,14 +100,33 @@ export async function renderScene(
   // Created last, so an error while building the scene cannot leak a GPU context.
   let adapter: RenderAdapter = await createRenderer(canvas, rendererOptions);
   canvas.dataset.backend = adapter.backend;
+  const phone = matchMedia("(pointer: coarse)").matches && Math.min(innerWidth, innerHeight) < 600;
+  const tier = chooseTier({ backend: adapter.backend, deviceMemory: (navigator as { deviceMemory?: number }).deviceMemory,
+    microBenchMs: undefined, phone });
+  const dprRange = phone ? PHONE_DPR : LAPTOP_DPR;
+  const dprControl = createDprController({ ...dprRange, start: Math.min(devicePixelRatio, dprRange.max) });
+  const showStats = new URLSearchParams(location.search).get("debug") === "perf";
+  const stats = showStats ? el("div", "tier-overlay") : null;
+  if (stats) { stats.setAttribute("aria-hidden", "true"); container.append(stats); }
+  const describe = () => {
+    canvas.dataset.tier = tier;
+    canvas.dataset.dpr = String(dprControl.dpr);
+    if (stats) stats.textContent = `tier ${tier} · dpr ${dprControl.dpr} · ${adapter.backend}`;
+  };
   container.append(labelLayer, noteList);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
   const controls = new OrbitControls(camera, canvas);
   const compass = el("div", "north-indicator", "↑ N");
   container.append(compass);
   let disposed = false, lost = false, drawn = 0, sizedW = 0, sizedH = 0, sizedBy: RenderAdapter | null = null;
-  const drawFrame = () => {
+  let appliedDpr = 0;
+  const drawFrame = (_now: number, dt: number) => {
     if (disposed || lost) return;
+    // Only frames that follow another within a quarter second are a real frame time; the first
+    // frame after idle is not.
+    if (dt > 0 && dt < 250) { dprControl.push(dt); if (dprControl.dpr !== appliedDpr) { appliedDpr = dprControl.dpr; sizedBy = null; } }
+    if (sizedBy !== adapter) adapter.setPixelRatio(dprControl.dpr);
+    describe();
     if (!canvas.clientWidth || !canvas.clientHeight) return;
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
     camera.updateProjectionMatrix();
