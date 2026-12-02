@@ -15,6 +15,7 @@ from shapely.geometry import mapping, shape
 from shapely.ops import unary_union
 
 from slopepack import design
+from slopepack import objects as design_objects
 from slopepack.checkschema import (
     ChecksDoc,
     Conflict,
@@ -339,7 +340,11 @@ def check(
         takeoff_q = _takeoff_total(takeoffs, walls)
         dr_rules = _dr_rules(flat)
         dr = drainage(surface, footprints, terraces, options.keep, dr_rules)
-        option_objects = [o for o in options.objects if o.option == opt]
+        option_objects = [
+            o
+            for o in options.objects
+            if o.option == opt and o.kind not in design_objects.DECORATIVE_KINDS
+        ]
         object_checks = check_objects(option_objects, surface, site, flat, prov)
         if "parcel" not in prov:
             prov["parcel"] = Provenance.model_validate(site["provenance"]["parcel"])
