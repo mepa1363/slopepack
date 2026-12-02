@@ -46,6 +46,5 @@ export function run({ canvas, adapter }: CaseContext): CaseResult {
   };
   return {
     inShadow: red(0, -2), beyondShadow: red(0, -4.5), sunnySide: red(0, 3), sideOfShadow: red(4, -2),
-    frustum: { left: 0 },
   };
 }
