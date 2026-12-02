@@ -233,10 +233,10 @@ class Plant(Request):
 
     id: Identifier
     option: Slot
-    species: Annotated[str, Field(min_length=1, max_length=80)]
+    species: Annotated[str, Field(pattern=r"^[a-z_]{1,40}$")]  # a catalogue id, like an op `kind`
     geometry_projected: PointGeometry
     bed_id: Identifier | None = None
-    params: dict[str, dict] = Field(default_factory=dict)
+    params: dict[str, dict] = Field(default_factory=dict, max_length=0)  # none defined yet
     status: Literal["designed"] = "designed"
     provenance: design_objects.ObjectProvenance
 
@@ -246,14 +246,21 @@ class Plant(Request):
         return self
 
 
+PaintClass = Literal["lawn", "mulch", "gravel", "pavers", "flagstone", "soil"]
+
+
 class Paint(Request):
     """Reference to the paint raster: its hash, its classes and its cell size."""
 
     raster_sha256: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
-    classes: Annotated[
-        list[Annotated[str, Field(pattern=r"^[a-z_]{1,40}$")]], Field(min_length=1, max_length=32)
-    ]
+    classes: Annotated[list[PaintClass], Field(min_length=1, max_length=6)]
     cell_m: Literal[0.1] = 0.1
+
+    @model_validator(mode="after")
+    def unique_classes(self) -> "Paint":
+        if len(set(self.classes)) != len(self.classes):
+            raise ValueError("Each paint class is listed once.")
+        return self
 
 
 class Draft(_DraftV2Body):
@@ -278,9 +285,9 @@ class Draft(_DraftV2Body):
             problems.append("Each stamp must belong to an alternative in this draft.")
         if any(p.option not in self.options for p in self.plants):
             problems.append("Each plant must belong to an alternative in this draft.")
-        beds = {o.id for o in self.objects if o.kind == "planting"}
-        if any(p.bed_id is not None and p.bed_id not in beds for p in self.plants):
-            problems.append("A plant's bed must be a planting bed in this draft.")
+        beds = {(o.id, o.option) for o in self.objects if o.kind == "planting"}
+        if any(p.bed_id is not None and (p.bed_id, p.option) not in beds for p in self.plants):
+            problems.append("A plant's bed must be a planting bed in the same alternative.")
         if len(set(self.tombstones)) != len(self.tombstones) or set(self.tombstones) & set(live):
             problems.append("A removed ID stays removed: it is listed once and never in use.")
         if problems:
@@ -437,7 +444,10 @@ def save_draft(
         updated, undo, redo = redo[-1], [*undo, original], redo[:-1]
     elif action == "import":
         imported, _features = imported_options(lot)
-        updated = imported.model_dump(mode="json")
+        updated = {
+            **imported.model_dump(mode="json"),
+            "tombstones": original.get("tombstones", []),  # a removed id stays removed (D15)
+        }
         undo, redo = [*undo, original], []
     elif action == "edit" and draft is not None:
         updated = draft.model_dump(mode="json")
@@ -465,6 +475,17 @@ def save_draft(
 
 
 def write_options(path: Path, draft: Draft) -> tuple[Options, dict[str, str]]:
+    if (
+        getattr(draft, "stamps", None)
+        or getattr(draft, "plants", None)
+        or getattr(draft, "paint", None)
+    ):
+        # Grading stamps, plants and paint reach the engine in M3 to M5. Until then a check
+        # that ignored them would look complete when it is not.
+        raise StudioError(
+            "not_supported",
+            "Stamps, plants and paint are not part of the feasibility checks yet.",
+        )
     layers: dict[str, list[dict]] = {"terraces": [], "walls": [], "keep": [], "objects": []}
     mapping: dict[str, dict[int, str]] = {layer: {} for layer in layers}
     for feature in draft.features:

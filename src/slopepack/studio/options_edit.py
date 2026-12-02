@@ -45,9 +45,14 @@ def create_option(
         if duplicate_of is not None:
             _require(draft, duplicate_of)
             label = name or f"{draft.options[duplicate_of]} copy"[:256]
-            for kind in ("features", "objects"):
+            copied: dict[str, str] = {}
+            for kind in ("features", "objects", "stamps", "plants"):
                 for item in [i for i in data[kind] if i.get("option") == duplicate_of]:
-                    data[kind].append({**item, "id": new_id(), "option": slot})
+                    copied[item["id"]] = new_id()
+                    data[kind].append({**item, "id": copied[item["id"]], "option": slot})
+            for plant in data["plants"]:
+                if plant["option"] == slot and plant.get("bed_id") in copied:
+                    plant["bed_id"] = copied[plant["bed_id"]]
         data["options"][slot] = label
         created.append(slot)
         return Draft.model_validate(data)
@@ -71,7 +76,7 @@ def delete_option(lot: LotPaths, job: Job, expected: int, slot: Slot) -> dict:
         _require(draft, slot)
         data = draft.model_dump(mode="json")
         del data["options"][slot]
-        for kind in ("features", "objects"):
+        for kind in ("features", "objects", "stamps", "plants"):
             data[kind] = [i for i in data[kind] if i.get("option") != slot]
         return Draft.model_validate(data)
 
