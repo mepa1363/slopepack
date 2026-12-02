@@ -1,9 +1,9 @@
 // MaterialRegistry (spec §8.2, M2-02). Geometry names a kind; this table says what it looks like.
-// A spec is plain data so it can be tested without a GPU; stylized.ts turns a spec into a node
-// material. Colours are UI guide §2.2. Kinds the guide gives no colour for are marked `inferred`
-// in the comment, never silently defaulted: getSpec throws on a kind it does not know.
-import { OBJECT_KINDS, PAINT_CLASSES, SCENE_KINDS, STAMP_KINDS } from "../../catalog/kinds.ts";
-import type { MaterialKind } from "../../catalog/kinds.ts";
+// (Spec §8.3.) A spec is plain data so it can be tested without a GPU; stylized.ts turns a spec into a node
+// material. Colours are UI guide §2.2. Kinds the guide gives no colour for borrow the nearest §2.2
+// colour and say so in a comment; getSpec throws on a kind it does not know, it never defaults.
+import { FEATURE_MATERIALS, OBJECT_KINDS, PAINT_CLASSES, SCENE_KINDS, STAMP_KINDS } from "../../catalog/kinds.ts";
+import type { FeatureMaterial, MaterialKind } from "../../catalog/kinds.ts";
 
 export type MaterialTier = "stylized" | "realistic";
 export const TIERS_OF_MATERIAL: readonly MaterialTier[] = ["stylized", "realistic"];
@@ -22,7 +22,9 @@ export interface MaterialSpec {
 const S = (base: string, extra: Partial<MaterialSpec> = {}) => ({ base, bands: 3 as const, ...extra });
 
 const STYLIZED: Record<MaterialKind, Omit<MaterialSpec, "kind">> = {
-  // Ground classes. Painted lawn takes the "gentle" green; slope classes override it per cell.
+  // Ground classes: no §2.2 colour for mulch, gravel, flagstone, soil, painted lawn or the terrace
+  // stamp, so they borrow: mulch/soil the topsoil browns, gravel/flagstone the step greys, painted
+  // lawn the "gentle" green (slope classes override it per cell), the terrace the level lawn green.
   terrace: S("#AED487"),
   lawn: S("#97C173"), mulch: S("#86603F"), gravel: S("#C9BFB0"), pavers: S("#DCCDB4"),
   flagstone: S("#B9AE9E"), soil: S("#7A573C"),
@@ -34,8 +36,11 @@ const STYLIZED: Record<MaterialKind, Omit<MaterialSpec, "kind">> = {
   deck_top: S("#C9935F"), deck_side: S("#9C6A44"), deck_board: S("#7A5234"), timber: S("#6B4A33"),
   house_wall_front: S("#F3E8D6"), house_wall_side: S("#E8D9C2"), roof: S("#6F8594"), house_opening: S("#4F6B7A"),
   canopy: S("#6E9E50"), canopy_highlight: S("#8DB86B"), hedge: S("#5E8C4A"), blossom: S("#C9A3D6"),
-  // The HRDEM context skirt (M2-01b) reads as unmeasured detail: a washed section colour, hatched.
-  skirt: S("#C29470", { hatch: true, opacity: 0.6 }),
+  // The HRDEM context skirt (spec §8.2): darker and desaturated ground. Measured data at a coarser
+  // cell, so no estimate hatch. §2.2 has no colour for it: a muted green, an inferred choice.
+  skirt: S("#6F7F5E"),
+  // Feature material "other": a neutral grey, an inferred choice (§2.2 names none).
+  other: S("#B9AE9E"),
 };
 
 const KINDS: readonly MaterialKind[] = [...STAMP_KINDS, ...OBJECT_KINDS, ...PAINT_CLASSES, ...SCENE_KINDS];
@@ -44,7 +49,13 @@ export function allKinds(): MaterialKind[] {
   return Object.keys(STYLIZED) as MaterialKind[];
 }
 
-export function getSpec(kind: string, tier: MaterialTier): MaterialSpec {
+/** Draft v1/v2 feature materials, by the kind that draws them. */
+export const FEATURE_MATERIAL_KIND: Record<FeatureMaterial, MaterialKind> = {
+  lawn: "lawn_gentle", patio: "patio", bed: "mulch", block: "wall_face", boulder: "step_side",
+  timber: "timber", house: "house_wall_front", deck: "deck_top", tree: "canopy", other: "other",
+};
+
+export function getSpec(kind: MaterialKind | (string & {}), tier: MaterialTier): MaterialSpec {
   const found = (STYLIZED as Record<string, Omit<MaterialSpec, "kind"> | undefined>)[kind];
   if (!found) throw new Error(`no material for kind "${kind}"`);
   const spec: MaterialSpec = { kind: kind as MaterialKind, ...found };
@@ -54,3 +65,4 @@ export function getSpec(kind: string, tier: MaterialTier): MaterialSpec {
 // Every catalogued kind must have a spec, checked at load: a kind added to the catalogue without a
 // look fails here, in node and in the browser, not as a grey mesh.
 for (const kind of KINDS) getSpec(kind, "stylized");
+for (const m of FEATURE_MATERIALS) if (!KINDS.includes(FEATURE_MATERIAL_KIND[m])) throw new Error(`feature material ${m} maps to an unknown kind`);

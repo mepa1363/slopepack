@@ -22,4 +22,7 @@ def test_an_unknown_case_is_an_error_not_a_pass() -> None:
 def test_stylized_material_is_banded_not_smooth() -> None:
     # M2-02: a lit sphere in the toon material shows at most 3 colours (3 bands, no specular).
     data = run_case("materials")
-    assert 1 <= data["distinctColours"] <= 3, data["colours"]
+    assert data["distinctColours"] == 3, data["colours"]
+    # the lit band is base #97C173 (151, 193, 115) times the light: it never exceeds it
+    r, g, b = data["brightest"]
+    assert r <= 151 + 2 and g <= 193 + 2 and b <= 115 + 2 and g > r > b, data["brightest"]

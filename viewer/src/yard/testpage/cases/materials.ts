@@ -6,7 +6,7 @@ import type { CaseContext, CaseResult } from "../main";
 
 export function run({ canvas, adapter }: CaseContext): CaseResult {
   const scene = new THREE.Scene();
-  const sun = new THREE.DirectionalLight(0xffffff, 3);
+  const sun = new THREE.DirectionalLight(0xffffff, 1);
   sun.position.set(3, 4, 5);
   scene.add(sun);
   scene.add(new THREE.Mesh(new THREE.SphereGeometry(2, 64, 48), getMaterial("lawn_gentle", "stylized")));
@@ -24,5 +24,7 @@ export function run({ canvas, adapter }: CaseContext): CaseResult {
     if (data[i] === 255 && data[i + 1] === 0 && data[i + 2] === 255) continue; // clear colour
     colours.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
   }
-  return { distinctColours: colours.size, colours: [...colours].slice(0, 12) };
+  let brightest = [0, 0, 0];
+  for (const c of colours) { const v = c.split(",").map(Number); if (v[0] + v[1] + v[2] > brightest[0] + brightest[1] + brightest[2]) brightest = v; }
+  return { distinctColours: colours.size, colours: [...colours].slice(0, 12), brightest };
 }

@@ -5,6 +5,7 @@ import { MeshToonNodeMaterial } from "three/webgpu";
 import { fract, positionWorld } from "three/tsl";
 import { getSpec } from "./registry.ts";
 import type { MaterialTier } from "./registry.ts";
+import type { MaterialKind } from "../../catalog/kinds.ts";
 
 let gradient: THREE.DataTexture | null = null;
 function bands(): THREE.DataTexture {
@@ -19,8 +20,8 @@ function bands(): THREE.DataTexture {
 const cache = new Map<string, MeshToonNodeMaterial>();
 
 /** One shared material per (kind, tier). Callers must not mutate or dispose it. */
-export function getMaterial(kind: string, tier: MaterialTier): MeshToonNodeMaterial {
-  const key = `${tier}:${kind}`;
+export function getMaterial(kind: MaterialKind | (string & {}), tier: MaterialTier): MeshToonNodeMaterial {
+  const key = `${getSpec(kind, tier).aliasOf ?? tier}:${kind}`; // an alias shares its source's material
   let material = cache.get(key);
   if (!material) {
     const spec = getSpec(kind, tier);
