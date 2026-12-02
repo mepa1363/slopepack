@@ -85,8 +85,25 @@ class Value(BaseModel):
     text: Annotated[StrictStr | None, Field(max_length=500, min_length=1)] = None
 
 
-class Values(RootModel[dict[str, Value]]):
-    root: Annotated[dict[str, Value], Field(max_length=16)]
+class Values(
+    RootModel[
+        dict[
+            Annotated[str, StringConstraints(pattern=r"^(delta_)?[a-z_]{1,40}$", strict=True)],
+            Value,
+        ]
+    ]
+):
+    root: Annotated[
+        dict[
+            Annotated[str, StringConstraints(pattern=r"^(delta_)?[a-z_]{1,40}$", strict=True)],
+            Value,
+        ],
+        Field(
+            description="Parameter name to Value. A map: the keys are free, the values are checked.",
+            max_length=16,
+            title="Values",
+        ),
+    ]
 
 
 class Position(RootModel[list[StrictFloat]]):

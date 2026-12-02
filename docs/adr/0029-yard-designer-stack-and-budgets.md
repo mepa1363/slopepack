@@ -126,6 +126,18 @@ Schema notes (M1-01): the schema is `schema/design_ops.schema.json`. Every objec
 reserved word in the generated code. Date patterns use `[0-9]`, because `\d` matches more digits in
 Python than in JavaScript.
 
+Apply notes (M1-03): `design_ops.apply` and `applyOp` refuse the same ops with the same codes. The
+Python side also runs `Draft.model_validate` on the result as a backstop, which adds the list caps
+(for example 100 objects, 2000 plants) and the footprint-versus-size check. To keep the TypeScript
+preview from accepting what the server refuses, both sides enforce the coordinate bounds, the
+`level_m` range, "a bed and its plants stay in one option", and "a new size needs the new
+footprint in the same op" (`length_m`, `width_m` and `diameter_m` change only together with
+`geometry_projected`). The chat grounding check in `validate` only requires that `text` is present
+(and refuses `src: "user"` from chat). The full ADR 0025 rule (the number appears in the user's
+words) stays in `editops.py`/`grounding.py`, and the M1-07 compile step is where it is enforced.
+`engine` and `text` sources are stored as `user-set` params. A paint stroke is refused
+`not_implemented` until M5.
+
 ## Unfreezing schedule (ADR 0021 boundary)
 
 | Module | Unfreezes in | Why |

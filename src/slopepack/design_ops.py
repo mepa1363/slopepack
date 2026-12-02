@@ -1,10 +1,12 @@
 """Design ops: parse (and, from M1-03, validate and apply) the hand-edit op log (ADR 0029)."""
 
+import copy
 import json
 from typing import Any
 
 from pydantic import ValidationError
 
+from slopepack import objects as _objects
 from slopepack.design_ops_models import DesignOp
 
 
@@ -44,12 +46,6 @@ def parse_op(raw: Any) -> dict:
 # on the result, which checks more than TypeScript does; parity fixtures hold only ops both accept.
 # ---------------------------------------------------------------------------------------------
 
-import copy  # noqa: E402
-
-from pydantic import ValidationError as _PydanticError  # noqa: E402
-
-from slopepack import objects as _objects  # noqa: E402
-
 CODES = (
     "unknown_id",
     "removed_id",
@@ -65,6 +61,7 @@ CODES = (
 )
 OBJECT_KINDS = tuple(_objects.KINDS)
 _LISTS = ("features", "objects", "stamps", "plants")
+SIZE_PARAMS = ("length_m", "width_m", "diameter_m")
 
 
 class OpRefused(Exception):
@@ -97,6 +94,8 @@ def validate(op: Any) -> dict:
         data = parse_op(op)
     except OpInvalid as err:
         raise _refuse("invalid", str(err)) from err
+    if data["op"] == "batch" and any(leaf["origin"] != data["origin"] for leaf in data["ops"]):
+        raise _refuse("invalid", "Every op in a batch has the batch's origin.")
     if _grounding_problems(data):
         raise _refuse(
             "ungrounded_number", "A chat number needs the user's own words (src `text` and `text`)."
@@ -138,6 +137,26 @@ def _find(doc: dict, ident: str) -> tuple[str, dict]:
                     )
                 return name, item
     raise _refuse("unknown_id", "That item is not in this design.")
+
+
+def _check_geometry_bounds(geometry: dict) -> None:
+    """The same bounds as design._coordinates_are_projected: EPSG:2955 metres."""
+    coordinates = geometry["coordinates"]
+    points = (
+        [coordinates]
+        if geometry["type"] == "Point"
+        else coordinates
+        if geometry["type"] == "LineString"
+        else [p for ring in coordinates for p in ring]
+    )
+    for east, north in points:
+        if not (100_000 <= east <= 1_000_000 and 0 <= north <= 10_000_000):
+            raise _refuse("invalid", "Use projected EPSG:2955 metre coordinates.")
+
+
+def _check_level(level: Any) -> None:
+    if isinstance(level, bool) or not isinstance(level, (int, float)) or not -1000 < level < 10_000:
+        raise _refuse("invalid", "`level_m` must be a number from -1000 to 10000.")
 
 
 def _require_option(doc: dict, slot: str) -> None:
@@ -183,6 +202,7 @@ def _add(doc: dict, op: dict) -> None:
         raise _refuse("not_supported", f"`{kind}` is not an object kind.")
     if not _geometry_fits(target, kind, op["geometry_projected"]):
         raise _refuse("missing_geometry", f"A {target} needs a geometry of the right type.")
+    _check_geometry_bounds(op["geometry_projected"])
     values = op["values"]
     if target == "object":
         defaults = _kind_params(kind)
@@ -210,9 +230,7 @@ def _add(doc: dict, op: dict) -> None:
             raise _refuse("not_a_param", "A terrace stamp has one param, `level_m`.")
         if "level_m" not in values:
             raise _refuse("invalid", "A terrace stamp needs `level_m`.")
-        level = values["level_m"]["v"]
-        if isinstance(level, bool) or not isinstance(level, (int, float)):
-            raise _refuse("invalid", "`level_m` must be a number.")
+        _check_level(values["level_m"]["v"])
         doc["stamps"].append(
             {
                 "id": ident,
@@ -256,12 +274,17 @@ def _update(doc: dict, op: dict) -> None:
         raise _refuse("invalid", "An update must change something.")
     if "option" in op:
         _require_option(doc, op["option"])
+        in_bed = name == "plants" and item.get("bed_id") is not None
+        has_plants = name == "objects" and any(p.get("bed_id") == item["id"] for p in doc["plants"])
+        if op["option"] != item["option"] and (in_bed or has_plants):
+            raise _refuse("invalid", "A bed and its plants stay in one option.")
         item["option"] = op["option"]
     if "geometry_projected" in op:
         kind = {"stamps": "terrace", "plants": "plant"}.get(name, item.get("kind", ""))
         target = {"stamps": "stamp", "plants": "plant", "objects": "object"}[name]
         if not _geometry_fits(target, kind, op["geometry_projected"]):
             raise _refuse("missing_geometry", "That geometry does not fit this item.")
+        _check_geometry_bounds(op["geometry_projected"])
         item["geometry_projected"] = op["geometry_projected"]
     if "heading_deg" in op:
         if name != "objects":
@@ -277,8 +300,10 @@ def _update(doc: dict, op: dict) -> None:
         ):
             raise _refuse("invalid", "A plant's bed must be a planting bed in the same option.")
         item["bed_id"] = bed
-    names = list(values)
-    for key in names:
+    sizes = [k for k in values if k.removeprefix("delta_") in SIZE_PARAMS]
+    if name == "objects" and sizes and "geometry_projected" not in op:
+        raise _refuse("invalid", "A new size needs the new footprint in the same op.")
+    for key in list(values):
         base = key[len("delta_") :] if key.startswith("delta_") else key
         if base != key and base in values:
             raise _refuse("invalid", f"`{base}` and `{key}` in one update.")
@@ -296,6 +321,8 @@ def _update(doc: dict, op: dict) -> None:
             _check_value_type(item["kind"], base, new, old)
         elif isinstance(new, bool) or not isinstance(new, (int, float)):
             raise _refuse("invalid", f"`{base}` must be a number.")
+        if name == "stamps":
+            _check_level(new)
         item["params"][base] = {
             "value": new,
             "source": "default" if values[key]["src"] == "default" and key == base else "user-set",
@@ -304,7 +331,7 @@ def _update(doc: dict, op: dict) -> None:
 
 def _remove(doc: dict, op: dict) -> None:
     name, item = _find(doc, op["id"])
-    if name == "objects" and any(p["bed_id"] == item["id"] for p in doc["plants"]):
+    if name == "objects" and any(p.get("bed_id") == item["id"] for p in doc["plants"]):
         raise _refuse("bed_in_use", "Remove the plants in this bed first.")
     doc[name] = [i for i in doc[name] if i["id"] != item["id"]]
     doc["tombstones"].append(item["id"])
@@ -313,12 +340,12 @@ def _remove(doc: dict, op: dict) -> None:
 def _set_option(doc: dict, op: dict) -> None:
     action, slot = op["action"], op["slot"]
     if action == "create":
-        if slot in doc["options"] or "name" not in op:
+        if slot in doc["options"] or not op.get("name", "").strip():
             raise _refuse("invalid", "Create needs a free slot and a name.")
         doc["options"][slot] = op["name"]
     elif action == "rename":
         _require_option(doc, slot)
-        if "name" not in op:
+        if not op.get("name", "").strip():
             raise _refuse("invalid", "Rename needs a name.")
         doc["options"][slot] = op["name"]
     elif action == "delete":
@@ -370,7 +397,7 @@ def apply(doc: dict, op: Any) -> dict:
 
     try:
         Draft.model_validate(work)
-    except _PydanticError as err:
+    except ValidationError as err:
         raise _refuse(
             "invalid", str(err).splitlines()[1] if len(str(err).splitlines()) > 1 else str(err)
         ) from err

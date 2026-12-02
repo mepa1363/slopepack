@@ -241,6 +241,184 @@
    "plants": [],
    "paint": null,
    "tombstones": []
+  },
+  "with_deck": {
+   "version": 3,
+   "units": "m",
+   "crs": "EPSG:2955",
+   "vertical_datum": "CGVD2013",
+   "options": {
+    "A": "Patio"
+   },
+   "features": [],
+   "objects": [
+    {
+     "id": "00000000000000000000000000000053",
+     "kind": "deck",
+     "option": "A",
+     "heading_deg": 0,
+     "geometry_projected": {
+      "type": "Polygon",
+      "coordinates": [
+       [
+        [
+         705023.2,
+         5659022.6
+        ],
+        [
+         705023.2,
+         5659027.4
+        ],
+        [
+         705026.8,
+         5659027.4
+        ],
+        [
+         705026.8,
+         5659022.6
+        ],
+        [
+         705023.2,
+         5659022.6
+        ]
+       ]
+      ]
+     },
+     "params": {
+      "length_m": {
+       "value": 4.8,
+       "source": "default"
+      },
+      "width_m": {
+       "value": 3.6,
+       "source": "default"
+      },
+      "top_m_above_ground": {
+       "value": 0.6,
+       "source": "default"
+      },
+      "rail": {
+       "value": true,
+       "source": "default"
+      },
+      "rail_height_m": {
+       "value": 0.9,
+       "source": "default"
+      }
+     },
+     "status": "designed",
+     "provenance": {
+      "source": "studio",
+      "method": "x",
+      "acquired": "2026-12-02",
+      "status": "designed",
+      "sigma_v_m": null
+     }
+    }
+   ],
+   "stamps": [],
+   "plants": [],
+   "paint": null,
+   "tombstones": []
+  },
+  "with_bed_two_options": {
+   "version": 3,
+   "units": "m",
+   "crs": "EPSG:2955",
+   "vertical_datum": "CGVD2013",
+   "options": {
+    "A": "Patio",
+    "B": "Spare"
+   },
+   "features": [],
+   "objects": [
+    {
+     "id": "00000000000000000000000000000053",
+     "kind": "planting",
+     "option": "A",
+     "heading_deg": 0,
+     "geometry_projected": {
+      "type": "Polygon",
+      "coordinates": [
+       [
+        [
+         705002,
+         5659022
+        ],
+        [
+         705012,
+         5659022
+        ],
+        [
+         705012,
+         5659030
+        ],
+        [
+         705002,
+         5659030
+        ],
+        [
+         705002,
+         5659022
+        ]
+       ]
+      ]
+     },
+     "params": {
+      "length_m": {
+       "value": 3.0,
+       "source": "default"
+      },
+      "width_m": {
+       "value": 1.2,
+       "source": "default"
+      },
+      "species_class": {
+       "value": "shrub",
+       "source": "default"
+      },
+      "mature_height_m": {
+       "value": 1.0,
+       "source": "default"
+      }
+     },
+     "status": "designed",
+     "provenance": {
+      "source": "studio",
+      "method": "x",
+      "acquired": "2026-12-02",
+      "status": "designed",
+      "sigma_v_m": null
+     }
+    }
+   ],
+   "stamps": [],
+   "plants": [
+    {
+     "id": "00000000000000000000000000000052",
+     "option": "A",
+     "species": "saskatoon",
+     "geometry_projected": {
+      "type": "Point",
+      "coordinates": [
+       705005.5,
+       5659026.25
+      ]
+     },
+     "bed_id": "00000000000000000000000000000053",
+     "params": {},
+     "status": "designed",
+     "provenance": {
+      "source": "studio",
+      "method": "x",
+      "acquired": "2026-12-02",
+      "status": "designed",
+      "sigma_v_m": null
+     }
+    }
+   ],
+   "paint": null,
+   "tombstones": []
   }
  },
  "cases": [
@@ -917,6 +1095,329 @@
     ]
    },
    "code": "no_option"
+  },
+  {
+   "name": "id_reused_copy",
+   "doc": "with_stamp",
+   "op": {
+    "op": "set_option",
+    "op_id": "00000000000000000000000000000024",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "action": "copy",
+    "slot": "B",
+    "from_slot": "A",
+    "id_map": {
+     "00000000000000000000000000000051": "00000000000000000000000000000051"
+    }
+   },
+   "code": "id_reused"
+  },
+  {
+   "name": "delta_and_base",
+   "doc": "with_stamp",
+   "op": {
+    "op": "update",
+    "op_id": "00000000000000000000000000000025",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "id": "00000000000000000000000000000051",
+    "values": {
+     "level_m": {
+      "v": 1,
+      "src": "user"
+     },
+     "delta_level_m": {
+      "v": 1,
+      "src": "user"
+     }
+    }
+   },
+   "code": "invalid"
+  },
+  {
+   "name": "delta_on_bool",
+   "doc": "with_deck",
+   "op": {
+    "op": "update",
+    "op_id": "00000000000000000000000000000026",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "id": "00000000000000000000000000000053",
+    "values": {
+     "delta_rail": {
+      "v": 1,
+      "src": "user"
+     }
+    }
+   },
+   "code": "invalid"
+  },
+  {
+   "name": "heading_on_stamp",
+   "doc": "with_stamp",
+   "op": {
+    "op": "update",
+    "op_id": "00000000000000000000000000000027",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "id": "00000000000000000000000000000051",
+    "heading_deg": 10
+   },
+   "code": "invalid"
+  },
+  {
+   "name": "bed_option_change",
+   "doc": "with_bed_two_options",
+   "op": {
+    "op": "update",
+    "op_id": "00000000000000000000000000000028",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "id": "00000000000000000000000000000053",
+    "option": "B"
+   },
+   "code": "invalid"
+  },
+  {
+   "name": "size_without_footprint",
+   "doc": "with_deck",
+   "op": {
+    "op": "update",
+    "op_id": "00000000000000000000000000000029",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "id": "00000000000000000000000000000053",
+    "values": {
+     "delta_length_m": {
+      "v": 0.4,
+      "src": "user"
+     }
+    }
+   },
+   "code": "invalid"
+  },
+  {
+   "name": "coordinates_out_of_bounds",
+   "doc": "empty",
+   "op": {
+    "op": "add",
+    "op_id": "00000000000000000000000000000014",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "target": "stamp",
+    "id": "00000000000000000000000000000060",
+    "kind": "terrace",
+    "option": "A",
+    "geometry_projected": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        1,
+        1
+       ],
+       [
+        2,
+        1
+       ],
+       [
+        2,
+        2
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        1,
+        1
+       ]
+      ]
+     ]
+    },
+    "values": {
+     "level_m": {
+      "v": 1091.9,
+      "src": "default"
+     }
+    }
+   },
+   "code": "invalid"
+  },
+  {
+   "name": "level_out_of_range",
+   "doc": "empty",
+   "op": {
+    "op": "add",
+    "op_id": "00000000000000000000000000000014",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "target": "stamp",
+    "id": "00000000000000000000000000000060",
+    "kind": "terrace",
+    "option": "A",
+    "geometry_projected": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        705002,
+        5659022
+       ],
+       [
+        705012,
+        5659022
+       ],
+       [
+        705012,
+        5659030
+       ],
+       [
+        705002,
+        5659030
+       ],
+       [
+        705002,
+        5659022
+       ]
+      ]
+     ]
+    },
+    "values": {
+     "level_m": {
+      "v": 99999,
+      "src": "user"
+     }
+    }
+   },
+   "code": "invalid"
+  },
+  {
+   "name": "blank_option_name",
+   "doc": "empty",
+   "op": {
+    "op": "set_option",
+    "op_id": "0000000000000000000000000000002a",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "action": "create",
+    "slot": "B",
+    "name": " "
+   },
+   "code": "invalid"
+  },
+  {
+   "name": "mixed_batch_origin",
+   "doc": "empty",
+   "op": {
+    "op": "batch",
+    "op_id": "0000000000000000000000000000002b",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "ops": [
+     {
+      "op": "add",
+      "op_id": "00000000000000000000000000000014",
+      "origin": "chat",
+      "at": "2026-12-02",
+      "target": "stamp",
+      "id": "00000000000000000000000000000060",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "values": {
+       "level_m": {
+        "v": 1091.9,
+        "src": "default"
+       }
+      }
+     }
+    ]
+   },
+   "code": "invalid"
+  },
+  {
+   "name": "chat_batch_leaf_ungrounded",
+   "doc": "empty",
+   "op": {
+    "op": "batch",
+    "op_id": "0000000000000000000000000000002c",
+    "origin": "chat",
+    "at": "2026-12-02",
+    "ops": [
+     {
+      "op": "add",
+      "op_id": "00000000000000000000000000000014",
+      "origin": "chat",
+      "at": "2026-12-02",
+      "target": "stamp",
+      "id": "00000000000000000000000000000060",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "values": {
+       "level_m": {
+        "v": 1,
+        "src": "user"
+       }
+      }
+     }
+    ]
+   },
+   "code": "ungrounded_number"
   }
  ]
 }

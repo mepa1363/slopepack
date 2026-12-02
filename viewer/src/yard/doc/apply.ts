@@ -29,6 +29,10 @@ function leavesOf(op: Json): Json[] {
 export function validate(op: unknown): DesignOp {
   const problems = validateOp(op);
   if (problems.length) throw refuse("invalid", problems.join("; "));
+  const batch = op as Json;
+  if (batch.op === "batch" && batch.ops.some((leaf: Json) => leaf.origin !== batch.origin)) {
+    throw refuse("invalid", "Every op in a batch has the batch's origin.");
+  }
   for (const leaf of leavesOf(op as Json)) {
     if (leaf.origin !== "chat") continue;
     for (const value of Object.values((leaf.values ?? {}) as Record<string, Json>)) {
@@ -39,6 +43,21 @@ export function validate(op: unknown): DesignOp {
   }
   return op as DesignOp;
 }
+
+function checkBounds(geometry: Json): void {
+  const c = geometry.coordinates;
+  const points: number[][] = geometry.type === "Point" ? [c] : geometry.type === "LineString" ? c : (c as number[][][]).flat();
+  for (const [east, north] of points) {
+    if (!(east >= 100_000 && east <= 1_000_000 && north >= 0 && north <= 10_000_000)) throw refuse("invalid", "Use projected EPSG:2955 metre coordinates.");
+  }
+}
+
+function checkLevel(level: unknown): void {
+  if (!isNumber(level) || !(level > -1000 && level < 10_000)) throw refuse("invalid", "`level_m` must be a number from -1000 to 10000.");
+}
+
+const SIZE_PARAMS = ["length_m", "width_m", "diameter_m"];
+const blank = (name: unknown): boolean => typeof name !== "string" || name.trim() === "";
 
 const provenance = (op: Json): Json => ({
   source: "studio", method: op.note ?? `design op (${op.origin})`, acquired: op.at, status: "designed", sigma_v_m: null,
@@ -86,6 +105,7 @@ function add(doc: Json, op: Json): void {
   if (target === "stamp" && kind !== "terrace") throw refuse("not_supported", `A ${kind} stamp is not supported yet.`);
   if (target === "object" && !Object.hasOwn(OBJECT_PARAMS, kind)) throw refuse("not_supported", `\`${kind}\` is not an object kind.`);
   if (!geometryFits(target, kind, op.geometry_projected)) throw refuse("missing_geometry", `A ${target} needs a geometry of the right type.`);
+  checkBounds(op.geometry_projected);
   if (target === "object") {
     const expected = OBJECT_PARAMS[kind];
     for (const name of Object.keys(values)) if (!Object.hasOwn(expected, name)) throw refuse("not_a_param", `\`${name}\` is not a ${kind} param.`);
@@ -102,7 +122,7 @@ function add(doc: Json, op: Json): void {
   } else if (target === "stamp") {
     if (Object.keys(values).some((name) => name !== "level_m")) throw refuse("not_a_param", "A terrace stamp has one param, `level_m`.");
     if (!Object.hasOwn(values, "level_m")) throw refuse("invalid", "A terrace stamp needs `level_m`.");
-    if (!isNumber(values.level_m.v)) throw refuse("invalid", "`level_m` must be a number.");
+    checkLevel(values.level_m.v);
     doc.stamps.push({
       id, kind: "terrace", option: op.option, geometry_projected: op.geometry_projected,
       params: { level_m: param(values.level_m) }, status: "designed", provenance: provenance(op),
@@ -126,12 +146,16 @@ function update(doc: Json, op: Json): void {
   }
   if ("option" in op) {
     requireOption(doc, op.option);
+    const inBed = list === "plants" && item.bed_id != null;
+    const hasPlants = list === "objects" && doc.plants.some((p: Json) => p.bed_id === item.id);
+    if (op.option !== item.option && (inBed || hasPlants)) throw refuse("invalid", "A bed and its plants stay in one option.");
     item.option = op.option;
   }
   if ("geometry_projected" in op) {
     const kind = list === "stamps" ? "terrace" : list === "plants" ? "plant" : item.kind;
     const target = list === "stamps" ? "stamp" : list === "plants" ? "plant" : "object";
     if (!geometryFits(target, kind, op.geometry_projected)) throw refuse("missing_geometry", "That geometry does not fit this item.");
+    checkBounds(op.geometry_projected);
     item.geometry_projected = op.geometry_projected;
   }
   if ("heading_deg" in op) {
@@ -143,6 +167,8 @@ function update(doc: Json, op: Json): void {
     if (!bedFits(doc, op.bed_id, item.option)) throw refuse("invalid", "A plant's bed must be a planting bed in the same option.");
     item.bed_id = op.bed_id;
   }
+  const sized = Object.keys(values).some((key) => SIZE_PARAMS.includes(key.replace(/^delta_/, "")));
+  if (list === "objects" && sized && !("geometry_projected" in op)) throw refuse("invalid", "A new size needs the new footprint in the same op.");
   for (const key of Object.keys(values)) {
     const isDelta = key.startsWith("delta_");
     const base = isDelta ? key.slice("delta_".length) : key;
@@ -157,6 +183,7 @@ function update(doc: Json, op: Json): void {
     }
     if (list === "objects") checkType(item.kind, base, next, typeof old === "boolean" ? "bool" : typeof old === "string" ? "text" : "number");
     else if (!isNumber(next)) throw refuse("invalid", `\`${base}\` must be a number.`);
+    if (list === "stamps") checkLevel(next);
     item.params[base] = { value: next, source: values[key].src === "default" && !isDelta ? "default" : "user-set" };
   }
 }
@@ -173,11 +200,11 @@ function remove(doc: Json, op: Json): void {
 function setOption(doc: Json, op: Json): void {
   const { action, slot } = op;
   if (action === "create") {
-    if (Object.hasOwn(doc.options, slot) || op.name === undefined) throw refuse("invalid", "Create needs a free slot and a name.");
+    if (Object.hasOwn(doc.options, slot) || blank(op.name)) throw refuse("invalid", "Create needs a free slot and a name.");
     doc.options[slot] = op.name;
   } else if (action === "rename") {
     requireOption(doc, slot);
-    if (op.name === undefined) throw refuse("invalid", "Rename needs a name.");
+    if (blank(op.name)) throw refuse("invalid", "Rename needs a name.");
     doc.options[slot] = op.name;
   } else if (action === "delete") {
     requireOption(doc, slot);
@@ -199,7 +226,7 @@ function setOption(doc: Json, op: Json): void {
     const fresh = Object.values(idMap);
     const taken = new Set([...liveIds(doc as Doc), ...doc.tombstones]);
     if (new Set(fresh).size !== fresh.length || fresh.some((id) => taken.has(id))) throw refuse("id_reused", "A copied item needs a new, unused id.");
-    doc.options[slot] = op.name ?? `${doc.options[source]} copy`.slice(0, 256);
+    doc.options[slot] = op.name ?? Array.from(`${doc.options[source]} copy`).slice(0, 256).join("");
     for (const [list, item] of originals) {
       const clone = structuredClone(item);
       clone.id = idMap[item.id];
