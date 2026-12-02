@@ -3,7 +3,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Pack, Point } from "../pack";
 import { designHeightAt } from "../options";
 import { formatHeight, relativeHeightAt } from "../probe";
-import { buildMassing, type MassingLabel, type MassingLayer } from "./massing.ts";
+import { buildMassing, type MassingLabel, type MassingLayer } from "../yard/scene/massing.ts";
 import {
   buildObjects, CLICK_DRAG_M, headingToward, objectCentre, rotatePointsAbout, translatePoints,
   type LocalObject, type ObjectScene,
