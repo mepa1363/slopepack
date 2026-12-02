@@ -60,7 +60,7 @@ class Rasterized:
     design: np.ndarray  # float64 (ny, nx): the designed surface
     role: np.ndarray  # uint8: 0 inherited, 1 designed, 2 concept
     owner: np.ndarray  # int32: index of the stamp whose pad set the cell, or -1 (batter: -1)
-    # per stamp: False when its batter ran to the grid border without meeting the ground (the
+    # per stamp: False when its batter ran to the grid border without reaching the ground (the
     # ground is steeper than the batter, or the grid is too small), so volumes are understated
     daylit: list[bool]
 
@@ -178,11 +178,11 @@ def cut_fill_design(
         raise ValueError("design, role and surface must share one grid")
     concept = int((role == ROLE_CONCEPT).sum())
     if not all(daylit):
-        # a batter that never meets the ground would understate both volumes: say unknown.
+        # a batter that never reaches the ground would understate both volumes: say unknown.
         # (Over-cautious for a concept stamp's batter, which feeds no check; never optimistic.)
         result = VolumeResult(
             None, None, None, None, None, None, 0.0, 0.0, 0.0,
-            reason="a batter does not meet the existing ground inside the grid",
+            reason="a batter does not reach the existing ground inside the grid",
         )  # fmt: skip
         result.details["concept_cells"] = float(concept)
         return result

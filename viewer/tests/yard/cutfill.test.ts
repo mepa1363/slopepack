@@ -52,7 +52,7 @@ test("a batter that never daylights, or a no-data cell, gives unknown like the e
   const steep = run("batter_steep.json");
   const r = prismCutFill(steep.existing, steep.out.design, steep.out.role, steep.g, steep.out.daylit);
   assert.deepEqual([r.cut, r.fill], [null, null]);
-  assert.match(r.reason as string, /does not meet/);
+  assert.match(r.reason as string, /does not reach/);
 
   const { g, existing, out } = run("terrace_plane.json");
   const holey = existing.slice();

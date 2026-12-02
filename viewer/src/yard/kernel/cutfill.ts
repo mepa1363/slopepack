@@ -44,7 +44,7 @@ export function prismCutFill(
   }
   const base = { cutArea: cutCells * area, fillArea: fillCells * area, conceptCells };
   if (!daylit.every(Boolean))
-    return { cut: null, fill: null, reason: "a batter does not meet the existing ground inside the grid", ...base };
+    return { cut: null, fill: null, reason: "a batter does not reach the existing ground inside the grid", ...base };
   if (noData)
     return { cut: null, fill: null, reason: `${(noData * area).toFixed(2)} m2 of the design is outside the DEM or has no data`, ...base };
   return { cut: cut * area, fill: fill * area, reason: null, ...base };

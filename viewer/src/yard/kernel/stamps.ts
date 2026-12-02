@@ -22,7 +22,7 @@ export interface Rasterized {
   design: Float64Array; // always float64: an absolute level (~1050 m) loses mm in float32
   role: Uint8Array; // 0 inherited, 1 designed, 2 concept
   owner: Int32Array; // index of the stamp whose pad set the cell, or -1 (batter cells: -1)
-  /** false when the stamp's batter ran to the grid border without meeting the ground */
+  /** false when the stamp's batter ran to the grid border without reaching the ground */
   daylit: boolean[];
 }
 

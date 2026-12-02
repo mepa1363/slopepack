@@ -251,4 +251,4 @@ def test_a_batter_that_never_daylights_makes_cut_fill_unknown():
     surface = surface_of(fx, grid)
     out = rasterize_stamps(surface.z, grid, specs_of(fx))
     got = cut_fill_design(surface, out.design, out.role, out.daylit)
-    assert got.cut is None and got.fill is None and "does not meet" in got.reason
+    assert got.cut is None and got.fill is None and "does not reach" in got.reason
