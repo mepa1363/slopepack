@@ -224,3 +224,5 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
 - Markers and draped lines are placed with the full-resolution heights (plus 0.12 to 0.2 m); on a decimated tier of a rough lot they can sink under the drawn grid. Numbers are unaffected: they come from the full-resolution Terrain, never from the mesh or the mirror.
 - `setHeights` updates the height texture only. M3 must also refresh normals, bounds and the no-data index.
 - Deferred: the HRDEM context skirt (a data-pipeline change: `steps/dem.py`, `package.py`, `packschema.py`; owner question on whether it shows in Orbit) and a WebGPU pixel check (headless has no usable WebGPU).
+
+**M2-08 notes (measure).** `interact/measure.ts` is the maths only (full-resolution Terrain, bilinear, `unknown` with a reason, slope sigma, `basis: inferred` when an end rests on an interpolated cell). The Plan/Orbit pick-two-points tool and the on-canvas readout are not built; they need the M2-07 TruthChip and M2-04 wiring. Heights are relative to the pack origin; the UI adds `origin.h`. The exact-answer test was written together with the implementation, not shown failing first.
