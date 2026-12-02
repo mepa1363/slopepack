@@ -1,11 +1,11 @@
 {
- "note": "Plan M3-03. Flat ground z=0; 4x4 pad x,y in [0,4] raised to 1.0; all edges batter 3:1 (H:V). Cell 0.1 m so cell centres sit 1.5 m out on the midline.",
+ "note": "Plan M3-03. Flat ground z=0; 4x4 pad x,y in [0,4] raised to 1.0; all edges batter 3:1 (H:V). 0.2 m cell: centres fall at x=-1.5 (1.5 m out, plan probe) and never on a pad edge. design_sum/changed_cells are regression checksums produced by tests/yard/regen_grading_fixtures.py, not independent answers; the probes are the analytic answers.",
  "grid": {
   "x0": -5.0,
   "yTop": 9.0,
-  "cell": 0.1,
-  "nx": 140,
-  "ny": 140
+  "cell": 0.2,
+  "nx": 70,
+  "ny": 70
  },
  "plane": {
   "a": 0.0,
@@ -42,28 +42,28 @@
  ],
  "expected": {
   "probe": {
-   "x": -1.45,
-   "y": 2.05,
-   "design": 0.5166666666666666,
-   "note": "d = 1.45 m out; level - d/ratio"
+   "x": -1.5,
+   "y": 2.1,
+   "design": 0.5,
+   "note": "1.5 m out: 1.0 - 1.5/3"
   },
-  "midline_y": 2.05,
-  "last_changed_x": -2.95,
-  "first_unchanged_x": -3.05,
+  "midline_y": 2.1,
+  "last_changed_x": -2.9,
+  "first_unchanged_x": -3.1,
   "mixed": {
    "edges": "wbbb",
    "wall_side_probe": {
-    "x": 2.05,
-    "y": -1.45,
+    "x": 2.1,
+    "y": -1.5,
     "design": 0.0
    },
    "batter_side_probe": {
-    "x": 2.05,
-    "y": 5.45,
-    "design": 0.5166666666666666
+    "x": 2.1,
+    "y": 5.5,
+    "design": 0.5
    }
   },
-  "design_sum": 4942.511483461169,
-  "changed_cells": 9228
+  "design_sum": 1235.624376589562,
+  "changed_cells": 2316
  }
 }

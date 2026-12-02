@@ -57,7 +57,10 @@ class TerraceSpec:
 class Rasterized:
     design: np.ndarray  # float64 (ny, nx): the designed surface
     role: np.ndarray  # uint8: 0 inherited, 1 designed, 2 concept
-    owner: np.ndarray  # int32: index of the stamp that set the cell, or -1
+    owner: np.ndarray  # int32: index of the stamp whose pad set the cell, or -1 (batter: -1)
+    # per stamp: False when its batter ran to the grid border without meeting the ground (the
+    # ground is steeper than the batter, or the grid is too small), so volumes are understated
+    daylit: list[bool]
 
 
 def points_in_ring(x: np.ndarray, y: np.ndarray, ring: list[Point]) -> np.ndarray:
@@ -105,6 +108,8 @@ def _batter(
     edges = _edge_letters(spec)
     if "b" not in edges:
         return np.zeros(existing.shape, dtype=bool), existing
+    if not (math.isfinite(spec.batter_ratio) and spec.batter_ratio > 0):
+        raise ValueError(f"batter_ratio of {spec.id} must be a finite number above 0")
     n = len(spec.ring)
     dist = np.stack(
         [_segment_distance(x, y, spec.ring[i], spec.ring[(i + 1) % n]) for i in range(n)]
@@ -118,7 +123,7 @@ def _batter(
     fill = np.maximum(existing, spec.level_m - slope)
     cut = np.minimum(existing, spec.level_m + slope)
     shaped = np.where(existing <= spec.level_m, fill, cut)
-    return use & (shaped != existing), shaped
+    return use & np.isfinite(existing) & (shaped != existing), shaped
 
 
 def rasterize_stamps(existing: np.ndarray, grid: Grid, specs: list[TerraceSpec]) -> Rasterized:
@@ -131,6 +136,7 @@ def rasterize_stamps(existing: np.ndarray, grid: Grid, specs: list[TerraceSpec])
     design = np.array(existing, dtype=np.float64, copy=True)
     role = np.zeros(existing.shape, dtype=np.uint8)
     owner = np.full(existing.shape, -1, dtype=np.int32)
+    daylit = [True] * len(specs)
     x, y = grid.centres()
     # concept goes last (spec 5.2): it overwrites designed cells under it and relabels them
     # `concept`, so those cells never reach a check. Within a role, document order, last wins.
@@ -140,9 +146,18 @@ def rasterize_stamps(existing: np.ndarray, grid: Grid, specs: list[TerraceSpec])
         pad = points_in_ring(x, y, spec.ring)
         daylight, shaped = _batter(existing, x, y, spec, pad)
         mark = ROLE_CONCEPT if spec.role == "concept" else ROLE_DESIGNED
+        edge = (
+            daylight[0, :].any()
+            or daylight[-1, :].any()
+            or daylight[:, 0].any()
+            or daylight[:, -1].any()
+        )
+        daylit[index] = not edge
+        # a batter never rewrites a cell that a pad (any stamp's) has already set
+        daylight &= owner == -1
         design[daylight] = shaped[daylight]
         role[daylight] = mark
         design[pad] = spec.level_m
         role[pad] = mark
         owner[pad] = index
-    return Rasterized(design=design, role=role, owner=owner)
+    return Rasterized(design=design, role=role, owner=owner, daylit=daylit)

@@ -21,7 +21,9 @@ export interface TerraceSpec {
 export interface Rasterized {
   design: Float64Array; // always float64: an absolute level (~1050 m) loses mm in float32
   role: Uint8Array; // 0 inherited, 1 designed, 2 concept
-  owner: Int32Array; // index of the stamp that set the cell, or -1
+  owner: Int32Array; // index of the stamp whose pad set the cell, or -1 (batter cells: -1)
+  /** false when the stamp's batter ran to the grid border without meeting the ground */
+  daylit: boolean[];
 }
 
 export function rasterizeStamps(existing: HeightArray, g: Grid, specs: TerraceSpec[]): Rasterized {
@@ -32,6 +34,7 @@ export function rasterizeStamps(existing: HeightArray, g: Grid, specs: TerraceSp
   const design = Float64Array.from(existing); // existing and level_m share one vertical reference
   const role = new Uint8Array(existing.length);
   const owner = new Int32Array(existing.length).fill(-1);
+  const daylit: boolean[] = specs.map(() => true);
   // concept goes last (spec 5.2): it overwrites designed cells under it and relabels them
   // `concept`; within a role, document order, last wins.
   const order = specs
@@ -46,6 +49,8 @@ export function rasterizeStamps(existing: HeightArray, g: Grid, specs: TerraceSp
     const ratio = spec.batter_ratio ?? 3;
     const mark = spec.role === "concept" ? ROLE_CONCEPT : ROLE_DESIGNED;
     const hasBatter = edges.includes("b");
+    if (hasBatter && !(Number.isFinite(ratio) && ratio > 0))
+      throw new Error(`batter_ratio of ${spec.id} must be a finite number above 0`);
     for (let r = 0; r < g.ny; r++)
       for (let c = 0; c < g.nx; c++) {
         const [x, y] = cellCentre(g, r, c);
@@ -70,10 +75,13 @@ export function rasterizeStamps(existing: HeightArray, g: Grid, specs: TerraceSp
         const slope = batterD / ratio;
         const ex = existing[i];
         const shaped = ex <= spec.level_m ? Math.max(ex, spec.level_m - slope) : Math.min(ex, spec.level_m + slope);
-        if (shaped === ex) continue;
+        if (!Number.isFinite(ex) || shaped === ex) continue;
+        if (r === 0 || r === g.ny - 1 || c === 0 || c === g.nx - 1) daylit[index] = false;
+        // a batter never rewrites a cell that a pad (any stamp's) has already set
+        if (owner[i] !== -1) continue;
         design[i] = shaped;
         role[i] = mark;
       }
   }
-  return { design, role, owner };
+  return { design, role, owner, daylit };
 }

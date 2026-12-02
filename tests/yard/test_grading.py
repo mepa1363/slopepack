@@ -126,3 +126,56 @@ def test_whole_raster_checksums_match_the_shared_fixture():
         out = rasterize_stamps(existing, grid, specs_of(fx))
         assert abs(float(out.design.sum()) - fx["expected"]["design_sum"]) < 1e-9
         assert int((out.design != existing).sum()) == fx["expected"]["changed_cells"]
+
+
+def _run(name: str):
+    fx = load(name)
+    grid = grid_of(fx)
+    existing = plane(fx, grid)
+    return fx, grid, existing, rasterize_stamps(existing, grid, specs_of(fx))
+
+
+def test_cut_batter_rises_from_the_pad_to_the_ground():
+    fx, grid, _, out = _run("batter_cut.json")
+    e = fx["expected"]
+    assert abs(probe(grid, out.design, e["probe"]["x"], e["probe"]["y"]) - 1.5) < 1e-9
+    assert probe(grid, out.design, e["last_changed_x"], e["midline_y"]) < 2.0
+    assert probe(grid, out.design, e["first_unchanged_x"], e["midline_y"]) == 2.0
+    assert list(out.daylit) == e["daylit"]
+
+
+def test_a_batter_that_never_meets_the_ground_is_flagged_not_daylit():
+    fx, _, _, out = _run("batter_steep.json")
+    assert list(out.daylit) == fx["expected"]["daylit"]
+
+
+def test_a_batter_never_overwrites_another_stamps_pad():
+    fx, grid, _, out = _run("batter_two_stamps.json")
+    assert int((out.owner == 0).sum()) == fx["expected"]["a_cells"]
+    assert np.all(out.design[out.owner == 0] == 2.0)
+    assert np.all(out.design[out.owner == 1] == 0.5)
+
+
+def test_no_data_cells_stay_inherited_and_a_bad_ratio_is_refused():
+    import pytest
+
+    fx = load("batter_flat.json")
+    grid = grid_of(fx)
+    existing = plane(fx, grid)
+    existing[row_of(grid, 2.1), col_of(grid, -1.5)] = np.nan
+    out = rasterize_stamps(existing, grid, specs_of(fx))
+    r, c = row_of(grid, 2.1), col_of(grid, -1.5)
+    assert np.isnan(out.design[r, c]) and out.role[r, c] == 0
+    spec = specs_of(fx)[0]
+    for ratio in (0.0, -3.0, float("nan")):
+        bad = TerraceSpec(spec.id, spec.ring, spec.level_m, edges="bbbb", batter_ratio=ratio)
+        with pytest.raises(ValueError):
+            rasterize_stamps(plane(fx, grid), grid, [bad])
+
+
+def row_of(grid: Grid, y: float) -> int:
+    return round((grid.y_top - y) / grid.cell - 0.5)
+
+
+def col_of(grid: Grid, x: float) -> int:
+    return round((x - grid.x0) / grid.cell - 0.5)

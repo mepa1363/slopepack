@@ -113,3 +113,48 @@ test("whole-raster checksums equal the Python values in the shared fixtures (1e-
     assert.equal(changed, fx.expected.changed_cells, name);
   }
 });
+
+function runFx(name: string) {
+  const fx = load(name);
+  const g: Grid = fx.grid;
+  const existing = planeOf(fx, g);
+  return { fx, g, existing, out: rasterizeStamps(existing, g, specsOf(fx)) };
+}
+
+test("cut batter rises from the pad to the ground (shared fixture)", () => {
+  const { fx, g, out } = runFx("batter_cut.json");
+  const e = fx.expected;
+  assert.ok(Math.abs(probe(g, out.design, e.probe.x, e.probe.y) - 1.5) < 1e-9);
+  assert.ok(probe(g, out.design, e.last_changed_x, e.midline_y) < 2);
+  assert.equal(probe(g, out.design, e.first_unchanged_x, e.midline_y), 2);
+  assert.deepEqual(out.daylit, e.daylit);
+});
+
+test("a batter that never meets the ground is flagged not daylit", () => {
+  const { fx, out } = runFx("batter_steep.json");
+  assert.deepEqual(out.daylit, fx.expected.daylit);
+});
+
+test("a batter never overwrites another stamp's pad", () => {
+  const { fx, out } = runFx("batter_two_stamps.json");
+  let a = 0;
+  for (let i = 0; i < out.owner.length; i++) {
+    if (out.owner[i] === 0) { a++; assert.equal(out.design[i], 2); }
+    if (out.owner[i] === 1) assert.equal(out.design[i], 0.5);
+  }
+  assert.equal(a, fx.expected.a_cells);
+});
+
+test("no-data cells stay inherited and a bad ratio is refused", () => {
+  const fx = load("batter_flat.json");
+  const g: Grid = fx.grid;
+  const ex = planeOf(fx, g);
+  const col = Math.round((-1.5 - g.x0) / g.cell - 0.5);
+  const row = Math.round((g.yTop - 2.1) / g.cell - 0.5);
+  ex[row * g.nx + col] = NaN;
+  const out = rasterizeStamps(ex, g, specsOf(fx));
+  assert.ok(Number.isNaN(out.design[row * g.nx + col]));
+  assert.equal(out.role[row * g.nx + col], 0);
+  for (const ratio of [0, -3, NaN])
+    assert.throws(() => rasterizeStamps(planeOf(fx, g), g, [{ ...specsOf(fx)[0], edges: "bbbb", batter_ratio: ratio }]));
+});
