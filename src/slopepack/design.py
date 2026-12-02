@@ -130,8 +130,21 @@ def cut_fill(surface: Surface, terrace: Terrace, keep: BaseGeometry | None) -> V
     geom = effective_geometry(terrace, keep)
     if geom.is_empty:
         return VolumeResult(0.0, 0.0, 0.0, 0.0, (0.0, 0.0), (0.0, 0.0), 0.0, 0.0, 0.0)
-    cell_area = surface.cell**2
     rows, cols, frac = _coverage(surface, geom)
+    return volume_result(surface, rows, cols, frac, terrace.level_m, "the terrace")
+
+
+def volume_result(
+    surface: Surface,
+    rows: np.ndarray,
+    cols: np.ndarray,
+    frac: np.ndarray,
+    level: "float | np.ndarray",
+    label: str,
+) -> VolumeResult:
+    """Cut and fill over the listed cells (each weighted by `frac`) against a design height that
+    is one level or one height per cell, with the 2-sigma ranges of `cut_fill`."""
+    cell_area = surface.cell**2
     h, w = surface.z.shape
     inside = (rows >= 0) & (rows < h) & (cols >= 0) & (cols < w)
     z = np.full(rows.size, np.nan)
@@ -145,9 +158,9 @@ def cut_fill(surface: Surface, terrace: Terrace, keep: BaseGeometry | None) -> V
     if uncovered > 1e-9:
         return VolumeResult(
             None, None, None, None, None, None, changed, inferred, uncovered,
-            reason=f"{uncovered:.2f} m2 of the terrace is outside the DEM or has no data",
+            reason=f"{uncovered:.2f} m2 of {label} is outside the DEM or has no data",
         )  # fmt: skip
-    dz = z - terrace.level_m
+    dz = z - level
     sig = surface.sigmas
     length = max(surface.cell, CORR_LENGTH_M)
     roof = mask == 2
