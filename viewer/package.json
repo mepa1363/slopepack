@@ -5,21 +5,26 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && vite build --config vite.studio.config.ts && vite build --config vite.bakeoff.config.ts && vite build --config vite.hatchtest.config.ts && vite build --config vite.losstest.config.ts",
+    "build": "tsc --noEmit && vite build && vite build --config vite.studio.config.ts && vite build --config vite.bakeoff.config.ts && vite build --config vite.hatchtest.config.ts && vite build --config vite.losstest.config.ts && vite build --config vite.yardtest.config.ts",
     "typecheck": "tsc --noEmit",
     "build:spatial": "tsc --noEmit && vite build --config vite.spatial.config.ts",
-    "test": "node --test tests/massing.test.ts tests/objects3d.test.ts tests/selection.test.ts tests/drawing.test.ts tests/summary-text.test.ts tests/yard/loop.test.ts tests/yard/adapter.test.ts tests/yard/legacy.test.ts tests/yard/tiers.test.ts tests/yard/schema.test.ts tests/yard/parity.test.ts tests/yard/history.test.ts tests/yard/sync.test.ts tests/yard/recovery.test.ts tests/yard/kernel.test.ts tests/yard/stamps.test.ts",
+    "test": "node --test tests/*.test.ts tests/yard/*.test.ts",
     "build:bakeoff": "tsc --noEmit && vite build --config vite.bakeoff.config.ts",
     "build:losstest": "tsc --noEmit && vite build --config vite.losstest.config.ts",
+    "build:yardtest": "tsc --noEmit && vite build --config vite.yardtest.config.ts",
     "build:hatchtest": "tsc --noEmit && vite build --config vite.hatchtest.config.ts",
     "gen:ops": "node scripts/gen-ops.mjs"
   },
   "dependencies": {
     "@solidjs/web": "2.0.4",
+    "@three.ez/instanced-mesh": "0.3.16",
     "@ui-sdk/core": "0.1.0-beta.17",
     "@ui-sdk/solid": "0.1.0-beta.17",
+    "camera-controls": "3.1.2",
     "solid-js": "2.0.4",
-    "three": "0.187.0"
+    "suncalc": "1.9.0",
+    "three": "0.187.0",
+    "three-mesh-bvh": "0.10.0"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "3.0.1",
