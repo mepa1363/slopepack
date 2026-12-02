@@ -1,0 +1,43 @@
+{
+  "op": "add",
+  "op_id": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a",
+  "origin": "hand",
+  "at": "2026-12-02",
+  "target": "stamp",
+  "id": "1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b",
+  "kind": "terrace",
+  "option": "A",
+  "geometry_projected": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          700000,
+          5660000
+        ],
+        [
+          700004,
+          5660000
+        ],
+        [
+          700004,
+          5660006
+        ],
+        [
+          700000,
+          5660006
+        ],
+        [
+          700000,
+          5660000
+        ]
+      ]
+    ]
+  },
+  "values": {
+    "level_m": {
+      "v": 1091.9,
+      "src": "default"
+    }
+  }
+}

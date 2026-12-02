@@ -59,7 +59,15 @@ ALLOWED_UNFROZEN = frozenset(
 # unclassified: the CLI entry point (a known exception, see the docstring), the supported `field`
 # command's module (reached only through cli.py and frozen modules), and the rules data package
 # (read by file path, not imported).
-OTHER = frozenset({"slopepack.cli", "slopepack.field_evidence", "slopepack.rules"})
+OTHER = frozenset(
+    {
+        "slopepack.cli",
+        "slopepack.design_ops",
+        "slopepack.design_ops_models",
+        "slopepack.field_evidence",
+        "slopepack.rules",
+    }
+)
 
 # The frozen modules importing `slopepack.cli` loads today. Remove entries as the CLI goes lazy.
 KNOWN_CLI_REACHES = frozenset(
