@@ -19,9 +19,17 @@ export async function run({ canvas, adapter }: CaseContext): Promise<CaseResult>
   const polar = rig.polar();
   await rig.setMode("plan", false);
   const plan = state();
+  await rig.setMode("plan", false);
+  await rig.rotate(0.8, 0.5); // a drag in Plan must not tilt the camera
+  rig.update(0);
+  const planAfterRotate = state();
   await rig.setMode("walk", false);
-  rig.update(0.016);
+  const before = rig.camera.position.x;
+  rig.press("d");
+  rig.update(1);
+  const strafeRightDx = rig.camera.position.x - before;
+  rig.press(null);
   const walk = state();
   rig.dispose();
-  return { orbit, plan, walk, polar, groundAtCentre: ground(10, -15) };
+  return { orbit, plan, planAfterRotate, strafeRightDx, walk, polar, groundAtCentre: ground(10, -15) };
 }
