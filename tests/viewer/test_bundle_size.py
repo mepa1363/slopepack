@@ -23,10 +23,10 @@ def test_studio_build_emits_javascript_chunks():
     assert CHUNKS, "no Studio JS chunks were built"
 
 
-# Known blocker: three.js ships as one ~533 kB ES module after tree-shaking, so no bundler
+# Known blocker: three.js ships as one ~591 kB chunk at r187 after tree-shaking, so no bundler
 # option can split it. Strict xfail keeps it visible and fails the moment it gets under 500 kB.
 KNOWN_OVERSIZE = pytest.mark.xfail(
-    strict=True, reason="three.js alone is ~533 kB minified and is a single module"
+    strict=True, reason="three.js alone is ~591 kB minified in one chunk"
 )
 
 

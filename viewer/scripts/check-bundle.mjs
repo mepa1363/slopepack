@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 /** @typedef {{ name: string, prefix: string, suffix: string, maxBytes: number }} Budget */
 
 const POLICY = "Raising a ceiling is a recorded decision: change it in viewer/bundle-budget.json " +
-  "and docs/HOMEOWNER_PLAN.md (decision 3) in the same PR, with the reason.";
+  "and docs/adr/0029-yard-designer-stack-and-budgets.md (decision 3) in the same PR, with the reason.";
 const fmt = (n) => n.toLocaleString("en-US");
 
 /**

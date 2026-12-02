@@ -1,9 +1,9 @@
 {
   "unit": "bytes: raw minified output as Vite reports it (1 kB = 1000 bytes), not gzip",
   "dir": "studio-dist/assets",
-  "policy": "Raising a ceiling is a recorded decision: change it here and in docs/HOMEOWNER_PLAN.md (decision 3) in the same PR, with the reason.",
+  "policy": "Raising a ceiling is a recorded decision: change it here and in docs/adr/0029-yard-designer-stack-and-budgets.md (decision 3) in the same PR, with the reason.",
   "budgets": [
-    { "name": "three", "prefix": "three-", "suffix": ".js", "maxBytes": 540000,
-      "decision": "docs/HOMEOWNER_PLAN.md decision 3" }
+    { "name": "three", "prefix": "three-", "suffix": ".js", "maxBytes": 592000,
+      "decision": "docs/adr/0029-yard-designer-stack-and-budgets.md decision 3 (temporary until M0-03)" }
   ]
 }

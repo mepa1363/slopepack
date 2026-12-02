@@ -16,11 +16,11 @@
     "@ui-sdk/core": "0.1.0-beta.17",
     "@ui-sdk/solid": "0.1.0-beta.17",
     "solid-js": "2.0.4",
-    "three": "0.180.0"
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "3.0.1",
-    "@types/three": "0.180.0",
+    "@types/three": "0.187.0",
     "typescript": "5.6.3",
     "vite": "8.4.0"
   }

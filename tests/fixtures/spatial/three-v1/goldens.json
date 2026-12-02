@@ -2,7 +2,7 @@
   "eye-level": {
     "accepted_surface_sha256": "e10c8b7ad29564266b69ce2c21b683fa2ab0112de97dfa91734fcf9f9e55b417",
     "backend": {
-      "adapter_sha256": "91f48a28febfe8076f139073f016da79914ad4fff0638f28e99a9121b0b463d1",
+      "adapter_sha256": "c65e3de8259e082f5244e02aee5e5f6cc5f6368c574110112d11e8e2a67ae6f6",
       "chromium": "159.0.8154.6",
       "name": "three",
       "settings": {
@@ -13,10 +13,11 @@
           "--enable-unsafe-swiftshader"
         ],
         "device_pixel_ratio": 1,
+        "shadow_bias": -0.001,
         "shadow_map": "Basic",
         "tone_mapping": "ACESFilmic"
       },
-      "three": "170"
+      "three": "187"
     },
     "camera_id": "camera:eye-level",
     "camera_sha256": "327895e98c614874caabdc0f257cf45a087f698233292db70f383d51fdfb65cd",
@@ -83,7 +84,7 @@
       "clay": {
         "encoding": "sRGB PNG",
         "file": "clay.png",
-        "sha256": "80d52b86062c119192de2d718ff7b2e01b80f6e8ca09c4933146d23eede4b8ce"
+        "sha256": "1c95e2faedc7f0e8675710c2a62c9d0d7a5331a7803bb02f53a1ee427e2a24b1"
       },
       "depth": {
         "encoding": "little-endian float32 axial metres",
@@ -103,7 +104,7 @@
       "rgb": {
         "encoding": "sRGB PNG",
         "file": "rgb.png",
-        "sha256": "7f6acf72e593798a15aa7d77fffc485c77fd3e619a04db210d70edfcb61f9d25"
+        "sha256": "839cb8eff4c2c41959e29b4b339f069948c0d098ee441d1b73e0b7d28bdd9567"
       },
       "semantic_id": {
         "encoding": "little-endian uint16",
@@ -117,15 +118,15 @@
       }
     },
     "pixel_origin": "top-left",
-    "revision_sha256": "fefbdf6d7a89baebe953c1518fe71ca64de2d219afc3ce67609b1e39a3d7eb0b",
-    "source_manifest_sha256": "b6c5bb045533280bae9a2ac9318cade8511815a4598737a71bda7e1d09dc1e90",
+    "revision_sha256": "72be4bac940b0fe30e5cc8e09cb122cd1ee649cd7c5ec7269095d735adb23a65",
+    "source_manifest_sha256": "db8b87e3c058e723ca9f2b58ea830cf160cadad33494f96cd887f8060ec2461c",
     "version": 1,
     "width_px": 500
   },
   "overview": {
     "accepted_surface_sha256": "e10c8b7ad29564266b69ce2c21b683fa2ab0112de97dfa91734fcf9f9e55b417",
     "backend": {
-      "adapter_sha256": "91f48a28febfe8076f139073f016da79914ad4fff0638f28e99a9121b0b463d1",
+      "adapter_sha256": "c65e3de8259e082f5244e02aee5e5f6cc5f6368c574110112d11e8e2a67ae6f6",
       "chromium": "159.0.8154.6",
       "name": "three",
       "settings": {
@@ -136,10 +137,11 @@
           "--enable-unsafe-swiftshader"
         ],
         "device_pixel_ratio": 1,
+        "shadow_bias": -0.001,
         "shadow_map": "Basic",
         "tone_mapping": "ACESFilmic"
       },
-      "three": "170"
+      "three": "187"
     },
     "camera_id": "camera:overview",
     "camera_sha256": "5fc615b12ee5d34f1b89839cb482f351a088b3e3df919541f22e0f181ffe8856",
@@ -206,7 +208,7 @@
       "clay": {
         "encoding": "sRGB PNG",
         "file": "clay.png",
-        "sha256": "e23690ce6310b568400189829adacebbeffcfc8d65004562b071c95556b05ac0"
+        "sha256": "5128f6f2660e30aa3e0b4010d80084a2ae4f88720399a506b7bb98a91f773dcd"
       },
       "depth": {
         "encoding": "little-endian float32 axial metres",
@@ -226,7 +228,7 @@
       "rgb": {
         "encoding": "sRGB PNG",
         "file": "rgb.png",
-        "sha256": "03acc9a859c4c32af27befb69e8e85a7d0f628bf683f719af8fe1cbf701bed1d"
+        "sha256": "40d5b4b18705fa409165ed3087b18c417be7bb07dd73e7beebbf1dec605e808d"
       },
       "semantic_id": {
         "encoding": "little-endian uint16",
@@ -240,8 +242,8 @@
       }
     },
     "pixel_origin": "top-left",
-    "revision_sha256": "fefbdf6d7a89baebe953c1518fe71ca64de2d219afc3ce67609b1e39a3d7eb0b",
-    "source_manifest_sha256": "b6c5bb045533280bae9a2ac9318cade8511815a4598737a71bda7e1d09dc1e90",
+    "revision_sha256": "72be4bac940b0fe30e5cc8e09cb122cd1ee649cd7c5ec7269095d735adb23a65",
+    "source_manifest_sha256": "db8b87e3c058e723ca9f2b58ea830cf160cadad33494f96cd887f8060ec2461c",
     "version": 1,
     "width_px": 500
   }
