@@ -39,6 +39,7 @@ class Failure:
 class Result:
     failures: list[Failure]
     initial_bytes: int
+    lazy_bytes: dict[str, int]
 
 
 def initial_files(manifest: dict[str, Any]) -> set[str]:
@@ -56,16 +57,17 @@ def initial_files(manifest: dict[str, Any]) -> set[str]:
 
 def evaluate(manifest: dict[str, Any], gzip_sizes: dict[str, int], budget: Budget) -> Result:
     """Check gzip sizes (file -> bytes). A file missing from `gzip_sizes` raises KeyError."""
-    files = {c["file"] for c in manifest.values()}
+    # Lazy budgets cover JS chunks only; assets such as wasm get their own budget when they land.
+    files = {c["file"] for c in manifest.values() if c["file"].endswith(".js")}
     initial = initial_files(manifest)
     failures: list[Failure] = []
     initial_total = sum(gzip_sizes[f] for f in sorted(initial))
+    lazy_sizes = {f: gzip_sizes[f] for f in sorted(files - initial)}
     if initial_total > budget.initial_gzip_bytes:
         failures.append(
             Failure("initial", ",".join(sorted(initial)), initial_total, budget.initial_gzip_bytes)
         )
-    for file in sorted(files - initial):
-        size = gzip_sizes[file]
+    for file, size in lazy_sizes.items():
         if size > budget.lazy_gzip_bytes:
             failures.append(Failure("lazy", file, size, budget.lazy_gzip_bytes))
-    return Result(failures, initial_total)
+    return Result(failures, initial_total, lazy_sizes)

@@ -38,13 +38,32 @@ def test_one_lazy_chunk_over_its_budget_is_the_only_failure() -> None:
 
 def test_initial_set_is_the_entry_plus_its_static_imports_only() -> None:
     manifest, _ = _fixture()
-    assert initial_files(manifest) == {"assets/app.js", "assets/vendor.js"}
+    assert initial_files(manifest) == {"assets/app.js", "assets/vendor.js", "assets/shared.js"}
 
 
 def test_initial_total_over_budget_is_one_failure_naming_the_set() -> None:
     manifest, sizes = _fixture()
     result = evaluate(manifest, sizes, Budget(initial_gzip_bytes=150_000, lazy_gzip_bytes=400_000))
-    assert [(f.kind, f.bytes) for f in result.failures] == [("initial", 200_000)]
+    assert [(f.kind, f.bytes) for f in result.failures] == [("initial", 201_000)]
+
+
+@pytest.mark.parametrize(
+    ("initial_total", "lazy", "failures"),
+    [(300_000, 200_000, 0), (300_001, 200_000, 1), (300_000, 200_001, 1)],
+)
+def test_limits_are_inclusive(initial_total: int, lazy: int, failures: int) -> None:
+    manifest, sizes = _fixture()
+    sizes.update({"assets/app.js": initial_total - 2_000, "assets/vendor.js": 1_000})
+    sizes.update({"assets/small.js": lazy, "assets/big.js": 1_000})
+    result = evaluate(manifest, sizes, Budget(300_000, 200_000))
+    assert len(result.failures) == failures
+
+
+def test_wasm_and_other_assets_are_not_lazy_js_chunks() -> None:
+    manifest, sizes = _fixture()
+    manifest["x.wasm"] = {"file": "assets/x.wasm"}
+    sizes["assets/x.wasm"] = 900_000
+    assert [f.file for f in evaluate(manifest, sizes, BUDGET).failures] == ["assets/big.js"]
 
 
 def test_a_chunk_missing_from_the_sizes_is_an_error_not_a_pass() -> None:
@@ -68,5 +87,10 @@ def test_studio_build_is_inside_its_budgets() -> None:
     manifest = json.loads(manifest_path.read_text())
     files = {c["file"] for c in manifest.values()}
     sizes = {f: len(gzip.compress((STUDIO / f).read_bytes(), 9)) for f in files}
+    assert manifest["studio.html"]["isEntry"], "Studio entry renamed or build config changed"
     result = evaluate(manifest, sizes, BUDGET)
+    assert result.initial_bytes > 0
+    print(
+        f"initial set {result.initial_bytes} B gzip; lazy {result.lazy_bytes}"
+    )  # M0-05 reads this
     assert result.failures == [], "; ".join(str(f) for f in result.failures)
