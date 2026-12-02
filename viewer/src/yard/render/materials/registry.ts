@@ -31,6 +31,8 @@ const STYLIZED: Record<MaterialKind, Omit<MaterialSpec, "kind">> = {
   lawn_level: S("#AED487"), lawn_gentle: S("#97C173"), lawn_steep: S("#83AD63"), patio: S("#DCCDB4"),
   // Structures. fire_pit and planting have no colour in §2.2: stone and mulch tones, inferred.
   deck: S("#C9935F"), pergola: S("#6B4A33"), fence: S("#6B4A33"), fire_pit: S("#B9AE9E"), planting: S("#86603F"),
+  // planter, bench, shed_pad and play_area have no colour in §2.2 either: timber, gravel and mulch tones, inferred.
+  planter: S("#6B4A33"), bench: S("#9C6A44"), shed_pad: S("#C9BFB0"), play_area: S("#86603F"),
   wall_face: S("#D8CFC0"), step_tread: S("#E4DCCF"), step_riser: S("#C9BFB0"), step_side: S("#B9AE9E"),
   section_face: S("#C29470"), front_face: S("#A97C58"), topsoil: S("#86603F"), topsoil_side: S("#7A573C"),
   deck_top: S("#C9935F"), deck_side: S("#9C6A44"), deck_board: S("#7A5234"), timber: S("#6B4A33"),
