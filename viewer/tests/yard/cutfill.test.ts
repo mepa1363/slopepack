@@ -26,24 +26,38 @@ function run(name: string) {
 
 test("prism sum: cut = fill = 3.600 m3 exactly (plan M3-04), equal to the engine to 1e-9", () => {
   const { fx, g, existing, out } = run("terrace_plane.json");
-  const r = prismCutFill(existing, out.design, out.role, g);
-  assert.ok(Math.abs(r.cut - 3.6) < tol.exact, String(r.cut));
-  assert.ok(Math.abs(r.fill - 3.6) < tol.exact, String(r.fill));
-  assert.ok(Math.abs(r.cut - fx.expected.engine_cut_m3) < tol.exact);
-  assert.ok(Math.abs(r.fill - fx.expected.engine_fill_m3) < tol.exact);
+  const r = prismCutFill(existing, out.design, out.role, g, out.daylit);
+  assert.ok(Math.abs((r.cut as number) - 3.6) < tol.exact, String(r.cut));
+  assert.ok(Math.abs((r.fill as number) - 3.6) < tol.exact, String(r.fill));
+  assert.ok(Math.abs((r.cut as number) - fx.expected.engine_cut_m3) < tol.exact);
+  assert.ok(Math.abs((r.fill as number) - fx.expected.engine_fill_m3) < tol.exact);
 });
 
 test("batter fixture: preview equals the engine value within the 1e-9 pure-logic tolerance", () => {
   const { fx, g, existing, out } = run("batter_flat.json");
-  const r = prismCutFill(existing, out.design, out.role, g);
-  assert.ok(Math.abs(r.cut - fx.expected.engine_cut_m3) < tol.exact);
-  assert.ok(Math.abs(r.fill - fx.expected.engine_fill_m3) < tol.exact);
+  const r = prismCutFill(existing, out.design, out.role, g, out.daylit);
+  assert.ok(Math.abs((r.cut as number) - fx.expected.engine_cut_m3) < tol.exact);
+  assert.ok(Math.abs((r.fill as number) - fx.expected.engine_fill_m3) < tol.exact);
 });
 
 test("concept cells are excluded: a brush-only draft gives cut = fill = 0", () => {
   const { fx, g, existing } = run("terrace_plane.json");
   const concept = fx.stamps.map((s: any) => ({ id: s.id, ring: s.ring, level_m: s.level_m, role: "concept" }));
   const out = rasterizeStamps(existing, g, concept);
-  const r = prismCutFill(existing, out.design, out.role, g);
+  const r = prismCutFill(existing, out.design, out.role, g, out.daylit);
   assert.deepEqual([r.cut, r.fill, r.conceptCells], [0, 0, 600]);
+});
+
+test("a batter that never daylights, or a no-data cell, gives unknown like the engine", () => {
+  const steep = run("batter_steep.json");
+  const r = prismCutFill(steep.existing, steep.out.design, steep.out.role, steep.g, steep.out.daylit);
+  assert.deepEqual([r.cut, r.fill], [null, null]);
+  assert.match(r.reason as string, /does not meet/);
+
+  const { g, existing, out } = run("terrace_plane.json");
+  const holey = existing.slice();
+  holey[out.owner.findIndex((v) => v === 0)] = NaN;
+  const h = prismCutFill(holey, out.design, out.role, g, out.daylit);
+  assert.deepEqual([h.cut, h.fill], [null, null]);
+  assert.match(h.reason as string, /no data/);
 });

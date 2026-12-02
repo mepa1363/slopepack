@@ -206,7 +206,7 @@ def test_cut_and_fill_are_exactly_3_600_m3_and_match_the_engine_terrace_volume()
     surface = surface_of(fx, grid)
     spec = specs_of(fx)[0]
     out = rasterize_stamps(surface.z, grid, [spec])
-    got = cut_fill_design(surface, out.design, out.role)
+    got = cut_fill_design(surface, out.design, out.role, out.daylit)
     assert abs(got.cut - fx["expected"]["cut_m3"]) < 1e-9
     assert abs(got.fill - fx["expected"]["fill_m3"]) < 1e-9
     # the same pad run through the engine's polygon method gives the same value and range
@@ -226,13 +226,13 @@ def test_concept_cells_are_excluded_from_cut_and_fill_with_the_reason():
     spec = specs_of(fx)[0]
     concept = TerraceSpec(id="c", ring=spec.ring, level_m=spec.level_m, role="concept")
     out = rasterize_stamps(surface.z, grid, [concept])
-    got = cut_fill_design(surface, out.design, out.role)
+    got = cut_fill_design(surface, out.design, out.role, out.daylit)
     assert (got.cut, got.fill) == (0.0, 0.0)
     assert got.details["concept_cells"] == 600 and got.reason.startswith("concept")
 
 
-def test_engine_values_in_the_shared_fixtures_are_current_and_preview_tolerance_is_met():
-    """The TS prism sum must land within spec 6.4 of the polygon-method engine (terrace case)."""
+def test_engine_values_recorded_in_the_shared_fixtures_are_current():
+    """The TS preview is held to these recorded engine values (cutfill.test.ts)."""
     tol = json.loads((FIXTURES.parent / "tolerances.json").read_text())
 
     for name in ("terrace_plane.json", "batter_flat.json"):
@@ -240,7 +240,7 @@ def test_engine_values_in_the_shared_fixtures_are_current_and_preview_tolerance_
         grid = grid_of(fx)
         surface = surface_of(fx, grid)
         out = rasterize_stamps(surface.z, grid, specs_of(fx))
-        got = cut_fill_design(surface, out.design, out.role)
+        got = cut_fill_design(surface, out.design, out.role, out.daylit)
         assert abs(got.cut - fx["expected"]["engine_cut_m3"]) < tol["exact"]
         assert abs(got.fill - fx["expected"]["engine_fill_m3"]) < tol["exact"]
 

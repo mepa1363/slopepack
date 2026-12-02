@@ -29,7 +29,7 @@ for name in ("terrace_plane.json", "batter_flat.json"):
     fx["expected"]["design_sum"] = float(out.design.sum())
     fx["expected"]["changed_cells"] = int((out.design != existing).sum())
     surface = surface_of(fx, grid)
-    got = cut_fill_design(surface, out.design, out.role)
+    got = cut_fill_design(surface, out.design, out.role, out.daylit)
     fx["expected"]["engine_cut_m3"] = got.cut
     fx["expected"]["engine_fill_m3"] = got.fill
     (FIXTURES / name).write_text(json.dumps(fx, indent=1) + "\n")
