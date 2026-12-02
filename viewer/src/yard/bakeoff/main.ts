@@ -29,7 +29,12 @@ interface BakeoffResult {
   heapMB: number | null;
   gpu: string | null;
   userAgent: string;
+  maxTouchPoints: number;
+  webdriver: boolean;
+  secureContext: boolean;
   devicePixelRatio: number;
+  pixelRatio: number;
+  drawingBuffer: [number, number];
   viewport: [number, number];
   scene: { terrainCells: number; plants: number; species: number; grassBlades: number; shadowMap: number; gtao: boolean };
 }
@@ -40,7 +45,9 @@ declare global {
   }
 }
 
+// An empty run reports zeros; the host marks it unknown (too few frames), it never invents a number.
 const percentile = (values: number[], pct: number): number => {
+  if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.max(1, Math.ceil((pct / 100) * sorted.length)) - 1];
 };
@@ -50,10 +57,10 @@ async function gpuName(backend: "webgpu" | "webgl2", gl: WebGL2RenderingContext 
     if (backend === "webgpu") {
       const adapter = await (navigator as unknown as { gpu: { requestAdapter(): Promise<{ info?: { vendor: string; architecture: string; description: string } } | null> } }).gpu.requestAdapter();
       const info = adapter?.info;
-      return info ? [info.vendor, info.architecture, info.description].filter(Boolean).join(" ") : null;
+      return (info ? [info.vendor, info.architecture, info.description].filter(Boolean).join(" ") : "") || null;
     }
     const ext = gl?.getExtension("WEBGL_debug_renderer_info");
-    return ext && gl ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : null;
+    return (ext && gl ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "") || null;
   } catch {
     return null;
   }
@@ -62,7 +69,9 @@ async function gpuName(backend: "webgpu" | "webgl2", gl: WebGL2RenderingContext 
 async function run(): Promise<void> {
   const params = new URLSearchParams(location.search);
   const requested: Requested = params.get("renderer") === "webgl" ? "webgl" : "webgpu";
-  const seconds = Math.max(1, Number(params.get("seconds") ?? 10));
+  const asked = Number(params.get("seconds") ?? 10);
+  const seconds = Number.isFinite(asked) ? Math.max(1, asked) : 10;
+  const token = params.get("token");
   const card = document.getElementById("card") as HTMLElement;
   const canvas = document.getElementById("c") as HTMLCanvasElement;
   window.__bakeoff = { ready: false, done: false };
@@ -129,7 +138,7 @@ async function run(): Promise<void> {
     backend: adapter.backend,
     seconds,
     frames: intervals.length,
-    fps: Math.round((intervals.length / (total / 1000)) * 100) / 100,
+    fps: total > 0 ? Math.round((intervals.length / (total / 1000)) * 100) / 100 : 0,
     frameMsP50: Math.round(percentile(intervals, 50) * 100) / 100,
     frameMsP95: Math.round(percentile(intervals, 95) * 100) / 100,
     drawCalls: info.render.drawCalls ?? info.render.calls,
@@ -139,7 +148,12 @@ async function run(): Promise<void> {
     heapMB: heap === undefined ? null : Math.round(heap / 1048576),
     gpu: await gpuName(adapter.backend, gl),
     userAgent: navigator.userAgent,
+    maxTouchPoints: navigator.maxTouchPoints,
+    webdriver: navigator.webdriver === true,
+    secureContext: window.isSecureContext,
     devicePixelRatio: devicePixelRatio,
+    pixelRatio: renderer.getPixelRatio(),
+    drawingBuffer: [canvas.width, canvas.height],
     viewport: [innerWidth, innerHeight],
     scene: { terrainCells: TERRAIN_CELLS, plants: PLANTS, species: SPECIES, grassBlades: GRASS_BLADES, shadowMap: SHADOW_MAP, gtao: true },
   };
@@ -150,11 +164,15 @@ async function run(): Promise<void> {
   heading.textContent = `Done: ${result.backend}, ${result.fps} fps, p95 ${result.frameMsP95} ms`;
   const copy = document.createElement("button");
   copy.textContent = "Copy result";
-  copy.onclick = () => void navigator.clipboard?.writeText(json);
-  const pre = document.createElement("pre");
-  pre.textContent = json;
+  const pre = document.createElement("textarea");
+  pre.readOnly = true;
+  pre.rows = 8;
+  pre.style.width = "100%";
+  pre.value = json;
+  // The clipboard needs a secure context; the text box below can always be selected by hand.
+  copy.onclick = () => { pre.select(); void navigator.clipboard?.writeText(json); };
   card.append(heading, " ", copy, pre);
-  void fetch("result", { method: "POST", headers: { "content-type": "application/json" }, body: json }).catch(() => {});
+  void fetch(token ? `result?token=${encodeURIComponent(token)}` : "result", { method: "POST", headers: { "content-type": "application/json" }, body: json }).catch(() => {});
 }
 
 run().catch(error => {

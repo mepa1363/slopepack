@@ -8,7 +8,8 @@ software WebGL, headless browsers and emulated phones are `unknown` by the harne
 ## What runs
 
 `viewer/bakeoff.html` draws the same scene on every device: a 512 x 512 terrain (a synthetic
-20 % slope with a swell, standing in for the owner's lot), house massing, 200 plants (10 species,
+20 % slope with a swell; **it stands in for the owner's lot, which the plan asks for. The owner
+needs to say whether that is acceptable or whether the real lot's terrain should be loaded**), house massing, 200 plants (10 species,
 10 instanced meshes), a 50k-blade TSL grass patch, one 2048 shadow map and GTAO. It orbits for
 `seconds` (default 10) and records every frame interval, draw calls, triangles, memory counts and
 the GPU name. Through `createRenderer` it asks for `?renderer=webgpu` (automatic: WebGPU, falling
@@ -26,16 +27,30 @@ uv run python scripts/measure_perf.py --page bakeoff --renderer webgl --headed -
 ```
 
 **Phones** (iPhone on iOS 26, a mid-range Android 13, and one iPhone that cannot update to
-iOS 26). Serve the page on the local network, then open each printed URL on the phone, one run
-each, with nothing else running on the phone and the screen kept on:
+iOS 26). The page must run in a *secure context* or the browser hides WebGPU and the webgpu run
+falls back to WebGL 2 (read as `unknown`). Plain `http://<laptop-ip>` is not secure; localhost and
+https are.
+
+- **Android:** plug the phone in with USB debugging, run `adb reverse tcp:8765 tcp:8765`, serve
+  without `--lan`, and open the printed `127.0.0.1` URLs in Chrome on the phone.
+- **iPhone:** serve over https. Make a certificate the phone trusts (for example `mkcert` with its
+  root certificate installed on the iPhone), then pass `--cert` and `--key`. A tunnel such as
+  `tailscale serve` also gives https.
 
 ```bash
-uv run python scripts/measure_perf.py --page bakeoff --serve --lan --device phone --real-device --out work/bakeoff/phones
+uv run python scripts/measure_perf.py --page bakeoff --serve --lan --device phone --real-device --cert cert.pem --key key.pem --out work/bakeoff/phones
 ```
 
-`--real-device` is the owner's statement that a physical phone is running the page. Without it
-every phone result is `unknown`. Each posted result becomes a JSON file in `work/bakeoff/phones`.
-The page also shows the JSON with a Copy button, in case the network blocks the post.
+The command prints one URL per backend, each with a random token for this session; results sent
+without the token are refused. Open each URL on the phone, with nothing else running and the
+screen kept on, and do **three runs of each** (the runbook reports the worst of three). Each
+posted result becomes a JSON file in `work/bakeoff/phones`.
+
+`--real-device` is the owner's statement that the phone in hand is a physical device. Without it
+every phone result is `unknown`. The report also refuses to treat a run as a phone unless the page
+looks like one (a mobile user agent or touch points, and not an automated browser). The result card
+shows the JSON in a text box; a result that was only copied by hand has no verdict, because the
+harness takes results only from the page's own post.
 
 ## Results (fill in from the JSON files)
 
@@ -53,10 +68,13 @@ The page also shows the JSON with a Copy button, in case the network blocks the 
 
 1. **Backend default.** Decision 2 says WebGPU stays the default unless it is more than 10 %
    worse than `WebGLRenderer` on frame time or memory on any test phone. The page measures
-   WebGPURenderer on both of its backends. It does not measure the classic `WebGLRenderer`
-   (which cannot draw the TSL grass or GTAO), so the "WebGL" rows are WebGPURenderer's WebGL 2
-   path. **The owner needs to decide** whether that comparison is enough, or whether a reduced
-   classic scene should be added to measure the old renderer directly.
+   WebGPURenderer on both of its backends. It does not measure the classic `WebGLRenderer`, so the
+   "WebGL" rows are WebGPURenderer's WebGL 2 path. A classic run is possible (`GTAOPass` exists
+   for it) but needs the TSL grass ported to a classic material. **The owner needs to decide**
+   whether the WebGPURenderer-on-WebGL2 comparison is enough, or whether to build a classic variant.
+   Memory: the page records the JS heap (`performance.memory`, Chrome only, so absent on iPhones)
+   and three's own resource counts. It cannot read GPU memory, so the 10 % memory test cannot be
+   run from this page alone.
 2. **Initial budget.** Lock the 300 kB provisional budget at measured + 10 %. Two figures exist
    (ADR 0029, "M0-04 renderer wiring"): the initial set (101.4 kB gzip) and everything the first
    3D frame needs (about 278 kB gzip). Pick which one the budget covers.
@@ -65,7 +83,7 @@ The page also shows the JSON with a Copy button, in case the network blocks the 
 
 ## Measured in CI-like conditions (not a verdict)
 
-Headless Chromium on a laptop with software WebGL (SwiftShader) ran the page: about 0.6 fps at
-900 x 600. That is why such a host is `unknown`: it says nothing about real GPUs. The scene and
+A one-off headless Chromium run on a laptop with software WebGL (SwiftShader) in a 900 x 600
+window drew about 0.6 fps. That is why such a host is `unknown`: it says nothing about real GPUs. The scene and
 the scene checks are the only things this run shows: 42 draw calls and 1.19 million triangles
 per frame, 8 textures, 15 geometries.
