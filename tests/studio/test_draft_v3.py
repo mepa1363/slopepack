@@ -1,5 +1,6 @@
 """Draft version 3 (ADR 0029 D2, D15): stamps, plants, paint and tombstones; migration; refusals."""
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -8,6 +9,7 @@ from pydantic import ValidationError
 from shapely.geometry import box
 
 from slopepack import objects
+from slopepack.canonical import canonical_json
 from slopepack.checkschema import Quantity
 from slopepack.option_summary import summarise
 from slopepack.options import load_options
@@ -77,7 +79,11 @@ def test_stamps_plants_paint_and_tombstones_validate() -> None:
         "geometry_projected": {"type": "Point", "coordinates": [705041.0, 5659026.0]},
         "params": {}, "status": "designed", "provenance": stamp["provenance"],
     }  # fmt: skip
-    paint = {"raster_sha256": "f" * 64, "classes": ["lawn", "pavers"], "cell_m": 0.1}
+    runs = [[0, 0, 3, 0], [1, 0, 2, 3]]  # lawn (class 0) and pavers (class 3)
+    paint = {
+        "raster_sha256": hashlib.sha256(canonical_json(runs).encode()).hexdigest(),
+        "classes": ["lawn", "pavers"], "cell_m": 0.1, "runs": runs,
+    }  # fmt: skip
     ok = {**V2, "version": 3, "stamps": [stamp], "plants": [plant], "paint": paint,
           "tombstones": ["9" * 32]}  # fmt: skip
     draft = design.Draft.model_validate(ok)
@@ -93,6 +99,11 @@ def test_stamps_plants_paint_and_tombstones_validate() -> None:
         "bad hash": {"paint": {**paint, "raster_sha256": "xyz"}},
         "paint class": {"paint": {**paint, "classes": ["lava"]}},
         "repeated class": {"paint": {**paint, "classes": ["lawn", "lawn"]}},
+        "class not in runs": {"paint": {**paint, "classes": ["lawn", "pavers", "soil"]}},
+        "hash of other runs": {"paint": {**paint, "raster_sha256": "f" * 64}},
+        "huge run": {"paint": {**paint, "runs": [[0, 0, 10**10, 0]]}},
+        "float run": {"paint": {**paint, "runs": [[0.0, 0, 3, 0], [1, 0, 2, 3]]}},
+        "unsorted runs": {"paint": {**paint, "runs": runs[::-1]}},
         "stamp option": {"stamps": [{**stamp, "option": "C"}]},
         "plant option": {"plants": [{**plant, "option": "C"}]},
         "bed in another option": {"plants": [{**plant, "option": "B"}]},
