@@ -68,6 +68,7 @@ OTHER = frozenset(
         "slopepack.field_evidence",
         "slopepack.paint",
         "slopepack.rules",
+        "slopepack.serve",
     }
 )
 
