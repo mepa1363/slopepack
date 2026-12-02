@@ -441,3 +441,239 @@ def test_report_model_rejects_unknown_fields_and_bad_status() -> None:
             }
         )  # fmt: skip
     assert json.loads(perf.Measured(pack_bytes=1, pack_profile="with_scan").model_dump_json())
+
+
+# ---- M0-05 bake-off page ----------------------------------------------------------------------
+
+BAKEOFF_DIST = Path(__file__).resolve().parents[1] / "viewer" / "bakeoff-dist"
+
+
+def _bakeoff_raw(**over) -> dict:
+    raw = {
+        "requested": "webgl", "backend": "webgl2", "seconds": 10, "frames": 600, "fps": 60.0,
+        "frameMsP50": 16.6, "frameMsP95": 17.5, "drawCalls": 42, "triangles": 1_193_026,
+        "geometries": 15, "textures": 8, "heapMB": 80, "gpu": "Apple M2",
+        "userAgent": "Mozilla/5.0 (Macintosh)", "devicePixelRatio": 2, "viewport": [1200, 800],
+        "scene": {"terrainCells": 512, "plants": 200, "species": 10, "grassBlades": 50000,
+                  "shadowMap": 2048, "gtao": True},
+    }  # fmt: skip
+    return {**raw, **over}
+
+
+def _orbit(report):
+    return next(b for b in report.budgets if b.id == "orbit_fps")
+
+
+def test_bakeoff_on_a_real_laptop_gpu_gets_a_verdict(monkeypatch) -> None:
+    for name in perf._CI_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    kwargs = {"device": "laptop", "headless": False, "real_device": True}
+    ok = perf.bakeoff_report(_bakeoff_raw(fps=60.0), **kwargs)
+    assert (_orbit(ok).status, _orbit(ok).pass_threshold) == ("pass", 57.0)
+    slow = perf.bakeoff_report(_bakeoff_raw(fps=40.0, frames=400), **kwargs)
+    assert _orbit(slow).status == "fail"
+
+
+def test_bakeoff_webgpu_that_fell_back_is_unknown_for_webgpu(monkeypatch) -> None:
+    for name in perf._CI_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    report = perf.bakeoff_report(
+        _bakeoff_raw(requested="webgpu", backend="webgl2"),
+        device="laptop", headless=False, real_device=True,
+    )  # fmt: skip
+    assert _orbit(report).status == "unknown"
+    assert "fell back to webgl2" in _orbit(report).reason
+
+
+def test_bakeoff_a_phone_run_nobody_vouched_for_is_unknown(monkeypatch) -> None:
+    for name in perf._CI_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+    report = perf.bakeoff_report(
+        _bakeoff_raw(fps=60.0), device="phone", headless=False, real_device=False
+    )
+    assert _orbit(report).status == "unknown"
+    assert "--real-device" in _orbit(report).reason
+
+
+@pytest.mark.parametrize("renderer", ["webgpu", "webgl"])
+def test_bakeoff_software_webgl_is_unknown_with_a_reason(tmp_path, renderer) -> None:
+    if not (BAKEOFF_DIST / "bakeoff.html").is_file():
+        _unavailable("run npm run build in viewer/ first (bakeoff-dist)")
+    out = tmp_path / "bakeoff.json"
+    code = perf.main(
+        ["--page", "bakeoff", "--renderer", renderer, "--out", str(out), "--orbit-seconds", "2"]
+    )
+    assert code == 0
+    report = perf.BakeoffReport.model_validate_json(out.read_text())
+    assert report.requested == renderer
+    orbit = _orbit(report)
+    assert orbit.status == "unknown"
+    assert "software WebGL" in orbit.reason or "headless" in orbit.reason
+    assert orbit.measured is not None  # it ran and measured; it just cannot stand for hardware
+
+
+def test_bakeoff_needs_no_lot_but_a_lot_run_still_needs_one(tmp_path) -> None:
+    assert perf.main(["--out", str(tmp_path / "x.json")]) == 2  # page defaults to lot
+
+
+def _post(url: str, body: bytes) -> int:
+    import urllib.error
+    import urllib.request
+
+    request = urllib.request.Request(
+        url, data=body, method="POST", headers={"Content-Type": "application/json"}
+    )
+    try:
+        with urllib.request.urlopen(request) as response:  # noqa: S310 (loopback test server)
+            return response.status
+    except urllib.error.HTTPError as err:
+        return err.code
+
+
+def test_bakeoff_server_takes_one_small_result_and_nothing_else(tmp_path, monkeypatch) -> None:
+    import threading
+
+    (tmp_path / "bakeoff.html").write_text("<html></html>")
+    monkeypatch.setattr(perf, "BAKEOFF_DIST", tmp_path)
+    got: list[dict] = []
+    server = perf._static_server("127.0.0.1", 0, on_result=got.append)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{server.server_address[1]}"
+    try:
+        assert _post(f"{base}/result", b'{"fps": 31}') == 204
+        assert got == [{"fps": 31}]
+        assert _post(f"{base}/result", b"x" * (perf._MAX_RESULT_BYTES + 1)) == 413
+        assert _post(f"{base}/elsewhere", b"{}") == 404
+        assert _post(f"{base}/result", b"not json") == 400
+        assert got == [{"fps": 31}]  # nothing else was accepted
+    finally:
+        server.shutdown()
+    read_only = perf._static_server("127.0.0.1", 0)
+    threading.Thread(target=read_only.serve_forever, daemon=True).start()
+    try:
+        assert _post(f"http://127.0.0.1:{read_only.server_address[1]}/result", b"{}") == 404
+    finally:
+        read_only.shutdown()
+
+
+# ---- bake-off: holes the review found ----------------------------------------------------------
+
+
+def _no_ci(monkeypatch) -> None:
+    for name in perf._CI_VARIABLES:
+        monkeypatch.delenv(name, raising=False)
+
+
+REAL = {"device": "laptop", "headless": False, "real_device": True}
+SWIFTSHADER = "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)))"
+
+
+@pytest.mark.parametrize("requested", ["webgpu", "webgl"])
+def test_bakeoff_software_gl_is_unknown_even_when_everything_else_is_vouched_for(
+    monkeypatch, requested
+) -> None:
+    _no_ci(monkeypatch)
+    raw = _bakeoff_raw(requested=requested, backend="webgl2", gpu=SWIFTSHADER)
+    orbit = _orbit(perf.bakeoff_report(raw, **REAL))
+    assert orbit.status == "unknown"
+    assert "software WebGL renderer" in orbit.reason
+
+
+@pytest.mark.parametrize("gpu", [None, "", "   "])
+def test_bakeoff_a_blank_gpu_name_is_unknown(monkeypatch, gpu) -> None:
+    _no_ci(monkeypatch)
+    orbit = _orbit(perf.bakeoff_report(_bakeoff_raw(gpu=gpu), **REAL))
+    assert orbit.status == "unknown"
+    assert "WebGL renderer unknown" in orbit.reason
+
+
+@pytest.mark.parametrize(
+    "over",
+    [{"frames": 0, "fps": 0.0}, {"frames": 3}, {"fps": 200.0}],
+    ids=["no frames", "too few frames", "fps disagrees with frames and seconds"],
+)
+def test_bakeoff_a_run_that_does_not_add_up_is_unknown(monkeypatch, over) -> None:
+    _no_ci(monkeypatch)
+    orbit = _orbit(perf.bakeoff_report(_bakeoff_raw(**over), **REAL))
+    assert orbit.status == "unknown"
+
+
+def test_bakeoff_a_phone_must_look_like_one(monkeypatch) -> None:
+    _no_ci(monkeypatch)
+    phone = {"device": "phone", "headless": False, "real_device": True}
+    desktop = _bakeoff_raw(
+        userAgent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", maxTouchPoints=0
+    )
+    assert _orbit(perf.bakeoff_report(desktop, **phone)).status == "unknown"
+    assert "does not look like a phone" in _orbit(perf.bakeoff_report(desktop, **phone)).reason
+    iphone = _bakeoff_raw(
+        userAgent="Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)",
+        maxTouchPoints=5,
+        fps=30.0,
+        frames=300,
+    )
+    assert _orbit(perf.bakeoff_report(iphone, **phone)).status == "pass"
+    automated = _bakeoff_raw(
+        userAgent=iphone_ua(), maxTouchPoints=5, webdriver=True, fps=30.0, frames=300
+    )
+    assert _orbit(perf.bakeoff_report(automated, **phone)).status == "unknown"
+
+
+def iphone_ua() -> str:
+    return "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)"
+
+
+def test_bakeoff_a_phone_posting_to_a_laptop_run_is_unknown(monkeypatch) -> None:
+    _no_ci(monkeypatch)
+    raw = _bakeoff_raw(userAgent=iphone_ua(), maxTouchPoints=5)
+    orbit = _orbit(perf.bakeoff_report(raw, **REAL))
+    assert orbit.status == "unknown"
+    assert "looks like a phone" in orbit.reason
+
+
+def test_bakeoff_webgpu_missing_over_plain_http_says_why(monkeypatch) -> None:
+    _no_ci(monkeypatch)
+    raw = _bakeoff_raw(requested="webgpu", backend="webgl2", secureContext=False)
+    assert "secure context" in _orbit(perf.bakeoff_report(raw, **REAL)).reason
+
+
+def test_bakeoff_server_wants_the_token_json_and_a_sane_length(tmp_path, monkeypatch) -> None:
+    import socket
+    import threading
+
+    (tmp_path / "bakeoff.html").write_text("<html></html>")
+    monkeypatch.setattr(perf, "BAKEOFF_DIST", tmp_path)
+    got: list = []
+    server = perf._static_server("127.0.0.1", 0, on_result=got.append, token="s3cret")
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = server.server_address[1]
+
+    def raw_post(path: str, headers: str, body: bytes = b"{}") -> int:
+        with socket.create_connection(("127.0.0.1", port), timeout=5) as s:
+            s.sendall(f"POST {path} HTTP/1.1\r\nHost: x\r\n{headers}\r\n".encode() + body)
+            return int(s.recv(64).split()[1])
+
+    json_type = "Content-Type: application/json\r\n"
+    try:
+        ok = f"{json_type}Content-Length: 2\r\n"
+        assert raw_post("/result?token=s3cret", ok) == 204
+        assert raw_post("/result", ok) == 403  # no token
+        assert raw_post("/result?token=wrong", ok) == 403
+        assert (
+            raw_post("/result?token=s3cret", "Content-Type: text/plain\r\nContent-Length: 2\r\n")
+            == 415
+        )
+        assert raw_post("/result?token=s3cret", f"{json_type}Content-Length: -1\r\n") == 400
+        assert raw_post("/result?token=s3cret", f"{json_type}Content-Length: abc\r\n") == 400
+        assert raw_post("/result?token=s3cret", f"{json_type}Content-Length: 3\r\n", b"[1]") == 400
+        assert got == [{}]
+    finally:
+        server.shutdown()
+
+
+def test_bakeoff_flags_that_would_be_ignored_are_refused(tmp_path) -> None:
+    out = str(tmp_path / "x.json")
+    assert perf.main(["--page", "bakeoff", "--out", out, "--phone-emulation"]) == 2
+    assert perf.main(["--page", "bakeoff", "--out", out, "--device", "phone"]) == 2
+    assert perf.main(["--page", "bakeoff", "--out", out, "--real-device"]) == 2
+    assert perf.main(["--page", "bakeoff", "--serve", "--out", out]) == 2  # --device is required

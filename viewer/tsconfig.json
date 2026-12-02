@@ -22,6 +22,7 @@
     "src",
     "tests",
     "vite.config.ts",
-    "vite.studio.config.ts"
+    "vite.studio.config.ts",
+    "vite.bakeoff.config.ts"
   ]
 }
