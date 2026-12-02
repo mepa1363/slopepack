@@ -14,6 +14,10 @@ export const OBJECT_PARAMS: Record<string, Record<string, ParamKind>> = {
   fire_pit: { diameter_m: "number" },
   planting: { length_m: "number", width_m: "number", species_class: "text", mature_height_m: "number" },
   fence: { height_m: "number" },
+  planter: { length_m: "number", width_m: "number", height_m: "number" },
+  bench: { length_m: "number", width_m: "number", height_m: "number" },
+  shed_pad: { length_m: "number", width_m: "number" },
+  play_area: { length_m: "number", width_m: "number" },
 };
 const OBJECT_MAX_VALUE_M = 100;
 const LISTS = ["features", "objects", "stamps", "plants"] as const;
