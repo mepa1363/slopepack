@@ -55,3 +55,10 @@ export const optionName = (letter: string): string => `Option ${letter}`;
 export const changeWord = "change";
 export const makeItReal = "Make it real";
 export const makeThePicture = "Make the picture";
+
+// Time bar (UI guide §5.10)
+export const timeBarLabel = "Sun and shadow";
+export const timeBarDate = "Date";
+export const timeBarTime = "Time of day";
+export const timeBarNoSun = "The sun is not shown: this lot's coordinates are not in the expected system.";
+export const sunDate = (isoDate: string): string => isoDate;

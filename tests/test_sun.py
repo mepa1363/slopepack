@@ -70,8 +70,8 @@ UTM_FIXTURE = Path(__file__).parent / "fixtures" / "yard" / "sun" / "utm11.json"
 
 
 def test_the_utm_fixture_matches_pyproj() -> None:
-    """The viewer inverts EPSG:2955 itself (viewer/src/yard/render/utm.ts) to get the sun's latitude and
-    longitude from the pack origin; this fixture is its reference."""
+    """The viewer inverts EPSG:2955 itself (viewer/src/yard/render/utm.ts) to get the sun's
+    latitude and longitude from the pack origin; this fixture is its reference."""
     from pyproj import Transformer
 
     transformer = Transformer.from_crs("EPSG:2955", "EPSG:4617", always_xy=True)

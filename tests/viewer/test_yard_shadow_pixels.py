@@ -6,7 +6,6 @@ ground beyond it, on the sunny side, and to the east of the shadow's width.
 """
 
 import pytest
-
 from tests.viewer.yardtest import require_built, run_case
 
 pytestmark = pytest.mark.viewer

@@ -142,6 +142,7 @@ export async function renderScene(
   const sunLight = built.scene.children.find((c): c is THREE.DirectionalLight => c instanceof THREE.DirectionalLight);
   const sunOk = pack.origin.crs === "EPSG:2955" && sunLight !== undefined;
   let timeBar: ReturnType<typeof createTimeBar> | null = null;
+  let applyInitialSun: () => void = () => {};
   if (sunOk) {
     const place = utm11nToLatLon(pack.origin.e, pack.origin.n);
     const parcel = new THREE.Box3().setFromObject(built.scene);
@@ -160,7 +161,7 @@ export async function renderScene(
     timeBar = createTimeBar(setSun);
     container.append(timeBar.element);
     const first = timeBar.value();
-    queueMicrotask(() => setSun(first.isoDate, first.minutes));
+    applyInitialSun = () => setSun(first.isoDate, first.minutes); // after `render` exists
   } else {
     container.append(el("p", "time-bar-note", copy.timeBarNoSun));
   }
@@ -218,6 +219,7 @@ export async function renderScene(
   };
   const loop = createLoop(drawFrame);
   const render = () => loop.invalidate();
+  applyInitialSun();
   const position = (north: boolean) => {
     controls.target.copy(built.center);
     camera.position.copy(built.center).addScaledVector(

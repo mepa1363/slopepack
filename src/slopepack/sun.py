@@ -77,7 +77,7 @@ def solar_position(when: datetime, lat: float, lon: float) -> tuple[float, float
 
 
 def solar_noon_utc(day: date, lon: float) -> datetime:
-    """The instant the sun crosses the meridian on `day` (to the second): iterate the equation of time."""
+    """The instant the sun crosses the meridian on `day`, to the second (equation of time)."""
     guess = datetime(day.year, day.month, day.day, 12, 0, tzinfo=UTC) - timedelta(minutes=4.0 * lon)
     for _ in range(3):
         _, eqtime = _sun_terms(_julian_day(guess))
