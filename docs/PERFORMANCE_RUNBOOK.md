@@ -190,6 +190,19 @@ Put these in `lots/<lot>/work/perf/phone-<date>.md` (gitignored):
 Compare by hand with the budgets above (30 fps orbit, 3 s or 5 s first render).
 Report the worst of three runs.
 
+## Frame-time tools: `?debug=perf` (development builds only)
+
+stats-gl (frame time, CPU and GPU panels) and the three.js Inspector load only in a development
+build, never in production (ADR 0029, checked by `tests/viewer/test_no_dev_tools_in_production.py`).
+In a production build `?debug=perf` shows only the tier, pixel ratio and backend line.
+
+- `npm run dev` in `viewer/` loads them, but the dev server is unbundled, so use it to look, not to time.
+- For realistic numbers build a perf build: `NODE_ENV=development npx vite build --mode development --config vite.studio.config.ts`.
+- The Inspector instruments every render and adds CPU cost that stats-gl then reports. The GPU panel
+  only fills because the Inspector resolves the timestamps; if the two are ever split, the loop must
+  call `renderer.resolveTimestampsAsync` itself.
+- After a context restore stats-gl is re-attached, but the Inspector is not: reload the page.
+
 ## Where results go
 
 Reports go under `lots/<lot>/work/perf/`. That folder is inside `lots/`,

@@ -38,11 +38,14 @@ export interface AdapterOptions {
   antialias?: boolean;
   clearColor?: number;
   maxPixelRatio?: number;
+  /** A three.js Inspector, set before init(). Dev tooling only. */
+  inspector?: WebGPURenderer["inspector"];
 }
 
 export async function createRenderer(canvas: HTMLCanvasElement, options: AdapterOptions = {}): Promise<RenderAdapter> {
-  const { choice = DEFAULT_CHOICE, antialias = true, clearColor, maxPixelRatio = 2 } = options;
+  const { choice = DEFAULT_CHOICE, antialias = true, clearColor, maxPixelRatio = 2, inspector } = options;
   const renderer = new WebGPURenderer({ canvas, antialias, forceWebGL: choice === "webgl" });
+  if (inspector) renderer.inspector = inspector;
   await renderer.init();
   renderer.setPixelRatio(Math.min(devicePixelRatio, maxPixelRatio));
   if (clearColor !== undefined) renderer.setClearColor(clearColor);
