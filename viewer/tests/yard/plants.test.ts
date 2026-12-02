@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { validateOp } from "../../src/yard/doc/validate.ts";
 import { applyOp } from "../../src/yard/doc/apply.ts";
 import { hedgeOp, massOp, bedMassOp, singlePlantOp, MAX_PLANTS_PER_ACTION } from "../../src/yard/doc/plants.ts";
 
@@ -16,6 +17,7 @@ test("a 10.0 m hedge at 0.75 m spacing is 14 plants, the first at 0 and the last
   const line: [number, number][] = [[700000, 5660000], [700000, 5660010]];
   const op = hedgeOp({ species: "brandon_cedar", option: "A", line, spacing_m: 0.75 }, mint, meta);
   const adds = leaves(op);
+  assert.deepEqual(validateOp(op), []); // the whole batch is schema-valid at UTM coordinates
   assert.equal(adds.length, 14);
   assert.ok(Math.abs(adds[0].geometry_projected.coordinates[1] - 5660000) < 1e-9);
   assert.ok(Math.abs(adds[13].geometry_projected.coordinates[1] - 5660009.75) < 1e-9);
@@ -71,4 +73,32 @@ test("a single plant is one add op with a point geometry", () => {
 
 test("a species that is not in the catalogue is refused before any op is made", () => {
   assert.throws(() => singlePlantOp({ species: "oak_typo", option: "A", at: [0, 0] }, mint, meta), /not in the species catalogue/);
+});
+
+test("moving a polygon to UTM coordinates gives the same plants (no plant on the edge)", () => {
+  const tri: [number, number][] = [[0, 0], [3, 0], [0, 3], [0, 0]];
+  const at = (dx: number, dy: number) => tri.map(([x, y]): [number, number] => [x + dx, y + dy]);
+  const count = (ring: [number, number][]) => leaves(massOp({ species: "hosta", option: "A", ring, density_per_m2: 1 / 0.09 }, mint, meta)).length;
+  assert.equal(count(at(700000, 5660000)), count(at(0, 0)));
+  assert.equal(count(at(0, 0)), 45);
+});
+
+test("a hole is left empty and a one-plant result is a plain add", () => {
+  const sq = (a: number, b: number): [number, number][] => [[a, a], [b, a], [b, b], [a, b], [a, a]];
+  const adds = leaves(massOp({ species: "hosta", option: "A", ring: sq(0, 4), holes: [sq(1, 3)], density_per_m2: 1 }, mint, meta));
+  assert.equal(adds.length, 12);
+  const one = massOp({ species: "hosta", option: "A", ring: sq(0, 1), density_per_m2: 1 }, mint, meta) as { op: string };
+  assert.equal(one.op, "add");
+});
+
+test("a line with fewer than two points, or no length, or a NaN, is refused with a plain message", () => {
+  for (const line of [[], [[1, 1]], [[1, 1], [1, 1]], [[1, 1], [NaN, 2]]] as [number, number][][]) {
+    assert.throws(() => hedgeOp({ species: "hosta", option: "A", line, spacing_m: 1 }, mint, meta), /hedge/i);
+  }
+});
+
+test("notes show a tidy number", () => {
+  const line: [number, number][] = [[700000, 5660000], [700000, 5660002]];
+  const adds = leaves(hedgeOp({ species: "hosta", option: "A", line, spacing_m: 0.1 + 0.2 }, mint, meta));
+  assert.equal(adds[0].note, "hedge, 0.3 m spacing");
 });
