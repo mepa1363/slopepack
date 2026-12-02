@@ -20,14 +20,13 @@ const BADGES: Record<Status, Badge> = {
 };
 
 export function statusBadge(status: string): Badge {
-  const badge = (BADGES as Record<string, Badge | undefined>)[status];
-  if (!badge) throw new Error(`unknown status "${status}"`);
-  return badge;
+  if (!Object.hasOwn(BADGES, status)) throw new Error(`unknown status "${status}"`);
+  return BADGES[status as Status];
 }
 
-const GLYPHS: Record<string, string> = { pass: "✓", warning: "!", fail: "✕", unknown: "?" };
+export type CheckResult = "pass" | "warning" | "fail" | "unknown";
+const GLYPHS: Record<CheckResult, string> = { pass: "✓", warning: "!", fail: "✕", unknown: "?" };
 export function checkGlyph(result: string): string {
-  const glyph = GLYPHS[result];
-  if (!glyph) throw new Error(`unknown check result "${result}"`);
-  return glyph;
+  if (!Object.hasOwn(GLYPHS, result)) throw new Error(`unknown check result "${result}"`);
+  return GLYPHS[result as CheckResult];
 }

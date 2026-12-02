@@ -24,8 +24,11 @@ export const stateChecking = "checking…";
 export const stateChecked = "checked";
 
 // Unknown values: the word, never a dash or a zero
+export const rangeNotKnown = "(range not known)";
+export const sigmaNotKnown = "(± not known)";
 export const noReason = "no reason given";
 export const unknown = (reason: string): string => `Not known: ${reason}`;
+export const plusMinus = (value: string, sigma: string, unit: string): string => `${value} ± ${sigma} ${unit}`;
 export const likely = (lo: string, hi: string, unit: string): string => `likely ${lo} to ${hi} ${unit}`;
 
 // Vocabulary (UI guide §7)
@@ -33,9 +36,9 @@ export const soilDug = "Soil dug out";
 export const soilFilled = "Soil filled in";
 export const chipDig = "Dig";
 export const chipFill = "Fill";
-export const balanced = "Balanced";
-export const haulAway = (volume: string): string => `About ${volume} of extra soil to truck away`;
-export const haulIn = (volume: string): string => `About ${volume} of extra soil to bring in`;
+export const balanced = "Balanced: the soil you dig out fills the low side, so nothing is trucked away.";
+export const haulAway = (volume: string): string => `About ${volume} of extra soil to truck away.`;
+export const haulIn = (volume: string): string => `About ${volume} of extra soil to bring in.`;
 export const toolTerrace = "Level terrace";
 export const objectTerrace = "Lawn terrace";
 export const gentleEdge = "Gentle slope edge";

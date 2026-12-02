@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as copy from "../../src/yard/hud/copy.ts";
 import {
-  areaInt, chipRange, height1, height2, length1, preview, rangeLine, size, slopeInt, time24, unknown, volume,
+  areaInt, chipRange, haulLine, height1, height2, heightSigma, length1, preview, rangeLine, size, slopeInt, time24, unknown, volume,
 } from "../../src/yard/hud/format.ts";
 import { checkGlyph, statusBadge } from "../../src/yard/hud/badges.ts";
 
@@ -23,7 +23,8 @@ test("unknown is the word, never a dash or a zero", () => {
   }
   assert.equal(unknown("the City rule is not confirmed yet"), "Not known: the City rule is not confirmed yet");
   assert.equal(rangeLine(null, 20, "m³"), copy.unknown(copy.noReason));
-  assert.equal(chipRange(3.1, null), "");
+  assert.equal(chipRange(3.1, null), copy.rangeNotKnown); // a volume never shows without its range
+  assert.equal(chipRange(4.1, 3.1), copy.rangeNotKnown);
 });
 
 test("a real zero is a zero, and negative zero is not shown", () => {
@@ -63,10 +64,40 @@ test("badge letters, words and glyphs", () => {
   assert.throws(() => checkGlyph("maybe"), /unknown check result/);
 });
 
-test("every copy string is a non-empty sentence-case string or a function returning one", () => {
+test("every copy export is a non-empty string or a function returning one", () => {
   for (const [key, value] of Object.entries(copy)) {
     const text = typeof value === "function" ? (value as (s: string) => string)("x") : value;
     assert.equal(typeof text, "string", key);
     assert.ok((text as string).length > 0, key);
   }
+});
+
+test("the engine's reason reaches the reader", () => {
+  assert.equal(volume(null, "no data under the wall"), "Not known: no data under the wall");
+  assert.equal(height2(NaN, "outside the data extent"), "Not known: outside the data extent");
+});
+
+test("heights show their sigma, and a missing sigma says so", () => {
+  assert.equal(heightSigma(0.6, 0.05), "0.60 ± 0.05 m");
+  assert.equal(heightSigma(0.6, null), "0.60 m (± not known)");
+  assert.match(heightSigma(null, 0.05), /^Not known/);
+});
+
+test("net haul: balanced, away, in, unknown, and an unknown is never pasted into a sentence", () => {
+  assert.equal(haulLine(0.03), copy.balanced);
+  assert.equal(haulLine(2.34), "About 2.3 m³ of extra soil to truck away.");
+  assert.equal(haulLine(-2.34), "About 2.3 m³ of extra soil to bring in.");
+  assert.equal(haulLine(null, "the ground has no data"), "Not known: the ground has no data");
+});
+
+test("a preview is a ~ on the value; an unknown stays unknown; a bad time is not NaN", () => {
+  assert.equal(preview(volume(null)), volume(null));
+  assert.equal(preview(chipRange(3.1, 4.1)), "~(3.1–4.1)");
+  assert.match(time24(NaN, 0), /^Not known/);
+  assert.match(time24(24, 0), /^Not known/);
+});
+
+test("badge lookups do not inherit object prototype keys", () => {
+  assert.throws(() => statusBadge("constructor"), /unknown status/);
+  assert.throws(() => checkGlyph("toString"), /unknown check result/);
 });
