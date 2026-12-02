@@ -7,11 +7,12 @@ from tempfile import TemporaryDirectory
 from typing import Annotated, Literal
 from uuid import NAMESPACE_URL, uuid5
 
-from pydantic import Field, model_validator
+from pydantic import Field, StrictInt, model_validator
 from shapely.geometry import mapping, shape
 
 from slopepack import design_ops, gdalcli
 from slopepack import objects as design_objects
+from slopepack import paint as _paint
 from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
 from slopepack.options import Options, OptionsError, load_options, refuse_unsaved_edits
 from slopepack.project import LotPaths, ProjectConfig, fingerprint, hash_files
@@ -251,16 +252,47 @@ PaintClass = Literal["lawn", "mulch", "gravel", "pavers", "flagstone", "soil"]
 
 
 class Paint(Request):
-    """Reference to the paint raster: its hash, its classes and its cell size."""
+    """The paint raster: sorted runs `[j, i0, n, class_index]` of 0.10 m cells on the global
+    EPSG:2955 lattice (`slopepack.paint`), the hash of their canonical JSON and the classes in use.
+    """
 
     raster_sha256: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
     classes: Annotated[list[PaintClass], Field(min_length=1, max_length=6)]
     cell_m: Literal[0.1] = 0.1
+    runs: Annotated[list[list[StrictInt]], Field(min_length=1, max_length=_paint.MAX_RUNS)]
 
     @model_validator(mode="after")
-    def unique_classes(self) -> "Paint":
+    def consistent(self) -> "Paint":
         if len(set(self.classes)) != len(self.classes):
             raise ValueError("Each paint class is listed once.")
+        bound = 100_000_000  # 0.1 m cells across 1e7 m
+        used: set[int] = set()
+        previous: list[int] | None = None
+        for run in self.runs:
+            if len(run) != 4:
+                raise ValueError("A paint run is [row, first column, length, class index].")
+            j, i0, n, c = run
+            if not (
+                abs(j) < bound
+                and abs(i0) < bound
+                and 1 <= n < bound
+                and 0 <= c < len(_paint.CLASSES)
+            ):
+                raise ValueError("A paint run is outside the lattice or has a bad class index.")
+            if previous is not None:
+                pj, pi, pn, pc = previous
+                if (j, i0) <= (pj, pi) or (
+                    j == pj and (i0 < pi + pn or (i0 == pi + pn and c == pc))
+                ):
+                    raise ValueError("Paint runs must be sorted, merged and not overlapping.")
+            used.add(c)
+            previous = run
+        if self.classes != [name for k, name in enumerate(_paint.CLASSES) if k in used]:
+            raise ValueError(
+                "`classes` must list the classes that have cells, in the standard order."
+            )
+        if self.raster_sha256 != _paint.raster_sha256(self.runs):
+            raise ValueError("`raster_sha256` does not match the paint runs.")
         return self
 
 
