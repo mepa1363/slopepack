@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { createRenderer, rendererChoice } from "../render/adapter";
 import { upgradeLegacy } from "../render/legacy";
-import { inferredMaterial } from "../../studio/massing";
+import { inferredMaterial } from "../scene/massing";
 
 const WIDTH = 720, HEIGHT = 240, PX_PER_M = 60, HEIGHT_M = 1.25, SIZE_M = 2, INSET_PX = 6;
 const CLEAR = 0xff00ff; // pure magenta, never a lit colour of the boxes
