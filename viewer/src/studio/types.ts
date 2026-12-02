@@ -28,14 +28,42 @@ export interface DraftObject {
   status: "designed";
   provenance: { source: string; method: string; acquired: string; status: "designed"; sigma_v_m: number | null };
 }
+type Provenance = DraftObject["provenance"];
+/** A grading primitive (ADR 0029). Only the terrace exists; its one param is `level_m`. */
+export interface Stamp {
+  id: string;
+  kind: "terrace";
+  option: Slot;
+  geometry_projected: { type: "Polygon"; coordinates: Point[][] };
+  params: { level_m: ObjectParam };
+  status: "designed";
+  provenance: Provenance;
+}
+/** One plant at a point, optionally in a planting bed (an object of kind planting). */
+export interface Plant {
+  id: string;
+  option: Slot;
+  species: string;
+  geometry_projected: { type: "Point"; coordinates: Point };
+  bed_id?: string | null;
+  params: Record<string, ObjectParam>;
+  status: "designed";
+  provenance: Provenance;
+}
+export interface PaintRef { raster_sha256: string; classes: string[]; cell_m: 0.1 }
 export interface Draft {
-  version: 2;
+  version: 3;
   units: "m";
   crs: "EPSG:2955";
   vertical_datum: "CGVD2013";
   options: Partial<Record<Slot, string>>;
   features: Feature[];
   objects: DraftObject[];
+  stamps: Stamp[];
+  plants: Plant[];
+  paint: PaintRef | null;
+  /** Ids that were removed and are never reused. */
+  tombstones: string[];
 }
 export interface DraftState {
   revision: number;

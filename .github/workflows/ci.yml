@@ -32,7 +32,9 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: viewer/package-lock.json
-      - run: npm ci && npm run typecheck && npm run build
+      - run: npm ci && npm run typecheck && npm test && npm run build
+        working-directory: viewer
+      - run: npm run gen:ops -- --check
         working-directory: viewer
       - run: npm run build:spatial
         working-directory: viewer

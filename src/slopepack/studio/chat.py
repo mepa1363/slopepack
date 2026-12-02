@@ -16,10 +16,10 @@ from typing import Any
 from uuid import uuid4
 
 from pydantic import ValidationError
-from shapely.geometry import shape
+from shapely.geometry import mapping, shape
 from shapely.ops import unary_union
 
-from slopepack import grounding, object_edits
+from slopepack import design_ops, grounding, object_edits
 from slopepack import objects as design_objects
 from slopepack.editops import (
     AddObject,
@@ -40,7 +40,7 @@ from slopepack.studio import design
 from slopepack.studio.core import Job, StudioError, studio_dir, trusted, write_json
 from slopepack.studio.design import Draft, Slot, imported_options, read_draft, rules_file
 from slopepack.studio.engine import require_revision, state
-from slopepack.studio.objects import _object_dict, edit_objects
+from slopepack.studio.objects import edit_objects
 
 PROMPT_VERSION = 1
 LOG_KEEP = 50
@@ -152,6 +152,7 @@ class Sized:
     note: str
     text: str
     converted: bool
+    source: str = "text"  # `fact`: an engine fact the model named, not the user's words
 
 
 @dataclass
@@ -172,7 +173,7 @@ def _sized(
 ) -> Sized:
     g = _ground(amount, mentions, facts, message)
     metres = -g.metres if signed and amount.value < 0 else g.metres
-    return Sized(param, metres, g.note, g.text, g.converted)
+    return Sized(param, metres, g.note, g.text, g.converted, g.source)
 
 
 def resolve(
@@ -295,25 +296,60 @@ def _resized_method(method: str, params: dict) -> str:
     return f"{base} Sizes set in chat: {sizes}."
 
 
-def _apply(
-    draft: Draft,
-    surface: Any,
-    *,
+NOTE_MAX = 400  # the schema's Note limit
+
+
+def _note(text: str) -> str:
+    return text if len(text) <= NOTE_MAX else text[: NOTE_MAX - 1] + "\u2026"
+
+
+def _json(geometry) -> dict:
+    return json.loads(json.dumps(mapping(geometry)))
+
+
+def _value(entry: dict, sized: dict[str, Sized]) -> dict:
+    """One param as an op value: a default stays a default; a size the user (or an engine fact)
+    gave carries the words it came from (ADR 0025)."""
+    if entry["source"] == "default":
+        return {"v": entry["value"], "src": "default"}
+    given = sized[entry["name"]]
+    return {
+        "v": entry["value"],
+        "src": "engine" if given.source == "fact" else "text",
+        "text": given.text,
+    }
+
+
+def compile_resolved(
+    draft: dict,
     resolved: list[Resolved],
+    *,
     facts: Facts,
     slot: str,
     parcel,
     roofs,
     day: date,
     new_id: Callable[[], str],
+    new_op_id: Callable[[], str],
     touched: list[dict],
-) -> Draft:
-    data = draft.model_dump(mode="json")
-    objects: list[dict] = data["objects"]
+) -> dict:
+    """The resolved chat operations of one message as one design op: a `batch` with origin `chat`.
+    `design_ops.apply` then makes the draft (spec 4.3). Raises EditRefused when the engine cannot
+    make a change, as the hand path does. `touched` receives what the reply sentences describe."""
+    objects: list[dict] = [dict(o) for o in draft["objects"]]
     live = {o["id"]: o for o in objects}
     refs = dict(facts.refs)
+    at = day.isoformat()
+    ops: list[dict] = []
+
+    def leaf(op: str, **fields: Any) -> dict:
+        made = {"op": op, "op_id": new_op_id(), "origin": "chat", "at": at, **fields}
+        ops.append(made)
+        return made
+
     for item in resolved:
         op = item.op
+        by_param = {s.param: s for s in item.sizes}
         if isinstance(op, AddObject):
             params = design_objects.default_params(op.kind)
             geometry = design_objects.build_geometry(op.kind, 0.0, 0.0, 0.0, params)
@@ -331,32 +367,40 @@ def _apply(
                 ref_geometry=ref_geom,
             )
             geometry = design_objects.build_geometry(op.kind, x, y, heading, params)
-            placed = _object_dict(
-                new_id(), op.kind, slot, geometry, heading, params, surface, day,
-                _method(op.kind, item.sizes),
+            object_id = new_id()
+            leaf(
+                "add", target="object", id=object_id, kind=op.kind, option=slot,
+                geometry_projected=_json(geometry), heading_deg=heading,
+                values={n: _value({**p, "name": n}, by_param) for n, p in params.items()},
+                note=_note(_method(op.kind, item.sizes)),
             )  # fmt: skip
-            objects.append(placed)
-            live[placed["id"]] = placed
-            touched.append({"id": placed["id"], "action": "add", "sizes": item.sizes})
+            live[object_id] = {"id": object_id, "geometry_projected": _json(geometry)}
+            touched.append({"id": object_id, "action": "add", "sizes": item.sizes})
             continue
         old = live[refs[op.ref]]
         geometry = shape(old["geometry_projected"])
         heading, params, method = old["heading_deg"], old["params"], old["provenance"]["method"]
         if isinstance(op, RemoveObject):
-            objects[:] = [o for o in objects if o["id"] != old["id"]]
+            leaf("remove", id=old["id"])
             live.pop(old["id"], None)
             touched.append({"id": old["id"], "action": "remove", "label": op.ref})
             continue
         change: dict = {}
+        fields: dict[str, Any] = {}
         if isinstance(op, ResizeObject):
             s = item.sizes[0]
             kw = {"by_m": s.metres} if op.change.by is not None else {"to_m": s.metres}
-            geometry, params, change = object_edits.resize(
+            new_geometry, params, change = object_edits.resize(
                 old["kind"], geometry, heading, params, s.param, **kw
             )
             method = _resized_method(method, params)
             change |= {"param": s.param, "sized": s, "relative": op.change.by is not None}
+            if s.param in object_edits.FOOTPRINT_PARAMS[old["kind"]]:
+                fields["geometry_projected"] = _json(new_geometry)
+            fields["values"] = {s.param: _value({**params[s.param], "name": s.param}, by_param)}
+            geometry = new_geometry
         else:
+            new_heading = heading
             if op.direction is not None:
                 geometry = object_edits.move_by(geometry, op.direction, item.distance, roofs)
             else:
@@ -373,16 +417,24 @@ def _apply(
                 )  # fmt: skip
                 geometry = design_objects.rotate_geometry(geometry, heading, new_heading)
                 geometry = design_objects.move_geometry(geometry, x, y)
-                heading = new_heading
+            if old["kind"] == design_objects.FENCE:
+                new_heading = design_objects.line_heading_deg(geometry)
+            fields["geometry_projected"] = _json(geometry)
+            if new_heading != heading:
+                fields["heading_deg"] = new_heading
+            heading = new_heading
         if old["kind"] == design_objects.FENCE:
             heading = design_objects.line_heading_deg(geometry)
-        new = _object_dict(
-            old["id"], old["kind"], slot, geometry, heading, params, surface, day, method
-        )
-        objects[:] = [new if o["id"] == old["id"] else o for o in objects]
-        live[old["id"]] = new
+        fields["note"] = _note(method)  # the change is made today; the method text goes with it
+        leaf("update", id=old["id"], **fields)
+        live[old["id"]] = {
+            **old, "geometry_projected": _json(geometry), "heading_deg": heading,
+            "params": params, "provenance": {**old["provenance"], "method": method},
+        }  # fmt: skip
         touched.append({"id": old["id"], "action": "change", "label": op.ref, **change})
-    return Draft.model_validate(data)
+    return {
+        "op": "batch", "op_id": new_op_id(), "origin": "chat", "at": at, "ops": ops,
+    }  # fmt: skip
 
 
 # --- reply text ---------------------------------------------------------------------------
@@ -509,6 +561,7 @@ def run_chat(
     provider: Callable[[], llm.ChatProvider],
     today: date | None = None,
     new_id: Callable[[], str] = lambda: uuid4().hex,
+    new_op_id: Callable[[], str] = lambda: uuid4().hex,
 ) -> dict:
     if not acknowledged:
         raise StudioError(
@@ -568,16 +621,21 @@ def run_chat(
         else None
     )
     touched: list[dict] = []
+    batch: list[dict] = []
+    before = design.log_before(lot, current)
 
     def change(d: Draft, surface: object) -> Draft:
         touched.clear()
+        batch.clear()
         try:
-            return _apply(
-                d, surface, resolved=resolved, facts=facts, slot=option, parcel=parcel,
-                roofs=roofs, day=day, new_id=new_id, touched=touched,
+            op = compile_resolved(
+                d.model_dump(mode="json"), resolved, facts=facts, slot=option, parcel=parcel,
+                roofs=roofs, day=day, new_id=new_id, new_op_id=new_op_id, touched=touched,
             )  # fmt: skip
-        except object_edits.EditRefused as err:
-            raise StudioError("engine_refused", err.message) from None
+            batch.append(op)
+            return Draft.model_validate(design_ops.apply(d.model_dump(mode="json"), op))
+        except (object_edits.EditRefused, design_ops.OpRefused) as err:
+            raise StudioError("engine_refused", str(err)) from None
 
     try:
         result = edit_objects(lot, job, expected, change, action="chat")
@@ -586,6 +644,7 @@ def run_chat(
             bad = [Refusal(code="engine_refused", message=str(err).rstrip("."))]
             return finish("refused", _refused(bad), refusals=bad)
         raise
+    design.append_chat_batch(lot, before, batch[0])
     after = read_draft(state(lot)["draft"])
     doc = design.checks(lot)["document"]
     text = reply_text(touched, after, option, doc, after.options[option])

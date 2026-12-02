@@ -10,7 +10,7 @@ from uuid import NAMESPACE_URL, uuid5
 from pydantic import Field, model_validator
 from shapely.geometry import mapping, shape
 
-from slopepack import gdalcli
+from slopepack import design_ops, gdalcli
 from slopepack import objects as design_objects
 from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
 from slopepack.options import Options, OptionsError, load_options, refuse_unsaved_edits
@@ -20,6 +20,7 @@ from slopepack.spatial_integrity import grading_issues
 from slopepack.steps.check import STEP_VERSION as CHECK_VERSION
 from slopepack.steps.check import _surface, check
 from slopepack.steps.fuse import surface_inputs
+from slopepack.studio import oplog
 from slopepack.studio.core import (
     Identifier,
     Job,
@@ -55,6 +56,11 @@ class Polygon(Request):
 class MultiPolygon(Request):
     type: Literal["MultiPolygon"]
     coordinates: Annotated[list[list[Line]], Field(min_length=1, max_length=50)]
+
+
+class PointGeometry(Request):
+    type: Literal["Point"]
+    coordinates: Point
 
 
 class LineString(Request):
@@ -166,33 +172,142 @@ class DraftV1(_DraftBody):
     version: Literal[1] = 1
 
 
-class Draft(_DraftBody):
-    version: Literal[2] = 2
+class _DraftV2Body(_DraftBody):
     objects: list[DraftObject] = Field(default_factory=list, max_length=100)
+
+    def _id_problems(self) -> list[str]:
+        ids = [*(f.id for f in self.features), *(o.id for o in self.objects)]
+        problems = []
+        if len(set(ids)) != len(ids):
+            problems.append("Each feature and object needs a unique ID.")
+        if any(f.option is not None and f.option not in self.options for f in self.features):
+            problems.append("Each design feature must belong to an alternative in this draft.")
+        if any(o.option not in self.options for o in self.objects):
+            problems.append("Each object must belong to an alternative in this draft.")
+        return problems
+
+
+class DraftV2(_DraftV2Body):
+    """The version 2 draft (ADR 0023). Kept so version 2 files migrate and so version 3 files are
+    refused loudly by code that only knows version 2."""
+
+    version: Literal[2] = 2
+
+    @model_validator(mode="after")
+    def unique_ids(self) -> "DraftV2":
+        if problems := self._id_problems():
+            raise ValueError(problems[0])
+        return self
+
+
+class Stamp(Request):
+    """A grading primitive (spec 5). Only the terrace exists in M1; its one param is `level_m`."""
+
+    id: Identifier
+    kind: Literal["terrace"]
+    option: Slot
+    geometry_projected: Polygon
+    params: dict[str, dict]
+    status: Literal["designed"] = "designed"
+    provenance: design_objects.ObjectProvenance
+
+    @model_validator(mode="after")
+    def validate_stamp(self) -> "Stamp":
+        entry = self.params.get("level_m")
+        if set(self.params) != {"level_m"}:
+            raise ValueError("A terrace stamp has exactly one param, `level_m`.")
+        if (
+            not isinstance(entry, dict)
+            or set(entry) != {"value", "source"}
+            or entry["source"] not in design_objects.SOURCES
+            or isinstance(entry["value"], bool)
+            or not isinstance(entry["value"], (int, float))
+            or not -1000 < entry["value"] < 10_000
+        ):
+            raise ValueError("A terrace stamp `level_m` must be {value, source} with a number.")
+        _coordinates_are_projected(self.geometry_projected.coordinates)
+        return self
+
+
+class Plant(Request):
+    """One plant: a species at a point, optionally in a planting bed (ADR 0029 D2)."""
+
+    id: Identifier
+    option: Slot
+    species: Annotated[str, Field(pattern=r"^[a-z_]{1,40}$")]  # a catalogue id, like an op `kind`
+    geometry_projected: PointGeometry
+    bed_id: Identifier | None = None
+    params: dict[str, dict] = Field(default_factory=dict, max_length=0)  # none defined yet
+    status: Literal["designed"] = "designed"
+    provenance: design_objects.ObjectProvenance
+
+    @model_validator(mode="after")
+    def validate_plant(self) -> "Plant":
+        _coordinates_are_projected([[self.geometry_projected.coordinates]])
+        return self
+
+
+PaintClass = Literal["lawn", "mulch", "gravel", "pavers", "flagstone", "soil"]
+
+
+class Paint(Request):
+    """Reference to the paint raster: its hash, its classes and its cell size."""
+
+    raster_sha256: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+    classes: Annotated[list[PaintClass], Field(min_length=1, max_length=6)]
+    cell_m: Literal[0.1] = 0.1
+
+    @model_validator(mode="after")
+    def unique_classes(self) -> "Paint":
+        if len(set(self.classes)) != len(self.classes):
+            raise ValueError("Each paint class is listed once.")
+        return self
+
+
+class Draft(_DraftV2Body):
+    version: Literal[3] = 3
+    stamps: list[Stamp] = Field(default_factory=list, max_length=100)
+    plants: list[Plant] = Field(default_factory=list, max_length=2000)
+    paint: Paint | None = None
+    tombstones: list[Identifier] = Field(default_factory=list, max_length=5000)
 
     @model_validator(mode="after")
     def unique_ids(self) -> "Draft":
-        ids = [*(f.id for f in self.features), *(o.id for o in self.objects)]
-        if len(set(ids)) != len(ids):
-            raise ValueError("Each feature and object needs a unique ID.")
-        if any(f.option is not None and f.option not in self.options for f in self.features):
-            raise ValueError("Each design feature must belong to an alternative in this draft.")
-        if any(o.option not in self.options for o in self.objects):
-            raise ValueError("Each object must belong to an alternative in this draft.")
+        problems = self._id_problems()
+        live = [
+            *(f.id for f in self.features),
+            *(o.id for o in self.objects),
+            *(s.id for s in self.stamps),
+            *(p.id for p in self.plants),
+        ]
+        if len(set(live)) != len(live):
+            problems = problems or ["Each feature, object, stamp and plant needs a unique ID."]
+        if any(s.option not in self.options for s in self.stamps):
+            problems.append("Each stamp must belong to an alternative in this draft.")
+        if any(p.option not in self.options for p in self.plants):
+            problems.append("Each plant must belong to an alternative in this draft.")
+        beds = {(o.id, o.option) for o in self.objects if o.kind == "planting"}
+        if any(p.bed_id is not None and (p.bed_id, p.option) not in beds for p in self.plants):
+            problems.append("A plant's bed must be a planting bed in the same alternative.")
+        if len(set(self.tombstones)) != len(self.tombstones) or set(self.tombstones) & set(live):
+            problems.append("A removed ID stays removed: it is listed once and never in use.")
+        if problems:
+            raise ValueError(problems[0])
         return self
 
 
 def read_draft(raw: dict) -> Draft:
-    """A stored or received draft as version 2. Version 1 is migrated; other versions refused."""
+    """A stored or received draft as version 3. Versions 1 and 2 are migrated; others refused."""
     version = raw.get("version")
     if version == 1:
         DraftV1.model_validate(raw)
-        return Draft.model_validate(migrate_draft_dict(raw))
-    if version != 2:
+    elif version == 2:
+        DraftV2.model_validate(raw)
+    elif version != 3:
         raise StudioError(
-            "draft_version", f"This draft is version {version}; Studio reads 1 and 2."
+            "draft_version", f"This draft is version {version}; Studio reads 1, 2 and 3."
         )
-    return Draft.model_validate(raw)
+    return Draft.model_validate(migrate_draft_dict(raw))
 
 
 def options_signature(lot: LotPaths) -> str | None:
@@ -330,7 +445,10 @@ def save_draft(
         updated, undo, redo = redo[-1], [*undo, original], redo[:-1]
     elif action == "import":
         imported, _features = imported_options(lot)
-        updated = imported.model_dump(mode="json")
+        updated = {
+            **imported.model_dump(mode="json"),
+            "tombstones": original.get("tombstones", []),  # a removed id stays removed (D15)
+        }
         undo, redo = [*undo, original], []
     elif action == "edit" and draft is not None:
         updated = draft.model_dump(mode="json")
@@ -358,6 +476,17 @@ def save_draft(
 
 
 def write_options(path: Path, draft: Draft) -> tuple[Options, dict[str, str]]:
+    if (
+        getattr(draft, "stamps", None)
+        or getattr(draft, "plants", None)
+        or getattr(draft, "paint", None)
+    ):
+        # Grading stamps, plants and paint reach the engine in M3 to M5. Until then a check
+        # that ignored them would look complete when it is not.
+        raise StudioError(
+            "not_supported",
+            "Stamps, plants and paint are not part of the feasibility checks yet.",
+        )
     layers: dict[str, list[dict]] = {"terraces": [], "walls": [], "keep": [], "objects": []}
     mapping: dict[str, dict[int, str]] = {layer: {} for layer in layers}
     for feature in draft.features:
@@ -623,3 +752,147 @@ def validate(lot: LotPaths, job: Job, expected: int) -> dict:
         )
         validate_spatial_design(lot, loaded, feature_map, fused)
     return {"feature_map": feature_map}
+
+
+def _log_view(lot: LotPaths, current: dict) -> tuple[dict, list[dict], dict]:
+    """(base, ops, draft): the draft the log starts from, the committed ops, and the draft now.
+    The log is trusted only while the stored draft is exactly what it produced. A legacy writer
+    (PUT /draft, objects, options, chat before M1-07) replaces the draft; then the log restarts
+    with that draft as its base (ADR 0030)."""
+    draft = (
+        current["draft"] if "draft" in current else imported_options(lot)[0].model_dump(mode="json")
+    )
+    count = current.get("oplog_count")
+    if count is not None and current.get("oplog_head") == oplog.digest(draft):
+        ops = oplog.read_log(lot, count, current.get("oplog_sha"))
+        if ops is not None:
+            return current["oplog_base"], ops, draft
+    return draft, [], draft
+
+
+def design_state(lot: LotPaths) -> dict:
+    current = state(lot)
+    base, ops, draft = _log_view(lot, current)
+    return {
+        "revision": current.get("revision", 0),
+        "base": base,
+        "log": ops,
+        "cursor": len(ops),
+        "draft": draft,
+        "checks": {"status": checks(lot)["status"]},
+    }
+
+
+def _checks_status(current: dict) -> dict:
+    """After an op the checks are `stale`: they take seconds, and Recalculate runs them (D11)."""
+    return {"status": "stale" if current.get("check_fingerprint") else "missing"}
+
+
+def post_ops(
+    lot: LotPaths,
+    expected: int,
+    raw_ops: list,
+    base_cursor: int | None = None,
+    *,
+    origins: tuple[str, ...] = ("hand",),
+) -> dict:
+    """Append design ops to the log and make the result the draft, as revision + 1. All of the
+    ops apply or none do. `base_cursor` first drops the ops after it (undo, redo). An op whose
+    `op_id` is already in the log is skipped. The caller holds the lot writer lock."""
+    current = require_revision(lot, expected)
+    assert_options_source(lot, current)
+    base, ops, draft = _log_view(lot, current)
+    cursor = len(ops) if base_cursor is None else base_cursor
+    if cursor > len(ops):
+        raise StudioError("cursor", f"The log has {len(ops)} ops; base_cursor is {cursor}.")
+    kept = ops[:cursor]
+    doc = draft if cursor == len(ops) else _fold(base, kept)
+    seen = {op["op_id"] for op in kept}
+    added, skipped = [], []
+    for raw in raw_ops:
+        try:
+            op = design_ops.validate(raw)
+            if op["origin"] not in origins:
+                raise StudioError(
+                    "origin", f"This endpoint accepts only {', '.join(origins)} ops.", status=422
+                )
+            if op["op_id"] in seen:
+                same = next((o for o in [*kept, *added] if o["op_id"] == op["op_id"]), None)
+                if same is not None and oplog.dumps(same) != oplog.dumps(op):
+                    raise StudioError("id_reused", "That op_id was used for a different op.")
+                skipped.append(op["op_id"])
+                continue
+            doc = design_ops.apply(doc, op)
+        except design_ops.OpRefused as err:
+            raise StudioError(err.code, str(err)) from err
+        seen.add(op["op_id"])
+        added.append(op)
+    revision = current.get("revision", 0)
+    if not added and cursor == len(ops):
+        return _post_result(current, revision, len(ops), skipped)
+    log = [*kept, *added]
+    sha = oplog.write_log(lot, log)
+    updated = {
+        **current,
+        "revision": revision + 1,
+        "draft": doc,
+        "redo": [],  # a new edit clears the older Studio redo
+        "protected_keeps": accepted_keeps(lot, current),
+        "source_options_sha": options_signature(lot),
+        "oplog_count": len(log),
+        "oplog_sha": sha,
+        "oplog_base": base,
+        "oplog_head": oplog.digest(doc),
+    }
+    save_state(lot, updated)
+    return _post_result(updated, revision + 1, len(log), skipped)
+
+
+def log_before(lot: LotPaths, current: dict) -> tuple[dict, list[dict]]:
+    """The log (base and committed ops) a writer that publishes its own draft will extend."""
+    base, ops, _ = _log_view(lot, current)
+    return base, ops
+
+
+def append_chat_batch(lot: LotPaths, before: tuple[dict, list[dict]], batch: dict) -> bool:
+    """A chat edit was published as the next revision by the checked path. Make its `batch` the
+    last op of the log, when base + log + batch reproduce the stored draft exactly. Otherwise the
+    log is left to restart from that draft (ADR 0030), and this returns False."""
+    current = state(lot)
+    base, ops = before
+    log = [*ops, batch]
+    try:
+        doc = _fold(base, log)
+    except design_ops.OpRefused:
+        return False
+    if oplog.digest(doc) != oplog.digest(current["draft"]):
+        return False
+    sha = oplog.write_log(lot, log)
+    save_state(
+        lot,
+        {
+            **current,
+            "oplog_count": len(log),
+            "oplog_sha": sha,
+            "oplog_base": base,
+            "oplog_head": oplog.digest(current["draft"]),
+        },
+    )
+    return True
+
+
+def _post_result(current: dict, revision: int, cursor: int, skipped: list[str]) -> dict:
+    return {
+        "revision": revision,
+        "cursor": cursor,
+        "engine_values": {},
+        "checks": _checks_status(current),
+        "skipped": skipped,
+    }
+
+
+def _fold(base: dict, ops: list[dict]) -> dict:
+    doc = base
+    for op in ops:
+        doc = design_ops.apply(doc, op)
+    return doc

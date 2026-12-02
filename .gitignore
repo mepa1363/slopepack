@@ -39,6 +39,7 @@ field-evidence.sqlite3*
 viewer/studio-dist/
 viewer/bakeoff-dist/
 viewer/losstest-dist/
+viewer/hatchtest-dist/
 object-identities.sqlite3*
 
 # T12 performance reports (host, browser and dataset details stay local)

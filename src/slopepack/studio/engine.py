@@ -111,7 +111,7 @@ def _dsm_available(receipt: SurfaceObservations) -> dict:
 
 def state(lot: LotPaths) -> dict:
     """The stored Studio state. Drafts, and the undo and redo history, open as the current draft
-    version (ADR 0023); the file is rewritten as version 2 the next time state is saved."""
+    version (ADR 0023); the file is rewritten as version 3 the next time state is saved."""
     path = studio_dir(lot) / "state.json"
     if not path.exists():
         return {}
@@ -128,7 +128,10 @@ def require_revision(lot: LotPaths, expected: int) -> dict:
     current = state(lot)
     if current.get("revision", 0) != expected:
         raise StudioError(
-            "stale_revision", "This project changed. Refresh and try again.", status=409
+            "stale_revision",
+            "This project changed. Refresh and try again.",
+            status=409,
+            extra={"current": current.get("revision", 0)},
         )
     return current
 
