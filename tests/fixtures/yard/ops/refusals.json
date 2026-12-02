@@ -867,27 +867,6 @@
    "code": "not_supported"
   },
   {
-   "name": "not_implemented",
-   "doc": "empty",
-   "op": {
-    "op": "paint",
-    "op_id": "0000000000000000000000000000001d",
-    "origin": "hand",
-    "at": "2026-12-02",
-    "stroke": {
-     "points": [
-      [
-       705002,
-       5659022
-      ]
-     ],
-     "radius_m": 1,
-     "paint_class": "lawn"
-    }
-   },
-   "code": "not_implemented"
-  },
-  {
    "name": "bed_in_use",
    "doc": "with_bed",
    "op": {

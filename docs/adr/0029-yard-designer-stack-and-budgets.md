@@ -135,14 +135,14 @@ footprint in the same op" (`length_m`, `width_m` and `diameter_m` change only to
 `geometry_projected`). The chat grounding check in `validate` only requires that `text` is present
 (and refuses `src: "user"` from chat). The full ADR 0025 rule (the number appears in the user's
 words) stays in `editops.py`/`grounding.py`, and the M1-07 compile step is where it is enforced.
-`engine` and `text` sources are stored as `user-set` params. A paint stroke is refused
-`not_implemented` until M5.
+`engine` and `text` sources are stored as `user-set` params. A paint stroke was refused
+`not_implemented` until M5-03 (see below).
 
 ### M2 decisions (owner delegated: start M2, 2026-12-02)
 
 | # | Decision | Why |
 | --- | --- | --- |
-| D16 | **Proposed, needs the owner's OK:** `three-mesh-bvh` and `camera-controls` load as lazy chunks (`yard-interact`) right after the first terrain frame, not in the initial set as spec §10 says. `suncalc` (about 3 kB) stays initial. | The first-frame set is 280,153 B of the 308,000 B budget (D8), so 27.8 kB is left. `three-mesh-bvh` is about 64 kB gzip before tree-shaking and `camera-controls` about 12 kB, so loading them initially breaks D8. The camera and picking wait about one frame. The alternative is raising D8. Nothing imports either package yet (M2-00), so nothing depends on the answer until M2-01. |
+| D16 | **Proposed, needs the owner's OK (M2-01 follows it; reverting means moving one dynamic import):** `three-mesh-bvh` and `camera-controls` load as lazy chunks (natural code-splitting from a dynamic import; a manual `yard-interact` group was tried and pulled three's core into a statically imported chunk, so it was removed) right after the first terrain frame, not in the initial set as spec §10 says. `suncalc` (about 3 kB) stays initial. | The first-frame set is 280,153 B of the 308,000 B budget (D8), so 27.8 kB is left. `three-mesh-bvh` measured 15.0 kB gzip tree-shaken in its own chunk (M2-01; the 64 kB figure is the untreeshaken file) and `camera-controls` is about 12 kB, so both would fit, but only about 1 kB of headroom would remain for M2-05 to M2-11. Picking waits about one frame (M2-01 builds the mirror after the first frame); cameras follow the same rule in M2-04. The alternative is loading them initially, which fits today but leaves little headroom. M2-01 imports `three-mesh-bvh` (lazy); `camera-controls` arrives in M2-04. |
 
 ## Unfreezing schedule (ADR 0021 boundary)
 
@@ -219,3 +219,43 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
   every reply sentence, is identical to the P4 goldens.
 
 **M2-10 notes (HUD shell).** Built: `tokens.css` (all UI §2.1/§2.4 tokens; a test pins the hex values to the guide and checks 14 text/background pairs at WCAG ≥ 4.5), `Shell.tsx` (AppHeader with the option tabs written inline, VerbRail with the six verbs; there is no separate OptionRibbons component yet) and a Playwright layout test (390×844: verb grid in the bottom 160 px as 2×3, no horizontal overflow; 1280×800: 76 px rail; 44 px targets). **Not built:** the phone A/B/C pill row (options just wrap), keys 1–6 (so no `aria-keyshortcuts`), the mockups' icon paths and the stepped-slope glyph in the wordmark, the self-hosted Young Serif and Atkinson Hyperlegible woff2 files and the `assets/manifest.json` entries — downloading needs the owner's explicit OK (sources: fontsource on jsDelivr, OFL.txt from google/fonts), so `tokens.css` falls back to Georgia and `system-ui` as UI §2.3 allows. Also not built: the tablet bottom sheet, option context menu, keys 1–6, undo/redo state, the wiring to `yard/doc` and the runtime "rendered text must be a copy string" check (the static scan in `test_hud_copy.py` covers views); no screenshots yet (the shell is not mounted in Studio).
+
+### M5-03 notes: the paint raster (spec deviation, owner to confirm)
+
+- Spec §4.1 and §6.5 describe `paint` as a reference to a PNG with a sidecar. Apply must be a pure
+  function of the document and the op, in both languages, so the document now carries the raster:
+  `paint = {raster_sha256, classes, cell_m: 0.1, runs}`. `runs` are sorted, merged
+  `[row j, first column i, length, class index]` rows of a sparse lattice; `raster_sha256` is the
+  SHA-256 of `canonical_json(runs)`; `classes` lists the classes that still have cells, in the fixed
+  order `lawn, mulch, gravel, pavers, flagstone, soil`. A PNG is an export of the runs, not the truth.
+- The lattice is global: cell (i, j) covers [i h, (i+1) h) in EPSG:2955 metres, h = 0.10 m, centre
+  ((i + 0.5) h, (j + 0.5) h). Assumption to check against the terrain grid: it lines up with a
+  terrain whose origin is a multiple of 0.10 m. The 1.0 m disk test counts cells in integers
+  ((2i+1)² + (2j+1)² ≤ 400, 316 cells, no ties because the sum is 2 mod 8).
+- A stroke marks cells whose centre is within `radius_m` of its polyline; later strokes overwrite;
+  there is no eraser yet. A stroke that marks no cell leaves `paint` null. Python and TypeScript use
+  the same operation order (no hypot, no fused multiply-add); `paint.json` holds the bytes.
+- Limits (a refusal, code `invalid`, in both languages): at most 1,000,000 cell centres tested per
+  stroke, at most 200,000 runs, stroke points in 0 to 10,000,000 m. A chat-origin `paint` op is refused
+  (`ungrounded_number`) until a grounding rule for strokes exists.
+- Provenance: the paint layer has no provenance record of its own yet. It is a `designed` layer by
+  construction (every cell comes from a user stroke, none from measurement) and never edits the
+  measured ground; a provenance record per stroke is an open decision.
+- Open for the owner: `paint` is one raster for the whole draft, not per option (spec §4.1 has one
+  `paint`; options are tags on items, D10). Painting in option B shows in A, and copying an option
+  does not copy paint. A per-option layer needs `option` on the `paint` op and a schema change.
+  Stroke points are range-checked to 0..1e7 only, not to the lot (the plan's test paints at the origin).
+
+### M2-01 notes
+
+- The terrain grid is capped per tier and every vertex is a real source cell. When it is decimated (low tier: 128 per side), a quad is drawn only if every source cell in its span has data. The inferred wash-out is decided per sampled cell, so a one- or two-cell inferred strip can show as measured on a decimated tier (open; only the low tier is affected for lots under 25 m).
+- Markers and draped lines are placed with the full-resolution heights (plus 0.12 to 0.2 m); on a decimated tier of a rough lot they can sink under the drawn grid. Numbers are unaffected: they come from the full-resolution Terrain, never from the mesh or the mirror.
+- `setHeights` updates the height texture only. M3 must also refresh normals, bounds and the no-data index.
+- Deferred: the HRDEM context skirt (a data-pipeline change: `steps/dem.py`, `package.py`, `packschema.py`; owner question on whether it shows in Orbit) and a WebGPU pixel check (headless has no usable WebGPU).
+
+**M2-03 notes (massing port).** `studio/massing.ts` moved unchanged to `yard/scene/massing.ts` (imports updated only; `massing.test.ts`, `objects3d.test.ts`, `legacy.test.ts` pass). Two deviations from the plan, for the owner:
+1. **Trees stay on `THREE.InstancedMesh`, not `InstancedMesh2`.** `@three.ez/instanced-mesh` 0.3.x `InstancedMesh2` extends `Mesh` with `instancesCount`; its `count` is the number rendered last frame (the total is `instancesCount`) and `instanceMatrix` is an empty internal stub (matrices live in `matricesTexture`, read with `getMatrixAt`), so `massing.test.ts` assertions on both cannot hold unchanged, yet the plan says the test passes with imports updated only. Swap later with the test updated, or keep as is; owner's call. Not spiked on a GPU backend.
+2. **massing.ts still has 5 material construction sites**, which the M2-02 layering rule forbids in `yard/scene`. A ratchet in `tests/viewer/test_yard_layering.py` allows exactly those 5 and no more; moving them behind the registry needs the tests' colour/opacity assertions rewritten.
+`yard/scene/massing.ts` imports `studio/structures-view.ts`; that module must move with it when `studio/` is removed (M4). `render/legacy.ts` stays: `objects3d.ts` and the node-material upgrade still depend on it until M4.
+
+**M2-04 notes (cameras).** `interact/frames.ts` (tested maths) and `interact/rig.ts` (camera-controls rig, lazy) are built and driven in a real browser, but **not yet wired into Studio**, which still runs `OrbitControls` in `scene3d.ts`: swapping it needs the on-demand frame loop to call `rig.update()` and the owner's OK on D16 (spec §10 lists camera-controls as initial). Known gaps, not hidden: no virtual stick (Walk looks by dragging, moves by WASD only); orbit clamp is relative to a flat plane through the target, so on a steep slope the camera can dip under uphill ground (clamp to `groundAt(camera)` is the follow-up); Plan has no animated transition (instant ortho cut); `smoothTime` is fixed; `resize` in Plan resets pan/zoom. Walk eye height reads the design ground from `groundAt`; off-terrain it falls back to y = 1.6.

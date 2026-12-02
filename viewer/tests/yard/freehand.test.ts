@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { Point } from "../src/pack.ts";
-import { addSample, MAX_SAMPLES, MIN_HITS, MIN_SAMPLE_STEP_M, previewPoints, strokeVerdict } from "../src/studio/drawing.ts";
+import type { Point } from "../../src/pack.ts";
+import { addSample, MAX_SAMPLES, MIN_HITS, MIN_SAMPLE_STEP_M, previewPoints, strokeVerdict } from "../../src/yard/interact/freehand.ts";
 
 test("a sample closer than the step to the last kept one is skipped", () => {
   const points: Point[] = [];
