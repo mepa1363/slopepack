@@ -55,3 +55,8 @@ export const optionName = (letter: string): string => `Option ${letter}`;
 export const changeWord = "change";
 export const makeItReal = "Make it real";
 export const makeThePicture = "Make the picture";
+
+// Truth chip popover (M2-07)
+export const chipLabelStatus = "Status";
+export const chipLabelSource = "Source";
+export const chipLabelMethod = "Method";
