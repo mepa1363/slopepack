@@ -29,13 +29,27 @@ export interface PathSpec {
   role: Role;
 }
 
-export type StampSpec = TerraceSpec | PathSpec;
-const isPath = (s: StampSpec): s is PathSpec => "line" in s;
+/** A berm (height_m > 0) or swale (< 0): cosine profile, height_m on the line, 0 at width_m/2. */
+export interface BermSpec {
+  id: string;
+  line: [number, number][];
+  height_m: number;
+  width_m: number;
+  role: Role;
+}
+
+export function cosineProfile(dist: number, halfWidth: number, height: number): number {
+  return dist < halfWidth ? (height * (1 + Math.cos((Math.PI * dist) / halfWidth))) / 2 : 0;
+}
+
+export type StampSpec = TerraceSpec | PathSpec | BermSpec;
+const isBerm = (s: StampSpec): s is BermSpec => "height_m" in s;
+const isPath = (s: StampSpec): s is PathSpec => "line" in s && !("height_m" in s);
 
 export interface Rasterized {
   design: Float64Array; // always float64: an absolute level (~1050 m) loses mm in float32
   role: Uint8Array; // 0 inherited, 1 designed, 2 concept
-  owner: Int32Array; // index of the stamp whose pad set the cell, or -1 (batter cells: -1)
+  owner: Int32Array; // index of the stamp whose pad or ribbon set the cell, or -1 (batter, berm: -1)
   /** false when the stamp's batter ran to the grid border without reaching the ground */
   daylit: boolean[];
 }
@@ -65,6 +79,12 @@ function footOnLine(line: [number, number][], x: number, y: number): { fx: numbe
 
 export function rasterizeStamps(existing: HeightArray, g: Grid, specs: StampSpec[]): Rasterized {
   for (const sp of specs) {
+    if (isBerm(sp)) {
+      if (sp.line.length < 2 || !(Number.isFinite(sp.width_m) && sp.width_m > 0))
+        throw new Error(`berm ${sp.id} needs 2+ points and a width above 0`);
+      if (!Number.isFinite(sp.height_m)) throw new Error(`berm ${sp.id} needs a finite height_m`);
+      continue;
+    }
     if (isPath(sp)) {
       if (sp.line.length < 2 || !(Number.isFinite(sp.width_m) && sp.width_m > 0))
         throw new Error(`path ${sp.id} needs 2+ points and a width above 0`);
@@ -82,9 +102,27 @@ export function rasterizeStamps(existing: HeightArray, g: Grid, specs: StampSpec
   // `concept`; within a role, document order, last wins.
   const order = specs
     .map((_, i) => i)
-    .sort((a, b) => Number(specs[a].role === "concept") - Number(specs[b].role === "concept") || a - b);
+    .sort(
+      (a, b) =>
+        Number(specs[a].role === "concept") - Number(specs[b].role === "concept") ||
+        Number(isBerm(specs[a])) - Number(isBerm(specs[b])) || // berms and swales add on top (spec 5.2)
+        a - b,
+    );
   for (const index of order) {
     const spec = specs[index];
+    if (isBerm(spec)) {
+      const half = spec.width_m / 2;
+      for (let r = 0; r < g.ny; r++)
+        for (let c = 0; c < g.nx; c++) {
+          const [x, y] = cellCentre(g, r, c);
+          const { d } = footOnLine(spec.line, x, y);
+          const i = r * g.nx + c;
+          if (d >= half || !Number.isFinite(design[i])) continue;
+          design[i] += cosineProfile(d, half, spec.height_m);
+          role[i] = spec.role === "concept" ? ROLE_CONCEPT : ROLE_DESIGNED;
+        }
+      continue;
+    }
     if (isPath(spec)) {
       const ground = spec.regrade ? design.slice() : design; // read the design as it was before this ribbon
       if (spec.regrade)
