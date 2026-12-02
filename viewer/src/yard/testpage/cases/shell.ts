@@ -2,9 +2,10 @@
 import "../../hud/tokens.css";
 import { render } from "@solidjs/web";
 import { AppHeader, VerbRail } from "../../hud/Shell";
-import type { CaseResult } from "../main";
+import type { CaseContext, CaseResult } from "../main";
 
-export async function run(): Promise<CaseResult> {
+export async function run({ canvas }: CaseContext): Promise<CaseResult> {
+  canvas.style.display = "none"; // the shell is measured at the top of the page
   const host = document.createElement("div");
   host.className = "yard-shell";
   document.body.style.margin = "0";
@@ -31,6 +32,9 @@ export async function run(): Promise<CaseResult> {
     rail: box(document.querySelector(".yard-rail")),
     verbs,
     smallest: Math.min(...[...document.querySelectorAll("button, .yard-options a")].map(e => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height))),
+    header: box(document.querySelector(".yard-header")),
+    stage: box(document.querySelector(".yard-viewport")),
+    verbCount: document.querySelectorAll(".yard-verb").length,
     current: document.querySelector('[aria-current="page"]')?.textContent,
     pressed: document.querySelectorAll('.yard-verb[aria-pressed="true"]').length,
   };

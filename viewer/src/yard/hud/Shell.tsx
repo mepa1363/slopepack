@@ -40,8 +40,8 @@ export function AppHeader(props: {
 export function VerbRail(props: { active: Verb; onPick: (v: Verb) => void }) {
   return (
     <nav class="yard-rail" aria-label={copy.verbsNavLabel}>
-      <For each={VERBS}>{(v, i) => (
-        <button type="button" class="yard-verb" aria-pressed={props.active === v.id ? "true" : "false"} aria-keyshortcuts={String(i() + 1)} onClick={() => props.onPick(v.id)}>
+      <For each={VERBS}>{(v) => (
+        <button type="button" class="yard-verb" aria-pressed={props.active === v.id ? "true" : "false"} onClick={() => props.onPick(v.id)}>
           <span class="badge" aria-hidden="true">
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={v.icon} /></svg>
           </span>

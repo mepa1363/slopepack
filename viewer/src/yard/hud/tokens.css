@@ -32,7 +32,8 @@
 
 .yard-shell { font: 400 15px/1.45 var(--font-body); color: var(--ink); background: var(--page); font-variant-numeric: tabular-nums; }
 .yard-shell *:focus-visible { outline: 3px solid var(--lake); outline-offset: 2px; }
-.yard-shell button { font: inherit; color: inherit; min-width: 44px; min-height: 44px; }
+/* :where keeps the reset at zero specificity so component rules (export, verb) win. */
+:where(.yard-shell) button { font: inherit; color: inherit; min-width: 44px; min-height: 44px; }
 
 .yard-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px 0; position: relative; }
 .yard-wordmark { font: 400 23px/1 var(--font-display); }
@@ -63,6 +64,7 @@
 
 @media (max-width: 899px) {
   .yard-header { padding: 10px 12px 0; }
+  .yard-options { flex-wrap: wrap; }
   .yard-body { padding: 12px 12px 180px; }
   .yard-rail {
     position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: 160px; box-sizing: border-box; padding: 8px 12px;
