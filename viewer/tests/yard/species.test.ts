@@ -24,6 +24,10 @@ test("every record is complete, plausible, hardy to Calgary (4a) and marked defa
     assert.ok(s.bloom_months.every((m) => Number.isInteger(m) && m >= 1 && m <= 12), s.id);
     assert.equal(s.lod_assets.length, 0, `${s.id}: assets arrive with the M4-06 pipeline`);
     assert.equal(s.source, "default", s.id);
+    assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(s.source_date), s.id);
+    assert.equal(s.deciduous, !["spruce", "pine", "arbor_vitae"].includes(s.form) && !["mugo_pine", "savin_juniper"].includes(s.id), s.id);
+    // Calgary leaf-out is in May: a deciduous plant is not in leaf in April
+    if (s.deciduous) assert.equal(s.seasonal_colour[3], s.seasonal_colour[0], `${s.id} April`);
     assert.ok(s.source_note.length > 10, s.id);
   }
 });

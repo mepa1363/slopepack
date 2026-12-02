@@ -27,3 +27,8 @@ test("every species is exactly 1 at maturity, its sapling fraction at 0, and mon
     }
   }
 });
+
+test("bad inputs never give NaN: no growth period is mature, a non-finite age is the sapling", () => {
+  assert.equal(growthScale(3, 0, 0.2), 1);
+  assert.equal(growthScale(NaN, 10, 0.2), 0.2);
+});
