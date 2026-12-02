@@ -1,6 +1,6 @@
 # Yard Designer: product and technical specification
 
-Status: draft for owner approval (2026-12-01). Decisions are recorded in
+Status: accepted (2026-12-01). Decisions are recorded in
 [ADR 0029](adr/0029-yard-designer-stack-and-budgets.md). The build order is in
 [YARD_DESIGNER_PLAN.md](YARD_DESIGNER_PLAN.md).
 
@@ -249,7 +249,9 @@ extended. The plan's baseline table maps each one to the task that moves it.
 Draft v2 (ADR 0023, built in P2) already has `objects`. v3 adds the rest, and `version`
 changes from `2` to `3`. A v2 draft migrates with its objects unchanged and `stamps: []`,
 `paint: null`, `plants: []`. A v1 draft goes through the existing v1 → v2 migration first.
-Existing P2 `planting` objects become `plants` records with `species: null` (a class only).
+P2 `planting` objects stay objects: they are planting beds (an area with soil, counted in
+ADR 0028's soil to add). `plants` holds individual plants with a species, and a plant may
+name the bed it sits in with `bed_id` (ADR 0029 D2).
 
 ```
 Draft v3

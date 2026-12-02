@@ -1,7 +1,9 @@
 # 0029. Yard Designer: stack, budgets and scope
 
-Status: proposed (owner direction 2026-12-01: "start with something straightforward and
-don't limit ourselves early"). It becomes accepted when the owner merges it.
+Status: accepted (2026-12-01). The owner gave the direction "start with something
+straightforward and don't limit ourselves early", then delegated the remaining choices
+("use your best judgment to make the decisions for me"). Those choices and their reasons are
+under [Decisions made on the owner's behalf](#decisions-made-on-the-owners-behalf).
 
 ## Context
 
@@ -41,6 +43,7 @@ The full design is in [YARD_DESIGNER_SPEC.md](../YARD_DESIGNER_SPEC.md).
 7. **Draft v3.** Draft v2 (ADR 0023, built in P2) already holds `objects`. v3 adds `stamps`,
    `plants`, `paint`, an op log and option branches. The v2 → v3 migration and the refusal
    rules follow the ADR 0023 pattern: v1 and v2 open as v3, and older code refuses v3 loudly.
+   P2 `planting` objects stay objects (planting beds); `plants` starts empty (decision D2).
 8. **Build on P1–P4, don't restart.** The homeowner P1–P4 work (massing, objects, drawing,
    options, chat, option summary) is the baseline. Yard Designer ports and extends it; see
    the baseline table in [YARD_DESIGNER_PLAN.md](../YARD_DESIGNER_PLAN.md#baseline-what-already-exists).
@@ -60,6 +63,18 @@ The full design is in [YARD_DESIGNER_SPEC.md](../YARD_DESIGNER_SPEC.md).
 | Splats | **Backdrop only** ("reality view"), never editable, never overriding measured terrain. M8. |
 | LLM provider | Already decided 2026-11-30 (HOMEOWNER_PLAN decision 1): Anthropic Sonnet through the `anthropic` SDK, key from `ANTHROPIC_API_KEY`. This ADR changes nothing about it. ADR 0025 rules are unchanged. |
 | Desktop only (MVP) | Still true for *editing* in the first release. Phone viewing is in scope. |
+
+## Decisions made on the owner's behalf
+
+The owner delegated these on 2026-12-01. Each one favours accuracy first (CLAUDE.md
+priority 1) and the smallest change to built work.
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D1 | **Accept this ADR as written.** The WebGPU default stays gated by the M0 bake-off (decision 2). | The gate already guards the one risky choice. Everything else is reversible per milestone. |
+| D2 | **P2 `planting` objects stay `objects` (kind `planting`, shown as "Planting bed").** v3 `plants` holds individual plants with a species and starts empty on migration. A plant may name the bed it sits in (`bed_id`, optional). | This reverses the earlier proposal to migrate plantings into `plants` with `species: null`. A P2 planting is a bed: a polygon with a soil depth, whose soil ADR 0028 counts in "soil to add". Turning beds into point plants would lose the footprint and the soil, and change built option summaries. Beds and plants are different things to a homeowner too. |
+| D3 | **Heights render at true scale by default.** "Make slopes easier to see" (1×, 1.5×, 2×) is an optional, render-only view setting with a visible "heights × N" tag (UI guide §3.4). | Accuracy first: a default exaggeration would make every slope look steeper than it is, in the place homeowners judge their yard. The mockups' 1.5× was for legibility on a small SVG. |
+| D4 | **The hand-edit op log is `design_ops`.** P4 chat replies (`editops.py`) stay exactly as ADR 0025 defines them and compile into design ops. | No churn to the built and tested chat path. One op log for undo, branches and history. |
 
 ## Unfreezing schedule (ADR 0021 boundary)
 

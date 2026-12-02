@@ -1,6 +1,6 @@
 # Yard Designer: UI implementation guide
 
-Status: draft for owner approval (2026-12-01). It implements the look and interactions of
+Status: accepted with ADR 0029 (2026-12-01). It implements the look and interactions of
 [YARD_DESIGNER_SPEC.md](YARD_DESIGNER_SPEC.md) under [ADR 0029](adr/0029-yard-designer-stack-and-budgets.md).
 Tasks that use it are in [YARD_DESIGNER_PLAN.md](YARD_DESIGNER_PLAN.md).
 
@@ -282,7 +282,9 @@ Solid 2 components live in `viewer/src/yard/hud/`. Each reads derived signals fr
   side shows "N changes, undo any time".
 - **Build:** item buttons in a wrapping row: a 40 px icon, a name and the default size.
   The selected item is `--gold-light` with `--lift` (`.item[data-on="1"]`).
-- **Plant:** species cards in `repeat(auto-fit, minmax(min(190px,100%),1fr))`: the common
+- **Plant:** a "Planting bed" card first (the P2 `planting` object: an area with soil;
+  plants dropped inside it get its `bed_id`), then species cards in
+  `repeat(auto-fit, minmax(min(190px,100%),1fr))`: the common
   name, the Latin name in italic, mature size with years, and sun need. A footer states the
   list is starter data under review.
 - Thumbnails are rendered at build time from the real builders (spec, plan M4-01).
@@ -489,7 +491,8 @@ until the user turns them on; the setting is persisted.
 
 | In the mockups | In the product |
 | --- | --- |
-| SVG drawing with a 1.5× height exaggeration | three.js at true scale by default; exaggeration is an optional, labelled view setting (§3.4) |
+| SVG drawing with a 1.5× height exaggeration | three.js at true scale by default; exaggeration is an optional, labelled view setting (§3.4, ADR 0029 D3) |
+| No planting beds in the Plant catalogue | "Planting bed" is the first Plant card (§5.11, ADR 0029 D2) |
 | Sample lot (20 × 32 m, falling 3.1 m) and sample numbers | Engine values for the user's lot |
 | Dig/fill ranges at ±12 % | The engine low/high from sigma |
 | Sun hours, check results and the 1.2 m permit status are sample text | Engine checks; the permit height is `default` status in `calgary.yaml` and shows "Not confirmed" |
