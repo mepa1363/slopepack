@@ -157,6 +157,7 @@ function update(doc: Json, op: Json): void {
     if (!geometryFits(target, kind, op.geometry_projected)) throw refuse("missing_geometry", "That geometry does not fit this item.");
     checkBounds(op.geometry_projected);
     item.geometry_projected = op.geometry_projected;
+    item.provenance = { ...item.provenance, sigma_v_m: null }; // a new place: no ground sigma
   }
   if ("heading_deg" in op) {
     if (list !== "objects") throw refuse("invalid", "Only an object has a heading.");
@@ -186,6 +187,7 @@ function update(doc: Json, op: Json): void {
     if (list === "stamps") checkLevel(next);
     item.params[base] = { value: next, source: values[key].src === "default" && !isDelta ? "default" : "user-set" };
   }
+  if ("note" in op) item.provenance = { ...item.provenance, method: op.note, acquired: op.at };
 }
 
 function remove(doc: Json, op: Json): void {

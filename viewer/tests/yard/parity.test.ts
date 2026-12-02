@@ -62,3 +62,11 @@ test("a plant stored without a bed_id key does not break removing an object", ()
   assert.deepEqual(after.objects, []);
   assert.ok(after.tombstones.includes(doc.objects[0].id));
 });
+
+test("moving an item clears its ground sigma", () => {
+  const last = basic.steps[basic.steps.length - 1].expected;
+  const stamp = last.stamps[0];
+  const doc = { ...last, stamps: [{ ...stamp, provenance: { ...stamp.provenance, sigma_v_m: 0.2 } }] };
+  const op = { op: "update", op_id: "00000000000000000000000000000072", origin: "hand", at: "2026-12-03", id: stamp.id, geometry_projected: stamp.geometry_projected };
+  assert.equal(applyOp(doc, op).stamps[0].provenance.sigma_v_m, null);
+});

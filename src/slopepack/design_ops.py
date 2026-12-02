@@ -286,6 +286,10 @@ def _update(doc: dict, op: dict) -> None:
             raise _refuse("missing_geometry", "That geometry does not fit this item.")
         _check_geometry_bounds(op["geometry_projected"])
         item["geometry_projected"] = op["geometry_projected"]
+        item["provenance"] = {
+            **item["provenance"],
+            "sigma_v_m": None,
+        }  # a new place: no ground sigma
     if "heading_deg" in op:
         if name != "objects":
             raise _refuse("invalid", "Only an object has a heading.")
@@ -327,6 +331,8 @@ def _update(doc: dict, op: dict) -> None:
             "value": new,
             "source": "default" if values[key]["src"] == "default" and key == base else "user-set",
         }
+    if "note" in op:  # the method text of a changed item is the op's note, as on creation
+        item["provenance"] = {**item["provenance"], "method": op["note"], "acquired": op["at"]}
 
 
 def _remove(doc: dict, op: dict) -> None:

@@ -1,0 +1,68 @@
+{
+  "objects": [
+    {
+      "geometry_projected": {
+        "coordinates": [
+          [
+            [
+              705012.6,
+              5659023.649999999
+            ],
+            [
+              705017.4,
+              5659023.649999999
+            ],
+            [
+              705017.4,
+              5659020.05
+            ],
+            [
+              705012.6,
+              5659020.05
+            ],
+            [
+              705012.6,
+              5659023.649999999
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "heading_deg": 90.0,
+      "id": "cccccccccccccccccccccccccccccccc",
+      "kind": "deck",
+      "option": "A",
+      "params": {
+        "length_m": {
+          "source": "default",
+          "value": 4.8
+        },
+        "rail": {
+          "source": "default",
+          "value": true
+        },
+        "rail_height_m": {
+          "source": "default",
+          "value": 0.9
+        },
+        "top_m_above_ground": {
+          "source": "default",
+          "value": 0.6
+        },
+        "width_m": {
+          "source": "default",
+          "value": 3.6
+        }
+      },
+      "provenance": {
+        "acquired": "2026-12-01",
+        "method": "Placed from a chat request. Footprint from named default dimensions; nothing was measured.",
+        "sigma_v_m": 0.2,
+        "source": "studio",
+        "status": "designed"
+      },
+      "status": "designed"
+    }
+  ],
+  "text": "I added Deck 1 to Deck: 4.80 m by 3.60 m (default sizes). Checks: 2 pass, 0 fail, 4 unknown. deck_min_setback is unknown: I do not have that rule (deck.min_setback_m is a placeholder). deck_rail_height is unknown: I do not have that rule (deck.rail_height_m is a placeholder)."
+}

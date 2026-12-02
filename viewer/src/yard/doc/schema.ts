@@ -60,10 +60,10 @@ export const designOpsSchema = {
     },
     "Note": {
       "title": "Note",
-      "description": "Becomes provenance.method of the thing the op creates.",
+      "description": "Becomes provenance.method of the thing the op creates, or of the thing an update changes (with provenance.acquired = at).",
       "type": "string",
       "minLength": 1,
-      "maxLength": 200
+      "maxLength": 400
     },
     "Value": {
       "title": "Value",

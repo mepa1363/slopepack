@@ -16,7 +16,7 @@ export type Origin = ("hand" | "chat" | "template" | "migration")
  */
 export type Day = string
 /**
- * Becomes provenance.method of the thing the op creates.
+ * Becomes provenance.method of the thing the op creates, or of the thing an update changes (with provenance.acquired = at).
  */
 export type Note = string
 export type Slot = ("A" | "B" | "C")

@@ -1,0 +1,69 @@
+{
+  "at": "2026-12-01",
+  "op": "batch",
+  "op_id": "00000000000000000000000000000002",
+  "ops": [
+    {
+      "at": "2026-12-01",
+      "geometry_projected": {
+        "coordinates": [
+          [
+            [
+              705012.6,
+              5659023.649999999
+            ],
+            [
+              705017.4,
+              5659023.649999999
+            ],
+            [
+              705017.4,
+              5659020.05
+            ],
+            [
+              705012.6,
+              5659020.05
+            ],
+            [
+              705012.6,
+              5659023.649999999
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "heading_deg": 90.0,
+      "id": "cccccccccccccccccccccccccccccccc",
+      "kind": "deck",
+      "note": "Placed from a chat request. Footprint from named default dimensions; nothing was measured.",
+      "op": "add",
+      "op_id": "00000000000000000000000000000001",
+      "option": "A",
+      "origin": "chat",
+      "target": "object",
+      "values": {
+        "length_m": {
+          "src": "default",
+          "v": 4.8
+        },
+        "rail": {
+          "src": "default",
+          "v": true
+        },
+        "rail_height_m": {
+          "src": "default",
+          "v": 0.9
+        },
+        "top_m_above_ground": {
+          "src": "default",
+          "v": 0.6
+        },
+        "width_m": {
+          "src": "default",
+          "v": 3.6
+        }
+      }
+    }
+  ],
+  "origin": "chat"
+}

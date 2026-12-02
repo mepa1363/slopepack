@@ -1,0 +1,68 @@
+{
+  "objects": [
+    {
+      "geometry_projected": {
+        "coordinates": [
+          [
+            [
+              705013.0,
+              5659027.5
+            ],
+            [
+              705013.0,
+              5659032.5
+            ],
+            [
+              705017.0,
+              5659032.5
+            ],
+            [
+              705017.0,
+              5659027.5
+            ],
+            [
+              705013.0,
+              5659027.5
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "heading_deg": 0.0,
+      "id": "cccccccccccccccccccccccccccccccc",
+      "kind": "deck",
+      "option": "A",
+      "params": {
+        "length_m": {
+          "source": "user-set",
+          "value": 5.0
+        },
+        "rail": {
+          "source": "default",
+          "value": true
+        },
+        "rail_height_m": {
+          "source": "default",
+          "value": 0.9
+        },
+        "top_m_above_ground": {
+          "source": "default",
+          "value": 0.6
+        },
+        "width_m": {
+          "source": "user-set",
+          "value": 4.0
+        }
+      },
+      "provenance": {
+        "acquired": "2026-12-01",
+        "method": "Placed from a chat request. Footprint from named default dimensions and these sizes from the homeowner's message or engine facts: length_m = 5 m (metres, no conversion); width_m = 4 m (metres, no conversion); nothing was measured.",
+        "sigma_v_m": 0.026,
+        "source": "studio",
+        "status": "designed"
+      },
+      "status": "designed"
+    }
+  ],
+  "text": "I added Deck 1 to Deck: 5.00 m by 4.00 m (sizes you set: length_m, width_m). Checks: 4 pass, 0 fail, 2 unknown. deck_min_setback is unknown: I do not have that rule (deck.min_setback_m is a placeholder). deck_rail_height is unknown: I do not have that rule (deck.rail_height_m is a placeholder)."
+}
