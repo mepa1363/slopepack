@@ -128,7 +128,10 @@ def require_revision(lot: LotPaths, expected: int) -> dict:
     current = state(lot)
     if current.get("revision", 0) != expected:
         raise StudioError(
-            "stale_revision", "This project changed. Refresh and try again.", status=409
+            "stale_revision",
+            "This project changed. Refresh and try again.",
+            status=409,
+            extra={"current": current.get("revision", 0)},
         )
     return current
 

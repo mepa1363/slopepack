@@ -96,10 +96,12 @@ class StudioError(Exception):
         status: int = 422,
         retryable: bool = False,
         issues: list[dict[str, Any]] | None = None,
+        extra: dict[str, Any] | None = None,
     ):
         super().__init__(message)
         self.code, self.status, self.retryable = code, status, retryable
         self.issues = issues or []
+        self.extra = extra or {}  # more fields for the error body, such as `current`
 
 
 def trusted(lot: LotPaths) -> None:
@@ -186,7 +188,11 @@ class Projects:
             "parcel_id": record.lookup_parcel,
             "revision": 0,
             "surface": "base",
-            **{k: v for k, v in state.items() if k not in {"draft", "undo", "redo"}},
+            **{
+                k: v
+                for k, v in state.items()
+                if k not in {"draft", "undo", "redo"} and not k.startswith("oplog_")
+            },
             "ready": bool(state.get("preview_id") or (lot.pack / "index.html").is_file()),
             # A lot built with the command line has a pack but no Studio preview yet.
             "needs_adopt": not state.get("preview_id") and (lot.pack / "index.html").is_file(),

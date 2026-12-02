@@ -318,6 +318,7 @@ All routes below are proposed, under `/api/v1`; use project id `p` and job id `j
 | POST /projects/p/uploads | Allowed file role, safe server file ID, size/hash; metadata or scan files |
 | GET /projects/p/surfaces; PUT /projects/p/active-surface | Inspect base/candidate; explicit acceptance of eligible surface and expected revision |
 | GET /projects/p/draft; PUT /projects/p/draft | Versioned geometry and IDs; optimistic revision check; autosave draft |
+| GET /projects/p/design; POST /projects/p/design/ops | Yard Designer op log (ADR 0030): the base draft, the committed ops and a cursor; append design ops at an expected revision (409 `stale_revision` with `current`), `base_cursor` for undo and redo. Does not run checks (they report `stale`) |
 | POST /projects/p/objects; PUT, DELETE /projects/p/objects/o | Add, move or turn, delete a design object by a point (EPSG:2955); expected revision; returns a job |
 | PUT /projects/p/trees | Confirm or remove a tree candidate by fingerprint; expected revision; returns a job |
 | POST /projects/p/validate-design | Return all issues; commit valid GPKG when requested and matching revision |
