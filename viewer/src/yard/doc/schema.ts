@@ -110,6 +110,9 @@ export const designOpsSchema = {
       "description": "Parameter name to Value. A map: the keys are free, the values are checked.",
       "type": "object",
       "maxProperties": 16,
+      "propertyNames": {
+        "pattern": "^(delta_)?[a-z_]{1,40}$"
+      },
       "additionalProperties": {
         "$ref": "#/$defs/Value"
       }

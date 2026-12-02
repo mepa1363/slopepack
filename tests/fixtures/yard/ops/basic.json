@@ -1,0 +1,2824 @@
+{
+ "base": {
+  "version": 3,
+  "units": "m",
+  "crs": "EPSG:2955",
+  "vertical_datum": "CGVD2013",
+  "options": {
+   "A": "Patio"
+  },
+  "features": [],
+  "objects": [],
+  "stamps": [],
+  "plants": [],
+  "paint": null,
+  "tombstones": []
+ },
+ "steps": [
+  {
+   "op": {
+    "op": "add",
+    "op_id": "00000000000000000000000000000001",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "target": "stamp",
+    "id": "00000000000000000000000000000051",
+    "kind": "terrace",
+    "option": "A",
+    "geometry_projected": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        705002,
+        5659022
+       ],
+       [
+        705012,
+        5659022
+       ],
+       [
+        705012,
+        5659030
+       ],
+       [
+        705002,
+        5659030
+       ],
+       [
+        705002,
+        5659022
+       ]
+      ]
+     ]
+    },
+    "values": {
+     "level_m": {
+      "v": 1091.9,
+      "src": "default"
+     }
+    },
+    "note": "plan example"
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Patio"
+    },
+    "features": [],
+    "objects": [],
+    "stamps": [
+     {
+      "id": "00000000000000000000000000000051",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "level_m": {
+        "value": 1091.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "plan example",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "plants": [],
+    "paint": null,
+    "tombstones": []
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[],\"options\":{\"A\":\"Patio\"},\"paint\":null,\"plants\":[],\"stamps\":[{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000051\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"level_m\":{\"source\":\"default\",\"value\":1091.9}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"plan example\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"tombstones\":[],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "update",
+    "op_id": "00000000000000000000000000000002",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "id": "00000000000000000000000000000051",
+    "values": {
+     "level_m": {
+      "v": 1092.4,
+      "src": "user"
+     }
+    }
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Patio"
+    },
+    "features": [],
+    "objects": [],
+    "stamps": [
+     {
+      "id": "00000000000000000000000000000051",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "level_m": {
+        "value": 1092.4,
+        "source": "user-set"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "plan example",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "plants": [],
+    "paint": null,
+    "tombstones": []
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[],\"options\":{\"A\":\"Patio\"},\"paint\":null,\"plants\":[],\"stamps\":[{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000051\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"level_m\":{\"source\":\"user-set\",\"value\":1092.4}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"plan example\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"tombstones\":[],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "remove",
+    "op_id": "00000000000000000000000000000003",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "id": "00000000000000000000000000000051"
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Patio"
+    },
+    "features": [],
+    "objects": [],
+    "stamps": [],
+    "plants": [],
+    "paint": null,
+    "tombstones": [
+     "00000000000000000000000000000051"
+    ]
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[],\"options\":{\"A\":\"Patio\"},\"paint\":null,\"plants\":[],\"stamps\":[],\"tombstones\":[\"00000000000000000000000000000051\"],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "set_option",
+    "op_id": "00000000000000000000000000000004",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "action": "create",
+    "slot": "B",
+    "name": "Spare"
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Patio",
+     "B": "Spare"
+    },
+    "features": [],
+    "objects": [],
+    "stamps": [],
+    "plants": [],
+    "paint": null,
+    "tombstones": [
+     "00000000000000000000000000000051"
+    ]
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[],\"options\":{\"A\":\"Patio\",\"B\":\"Spare\"},\"paint\":null,\"plants\":[],\"stamps\":[],\"tombstones\":[\"00000000000000000000000000000051\"],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "add",
+    "op_id": "00000000000000000000000000000005",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "target": "plant",
+    "id": "00000000000000000000000000000052",
+    "kind": "saskatoon",
+    "option": "A",
+    "geometry_projected": {
+     "type": "Point",
+     "coordinates": [
+      705005.5,
+      5659026.25
+     ]
+    },
+    "values": {}
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Patio",
+     "B": "Spare"
+    },
+    "features": [],
+    "objects": [],
+    "stamps": [],
+    "plants": [
+     {
+      "id": "00000000000000000000000000000052",
+      "option": "A",
+      "species": "saskatoon",
+      "geometry_projected": {
+       "type": "Point",
+       "coordinates": [
+        705005.5,
+        5659026.25
+       ]
+      },
+      "bed_id": null,
+      "params": {},
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "paint": null,
+    "tombstones": [
+     "00000000000000000000000000000051"
+    ]
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[],\"options\":{\"A\":\"Patio\",\"B\":\"Spare\"},\"paint\":null,\"plants\":[{\"bed_id\":null,\"geometry_projected\":{\"coordinates\":[705005.5,5659026.25],\"type\":\"Point\"},\"id\":\"00000000000000000000000000000052\",\"option\":\"A\",\"params\":{},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"species\":\"saskatoon\",\"status\":\"designed\"}],\"stamps\":[],\"tombstones\":[\"00000000000000000000000000000051\"],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "batch",
+    "op_id": "00000000000000000000000000000006",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "ops": [
+     {
+      "op": "remove",
+      "op_id": "00000000000000000000000000000007",
+      "origin": "hand",
+      "at": "2026-12-02",
+      "id": "00000000000000000000000000000052"
+     },
+     {
+      "op": "set_option",
+      "op_id": "00000000000000000000000000000008",
+      "origin": "hand",
+      "at": "2026-12-02",
+      "action": "rename",
+      "slot": "A",
+      "name": "Courtyard"
+     }
+    ]
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Courtyard",
+     "B": "Spare"
+    },
+    "features": [],
+    "objects": [],
+    "stamps": [],
+    "plants": [],
+    "paint": null,
+    "tombstones": [
+     "00000000000000000000000000000051",
+     "00000000000000000000000000000052"
+    ]
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[],\"options\":{\"A\":\"Courtyard\",\"B\":\"Spare\"},\"paint\":null,\"plants\":[],\"stamps\":[],\"tombstones\":[\"00000000000000000000000000000051\",\"00000000000000000000000000000052\"],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "add",
+    "op_id": "00000000000000000000000000000009",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "target": "object",
+    "id": "00000000000000000000000000000053",
+    "kind": "deck",
+    "option": "A",
+    "geometry_projected": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        705023.2,
+        5659022.6
+       ],
+       [
+        705023.2,
+        5659027.4
+       ],
+       [
+        705026.8,
+        5659027.4
+       ],
+       [
+        705026.8,
+        5659022.6
+       ],
+       [
+        705023.2,
+        5659022.6
+       ]
+      ]
+     ]
+    },
+    "heading_deg": 0,
+    "values": {
+     "length_m": {
+      "v": 4.8,
+      "src": "default"
+     },
+     "width_m": {
+      "v": 3.6,
+      "src": "default"
+     },
+     "top_m_above_ground": {
+      "v": 0.6,
+      "src": "default"
+     },
+     "rail": {
+      "v": true,
+      "src": "default"
+     },
+     "rail_height_m": {
+      "v": 0.9,
+      "src": "default"
+     }
+    }
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Courtyard",
+     "B": "Spare"
+    },
+    "features": [],
+    "objects": [
+     {
+      "id": "00000000000000000000000000000053",
+      "kind": "deck",
+      "option": "A",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705023.2,
+          5659022.6
+         ],
+         [
+          705023.2,
+          5659027.4
+         ],
+         [
+          705026.8,
+          5659027.4
+         ],
+         [
+          705026.8,
+          5659022.6
+         ],
+         [
+          705023.2,
+          5659022.6
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 4.8,
+        "source": "default"
+       },
+       "width_m": {
+        "value": 3.6,
+        "source": "default"
+       },
+       "top_m_above_ground": {
+        "value": 0.6,
+        "source": "default"
+       },
+       "rail": {
+        "value": true,
+        "source": "default"
+       },
+       "rail_height_m": {
+        "value": 0.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "stamps": [],
+    "plants": [],
+    "paint": null,
+    "tombstones": [
+     "00000000000000000000000000000051",
+     "00000000000000000000000000000052"
+    ]
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[{\"geometry_projected\":{\"coordinates\":[[[705023.2,5659022.6],[705023.2,5659027.4],[705026.8,5659027.4],[705026.8,5659022.6],[705023.2,5659022.6]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000053\",\"kind\":\"deck\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"default\",\"value\":4.8},\"rail\":{\"source\":\"default\",\"value\":true},\"rail_height_m\":{\"source\":\"default\",\"value\":0.9},\"top_m_above_ground\":{\"source\":\"default\",\"value\":0.6},\"width_m\":{\"source\":\"default\",\"value\":3.6}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"options\":{\"A\":\"Courtyard\",\"B\":\"Spare\"},\"paint\":null,\"plants\":[],\"stamps\":[],\"tombstones\":[\"00000000000000000000000000000051\",\"00000000000000000000000000000052\"],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "update",
+    "op_id": "0000000000000000000000000000000a",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "id": "00000000000000000000000000000053",
+    "geometry_projected": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        705023.2,
+        5659022.4
+       ],
+       [
+        705023.2,
+        5659027.6
+       ],
+       [
+        705026.8,
+        5659027.6
+       ],
+       [
+        705026.8,
+        5659022.4
+       ],
+       [
+        705023.2,
+        5659022.4
+       ]
+      ]
+     ]
+    },
+    "values": {
+     "delta_length_m": {
+      "v": 0.4,
+      "src": "user"
+     }
+    }
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Courtyard",
+     "B": "Spare"
+    },
+    "features": [],
+    "objects": [
+     {
+      "id": "00000000000000000000000000000053",
+      "kind": "deck",
+      "option": "A",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705023.2,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659022.4
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 5.2,
+        "source": "user-set"
+       },
+       "width_m": {
+        "value": 3.6,
+        "source": "default"
+       },
+       "top_m_above_ground": {
+        "value": 0.6,
+        "source": "default"
+       },
+       "rail": {
+        "value": true,
+        "source": "default"
+       },
+       "rail_height_m": {
+        "value": 0.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "stamps": [],
+    "plants": [],
+    "paint": null,
+    "tombstones": [
+     "00000000000000000000000000000051",
+     "00000000000000000000000000000052"
+    ]
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[{\"geometry_projected\":{\"coordinates\":[[[705023.2,5659022.4],[705023.2,5659027.6],[705026.8,5659027.6],[705026.8,5659022.4],[705023.2,5659022.4]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000053\",\"kind\":\"deck\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"user-set\",\"value\":5.2},\"rail\":{\"source\":\"default\",\"value\":true},\"rail_height_m\":{\"source\":\"default\",\"value\":0.9},\"top_m_above_ground\":{\"source\":\"default\",\"value\":0.6},\"width_m\":{\"source\":\"default\",\"value\":3.6}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"options\":{\"A\":\"Courtyard\",\"B\":\"Spare\"},\"paint\":null,\"plants\":[],\"stamps\":[],\"tombstones\":[\"00000000000000000000000000000051\",\"00000000000000000000000000000052\"],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "add",
+    "op_id": "0000000000000000000000000000000b",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "target": "object",
+    "id": "00000000000000000000000000000055",
+    "kind": "planting",
+    "option": "A",
+    "geometry_projected": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        705039.4,
+        5659023.5
+       ],
+       [
+        705039.4,
+        5659026.5
+       ],
+       [
+        705040.6,
+        5659026.5
+       ],
+       [
+        705040.6,
+        5659023.5
+       ],
+       [
+        705039.4,
+        5659023.5
+       ]
+      ]
+     ]
+    },
+    "values": {
+     "length_m": {
+      "v": 3.0,
+      "src": "default"
+     },
+     "width_m": {
+      "v": 1.2,
+      "src": "default"
+     },
+     "species_class": {
+      "v": "shrub",
+      "src": "default"
+     },
+     "mature_height_m": {
+      "v": 1.0,
+      "src": "default"
+     }
+    }
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Courtyard",
+     "B": "Spare"
+    },
+    "features": [],
+    "objects": [
+     {
+      "id": "00000000000000000000000000000053",
+      "kind": "deck",
+      "option": "A",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705023.2,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659022.4
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 5.2,
+        "source": "user-set"
+       },
+       "width_m": {
+        "value": 3.6,
+        "source": "default"
+       },
+       "top_m_above_ground": {
+        "value": 0.6,
+        "source": "default"
+       },
+       "rail": {
+        "value": true,
+        "source": "default"
+       },
+       "rail_height_m": {
+        "value": 0.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000055",
+      "kind": "planting",
+      "option": "A",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705039.4,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659023.5
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 3.0,
+        "source": "default"
+       },
+       "width_m": {
+        "value": 1.2,
+        "source": "default"
+       },
+       "species_class": {
+        "value": "shrub",
+        "source": "default"
+       },
+       "mature_height_m": {
+        "value": 1.0,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "stamps": [],
+    "plants": [],
+    "paint": null,
+    "tombstones": [
+     "00000000000000000000000000000051",
+     "00000000000000000000000000000052"
+    ]
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[{\"geometry_projected\":{\"coordinates\":[[[705023.2,5659022.4],[705023.2,5659027.6],[705026.8,5659027.6],[705026.8,5659022.4],[705023.2,5659022.4]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000053\",\"kind\":\"deck\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"user-set\",\"value\":5.2},\"rail\":{\"source\":\"default\",\"value\":true},\"rail_height_m\":{\"source\":\"default\",\"value\":0.9},\"top_m_above_ground\":{\"source\":\"default\",\"value\":0.6},\"width_m\":{\"source\":\"default\",\"value\":3.6}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705039.4,5659023.5],[705039.4,5659026.5],[705040.6,5659026.5],[705040.6,5659023.5],[705039.4,5659023.5]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000055\",\"kind\":\"planting\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"default\",\"value\":3},\"mature_height_m\":{\"source\":\"default\",\"value\":1},\"species_class\":{\"source\":\"default\",\"value\":\"shrub\"},\"width_m\":{\"source\":\"default\",\"value\":1.2}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"options\":{\"A\":\"Courtyard\",\"B\":\"Spare\"},\"paint\":null,\"plants\":[],\"stamps\":[],\"tombstones\":[\"00000000000000000000000000000051\",\"00000000000000000000000000000052\"],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "add",
+    "op_id": "0000000000000000000000000000000c",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "target": "plant",
+    "id": "00000000000000000000000000000056",
+    "kind": "saskatoon",
+    "option": "A",
+    "geometry_projected": {
+     "type": "Point",
+     "coordinates": [
+      705041.0,
+      5659026.0
+     ]
+    },
+    "bed_id": "00000000000000000000000000000055",
+    "values": {}
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Courtyard",
+     "B": "Spare"
+    },
+    "features": [],
+    "objects": [
+     {
+      "id": "00000000000000000000000000000053",
+      "kind": "deck",
+      "option": "A",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705023.2,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659022.4
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 5.2,
+        "source": "user-set"
+       },
+       "width_m": {
+        "value": 3.6,
+        "source": "default"
+       },
+       "top_m_above_ground": {
+        "value": 0.6,
+        "source": "default"
+       },
+       "rail": {
+        "value": true,
+        "source": "default"
+       },
+       "rail_height_m": {
+        "value": 0.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000055",
+      "kind": "planting",
+      "option": "A",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705039.4,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659023.5
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 3.0,
+        "source": "default"
+       },
+       "width_m": {
+        "value": 1.2,
+        "source": "default"
+       },
+       "species_class": {
+        "value": "shrub",
+        "source": "default"
+       },
+       "mature_height_m": {
+        "value": 1.0,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "stamps": [],
+    "plants": [
+     {
+      "id": "00000000000000000000000000000056",
+      "option": "A",
+      "species": "saskatoon",
+      "geometry_projected": {
+       "type": "Point",
+       "coordinates": [
+        705041.0,
+        5659026.0
+       ]
+      },
+      "bed_id": "00000000000000000000000000000055",
+      "params": {},
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "paint": null,
+    "tombstones": [
+     "00000000000000000000000000000051",
+     "00000000000000000000000000000052"
+    ]
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[{\"geometry_projected\":{\"coordinates\":[[[705023.2,5659022.4],[705023.2,5659027.6],[705026.8,5659027.6],[705026.8,5659022.4],[705023.2,5659022.4]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000053\",\"kind\":\"deck\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"user-set\",\"value\":5.2},\"rail\":{\"source\":\"default\",\"value\":true},\"rail_height_m\":{\"source\":\"default\",\"value\":0.9},\"top_m_above_ground\":{\"source\":\"default\",\"value\":0.6},\"width_m\":{\"source\":\"default\",\"value\":3.6}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705039.4,5659023.5],[705039.4,5659026.5],[705040.6,5659026.5],[705040.6,5659023.5],[705039.4,5659023.5]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000055\",\"kind\":\"planting\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"default\",\"value\":3},\"mature_height_m\":{\"source\":\"default\",\"value\":1},\"species_class\":{\"source\":\"default\",\"value\":\"shrub\"},\"width_m\":{\"source\":\"default\",\"value\":1.2}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"options\":{\"A\":\"Courtyard\",\"B\":\"Spare\"},\"paint\":null,\"plants\":[{\"bed_id\":\"00000000000000000000000000000055\",\"geometry_projected\":{\"coordinates\":[705041,5659026],\"type\":\"Point\"},\"id\":\"00000000000000000000000000000056\",\"option\":\"A\",\"params\":{},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"species\":\"saskatoon\",\"status\":\"designed\"}],\"stamps\":[],\"tombstones\":[\"00000000000000000000000000000051\",\"00000000000000000000000000000052\"],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "set_option",
+    "op_id": "0000000000000000000000000000000d",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "action": "copy",
+    "slot": "C",
+    "from_slot": "A",
+    "id_map": {
+     "00000000000000000000000000000053": "00000000000000000000000000000081",
+     "00000000000000000000000000000055": "00000000000000000000000000000082",
+     "00000000000000000000000000000056": "00000000000000000000000000000083"
+    }
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Courtyard",
+     "B": "Spare",
+     "C": "Courtyard copy"
+    },
+    "features": [],
+    "objects": [
+     {
+      "id": "00000000000000000000000000000053",
+      "kind": "deck",
+      "option": "A",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705023.2,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659022.4
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 5.2,
+        "source": "user-set"
+       },
+       "width_m": {
+        "value": 3.6,
+        "source": "default"
+       },
+       "top_m_above_ground": {
+        "value": 0.6,
+        "source": "default"
+       },
+       "rail": {
+        "value": true,
+        "source": "default"
+       },
+       "rail_height_m": {
+        "value": 0.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000055",
+      "kind": "planting",
+      "option": "A",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705039.4,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659023.5
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 3.0,
+        "source": "default"
+       },
+       "width_m": {
+        "value": 1.2,
+        "source": "default"
+       },
+       "species_class": {
+        "value": "shrub",
+        "source": "default"
+       },
+       "mature_height_m": {
+        "value": 1.0,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000081",
+      "kind": "deck",
+      "option": "C",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705023.2,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659022.4
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 5.2,
+        "source": "user-set"
+       },
+       "width_m": {
+        "value": 3.6,
+        "source": "default"
+       },
+       "top_m_above_ground": {
+        "value": 0.6,
+        "source": "default"
+       },
+       "rail": {
+        "value": true,
+        "source": "default"
+       },
+       "rail_height_m": {
+        "value": 0.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000082",
+      "kind": "planting",
+      "option": "C",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705039.4,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659023.5
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 3.0,
+        "source": "default"
+       },
+       "width_m": {
+        "value": 1.2,
+        "source": "default"
+       },
+       "species_class": {
+        "value": "shrub",
+        "source": "default"
+       },
+       "mature_height_m": {
+        "value": 1.0,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "stamps": [],
+    "plants": [
+     {
+      "id": "00000000000000000000000000000056",
+      "option": "A",
+      "species": "saskatoon",
+      "geometry_projected": {
+       "type": "Point",
+       "coordinates": [
+        705041.0,
+        5659026.0
+       ]
+      },
+      "bed_id": "00000000000000000000000000000055",
+      "params": {},
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000083",
+      "option": "C",
+      "species": "saskatoon",
+      "geometry_projected": {
+       "type": "Point",
+       "coordinates": [
+        705041.0,
+        5659026.0
+       ]
+      },
+      "bed_id": "00000000000000000000000000000082",
+      "params": {},
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "paint": null,
+    "tombstones": [
+     "00000000000000000000000000000051",
+     "00000000000000000000000000000052"
+    ]
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[{\"geometry_projected\":{\"coordinates\":[[[705023.2,5659022.4],[705023.2,5659027.6],[705026.8,5659027.6],[705026.8,5659022.4],[705023.2,5659022.4]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000053\",\"kind\":\"deck\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"user-set\",\"value\":5.2},\"rail\":{\"source\":\"default\",\"value\":true},\"rail_height_m\":{\"source\":\"default\",\"value\":0.9},\"top_m_above_ground\":{\"source\":\"default\",\"value\":0.6},\"width_m\":{\"source\":\"default\",\"value\":3.6}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705039.4,5659023.5],[705039.4,5659026.5],[705040.6,5659026.5],[705040.6,5659023.5],[705039.4,5659023.5]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000055\",\"kind\":\"planting\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"default\",\"value\":3},\"mature_height_m\":{\"source\":\"default\",\"value\":1},\"species_class\":{\"source\":\"default\",\"value\":\"shrub\"},\"width_m\":{\"source\":\"default\",\"value\":1.2}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705023.2,5659022.4],[705023.2,5659027.6],[705026.8,5659027.6],[705026.8,5659022.4],[705023.2,5659022.4]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000081\",\"kind\":\"deck\",\"option\":\"C\",\"params\":{\"length_m\":{\"source\":\"user-set\",\"value\":5.2},\"rail\":{\"source\":\"default\",\"value\":true},\"rail_height_m\":{\"source\":\"default\",\"value\":0.9},\"top_m_above_ground\":{\"source\":\"default\",\"value\":0.6},\"width_m\":{\"source\":\"default\",\"value\":3.6}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705039.4,5659023.5],[705039.4,5659026.5],[705040.6,5659026.5],[705040.6,5659023.5],[705039.4,5659023.5]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000082\",\"kind\":\"planting\",\"option\":\"C\",\"params\":{\"length_m\":{\"source\":\"default\",\"value\":3},\"mature_height_m\":{\"source\":\"default\",\"value\":1},\"species_class\":{\"source\":\"default\",\"value\":\"shrub\"},\"width_m\":{\"source\":\"default\",\"value\":1.2}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"options\":{\"A\":\"Courtyard\",\"B\":\"Spare\",\"C\":\"Courtyard copy\"},\"paint\":null,\"plants\":[{\"bed_id\":\"00000000000000000000000000000055\",\"geometry_projected\":{\"coordinates\":[705041,5659026],\"type\":\"Point\"},\"id\":\"00000000000000000000000000000056\",\"option\":\"A\",\"params\":{},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"species\":\"saskatoon\",\"status\":\"designed\"},{\"bed_id\":\"00000000000000000000000000000082\",\"geometry_projected\":{\"coordinates\":[705041,5659026],\"type\":\"Point\"},\"id\":\"00000000000000000000000000000083\",\"option\":\"C\",\"params\":{},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"species\":\"saskatoon\",\"status\":\"designed\"}],\"stamps\":[],\"tombstones\":[\"00000000000000000000000000000051\",\"00000000000000000000000000000052\"],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "update",
+    "op_id": "0000000000000000000000000000000e",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "id": "00000000000000000000000000000053",
+    "heading_deg": 90
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Courtyard",
+     "B": "Spare",
+     "C": "Courtyard copy"
+    },
+    "features": [],
+    "objects": [
+     {
+      "id": "00000000000000000000000000000053",
+      "kind": "deck",
+      "option": "A",
+      "heading_deg": 90,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705023.2,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659022.4
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 5.2,
+        "source": "user-set"
+       },
+       "width_m": {
+        "value": 3.6,
+        "source": "default"
+       },
+       "top_m_above_ground": {
+        "value": 0.6,
+        "source": "default"
+       },
+       "rail": {
+        "value": true,
+        "source": "default"
+       },
+       "rail_height_m": {
+        "value": 0.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000055",
+      "kind": "planting",
+      "option": "A",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705039.4,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659023.5
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 3.0,
+        "source": "default"
+       },
+       "width_m": {
+        "value": 1.2,
+        "source": "default"
+       },
+       "species_class": {
+        "value": "shrub",
+        "source": "default"
+       },
+       "mature_height_m": {
+        "value": 1.0,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000081",
+      "kind": "deck",
+      "option": "C",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705023.2,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659022.4
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 5.2,
+        "source": "user-set"
+       },
+       "width_m": {
+        "value": 3.6,
+        "source": "default"
+       },
+       "top_m_above_ground": {
+        "value": 0.6,
+        "source": "default"
+       },
+       "rail": {
+        "value": true,
+        "source": "default"
+       },
+       "rail_height_m": {
+        "value": 0.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000082",
+      "kind": "planting",
+      "option": "C",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705039.4,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659023.5
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 3.0,
+        "source": "default"
+       },
+       "width_m": {
+        "value": 1.2,
+        "source": "default"
+       },
+       "species_class": {
+        "value": "shrub",
+        "source": "default"
+       },
+       "mature_height_m": {
+        "value": 1.0,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "stamps": [],
+    "plants": [
+     {
+      "id": "00000000000000000000000000000056",
+      "option": "A",
+      "species": "saskatoon",
+      "geometry_projected": {
+       "type": "Point",
+       "coordinates": [
+        705041.0,
+        5659026.0
+       ]
+      },
+      "bed_id": "00000000000000000000000000000055",
+      "params": {},
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000083",
+      "option": "C",
+      "species": "saskatoon",
+      "geometry_projected": {
+       "type": "Point",
+       "coordinates": [
+        705041.0,
+        5659026.0
+       ]
+      },
+      "bed_id": "00000000000000000000000000000082",
+      "params": {},
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "paint": null,
+    "tombstones": [
+     "00000000000000000000000000000051",
+     "00000000000000000000000000000052"
+    ]
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[{\"geometry_projected\":{\"coordinates\":[[[705023.2,5659022.4],[705023.2,5659027.6],[705026.8,5659027.6],[705026.8,5659022.4],[705023.2,5659022.4]]],\"type\":\"Polygon\"},\"heading_deg\":90,\"id\":\"00000000000000000000000000000053\",\"kind\":\"deck\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"user-set\",\"value\":5.2},\"rail\":{\"source\":\"default\",\"value\":true},\"rail_height_m\":{\"source\":\"default\",\"value\":0.9},\"top_m_above_ground\":{\"source\":\"default\",\"value\":0.6},\"width_m\":{\"source\":\"default\",\"value\":3.6}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705039.4,5659023.5],[705039.4,5659026.5],[705040.6,5659026.5],[705040.6,5659023.5],[705039.4,5659023.5]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000055\",\"kind\":\"planting\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"default\",\"value\":3},\"mature_height_m\":{\"source\":\"default\",\"value\":1},\"species_class\":{\"source\":\"default\",\"value\":\"shrub\"},\"width_m\":{\"source\":\"default\",\"value\":1.2}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705023.2,5659022.4],[705023.2,5659027.6],[705026.8,5659027.6],[705026.8,5659022.4],[705023.2,5659022.4]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000081\",\"kind\":\"deck\",\"option\":\"C\",\"params\":{\"length_m\":{\"source\":\"user-set\",\"value\":5.2},\"rail\":{\"source\":\"default\",\"value\":true},\"rail_height_m\":{\"source\":\"default\",\"value\":0.9},\"top_m_above_ground\":{\"source\":\"default\",\"value\":0.6},\"width_m\":{\"source\":\"default\",\"value\":3.6}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705039.4,5659023.5],[705039.4,5659026.5],[705040.6,5659026.5],[705040.6,5659023.5],[705039.4,5659023.5]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000082\",\"kind\":\"planting\",\"option\":\"C\",\"params\":{\"length_m\":{\"source\":\"default\",\"value\":3},\"mature_height_m\":{\"source\":\"default\",\"value\":1},\"species_class\":{\"source\":\"default\",\"value\":\"shrub\"},\"width_m\":{\"source\":\"default\",\"value\":1.2}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"options\":{\"A\":\"Courtyard\",\"B\":\"Spare\",\"C\":\"Courtyard copy\"},\"paint\":null,\"plants\":[{\"bed_id\":\"00000000000000000000000000000055\",\"geometry_projected\":{\"coordinates\":[705041,5659026],\"type\":\"Point\"},\"id\":\"00000000000000000000000000000056\",\"option\":\"A\",\"params\":{},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"species\":\"saskatoon\",\"status\":\"designed\"},{\"bed_id\":\"00000000000000000000000000000082\",\"geometry_projected\":{\"coordinates\":[705041,5659026],\"type\":\"Point\"},\"id\":\"00000000000000000000000000000083\",\"option\":\"C\",\"params\":{},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"species\":\"saskatoon\",\"status\":\"designed\"}],\"stamps\":[],\"tombstones\":[\"00000000000000000000000000000051\",\"00000000000000000000000000000052\"],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "add",
+    "op_id": "0000000000000000000000000000000f",
+    "origin": "chat",
+    "at": "2026-12-02",
+    "target": "stamp",
+    "id": "00000000000000000000000000000057",
+    "kind": "terrace",
+    "option": "A",
+    "geometry_projected": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        705002,
+        5659022
+       ],
+       [
+        705012,
+        5659022
+       ],
+       [
+        705012,
+        5659030
+       ],
+       [
+        705002,
+        5659030
+       ],
+       [
+        705002,
+        5659022
+       ]
+      ]
+     ]
+    },
+    "values": {
+     "level_m": {
+      "v": 1091.9,
+      "src": "text",
+      "text": "put it at 1091.9"
+     }
+    }
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Courtyard",
+     "B": "Spare",
+     "C": "Courtyard copy"
+    },
+    "features": [],
+    "objects": [
+     {
+      "id": "00000000000000000000000000000053",
+      "kind": "deck",
+      "option": "A",
+      "heading_deg": 90,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705023.2,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659022.4
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 5.2,
+        "source": "user-set"
+       },
+       "width_m": {
+        "value": 3.6,
+        "source": "default"
+       },
+       "top_m_above_ground": {
+        "value": 0.6,
+        "source": "default"
+       },
+       "rail": {
+        "value": true,
+        "source": "default"
+       },
+       "rail_height_m": {
+        "value": 0.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000055",
+      "kind": "planting",
+      "option": "A",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705039.4,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659023.5
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 3.0,
+        "source": "default"
+       },
+       "width_m": {
+        "value": 1.2,
+        "source": "default"
+       },
+       "species_class": {
+        "value": "shrub",
+        "source": "default"
+       },
+       "mature_height_m": {
+        "value": 1.0,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000081",
+      "kind": "deck",
+      "option": "C",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705023.2,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659022.4
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 5.2,
+        "source": "user-set"
+       },
+       "width_m": {
+        "value": 3.6,
+        "source": "default"
+       },
+       "top_m_above_ground": {
+        "value": 0.6,
+        "source": "default"
+       },
+       "rail": {
+        "value": true,
+        "source": "default"
+       },
+       "rail_height_m": {
+        "value": 0.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000082",
+      "kind": "planting",
+      "option": "C",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705039.4,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659023.5
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 3.0,
+        "source": "default"
+       },
+       "width_m": {
+        "value": 1.2,
+        "source": "default"
+       },
+       "species_class": {
+        "value": "shrub",
+        "source": "default"
+       },
+       "mature_height_m": {
+        "value": 1.0,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "stamps": [
+     {
+      "id": "00000000000000000000000000000057",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "level_m": {
+        "value": 1091.9,
+        "source": "user-set"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (chat)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "plants": [
+     {
+      "id": "00000000000000000000000000000056",
+      "option": "A",
+      "species": "saskatoon",
+      "geometry_projected": {
+       "type": "Point",
+       "coordinates": [
+        705041.0,
+        5659026.0
+       ]
+      },
+      "bed_id": "00000000000000000000000000000055",
+      "params": {},
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000083",
+      "option": "C",
+      "species": "saskatoon",
+      "geometry_projected": {
+       "type": "Point",
+       "coordinates": [
+        705041.0,
+        5659026.0
+       ]
+      },
+      "bed_id": "00000000000000000000000000000082",
+      "params": {},
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "paint": null,
+    "tombstones": [
+     "00000000000000000000000000000051",
+     "00000000000000000000000000000052"
+    ]
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[{\"geometry_projected\":{\"coordinates\":[[[705023.2,5659022.4],[705023.2,5659027.6],[705026.8,5659027.6],[705026.8,5659022.4],[705023.2,5659022.4]]],\"type\":\"Polygon\"},\"heading_deg\":90,\"id\":\"00000000000000000000000000000053\",\"kind\":\"deck\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"user-set\",\"value\":5.2},\"rail\":{\"source\":\"default\",\"value\":true},\"rail_height_m\":{\"source\":\"default\",\"value\":0.9},\"top_m_above_ground\":{\"source\":\"default\",\"value\":0.6},\"width_m\":{\"source\":\"default\",\"value\":3.6}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705039.4,5659023.5],[705039.4,5659026.5],[705040.6,5659026.5],[705040.6,5659023.5],[705039.4,5659023.5]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000055\",\"kind\":\"planting\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"default\",\"value\":3},\"mature_height_m\":{\"source\":\"default\",\"value\":1},\"species_class\":{\"source\":\"default\",\"value\":\"shrub\"},\"width_m\":{\"source\":\"default\",\"value\":1.2}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705023.2,5659022.4],[705023.2,5659027.6],[705026.8,5659027.6],[705026.8,5659022.4],[705023.2,5659022.4]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000081\",\"kind\":\"deck\",\"option\":\"C\",\"params\":{\"length_m\":{\"source\":\"user-set\",\"value\":5.2},\"rail\":{\"source\":\"default\",\"value\":true},\"rail_height_m\":{\"source\":\"default\",\"value\":0.9},\"top_m_above_ground\":{\"source\":\"default\",\"value\":0.6},\"width_m\":{\"source\":\"default\",\"value\":3.6}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705039.4,5659023.5],[705039.4,5659026.5],[705040.6,5659026.5],[705040.6,5659023.5],[705039.4,5659023.5]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000082\",\"kind\":\"planting\",\"option\":\"C\",\"params\":{\"length_m\":{\"source\":\"default\",\"value\":3},\"mature_height_m\":{\"source\":\"default\",\"value\":1},\"species_class\":{\"source\":\"default\",\"value\":\"shrub\"},\"width_m\":{\"source\":\"default\",\"value\":1.2}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"options\":{\"A\":\"Courtyard\",\"B\":\"Spare\",\"C\":\"Courtyard copy\"},\"paint\":null,\"plants\":[{\"bed_id\":\"00000000000000000000000000000055\",\"geometry_projected\":{\"coordinates\":[705041,5659026],\"type\":\"Point\"},\"id\":\"00000000000000000000000000000056\",\"option\":\"A\",\"params\":{},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"species\":\"saskatoon\",\"status\":\"designed\"},{\"bed_id\":\"00000000000000000000000000000082\",\"geometry_projected\":{\"coordinates\":[705041,5659026],\"type\":\"Point\"},\"id\":\"00000000000000000000000000000083\",\"option\":\"C\",\"params\":{},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"species\":\"saskatoon\",\"status\":\"designed\"}],\"stamps\":[{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000057\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"level_m\":{\"source\":\"user-set\",\"value\":1091.9}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (chat)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"tombstones\":[\"00000000000000000000000000000051\",\"00000000000000000000000000000052\"],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "batch",
+    "op_id": "00000000000000000000000000000010",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "ops": [
+     {
+      "op": "add",
+      "op_id": "00000000000000000000000000000011",
+      "origin": "hand",
+      "at": "2026-12-02",
+      "target": "stamp",
+      "id": "00000000000000000000000000000058",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "values": {
+       "level_m": {
+        "v": 1091.9,
+        "src": "default"
+       }
+      }
+     },
+     {
+      "op": "update",
+      "op_id": "00000000000000000000000000000012",
+      "origin": "hand",
+      "at": "2026-12-02",
+      "id": "00000000000000000000000000000058",
+      "values": {
+       "delta_level_m": {
+        "v": 0.5,
+        "src": "user"
+       }
+      }
+     }
+    ]
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Courtyard",
+     "B": "Spare",
+     "C": "Courtyard copy"
+    },
+    "features": [],
+    "objects": [
+     {
+      "id": "00000000000000000000000000000053",
+      "kind": "deck",
+      "option": "A",
+      "heading_deg": 90,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705023.2,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659022.4
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 5.2,
+        "source": "user-set"
+       },
+       "width_m": {
+        "value": 3.6,
+        "source": "default"
+       },
+       "top_m_above_ground": {
+        "value": 0.6,
+        "source": "default"
+       },
+       "rail": {
+        "value": true,
+        "source": "default"
+       },
+       "rail_height_m": {
+        "value": 0.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000055",
+      "kind": "planting",
+      "option": "A",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705039.4,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659023.5
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 3.0,
+        "source": "default"
+       },
+       "width_m": {
+        "value": 1.2,
+        "source": "default"
+       },
+       "species_class": {
+        "value": "shrub",
+        "source": "default"
+       },
+       "mature_height_m": {
+        "value": 1.0,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000081",
+      "kind": "deck",
+      "option": "C",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705023.2,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659022.4
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 5.2,
+        "source": "user-set"
+       },
+       "width_m": {
+        "value": 3.6,
+        "source": "default"
+       },
+       "top_m_above_ground": {
+        "value": 0.6,
+        "source": "default"
+       },
+       "rail": {
+        "value": true,
+        "source": "default"
+       },
+       "rail_height_m": {
+        "value": 0.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000082",
+      "kind": "planting",
+      "option": "C",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705039.4,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659023.5
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 3.0,
+        "source": "default"
+       },
+       "width_m": {
+        "value": 1.2,
+        "source": "default"
+       },
+       "species_class": {
+        "value": "shrub",
+        "source": "default"
+       },
+       "mature_height_m": {
+        "value": 1.0,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "stamps": [
+     {
+      "id": "00000000000000000000000000000057",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "level_m": {
+        "value": 1091.9,
+        "source": "user-set"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (chat)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000058",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "level_m": {
+        "value": 1092.4,
+        "source": "user-set"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "plants": [
+     {
+      "id": "00000000000000000000000000000056",
+      "option": "A",
+      "species": "saskatoon",
+      "geometry_projected": {
+       "type": "Point",
+       "coordinates": [
+        705041.0,
+        5659026.0
+       ]
+      },
+      "bed_id": "00000000000000000000000000000055",
+      "params": {},
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000083",
+      "option": "C",
+      "species": "saskatoon",
+      "geometry_projected": {
+       "type": "Point",
+       "coordinates": [
+        705041.0,
+        5659026.0
+       ]
+      },
+      "bed_id": "00000000000000000000000000000082",
+      "params": {},
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "paint": null,
+    "tombstones": [
+     "00000000000000000000000000000051",
+     "00000000000000000000000000000052"
+    ]
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[{\"geometry_projected\":{\"coordinates\":[[[705023.2,5659022.4],[705023.2,5659027.6],[705026.8,5659027.6],[705026.8,5659022.4],[705023.2,5659022.4]]],\"type\":\"Polygon\"},\"heading_deg\":90,\"id\":\"00000000000000000000000000000053\",\"kind\":\"deck\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"user-set\",\"value\":5.2},\"rail\":{\"source\":\"default\",\"value\":true},\"rail_height_m\":{\"source\":\"default\",\"value\":0.9},\"top_m_above_ground\":{\"source\":\"default\",\"value\":0.6},\"width_m\":{\"source\":\"default\",\"value\":3.6}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705039.4,5659023.5],[705039.4,5659026.5],[705040.6,5659026.5],[705040.6,5659023.5],[705039.4,5659023.5]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000055\",\"kind\":\"planting\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"default\",\"value\":3},\"mature_height_m\":{\"source\":\"default\",\"value\":1},\"species_class\":{\"source\":\"default\",\"value\":\"shrub\"},\"width_m\":{\"source\":\"default\",\"value\":1.2}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705023.2,5659022.4],[705023.2,5659027.6],[705026.8,5659027.6],[705026.8,5659022.4],[705023.2,5659022.4]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000081\",\"kind\":\"deck\",\"option\":\"C\",\"params\":{\"length_m\":{\"source\":\"user-set\",\"value\":5.2},\"rail\":{\"source\":\"default\",\"value\":true},\"rail_height_m\":{\"source\":\"default\",\"value\":0.9},\"top_m_above_ground\":{\"source\":\"default\",\"value\":0.6},\"width_m\":{\"source\":\"default\",\"value\":3.6}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705039.4,5659023.5],[705039.4,5659026.5],[705040.6,5659026.5],[705040.6,5659023.5],[705039.4,5659023.5]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000082\",\"kind\":\"planting\",\"option\":\"C\",\"params\":{\"length_m\":{\"source\":\"default\",\"value\":3},\"mature_height_m\":{\"source\":\"default\",\"value\":1},\"species_class\":{\"source\":\"default\",\"value\":\"shrub\"},\"width_m\":{\"source\":\"default\",\"value\":1.2}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"options\":{\"A\":\"Courtyard\",\"B\":\"Spare\",\"C\":\"Courtyard copy\"},\"paint\":null,\"plants\":[{\"bed_id\":\"00000000000000000000000000000055\",\"geometry_projected\":{\"coordinates\":[705041,5659026],\"type\":\"Point\"},\"id\":\"00000000000000000000000000000056\",\"option\":\"A\",\"params\":{},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"species\":\"saskatoon\",\"status\":\"designed\"},{\"bed_id\":\"00000000000000000000000000000082\",\"geometry_projected\":{\"coordinates\":[705041,5659026],\"type\":\"Point\"},\"id\":\"00000000000000000000000000000083\",\"option\":\"C\",\"params\":{},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"species\":\"saskatoon\",\"status\":\"designed\"}],\"stamps\":[{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000057\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"level_m\":{\"source\":\"user-set\",\"value\":1091.9}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (chat)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000058\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"level_m\":{\"source\":\"user-set\",\"value\":1092.4}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"tombstones\":[\"00000000000000000000000000000051\",\"00000000000000000000000000000052\"],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "set_option",
+    "op_id": "00000000000000000000000000000013",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "action": "delete",
+    "slot": "C"
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Courtyard",
+     "B": "Spare"
+    },
+    "features": [],
+    "objects": [
+     {
+      "id": "00000000000000000000000000000053",
+      "kind": "deck",
+      "option": "A",
+      "heading_deg": 90,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705023.2,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659027.6
+         ],
+         [
+          705026.8,
+          5659022.4
+         ],
+         [
+          705023.2,
+          5659022.4
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 5.2,
+        "source": "user-set"
+       },
+       "width_m": {
+        "value": 3.6,
+        "source": "default"
+       },
+       "top_m_above_ground": {
+        "value": 0.6,
+        "source": "default"
+       },
+       "rail": {
+        "value": true,
+        "source": "default"
+       },
+       "rail_height_m": {
+        "value": 0.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000055",
+      "kind": "planting",
+      "option": "A",
+      "heading_deg": 0,
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705039.4,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659026.5
+         ],
+         [
+          705040.6,
+          5659023.5
+         ],
+         [
+          705039.4,
+          5659023.5
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "length_m": {
+        "value": 3.0,
+        "source": "default"
+       },
+       "width_m": {
+        "value": 1.2,
+        "source": "default"
+       },
+       "species_class": {
+        "value": "shrub",
+        "source": "default"
+       },
+       "mature_height_m": {
+        "value": 1.0,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "stamps": [
+     {
+      "id": "00000000000000000000000000000057",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "level_m": {
+        "value": 1091.9,
+        "source": "user-set"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (chat)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000058",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "level_m": {
+        "value": 1092.4,
+        "source": "user-set"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "plants": [
+     {
+      "id": "00000000000000000000000000000056",
+      "option": "A",
+      "species": "saskatoon",
+      "geometry_projected": {
+       "type": "Point",
+       "coordinates": [
+        705041.0,
+        5659026.0
+       ]
+      },
+      "bed_id": "00000000000000000000000000000055",
+      "params": {},
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "paint": null,
+    "tombstones": [
+     "00000000000000000000000000000051",
+     "00000000000000000000000000000052",
+     "00000000000000000000000000000081",
+     "00000000000000000000000000000082",
+     "00000000000000000000000000000083"
+    ]
+   },
+   "canonical": "{\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[{\"geometry_projected\":{\"coordinates\":[[[705023.2,5659022.4],[705023.2,5659027.6],[705026.8,5659027.6],[705026.8,5659022.4],[705023.2,5659022.4]]],\"type\":\"Polygon\"},\"heading_deg\":90,\"id\":\"00000000000000000000000000000053\",\"kind\":\"deck\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"user-set\",\"value\":5.2},\"rail\":{\"source\":\"default\",\"value\":true},\"rail_height_m\":{\"source\":\"default\",\"value\":0.9},\"top_m_above_ground\":{\"source\":\"default\",\"value\":0.6},\"width_m\":{\"source\":\"default\",\"value\":3.6}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705039.4,5659023.5],[705039.4,5659026.5],[705040.6,5659026.5],[705040.6,5659023.5],[705039.4,5659023.5]]],\"type\":\"Polygon\"},\"heading_deg\":0,\"id\":\"00000000000000000000000000000055\",\"kind\":\"planting\",\"option\":\"A\",\"params\":{\"length_m\":{\"source\":\"default\",\"value\":3},\"mature_height_m\":{\"source\":\"default\",\"value\":1},\"species_class\":{\"source\":\"default\",\"value\":\"shrub\"},\"width_m\":{\"source\":\"default\",\"value\":1.2}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"options\":{\"A\":\"Courtyard\",\"B\":\"Spare\"},\"paint\":null,\"plants\":[{\"bed_id\":\"00000000000000000000000000000055\",\"geometry_projected\":{\"coordinates\":[705041,5659026],\"type\":\"Point\"},\"id\":\"00000000000000000000000000000056\",\"option\":\"A\",\"params\":{},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"species\":\"saskatoon\",\"status\":\"designed\"}],\"stamps\":[{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000057\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"level_m\":{\"source\":\"user-set\",\"value\":1091.9}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (chat)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000058\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"level_m\":{\"source\":\"user-set\",\"value\":1092.4}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"tombstones\":[\"00000000000000000000000000000051\",\"00000000000000000000000000000052\",\"00000000000000000000000000000081\",\"00000000000000000000000000000082\",\"00000000000000000000000000000083\"],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  }
+ ]
+}

@@ -9,6 +9,7 @@ import pytest
 VIEWER = Path(__file__).resolve().parents[2] / "viewer"
 TESTS = [
     "tests/yard/schema.test.ts",
+    "tests/yard/parity.test.ts",
 ]
 
 

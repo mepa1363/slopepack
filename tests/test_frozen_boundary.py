@@ -61,6 +61,7 @@ ALLOWED_UNFROZEN = frozenset(
 # (read by file path, not imported).
 OTHER = frozenset(
     {
+        "slopepack.canonical",
         "slopepack.cli",
         "slopepack.design_ops",
         "slopepack.design_ops_models",
