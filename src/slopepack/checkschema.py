@@ -146,7 +146,12 @@ class ObjectCheck(_M):
     floor_level_m: Quantity | None = None  # deck: ground at its near edge + top above ground
     clearance_min_m: Quantity | None = None  # deck: floor - the highest ground under it (ADR 0014)
     clearance_far_end_m: Quantity | None = None  # deck: floor - ground at the far edge midpoint
-    soil_to_add_m3: Quantity | None = None  # planting bed
+    soil_to_add_m3: Quantity | None = None  # planting bed, planter
+    panel_tops_m: list[Quantity] | None = None  # fence with `follow`: top level of each panel
+    max_height_above_ground_m: Quantity | None = None  # fence with `follow`
+    pad_level_m: Quantity | None = None  # fire pit, shed pad, play area: balanced pad level
+    pad_cut_m3: Quantity | None = None
+    pad_fill_m3: Quantity | None = None
     checks: list[ObjectRuleCheck]
 
 

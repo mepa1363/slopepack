@@ -1,0 +1,150 @@
+// Orbit / Plan / Walk cameras on camera-controls (spec §8.5). Import this module lazily, if the
+// owner accepts ADR 0029 D16 (still proposed)
+// (`await import("./rig.ts")`): camera-controls stays out of the first-frame chunk (ADR 0029 D16).
+import * as THREE from "three";
+import CameraControls from "camera-controls";
+import { MAX_POLAR, MIN_POLAR, orbitStart, planCamera, planFrame, TRANSITION_MS, walkEye, type Box2 } from "./frames.ts";
+
+export type CameraMode = "orbit" | "plan" | "walk";
+
+let installed = false;
+function install(): void {
+  if (installed) return;
+  const { Vector2, Vector3, Vector4, Quaternion, Matrix4, Spherical, Box3, Sphere, Raycaster } = THREE;
+  CameraControls.install({ THREE: { Vector2, Vector3, Vector4, Quaternion, Matrix4, Spherical, Box3, Sphere, Raycaster } });
+  installed = true;
+}
+
+export interface RigOptions {
+  canvas: HTMLCanvasElement;
+  box: Box2;
+  /** Design ground height (three.js y) at x, z; NaN off the terrain. */
+  groundAt: (x: number, z: number) => number;
+  onChange?: () => void;
+}
+
+export class CameraRig {
+  mode: CameraMode = "orbit";
+  camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
+  private readonly perspective = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
+  private controls: CameraControls;
+  private readonly keys = new Set<string>();
+  private walkAt = new THREE.Vector3();
+  private heading = 0;
+  private readonly onKey = (down: boolean) => (e: KeyboardEvent) => {
+    const k = e.key.toLowerCase();
+    if (!down) return void this.keys.delete(k);
+    const t = e.target as HTMLElement | null;
+    const editing = !!t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName));
+    if (this.mode === "walk" && !editing && !e.metaKey && !e.ctrlKey && !e.altKey && "wasd".includes(k) && k.length === 1) this.keys.add(k);
+  };
+  private readonly clearKeys = (): void => this.keys.clear();
+  private readonly kd = this.onKey(true);
+  private readonly ku = this.onKey(false);
+
+  constructor(private readonly o: RigOptions) {
+    install();
+    this.camera = this.perspective;
+    this.controls = new CameraControls(this.perspective, o.canvas);
+    this.controls.minPolarAngle = MIN_POLAR;
+    this.controls.maxPolarAngle = MAX_POLAR;
+    this.controls.addEventListener("update", () => o.onChange?.());
+    addEventListener("keydown", this.kd);
+    addEventListener("keyup", this.ku);
+    addEventListener("blur", this.clearKeys);
+    const start = orbitStart(o.box, o.groundAt(...centre(o.box)) || 0);
+    void this.controls.setLookAt(...start.position.toArray(), ...start.target.toArray(), false);
+    this.controls.update(0);
+  }
+
+  resize(width: number, height: number): void {
+    this.perspective.aspect = width / height;
+    this.perspective.updateProjectionMatrix();
+    if (this.mode === "plan") this.setMode("plan", false);
+  }
+
+  /** Switch mode; the move takes TRANSITION_MS unless `animate` is false. */
+  async setMode(mode: CameraMode, animate = true): Promise<void> {
+    const { canvas, box, groundAt } = this.o;
+    const [cx, cz] = centre(box);
+    const ground = groundAt(cx, cz) || 0;
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
+    this.mode = mode;
+    this.keys.clear();
+    // The up-space changes with the camera swap: re-store the pose before moving on.
+    const pos = this.camera.position.clone(), look = this.controls.getTarget(new THREE.Vector3());
+    const swap = (camera: THREE.PerspectiveCamera | THREE.OrthographicCamera): void => {
+      this.camera = camera;
+      this.controls.camera = camera;
+      void this.controls.setLookAt(...pos.toArray(), ...look.toArray(), false);
+      void this.controls.zoomTo(1, false);
+    };
+    this.controls.dollySpeed = 1; this.controls.truckSpeed = 2; this.controls.azimuthRotateSpeed = 1; this.controls.polarRotateSpeed = 1;
+    this.controls.minDistance = 0.01; this.controls.maxDistance = Infinity;
+    this.controls.smoothTime = animate ? TRANSITION_MS / 1000 / 4 : 0; // smoothTime ≈ a quarter of the settle time
+    if (mode === "orbit") {
+      swap(this.perspective);
+      this.controls.minPolarAngle = MIN_POLAR;
+      this.controls.maxPolarAngle = MAX_POLAR;
+      const s = orbitStart(box, ground);
+      await this.controls.setLookAt(...s.position.toArray(), ...s.target.toArray(), animate);
+    } else if (mode === "plan") {
+      const ortho = planCamera(planFrame(box, w, h, 0.05), 200);
+      ortho.up.set(0, 1, 0); // camera-controls measures polar from +y; north-up comes from azimuth 0
+      swap(ortho);
+      this.controls.minPolarAngle = this.controls.maxPolarAngle = 0; // straight down, no tilt
+      this.controls.azimuthRotateSpeed = this.controls.polarRotateSpeed = 0; // Plan pans and zooms only
+      await this.controls.setLookAt(cx, 200, cz - 1e-3, cx, 0, cz, false);
+    } else {
+      swap(this.perspective);
+      this.controls.minPolarAngle = 0;
+      this.controls.maxPolarAngle = Math.PI;
+      // First person: orbit radius ~0 so a drag turns the head; no dolly or truck.
+      this.controls.minDistance = this.controls.maxDistance = 1e-3;
+      this.controls.azimuthRotateSpeed = this.controls.polarRotateSpeed = -0.5;
+      this.controls.dollySpeed = this.controls.truckSpeed = 0;
+      this.walkAt.set(cx, 0, cz);
+      this.heading = Math.PI; // facing north (-z)
+      await this.placeWalker(animate);
+    }
+    if (!animate) this.controls.update(0); // apply the jump to the camera now
+  }
+
+  private async placeWalker(animate: boolean): Promise<void> {
+    const g = this.o.groundAt(this.walkAt.x, this.walkAt.z);
+    const eye = walkEye(this.walkAt.x, this.walkAt.z, Number.isFinite(g) ? g : 0);
+    const ahead = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading)).multiplyScalar(1e-3);
+    await this.controls.setLookAt(...eye.toArray(), ...eye.clone().add(ahead).toArray(), animate);
+  }
+
+  /** Advance the rig. Call once per frame with the elapsed seconds. */
+  update(dt: number): boolean {
+    if (this.mode === "walk" && this.keys.size) {
+      this.heading = this.controls.azimuthAngle + Math.PI; // the eye sits behind the 1 mm look-ahead
+      const step = 1.4 * Math.min(dt, 0.1); // walking pace, m/s
+      const fwd = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
+      const right = new THREE.Vector3(-fwd.z, 0, fwd.x); // facing north (-z), right is east (+x)
+      if (this.keys.has("w")) this.walkAt.addScaledVector(fwd, step);
+      if (this.keys.has("s")) this.walkAt.addScaledVector(fwd, -step);
+      if (this.keys.has("d")) this.walkAt.addScaledVector(right, step);
+      if (this.keys.has("a")) this.walkAt.addScaledVector(right, -step);
+      void this.placeWalker(false);
+    }
+    return this.controls.update(dt);
+  }
+
+  /** For tests: simulate a rotate gesture, and hold a key (null releases all). */
+  rotate(azimuth: number, polar: number): Promise<void> { return this.controls.rotate(azimuth, polar, false); }
+  press(key: string | null): void { if (key && this.mode === "walk") this.keys.add(key); else this.keys.clear(); }
+
+  polar(): number { return this.controls.polarAngle; }
+
+  dispose(): void {
+    removeEventListener("keydown", this.kd);
+    removeEventListener("keyup", this.ku);
+    removeEventListener("blur", this.clearKeys);
+    this.controls.dispose();
+  }
+}
+
+const centre = (b: Box2): [number, number] => [(b.minX + b.maxX) / 2, (b.minZ + b.maxZ) / 2];

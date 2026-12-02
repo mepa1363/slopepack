@@ -45,3 +45,4 @@ object-identities.sqlite3*
 # T12 performance reports (host, browser and dataset details stay local)
 **/work/perf/
 work/bakeoff/
+viewer/yardtest-dist/
