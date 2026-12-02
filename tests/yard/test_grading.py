@@ -516,3 +516,61 @@ def test_a_partly_unmeasured_path_is_never_reported_as_within_target():
     r = path_slopes(z, grid, _path_spec(c))
     assert r.unknown > 0
     assert r.over_target is not False
+
+
+def _berm_specs(fx: dict, height: float | None = None):
+    from slopepack.grading import BermSpec
+
+    return [
+        BermSpec(
+            id=s["id"],
+            line=[tuple(p) for p in s["line"]],
+            height_m=s["height_m"] if height is None else height,
+            width_m=s["width_m"],
+            role=s["role"],
+        )
+        for s in fx["stamps"]
+    ]
+
+
+def test_berm_cosine_profile_centre_edge_and_beyond():
+    fx = load("berm_flat.json")
+    grid = grid_of(fx)
+    out = rasterize_stamps(plane(fx, grid), grid, _berm_specs(fx))
+    e = fx["expected"]
+    assert abs(probe(grid, out.design, e["centre"]["x"], e["centre"]["y"]) - 0.5) < 1e-9
+    for p in e["probes"]:
+        assert abs(probe(grid, out.design, p["x"], p["y"]) - p["design"]) < 1e-9, p
+    end = e["ends_open"]
+    assert abs(probe(grid, out.design, end["x"], end["y"]) - end["design"]) < 1e-9
+    assert np.all(out.design >= 0.0) and np.all(out.design <= 0.5)
+
+
+def test_swale_is_the_same_profile_dug_down():
+    fx = load("berm_flat.json")
+    grid = grid_of(fx)
+    out = rasterize_stamps(plane(fx, grid), grid, _berm_specs(fx, height=-0.5))
+    assert abs(probe(grid, out.design, 0.1, 5.1) - fx["expected"]["swale_centre"]) < 1e-9
+    assert np.all(out.design <= 0.0)
+
+
+def test_berm_volume_counts_as_fill_and_swale_as_cut():
+    from slopepack.grading import cut_fill_design
+
+    fx = load("berm_flat.json")
+    grid = grid_of(fx)
+    surface = surface_of(fx, grid)
+    berm = rasterize_stamps(surface.z, grid, _berm_specs(fx))
+    v = cut_fill_design(surface, berm.design, berm.role, berm.daylit)
+    assert v.cut == 0.0 and v.fill > 0.0
+    swale = rasterize_stamps(surface.z, grid, _berm_specs(fx, height=-0.5))
+    w = cut_fill_design(surface, swale.design, swale.role, swale.daylit)
+    assert w.fill == 0.0 and abs(w.cut - v.fill) < 1e-9
+
+
+def test_berm_whole_raster_checksum_matches_the_shared_fixture():
+    fx = load("berm_flat.json")
+    grid = grid_of(fx)
+    out = rasterize_stamps(plane(fx, grid), grid, _berm_specs(fx))
+    assert abs(float(out.design.sum()) - fx["expected"]["design_sum"]) < 1e-9
+    assert int((out.design != 0).sum()) == fx["expected"]["changed_cells"]

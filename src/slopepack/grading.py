@@ -80,6 +80,28 @@ class PathSpec:
 
 
 @dataclass(frozen=True)
+class BermSpec:
+    """A berm (height_m > 0) or swale (height_m < 0) along a centreline: a cosine profile that
+    is `height_m` on the line and 0 at `width_m / 2` from it, added to the ground below."""
+
+    id: str
+    line: list[Point]
+    height_m: float
+    width_m: float
+    role: Role = "designed"
+
+
+def cosine_profile(dist: np.ndarray, half_width: float, height: float) -> np.ndarray:
+    """height * (1 + cos(pi * d / half)) / 2 for d < half, else 0. Exact 0 at the edge."""
+    inside = dist < half_width
+    return np.where(
+        inside,
+        height * (1.0 + np.cos(np.pi * np.minimum(dist, half_width) / half_width)) / 2.0,
+        0.0,
+    )
+
+
+@dataclass(frozen=True)
 class Rasterized:
     design: np.ndarray  # float64 (ny, nx): the designed surface
     role: np.ndarray  # uint8: 0 inherited, 1 designed, 2 concept
@@ -194,13 +216,18 @@ def _regrade_ribbon(
 
 
 def rasterize_stamps(
-    existing: np.ndarray, grid: Grid, specs: list[TerraceSpec | PathSpec]
+    existing: np.ndarray, grid: Grid, specs: list[TerraceSpec | PathSpec | BermSpec]
 ) -> Rasterized:
     """Apply terrace stamps to `existing`. Cells outside every pad keep their existing height."""
     if existing.shape != (grid.ny, grid.nx):
         raise ValueError(f"existing is {existing.shape}, grid is {(grid.ny, grid.nx)}")
     for spec in specs:
-        if isinstance(spec, PathSpec):
+        if isinstance(spec, BermSpec):
+            if len(spec.line) < 2 or not (math.isfinite(spec.width_m) and spec.width_m > 0):
+                raise ValueError(f"berm {spec.id} needs 2+ points and a width above 0")
+            if not math.isfinite(spec.height_m):
+                raise ValueError(f"berm {spec.id} needs a finite height_m")
+        elif isinstance(spec, PathSpec):
             _check_path(spec)
         elif len(spec.ring) < 3 or not math.isfinite(spec.level_m):
             raise ValueError(f"stamp {spec.id} needs a ring of 3+ points and a finite level_m")
@@ -214,6 +241,13 @@ def rasterize_stamps(
     order = sorted(range(len(specs)), key=lambda i: specs[i].role == "concept")
     for index in order:
         spec = specs[index]
+        if isinstance(spec, BermSpec):
+            _, _, dist = _foot_and_distance(x, y, spec.line)
+            bump = cosine_profile(dist, spec.width_m / 2, spec.height_m)
+            touched = (dist < spec.width_m / 2) & np.isfinite(design)
+            design[touched] += bump[touched]
+            role[touched] = ROLE_CONCEPT if spec.role == "concept" else ROLE_DESIGNED
+            continue
         if isinstance(spec, PathSpec):
             if spec.regrade:
                 ribbon, heights = _regrade_ribbon(design, grid, x, y, spec)
