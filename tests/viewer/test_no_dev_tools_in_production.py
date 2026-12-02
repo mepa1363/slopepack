@@ -14,7 +14,11 @@ import pytest
 
 VIEWER = Path(__file__).resolve().parents[2] / "viewer"
 PRODUCTION = VIEWER / "studio-dist"
-MARKERS = ("slopepack-debug-perf", "StatsGL")  # our module's tag, and the library's class name
+MARKERS = (
+    "slopepack-debug-perf",
+    "StatsGL",
+    "three-inspector",
+)  # our tag, stats-gl, the Inspector UI
 
 
 def _bundle_text(root: Path) -> str:
@@ -34,11 +38,7 @@ def test_production_build_has_no_dev_tools():
     text = _bundle_text(PRODUCTION)
     found = [m for m in MARKERS if m in text]
     assert found == [], f"dev tools shipped in the production bundle: {found}"
-    assert not [
-        n
-        for n in _imported_names(PRODUCTION)
-        if "debug" in n or "stats" in n.lower().replace("studio", "")
-    ]
+    assert not [n for n in _imported_names(PRODUCTION) if "debug" in n or "stats" in n.lower()]
 
 
 def test_development_build_has_the_dev_tools(tmp_path):
@@ -67,3 +67,4 @@ def test_development_build_has_the_dev_tools(tmp_path):
     text = _bundle_text(out)
     missing = [m for m in MARKERS if m not in text]
     assert missing == [], f"the development build lacks {missing}: the detector is wrong"
+    assert "src/yard/debug/perf.ts" in _imported_names(out)

@@ -137,7 +137,6 @@ export async function renderScene(
       ratioBy = adapter; ratioApplied = dprControl.dpr;
     }
     describe();
-    perf?.update();
     if (!canvas.clientWidth || !canvas.clientHeight) return;
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
     camera.updateProjectionMatrix();
@@ -147,6 +146,7 @@ export async function renderScene(
       sizedBy = adapter; sizedW = canvas.clientWidth; sizedH = canvas.clientHeight;
     }
     adapter.render(built.scene, camera);
+    perf?.update();
     canvas.dataset.frames = String(++drawn);
     const a = built.center.clone().project(camera);
     const b = built.center.clone().add(new THREE.Vector3(0, 0, -10)).project(camera);
@@ -207,7 +207,7 @@ export async function renderScene(
     let fresh: RenderAdapter;
     try {
       // The canvas already holds a WebGL 2 context, so a WebGL scene must stay on WebGL.
-      fresh = await createRenderer(canvas, { ...rendererOptions, choice: stale.backend === "webgl2" ? "webgl" : "auto" });
+      fresh = await createRenderer(canvas, { ...rendererOptions, inspector: undefined, choice: stale.backend === "webgl2" ? "webgl" : "auto" });
     } catch (error) {
       console.error("3D renderer could not be recreated", error);
       return;
@@ -216,6 +216,7 @@ export async function renderScene(
     adapter = fresh;
     canvas.dataset.backend = fresh.backend;
     watch(fresh);
+    void perf?.rebind(fresh.renderer);
     void stale.dispose({ releaseContext: false });
     lost = false;
     failure.remove();
