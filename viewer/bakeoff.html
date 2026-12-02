@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Yard Designer bake-off</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #e7ebe3; font: 14px/1.4 system-ui, sans-serif; }
+    canvas { display: block; width: 100%; height: 100%; }
+    #card { position: fixed; left: 8px; right: 8px; bottom: 8px; padding: 8px 10px; background: #fafcf8;
+      border: 1.5px solid #1f3a2e; border-radius: 8px; max-height: 45%; overflow: auto; }
+    #card pre { margin: 6px 0 0; white-space: pre-wrap; word-break: break-all; font-size: 12px; }
+    #card button { font: inherit; padding: 6px 12px; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="card" role="status">Starting…</div>
+  <script type="module" src="/src/yard/bakeoff/main.ts"></script>
+</body>
+</html>

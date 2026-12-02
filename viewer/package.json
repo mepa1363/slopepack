@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && vite build --config vite.studio.config.ts",
+    "build": "tsc --noEmit && vite build && vite build --config vite.studio.config.ts && vite build --config vite.bakeoff.config.ts",
     "typecheck": "tsc --noEmit",
     "build:spatial": "tsc --noEmit && vite build --config vite.spatial.config.ts",
-    "test": "node --test tests/massing.test.ts tests/objects3d.test.ts tests/selection.test.ts tests/drawing.test.ts tests/summary-text.test.ts tests/yard/loop.test.ts tests/yard/adapter.test.ts tests/yard/legacy.test.ts tests/yard/tiers.test.ts"
+    "test": "node --test tests/massing.test.ts tests/objects3d.test.ts tests/selection.test.ts tests/drawing.test.ts tests/summary-text.test.ts tests/yard/loop.test.ts tests/yard/adapter.test.ts tests/yard/legacy.test.ts tests/yard/tiers.test.ts",
+    "build:bakeoff": "tsc --noEmit && vite build --config vite.bakeoff.config.ts"
   },
   "dependencies": {
     "@solidjs/web": "2.0.4",

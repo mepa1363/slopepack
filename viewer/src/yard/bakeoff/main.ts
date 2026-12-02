@@ -1,0 +1,165 @@
+// M0-05 bake-off runner. Open bakeoff.html?renderer=webgpu|webgl&seconds=10 on the device under
+// test. The page orbits for `seconds`, records every frame interval, and shows the result as JSON
+// (and POSTs it to /result when served by `measure_perf.py --serve`). It records what was measured;
+// whether that passes a budget is decided on the host, not here.
+import * as THREE from "three";
+import { RenderPipeline } from "three/webgpu";
+import { builtinAOContext, mrt, normalView, pass, screenUV } from "three/tsl";
+import { ao } from "three/examples/jsm/tsl/display/GTAONode.js";
+import { createRenderer } from "../render/adapter";
+import {
+  GRASS_BLADES, PLANTS, SHADOW_MAP, SPECIES, TERRAIN_CELLS, buildGrass, buildHouse, buildPlants, buildSun,
+  buildTerrain, groundHeight,
+} from "./scene";
+
+type Requested = "webgpu" | "webgl";
+
+interface BakeoffResult {
+  requested: Requested;
+  backend: "webgpu" | "webgl2";
+  seconds: number;
+  frames: number;
+  fps: number;
+  frameMsP50: number;
+  frameMsP95: number;
+  drawCalls: number;
+  triangles: number;
+  geometries: number;
+  textures: number;
+  heapMB: number | null;
+  gpu: string | null;
+  userAgent: string;
+  devicePixelRatio: number;
+  viewport: [number, number];
+  scene: { terrainCells: number; plants: number; species: number; grassBlades: number; shadowMap: number; gtao: boolean };
+}
+
+declare global {
+  interface Window {
+    __bakeoff?: { ready: boolean; done: boolean; error?: string; result?: BakeoffResult };
+  }
+}
+
+const percentile = (values: number[], pct: number): number => {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.max(1, Math.ceil((pct / 100) * sorted.length)) - 1];
+};
+
+async function gpuName(backend: "webgpu" | "webgl2", gl: WebGL2RenderingContext | null): Promise<string | null> {
+  try {
+    if (backend === "webgpu") {
+      const adapter = await (navigator as unknown as { gpu: { requestAdapter(): Promise<{ info?: { vendor: string; architecture: string; description: string } } | null> } }).gpu.requestAdapter();
+      const info = adapter?.info;
+      return info ? [info.vendor, info.architecture, info.description].filter(Boolean).join(" ") : null;
+    }
+    const ext = gl?.getExtension("WEBGL_debug_renderer_info");
+    return ext && gl ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function run(): Promise<void> {
+  const params = new URLSearchParams(location.search);
+  const requested: Requested = params.get("renderer") === "webgl" ? "webgl" : "webgpu";
+  const seconds = Math.max(1, Number(params.get("seconds") ?? 10));
+  const card = document.getElementById("card") as HTMLElement;
+  const canvas = document.getElementById("c") as HTMLCanvasElement;
+  window.__bakeoff = { ready: false, done: false };
+
+  const adapter = await createRenderer(canvas, { choice: requested === "webgl" ? "webgl" : "auto", clearColor: 0xe7ebe3 });
+  const renderer = adapter.renderer;
+  renderer.shadowMap.enabled = true;
+
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x556b3f, 0.9), buildSun(), buildTerrain(), buildHouse(), buildPlants(), buildGrass());
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 400);
+
+  // GTAO: a normal + depth pre-pass, then the scene pass lit with the occlusion.
+  const prePass = pass(scene, camera);
+  prePass.setMRT(mrt({ output: normalView }));
+  const occlusion = ao(prePass.getTextureNode("depth"), prePass.getTextureNode(), camera);
+  const scenePass = pass(scene, camera);
+  scenePass.contextNode = builtinAOContext(occlusion.getTextureNode().sample(screenUV).r);
+  const pipeline = new RenderPipeline(renderer);
+  pipeline.outputNode = scenePass;
+
+  const resize = () => {
+    adapter.setSize(canvas.clientWidth, canvas.clientHeight);
+    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+    camera.updateProjectionMatrix();
+  };
+  resize();
+  addEventListener("resize", resize);
+
+  const target = new THREE.Vector3(0, groundHeight(0, -4) + 2, -4);
+  const place = (t: number) => {
+    const angle = t * 0.3;
+    camera.position.set(Math.sin(angle) * 42, 18 + groundHeight(0, 0), Math.cos(angle) * 42 - 4);
+    camera.lookAt(target);
+  };
+
+  card.textContent = `Warming up (${requested})…`;
+  place(0);
+  for (let i = 0; i < 5; i++) { pipeline.render(); await new Promise(r => requestAnimationFrame(r)); } // compile shaders first
+  window.__bakeoff.ready = true;
+  card.textContent = `Measuring ${seconds} s (${requested})…`;
+
+  const intervals: number[] = [];
+  const start = performance.now();
+  let last = start;
+  await new Promise<void>(resolve => {
+    const frame = (now: number) => {
+      intervals.push(now - last);
+      last = now;
+      place((now - start) / 1000);
+      pipeline.render();
+      if (now - start < seconds * 1000) requestAnimationFrame(frame); else resolve();
+    };
+    requestAnimationFrame(frame);
+  });
+  intervals.shift(); // the first interval includes the wait for the first frame
+
+  const info = renderer.info;
+  const total = intervals.reduce((a, b) => a + b, 0);
+  const heap = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize;
+  const gl = adapter.backend === "webgl2" ? (renderer.getContext() as WebGL2RenderingContext) : null;
+  const result: BakeoffResult = {
+    requested,
+    backend: adapter.backend,
+    seconds,
+    frames: intervals.length,
+    fps: Math.round((intervals.length / (total / 1000)) * 100) / 100,
+    frameMsP50: Math.round(percentile(intervals, 50) * 100) / 100,
+    frameMsP95: Math.round(percentile(intervals, 95) * 100) / 100,
+    drawCalls: info.render.drawCalls ?? info.render.calls,
+    triangles: info.render.triangles,
+    geometries: info.memory.geometries,
+    textures: info.memory.textures,
+    heapMB: heap === undefined ? null : Math.round(heap / 1048576),
+    gpu: await gpuName(adapter.backend, gl),
+    userAgent: navigator.userAgent,
+    devicePixelRatio: devicePixelRatio,
+    viewport: [innerWidth, innerHeight],
+    scene: { terrainCells: TERRAIN_CELLS, plants: PLANTS, species: SPECIES, grassBlades: GRASS_BLADES, shadowMap: SHADOW_MAP, gtao: true },
+  };
+  window.__bakeoff = { ready: true, done: true, result };
+  const json = JSON.stringify(result, null, 2);
+  card.replaceChildren();
+  const heading = document.createElement("strong");
+  heading.textContent = `Done: ${result.backend}, ${result.fps} fps, p95 ${result.frameMsP95} ms`;
+  const copy = document.createElement("button");
+  copy.textContent = "Copy result";
+  copy.onclick = () => void navigator.clipboard?.writeText(json);
+  const pre = document.createElement("pre");
+  pre.textContent = json;
+  card.append(heading, " ", copy, pre);
+  void fetch("result", { method: "POST", headers: { "content-type": "application/json" }, body: json }).catch(() => {});
+}
+
+run().catch(error => {
+  console.error(error);
+  window.__bakeoff = { ready: false, done: true, error: String(error) };
+  const card = document.getElementById("card");
+  if (card) card.textContent = `Failed: ${error}`;
+});

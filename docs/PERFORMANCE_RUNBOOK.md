@@ -190,6 +190,15 @@ Put these in `lots/<lot>/work/perf/phone-<date>.md` (gitignored):
 Compare by hand with the budgets above (30 fps orbit, 3 s or 5 s first render).
 Report the worst of three runs.
 
+## The Yard Designer bake-off page
+
+`scripts/measure_perf.py --page bakeoff --renderer webgpu|webgl` runs `viewer/bakeoff.html` in a
+local Chromium and writes a report; `--serve [--lan] --device phone --real-device` serves the page
+to other devices and writes each posted result. The same host rules apply as for a lot run: a
+headless browser, software WebGL, CI, or a page that asked for WebGPU and fell back, is `unknown`.
+The commands, the device list and the results table are in
+[verification/yard-bakeoff.md](verification/yard-bakeoff.md).
+
 ## Frame-time tools: `?debug=perf` (development builds only)
 
 stats-gl (frame time, CPU and GPU panels) and the three.js Inspector load only in a development
