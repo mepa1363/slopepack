@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from slopepack.grading import Grid, TerraceSpec, cut_fill_design, rasterize_stamps
 
@@ -418,3 +419,100 @@ def test_step_layout_matches_the_shared_fixture():
         lay = step_layout(c["rise_m"], c["max_riser_m"], c["tread_m"], c["landing_every_n"])
         assert (lay.risers, lay.treads, lay.landings) == (c["risers"], c["treads"], c["landings"])
         assert abs(lay.riser_m - c["riser_m"]) < 1e-9 and abs(lay.run_m - c["run_m"]) < 1e-9
+
+
+def _path_spec(c: dict, regrade: bool = False):
+    from slopepack.grading import PathSpec
+
+    return PathSpec(
+        id=c.get("name", "p"),
+        line=[tuple(p) for p in c["line"]],
+        width_m=c["width_m"],
+        max_cross_slope_pct=c.get("max_cross_slope_pct", 2.0),
+        max_long_slope_pct=c.get("max_long_slope_pct"),
+        regrade=regrade,
+    )
+
+
+def test_path_slopes_on_the_20_percent_plane_are_exact():
+    from slopepack.grading import path_slopes
+
+    fx = load("path_plane.json")
+    grid = grid_of(fx)
+    z = plane(fx, grid)
+    for c in fx["cases"]:
+        r = path_slopes(z, grid, _path_spec(c))
+        assert abs(r.cross_pct_max - c["cross_pct"]) < 1e-9, c["name"]
+        assert abs(r.long_pct_max - c["long_pct"]) < 1e-9, c["name"]
+        assert r.over_target is c["over_target"], c["name"]
+        assert r.unknown == 0
+        if "over_stretches" in c:
+            assert [list(s) for s in r.over_stretches] == [
+                [pytest.approx(a), pytest.approx(b)] for a, b in c["over_stretches"]
+            ]
+
+
+def test_regrading_a_path_flattens_the_cross_slope_to_zero():
+    from slopepack.grading import path_slopes
+
+    fx = load("path_plane.json")
+    grid = grid_of(fx)
+    existing = plane(fx, grid)
+    c = {**fx["regrade"], "name": "regraded"}
+    spec = _path_spec(c, regrade=True)
+    out = rasterize_stamps(existing, grid, [spec])
+    assert path_slopes(existing, grid, spec).cross_pct_max > 19.0
+    r = path_slopes(out.design, grid, spec)
+    assert r.cross_pct_max < 1e-9 and r.over_target is False
+    ribbon = out.owner == 0
+    assert ribbon.sum() > 0 and np.allclose(out.design[ribbon], c["ribbon_height_m"], atol=1e-9)
+    assert np.array_equal(out.design[~ribbon], existing[~ribbon])
+
+
+def test_path_over_ground_without_data_is_unknown_not_zero():
+    from slopepack.grading import path_slopes
+
+    fx = load("path_plane.json")
+    grid = grid_of(fx)
+    r = path_slopes(np.full((grid.ny, grid.nx), np.nan), grid, _path_spec(fx["cases"][0]))
+    assert r.unknown > 0 and r.cross_pct_max is None and r.over_target is None
+
+
+def test_regrading_a_diagonal_path_cuts_the_cross_slope_to_a_fraction():
+    from slopepack.grading import path_slopes
+
+    fx = load("path_plane.json")
+    grid = grid_of(fx)
+    existing = plane(fx, grid)
+    d = {**fx["regrade_diagonal"], "name": "diag"}
+    spec = _path_spec(d, regrade=True)
+    before = path_slopes(existing, grid, spec).cross_pct_max
+    after = path_slopes(rasterize_stamps(existing, grid, [spec]).design, grid, spec).cross_pct_max
+    assert before > 10.0 and after < before * d["max_ratio_after_before"]
+
+
+def test_regrade_reads_the_design_so_far_not_the_original_ground():
+    fx = load("path_plane.json")
+    grid = grid_of(fx)
+    existing = plane(fx, grid)
+    pad = fx["regrade_after_pad"]["pad"]
+    spec = _path_spec({**fx["regrade_after_pad"], "name": "p"}, regrade=True)
+    out = rasterize_stamps(
+        existing,
+        grid,
+        [TerraceSpec(pad["id"], [tuple(p) for p in pad["ring"]], pad["level_m"]), spec],
+    )
+    ribbon = out.owner == 1
+    assert ribbon.sum() > 0 and np.allclose(out.design[ribbon], pad["level_m"], atol=1e-9)
+
+
+def test_a_partly_unmeasured_path_is_never_reported_as_within_target():
+    from slopepack.grading import path_slopes
+
+    fx = load("path_plane.json")
+    grid = grid_of(fx)
+    z = plane(fx, grid)
+    c = {**fx["cases"][1], "line": [[0, 3], [0, 500]]}  # runs off the grid
+    r = path_slopes(z, grid, _path_spec(c))
+    assert r.unknown > 0
+    assert r.over_target is not False
