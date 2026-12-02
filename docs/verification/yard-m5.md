@@ -38,3 +38,4 @@ Tests only. Phone numbers: `unknown` (no device run, no render work built).
 5. Mean-ground rounding (0.01 m) and whether the engine recomputes the level.
 6. A patio is a stamp plus pavers paint, not an object kind (ADR 0023/0024).
 7. The plan's "disk at the origin" is a lattice point (0, 0), outside EPSG:2955 extents.
+8. Not done from review: the fill parity fixture has one convex ring (no concave, bow-tie, collinear or vertex-on-row-centre cases); `meanGround` skips cells with no ground without a coverage threshold and samples every cell (slow for very large shapes on a phone).

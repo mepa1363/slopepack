@@ -62,3 +62,12 @@ test("a lawn is a lawn fill and nothing else; path, bed and fence are not built 
   assert.equal(op.stroke.paint_class, "lawn");
   assert.throws(() => drawnShapeOp(preview, "path", ctx), /not built/);
 });
+
+test("a patio level is a whole centimetre without float noise, and a 600-point outline is refused", () => {
+  const level = (z: number) => meanGround(ring, () => z);
+  assert.equal(level(1000.04), 1000.04);
+  assert.equal(String(level(1000.04)), "1000.04");
+  const many = Array.from({ length: 600 }, (_, k) => [705002 + (k % 2), 5659008 + k * 0.01]);
+  const big = { ...preview, geometry: { type: "Polygon", coordinates: [[...many, many[0]]] } } as unknown as DrawPreview;
+  assert.throws(() => drawnShapeOp(big, "patio", ctx), /too many points/);
+});

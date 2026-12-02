@@ -105,3 +105,9 @@ test("a fill marks the cells inside a ring exactly, and needs three points", () 
   const two = { ...op, stroke: { ...op.stroke, points: ring.slice(0, 2) } };
   assert.equal(refusalCode(() => applyOp(empty, two as never)), "invalid");
 });
+
+test("a ring with a huge row-by-edge cost is refused", () => {
+  const tall = Array.from({ length: 300 }, (_, k) => [1 + (k % 2) * 0.05, (k * 1000) / 300]);
+  const op = { ...stroke(tall, 0.01, "pavers"), stroke: { points: tall, radius_m: 0.01, paint_class: "pavers", mode: "fill" } };
+  assert.equal(refusalCode(() => applyOp(empty, op as never)), "invalid");
+});

@@ -18,11 +18,9 @@ export interface DrawnContext {
   heightAt: HeightAt;
 }
 
-/** Level precision: whole centimetres. The ground is not known finer than that. */
-const LEVEL_STEP_M = 0.01;
 /** The edge band of a fill (m): under half a cell, so a cell whose centre is exactly half a cell
- * outside the edge is never decided by rounding. The fill is the cells whose centre is inside. */
-const FILL_EDGE_M = CELL_M * 0.4;
+ * outside the edge is never decided by rounding. The fill is the cells whose centre is inside, plus none that rounding decides. */
+const FILL_EDGE_M = 0.04;
 
 /** Mean of the ground at the centres of the 0.10 m cells inside the ring, rounded to 0.01 m; null when none has ground. */
 export function meanGround(ring: [number, number][], heightAt: HeightAt): number | null {
@@ -34,12 +32,16 @@ export function meanGround(ring: [number, number][], heightAt: HeightAt): number
     sum += z;
     count += 1;
   }
-  return count === 0 ? null : Math.round(sum / count / LEVEL_STEP_M) * LEVEL_STEP_M;
+  return count === 0 ? null : Math.round((sum / count) * 100) / 100;
 }
+
+/** The op schema allows at most 500 points in a polygon ring (closing point included). */
+const MAX_RING_POINTS = 500;
 
 function ringOf(preview: DrawPreview): [number, number][] {
   if (preview.geometry.type !== "Polygon") throw new Error("Only a closed stroke can be a patio or a lawn.");
   const ring = preview.geometry.coordinates[0] as Point[];
+  if (ring.length > MAX_RING_POINTS) throw new Error("That outline has too many points for a patio. Draw it again with cleanup on.");
   return ring.slice(0, -1).map((p) => [p[0], p[1]] as [number, number]);
 }
 

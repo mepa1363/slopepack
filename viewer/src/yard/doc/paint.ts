@@ -79,13 +79,15 @@ function segmentCells(a: [number, number], b: [number, number], r: number, into:
 }
 
 /** Cells whose centre is inside the ring (even-odd, half-open). Mirrors paint.py. */
-function ringCells(ring: [number, number][], into: Set<string>): void {
+/** Returns the work spent (cells in the box plus row x edge tests). */
+function ringCells(ring: [number, number][], into: Set<string>): number {
   const h = CELL_M;
   const i0 = Math.floor(Math.min(...ring.map((p) => p[0])) / h) - 1;
   const i1 = Math.floor(Math.max(...ring.map((p) => p[0])) / h) + 1;
   const j0 = Math.floor(Math.min(...ring.map((p) => p[1])) / h) - 1;
   const j1 = Math.floor(Math.max(...ring.map((p) => p[1])) / h) + 1;
-  if ((i1 - i0 + 1) * (j1 - j0 + 1) > MAX_EVALUATIONS) throw new PaintRefused("That shape covers too much ground at once. Fill it in parts.");
+  const spent = (i1 - i0 + 1) * (j1 - j0 + 1) + (j1 - j0 + 1) * ring.length;
+  if (spent > MAX_EVALUATIONS) throw new PaintRefused("That shape covers too much ground at once. Fill it in parts.");
   const edges = ring.map((p, n) => [p, ring[(n + 1) % ring.length]] as const);
   for (let j = j0; j <= j1; j++) {
     const cy = (j + 0.5) * h;
@@ -103,12 +105,13 @@ function ringCells(ring: [number, number][], into: Set<string>): void {
       }
     }
   }
+  return spent;
 }
 
 /** The lattice cells [i, j] whose centre is inside the ring (even-odd). Used for the mean ground under a shape. */
 export function cellsInRing(ring: [number, number][]): [number, number][] {
   const found = new Set<string>();
-  ringCells(ring, found);
+  void ringCells(ring, found);
   return Array.from(found, (k) => k.split(",").map(Number) as [number, number]);
 }
 
@@ -121,9 +124,10 @@ export function paintStroke(paint: Paint | null, points: number[][], radiusM: nu
   const marked = new Set<string>();
   const pts = points.map((p) => [p[0], p[1]] as [number, number]);
   if (mode === "fill" && pts.length < 3) throw new PaintRefused("A fill needs a ring of at least 3 points.");
-  if (mode === "fill") ringCells(pts, marked);
-  const pairs = mode === "fill" ? pts.map((p, n) => [p, pts[(n + 1) % pts.length]] as const) : pts.length > 1 ? pts.slice(0, -1).map((p, n) => [p, pts[n + 1]] as const) : [[pts[0], pts[0]] as const];
   let budget = MAX_EVALUATIONS;
+  if (mode !== "brush" && mode !== "fill") throw new PaintRefused(`\`${mode}\` is not a paint mode; use brush or fill.`);
+  if (mode === "fill") budget -= ringCells(pts, marked);
+  const pairs = mode === "fill" ? pts.map((p, n) => [p, pts[(n + 1) % pts.length]] as const) : pts.length > 1 ? pts.slice(0, -1).map((p, n) => [p, pts[n + 1]] as const) : [[pts[0], pts[0]] as const];
   for (const [a, b] of pairs) budget -= segmentCells(a, b, radiusM, marked, budget);
   for (const k of marked) cells.set(k, index);
   if (cells.size === 0) return null;

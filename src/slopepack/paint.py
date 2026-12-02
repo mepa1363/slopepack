@@ -84,14 +84,15 @@ def _segment_cells(
     return {(int(i), int(j)) for i, j in zip(ii[inside], jj[inside], strict=True)}, spent
 
 
-def _ring_cells(ring: list[tuple[float, float]]) -> set[tuple[int, int]]:
+def _ring_cells(ring: list[tuple[float, float]]) -> tuple[set[tuple[int, int]], int]:
     """Cells whose centre is inside the ring (even-odd, half-open). Mirrors paint.ts."""
     h = CELL_M
     i0 = math.floor(min(p[0] for p in ring) / h) - 1
     i1 = math.floor(max(p[0] for p in ring) / h) + 1
     j0 = math.floor(min(p[1] for p in ring) / h) - 1
     j1 = math.floor(max(p[1] for p in ring) / h) + 1
-    if (i1 - i0 + 1) * (j1 - j0 + 1) > MAX_EVALUATIONS:
+    spent = (i1 - i0 + 1) * (j1 - j0 + 1) + (j1 - j0 + 1) * len(ring)  # cells + row x edge tests
+    if spent > MAX_EVALUATIONS:
         raise PaintRefused("That shape covers too much ground at once. Fill it in parts.")
     found: set[tuple[int, int]] = set()
     edges = list(zip(ring, ring[1:] + ring[:1], strict=True))
@@ -110,7 +111,7 @@ def _ring_cells(ring: list[tuple[float, float]]) -> set[tuple[int, int]]:
                 cx = (i + 0.5) * h
                 if crossings[k] <= cx < crossings[k + 1]:
                     found.add((i, j))
-    return found
+    return found, spent
 
 
 def paint_stroke(
@@ -125,6 +126,8 @@ def paint_stroke(
         raise PaintRefused(
             f"`{paint_class}` is not a paint class; use one of {', '.join(CLASSES)}."
         )
+    if mode not in ("brush", "fill"):
+        raise PaintRefused(f"`{mode}` is not a paint mode; use brush or fill.")
     if not all(0.0 <= float(v) <= MAX_COORD_M for p in points for v in p[:2]):
         raise PaintRefused("Stroke points must be EPSG:2955 metres (0 to 10,000,000).")
     cells = decode(paint["runs"]) if paint else {}
@@ -134,7 +137,9 @@ def paint_stroke(
     if mode == "fill":
         if len(pts) < 3:
             raise PaintRefused("A fill needs a ring of at least 3 points.")
-        marked |= _ring_cells(pts)
+        ring_found, ring_spent = _ring_cells(pts)
+        marked |= ring_found
+        budget -= ring_spent
         pairs = list(zip(pts, pts[1:] + pts[:1], strict=True))
     else:
         pairs = list(zip(pts, pts[1:] or pts, strict=False))

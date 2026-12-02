@@ -155,3 +155,15 @@ def test_a_fill_needs_three_points() -> None:
     with pytest.raises(OpRefused) as refused:
         apply(EMPTY, op)
     assert refused.value.code == "invalid"
+
+
+def test_a_ring_with_a_huge_row_by_edge_cost_and_an_unknown_mode_are_refused() -> None:
+    tall = [[1.0 + (k % 2) * 0.05, k * 1000.0 / 300] for k in range(300)]
+    op = _stroke(tall, 0.01, "pavers")
+    op["stroke"]["mode"] = "fill"
+    with pytest.raises(OpRefused):
+        apply(EMPTY, op)
+    from slopepack import paint as p
+
+    with pytest.raises(p.PaintRefused):
+        p.paint_stroke(None, [[1.0, 1.0]], 0.5, "lawn", "spray")
