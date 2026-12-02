@@ -15,4 +15,7 @@ def test_dig_and_fill_regions_are_equal_in_area_in_the_id_pass() -> None:
 
 
 def test_two_renders_of_a_still_camera_are_identical() -> None:
-    assert run_case("section", viewport=(700, 400))["identical"] is True
+    # A flat fixture: this proves the page is deterministic, not that shading or outlines do not
+    # shimmer (those are not built; see ADR 0029 M2-11 notes).
+    data = run_case("section", viewport=(700, 400))
+    assert data["digPx"] > 2000 and data["identical"] is True

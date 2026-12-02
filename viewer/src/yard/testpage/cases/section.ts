@@ -19,8 +19,8 @@ export function run({ canvas, adapter }: CaseContext): CaseResult {
   for (const p of dig) scene.add(shape(p, DIG));
   for (const p of fill) scene.add(shape(p, FILL));
   const aspect = canvas.width / canvas.height;
-  const camera = new THREE.OrthographicCamera(1.5 * aspect * 2, 8.5 * aspect * 2 - 3.5 * aspect, 2, 0, 0.1, 10);
-  camera.left = 1.5; camera.right = 8.5; camera.top = 0.2 + (7 / aspect) / 2 + 0.5; camera.bottom = camera.top - 7 / aspect;
+  const top = 0.2 + 7 / aspect / 2 + 0.5;
+  const camera = new THREE.OrthographicCamera(1.5, 8.5, top, top - 7 / aspect, 0.1, 10);
   camera.position.z = 5;
   camera.updateProjectionMatrix();
   const grab = (): Uint8ClampedArray => {

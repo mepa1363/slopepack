@@ -13,7 +13,7 @@ test("a pad at the mean height cuts equal dig and fill areas (±1 %)", () => {
   const { dig, fill } = cutSection(profile(), 1.0); // mean of z over north 2..8 is 0.2 * 5 = 1.0
   const a = dig.reduce((s, p) => s + polygonArea(p), 0), b = fill.reduce((s, p) => s + polygonArea(p), 0);
   assert.ok(Math.abs(a - b) / a < 0.01, `${a} vs ${b}`);
-  assert.ok(Math.abs(a - 0.5 * 3 * 0.6) < 1e-6, String(a)); // a triangle: base 3 m, rise 0.6 m
+  assert.ok(Math.abs(a - 0.9) < 1e-9 && Math.abs(b - 0.9) < 1e-9, `${a} ${b}`); // a triangle: base 3 m, rise 0.6 m
 });
 
 test("a pad below the ground everywhere is all dig; above it all fill; each has one region", () => {
@@ -37,7 +37,7 @@ test("the ink wobble is seeded: same seed, same offsets; a different seed differ
   assert.ok(wobbleOffsets(7, 500, 0.02).every(v => Math.abs(v) <= 0.02));
 });
 
-test("exaggeration scales heights for drawing only: 1.5x at (3, 7) draws 2.1 but the raycast stays 1.400", () => {
+test("exaggerate() is pure: 1.5x of 1.400 is 2.1 and the mirror is unchanged (scene wiring and the scene-level raycast check are still open)", () => {
   const terrain = planeTerrain();
   const hit = pickDown(buildGroundMirror(terrain), 3.0, 7.0)!;
   assert.ok(Math.abs(hit.h - 1.4) <= 0.001);
@@ -45,4 +45,25 @@ test("exaggeration scales heights for drawing only: 1.5x at (3, 7) draws 2.1 but
   assert.ok(Math.abs(drawn - 2.1) < 1e-3);
   assert.equal(exaggerate(hit.h, 1, 0), hit.h); // at 1x the drawn height is the measured one
   assert.throws(() => exaggerate(1, 3, 0), /1, 1.5 or 2/);
+});
+
+test("a crossing between samples is interpolated exactly: z = s - 0.55 against a pad at 0", () => {
+  const line: [number, number][] = [[0, -0.55], [1, 0.45], [2, 1.45]];
+  const { dig, fill } = cutSection(line, 0);
+  assert.equal(dig.length, 1);
+  assert.equal(fill.length, 1);
+  assert.ok(Math.abs(polygonArea(fill[0]) - 0.5 * 0.55 * 0.55) < 1e-12);
+  assert.ok(Math.abs(polygonArea(dig[0]) - 0.5 * (2 - 0.55) * 1.45) < 1e-12);
+});
+
+test("several regions: a sine over two periods gives two dig and two fill regions", () => {
+  const sine: [number, number][] = Array.from({ length: 81 }, (_, i) => [i * 0.05, Math.sin((i * 0.05 * 2 * Math.PI) / 2)]);
+  const { dig, fill } = cutSection(sine, 0.1234);
+  assert.ok(dig.length === 2 && fill.length === 3, `${dig.length} ${fill.length}`);
+});
+
+test("a ground sample with no height refuses to cut: unknown, never a guess; so do unsorted or single samples", () => {
+  assert.throws(() => cutSection([[0, 1], [1, Number.NaN], [2, 1]], 0), /no height/);
+  assert.throws(() => cutSection([[1, 2]], 0), /two ground samples/);
+  assert.throws(() => cutSection([[2, 1], [1, 1]], 0), /sorted/);
 });

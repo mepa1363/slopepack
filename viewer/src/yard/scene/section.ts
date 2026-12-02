@@ -6,6 +6,13 @@ export type P2 = [number, number];
 
 /** Regions between the profile and the pad level. Each polygon is closed implicitly. */
 export function cutSection(profile: P2[], padZ: number): { dig: P2[][]; fill: P2[][] } {
+  if (profile.length < 2) throw new Error("a section needs at least two ground samples");
+  for (let i = 0; i < profile.length; i++) {
+    if (!Number.isFinite(profile[i][0]) || !Number.isFinite(profile[i][1])) {
+      throw new Error("a ground sample has no height: split the profile at the gap (unknown, never guessed)");
+    }
+    if (i > 0 && !(profile[i][0] > profile[i - 1][0])) throw new Error("samples must be sorted by distance along the cut");
+  }
   const dig: P2[][] = [], fill: P2[][] = [];
   let current: P2[] = [], side = 0; // +1 ground above pad (dig), -1 below (fill)
   const flush = () => {
@@ -28,7 +35,7 @@ export function cutSection(profile: P2[], padZ: number): { dig: P2[][]; fill: P2
     if (d === 0) { if (current.length) { current.push([s, padZ]); flush(); } current = [[s, padZ]]; side = 0; continue; }
     const sign = d > 0 ? 1 : -1;
     if (current.length === 0) current = [[s, padZ]];
-    else if (side === 0) { /* the previous point sat on the pad: keep it as the corner */ } else if (side !== sign) { flush(); current = [[s, padZ]]; }
+    // else: the previous point sat on the pad (side 0) or we continue the same region
     side = sign;
     current.push([s, z]);
   }
