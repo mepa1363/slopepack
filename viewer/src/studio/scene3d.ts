@@ -15,6 +15,7 @@ import type { Visibility, Layer } from "./spatial";
 import { el } from "./ui";
 import { createLoop } from "../yard/render/loop";
 import { createRenderer, rendererChoice, type RenderAdapter } from "../yard/render/adapter";
+import { createRecovery } from "./recovery";
 import { LAPTOP_DPR, PHONE_DPR, chooseTier, createDprController } from "../yard/render/tiers";
 import { upgradeLegacy } from "../yard/render/legacy";
 import { Sprite } from "three/webgpu";
@@ -189,39 +190,47 @@ export async function renderScene(
     render();
   };
   if (marker) placeMarker(marker);
-  const failure = el("p", "webgl-failure", "3D context was lost. Switch to Plan while it recovers.");
+  const LOST_TEXT = "3D context was lost. Switch to Plan while it recovers.";
+  const GAVE_UP_TEXT = "3D could not be restored. Reload the page, or keep working in Plan.";
+  const failure = el("p", "webgl-failure", LOST_TEXT);
   failure.setAttribute("role", "alert");
   // Disposing this scene releases the GL context, which fires webglcontextlost on the old canvas
   // after a newer scene may already be mounted in the same container. A disposed scene must not
   // raise the banner: the listeners come off in dispose, and a late event is ignored.
+  const recovery = createRecovery<RenderAdapter>({
+    backend: () => adapter.backend,
+    // The canvas already holds a WebGL 2 context, so a WebGL scene must stay on WebGL.
+    create: choice => createRenderer(canvas, { ...rendererOptions, inspector: undefined, choice }),
+    adopt: fresh => {
+      const stale = adapter;
+      adapter = fresh;
+      canvas.dataset.backend = fresh.backend;
+      watch(fresh);
+      void perf?.rebind(fresh.renderer);
+      void stale.dispose({ releaseContext: false });
+      lost = false;
+      failure.remove();
+      failure.textContent = LOST_TEXT;
+      render();
+    },
+    onGiveUp: error => {
+      console.error("3D renderer could not be recreated", error);
+      failure.textContent = GAVE_UP_TEXT;
+      container.append(failure);
+    },
+    isDisposed: () => disposed,
+    wait: ms => new Promise(resolve => setTimeout(resolve, ms)),
+  });
   const watch = (a: RenderAdapter) => a.onLost(() => {
     if (disposed || a !== adapter) return;
     lost = true;
     container.append(failure);
+    // WebGPU never fires webglcontextrestored and WebGPURenderer never clears its lost flag, so a
+    // lost device is replaced by a new adapter now. WebGL 2 waits for webglcontextrestored.
+    if (a.backend === "webgpu") void recovery.recover();
   });
   watch(adapter);
-  // WebGPURenderer never recovers a lost device, so a restored context gets a fresh adapter.
-  const onContextRestored = async () => {
-    if (disposed) return;
-    const stale = adapter;
-    let fresh: RenderAdapter;
-    try {
-      // The canvas already holds a WebGL 2 context, so a WebGL scene must stay on WebGL.
-      fresh = await createRenderer(canvas, { ...rendererOptions, inspector: undefined, choice: stale.backend === "webgl2" ? "webgl" : "auto" });
-    } catch (error) {
-      console.error("3D renderer could not be recreated", error);
-      return;
-    }
-    if (disposed) { await fresh.dispose({ releaseContext: false }); return; }
-    adapter = fresh;
-    canvas.dataset.backend = fresh.backend;
-    watch(fresh);
-    void perf?.rebind(fresh.renderer);
-    void stale.dispose({ releaseContext: false });
-    lost = false;
-    failure.remove();
-    render();
-  };
+  const onContextRestored = () => void recovery.recover();
   canvas.addEventListener("webglcontextrestored", onContextRestored);
   let down: Point = [0, 0];
   const rayAt = (e: MouseEvent) => {

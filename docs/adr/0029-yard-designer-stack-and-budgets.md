@@ -166,8 +166,25 @@ Each unfreeze edits `tests/test_frozen_boundary.py` in the same PR and cites thi
 - A new failure mode: WebGPU-specific bugs. `?renderer=webgl` and the CI WebGL run
   mitigate it.
 
+## Device loss recovery (follow-up, three r187)
+
+Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a real lost GPU:
+
+- `webglcontextrestored` never fires for WebGPU, so the WebGL-only recovery in `scene3d.ts` left
+  a lost WebGPU device frozen behind the banner.
+- `WebGPURenderer` never clears `_isDeviceLost` after a loss, so the renderer cannot be reused;
+  the adapter is rebuilt on the same canvas (`viewer/src/studio/recovery.ts`: one attempt at a
+  time, 3 tries with a growing wait, a visible message after the last failure, no retry after).
+- three deliberately ignores `device.lost` with `reason: "destroyed"`. That is how the adapter
+  releases its own device, and it means `device.destroy()` cannot simulate a loss: tests inject
+  it through `renderer.onDeviceLost` instead.
+- Not shown: a real driver or GPU reset. Headless Chromium here exposes a WebGPU adapter but its
+  first canvas frame fails validation, so the Playwright WebGPU test skips with that reason.
+
 ## Tests that would catch a wrong assumption
 
+- `viewer/tests/yard/recovery.test.ts` (via `tests/viewer/test_yard_render.py`): the recovery
+  logic with a fake adapter factory; `tests/viewer/test_webgpu_loss.py` on a usable WebGPU only.
 - `tests/viewer/test_bundle_budget.py`: gzip sizes per chunk against the table above.
 - `tests/yard/test_parity.py` and `viewer/tests/yard/parity.test.ts` both run every
   fixture in `tests/fixtures/yard/` and compare within the spec §6.4 tolerances.

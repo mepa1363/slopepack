@@ -12,6 +12,7 @@ TESTS = [
     "tests/yard/adapter.test.ts",
     "tests/yard/legacy.test.ts",
     "tests/yard/tiers.test.ts",
+    "tests/yard/recovery.test.ts",
 ]
 
 

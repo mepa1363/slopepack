@@ -47,6 +47,12 @@ export async function createRenderer(canvas: HTMLCanvasElement, options: Adapter
   const renderer = new WebGPURenderer({ canvas, antialias, forceWebGL: choice === "webgl" });
   if (inspector) renderer.inspector = inspector;
   await renderer.init();
+  // A device that was already lost when init() returned is reported to nobody (the listener is not
+  // installed yet) and WebGPURenderer would skip every frame, so it is a failed build, not a renderer.
+  if ((renderer as unknown as { _isDeviceLost?: boolean })._isDeviceLost === true) {
+    await renderer.dispose();
+    throw new Error("the GPU device was already lost when the renderer was created");
+  }
   renderer.setPixelRatio(Math.min(devicePixelRatio, maxPixelRatio));
   if (clearColor !== undefined) renderer.setClearColor(clearColor);
   const backend = backendOf(renderer);
