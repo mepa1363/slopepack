@@ -96,6 +96,8 @@ test("walls and roof are separate meshes; both are hatched while the heights are
   assert.equal(count(roof.geometry), 20);
   const hatched = (mesh: THREE.Mesh): boolean => (mesh.material as THREE.Material).transparent;
   assert.equal(hatched(walls) && hatched(roof), true);
+  assert.equal((walls.material as THREE.Material).userData.hatch, true);
+  assert.equal((roof.material as THREE.Material).userData.hatch, true);
 });
 
 test("a confirmed eave makes only the walls solid; the roof stays hatched; the label says so", () => {
