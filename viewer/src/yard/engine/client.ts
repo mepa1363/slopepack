@@ -13,7 +13,7 @@ export interface ClientOptions {
 }
 
 export function httpTransport(options: ClientOptions): Transport {
-  const url = `/api/v1/projects/${options.projectId}/design`;
+  const url = `/api/v1/projects/${encodeURIComponent(options.projectId)}/design`;
   const call = async (path: string, init?: { method: string; body: string }) => {
     const reply = await options.fetchImpl(url + path, {
       ...init,

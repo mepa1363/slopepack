@@ -2,6 +2,7 @@
 // debounced post, a rebase on 409 stale_revision, a back-off on `busy`, and an offline queue in
 // injected storage. The browser wiring into Studio is not part of M1.
 import { History } from "../doc/history.ts";
+import { canonicalJson } from "../doc/canonical.ts";
 import type { Doc } from "../doc/document.ts";
 
 export interface ServerDesign { revision: number; base: Doc; log: any[]; cursor: number }
@@ -42,19 +43,35 @@ export interface SyncOptions {
   backoffMs?: number[];
 }
 
+/** Server codes that mean "this op is wrong" (design_ops codes, origin, cursor). Anything else is retried. */
+const REFUSALS = new Set([
+  "unknown_id", "removed_id", "id_reused", "no_option", "not_a_param", "missing_geometry", "ungrounded_number",
+  "not_supported", "not_implemented", "bed_in_use", "invalid", "origin", "cursor",
+]);
+/** The server accepts at most this many ops in one post. */
+export const MAX_POST_OPS = 200;
+const MAX_REBASES = 3;
+
 const opId = (op: unknown): string => (op as { op_id: string }).op_id;
+const same = (a: string[], b: string[]): boolean => a.length === b.length && a.every((id, i) => id === b[i]);
+
+interface Stored { revision: number; confirmed: string[]; ops: unknown[] }
 
 export class Sync {
   history: History;
   status: Status = "saved";
   lastRefusal: string | null = null;
+  /** True when a rebase had to drop a local undo of ops the server still holds. */
+  undoLost = false;
   engineValues: Record<string, unknown> = {};
   private revision = 0;
   private confirmed: string[] = []; // op ids of the server's log as last known
   private timer: unknown = null;
+  private timerIsBackoff = false;
   private flushing: Promise<void> | null = null;
   private again = false;
   private attempts = 0;
+  private rebases = 0;
   private readonly o: Required<SyncOptions>;
 
   constructor(options: SyncOptions) {
@@ -72,13 +89,15 @@ export class Sync {
     const server = await this.o.transport.get();
     const stored = this.readStored();
     this.adopt(server);
-    if (stored) {
-      // Same revision: nobody else wrote, so the stored log (undo included) is exact.
-      // Otherwise keep the server's log and replay only the stored ops it does not have.
-      const same = stored.revision === server.revision;
-      this.rebuild(same ? stored.ops : [...server.log, ...stored.ops.filter((op) => !this.confirmed.includes(opId(op)))]);
-      if (this.hasChanges()) this.mark("dirty");
+    if (!stored) return;
+    const serverIds = server.log.map(opId);
+    if (stored.revision === server.revision && same(stored.confirmed, serverIds)) {
+      this.replace(server.base, stored.ops); // nobody else wrote: the stored log, undo included, is exact
+    } else {
+      const known = new Set(serverIds);
+      this.rebuildOn(server, stored.ops.filter((op) => !known.has(opId(op)) && !stored.confirmed.includes(opId(op))));
     }
+    if (this.hasChanges()) this.changed(); // post what a reload left behind
   }
 
   /** Apply an op now (optimistic), persist it, and post after the debounce. Throws if refused. */
@@ -104,19 +123,20 @@ export class Sync {
   private changed(): void {
     this.persist();
     this.mark(this.hasChanges() ? "dirty" : "saved");
+    if (this.timerIsBackoff) return; // a back-off in progress is not shortened by an edit
     this.cancelTimer();
     this.timer = this.o.clock.setTimeout(() => { this.timer = null; void this.run(); }, this.o.debounceMs);
   }
 
   private hasChanges(): boolean {
-    const want = this.desired().map(opId);
-    return want.length !== this.confirmed.length || want.some((id, i) => id !== this.confirmed[i]);
+    return !same(this.desired().map(opId), this.confirmed);
   }
 
   private mark(status: Status): void { this.status = status; }
   private cancelTimer(): void {
     if (this.timer !== null) this.o.clock.clearTimeout(this.timer);
     this.timer = null;
+    this.timerIsBackoff = false;
   }
 
   private run(): Promise<void> {
@@ -129,22 +149,26 @@ export class Sync {
     do {
       this.again = false;
       if (!this.hasChanges()) { this.mark("saved"); continue; }
-      const want = this.desired();
-      const ids = want.map(opId);
+      const ids = this.desired().map(opId);
       let common = 0;
       while (common < this.confirmed.length && common < ids.length && this.confirmed[common] === ids[common]) common += 1;
-      const body: PostBody = { expected_revision: this.revision, ops: want.slice(common) };
+      const chunk = this.desired().slice(common, common + MAX_POST_OPS);
+      const body: PostBody = { expected_revision: this.revision, ops: chunk };
       if (common < this.confirmed.length) body.base_cursor = common;
       this.mark("saving");
       try {
         const done = await this.o.transport.post(body);
+        const landed = ids.slice(0, common + chunk.length);
+        if (done.cursor !== landed.length) throw new ApiError(409, "stale_revision"); // the logs have drifted
         this.revision = done.revision;
-        this.confirmed = ids;
+        this.confirmed = landed;
         this.engineValues = { ...this.engineValues, ...done.engine_values };
         this.attempts = 0;
+        this.rebases = 0;
         this.lastRefusal = null;
         this.persist();
         this.mark(this.hasChanges() ? "dirty" : "saved");
+        if (this.hasChanges()) this.again = true; // the next chunk
       } catch (err) {
         await this.failed(err);
       }
@@ -152,18 +176,24 @@ export class Sync {
   }
 
   private async failed(err: unknown): Promise<void> {
-    if (err instanceof ApiError && err.code === "stale_revision") {
-      await this.resync(); // GET, rebuild, replay what the server does not have
-      this.again = true;
-    } else if (err instanceof ApiError && err.code === "busy") {
-      this.retryLater("retrying");
-    } else if (err instanceof ApiError && err.status >= 400 && err.status < 500) {
-      this.lastRefusal = err.code; // the server refused: the client's idea of the document was wrong
-      await this.resync(true);
-      this.persist();
-      this.mark("saved");
-    } else {
-      this.retryLater("offline");
+    try {
+      if (err instanceof ApiError && err.code === "stale_revision") {
+        this.rebases += 1;
+        if (this.rebases > MAX_REBASES) return this.retryLater("retrying");
+        await this.resync(false); // GET, rebuild, replay what the server does not have
+        this.again = true;
+      } else if (err instanceof ApiError && err.code === "busy") {
+        this.retryLater("retrying");
+      } else if (err instanceof ApiError && REFUSALS.has(err.code)) {
+        this.lastRefusal = err.code; // the server refused the ops: they are wrong, not late
+        await this.resync(true);
+        this.persist();
+        this.mark("saved");
+      } else {
+        this.retryLater("offline"); // a transport failure or an answer that says nothing about the ops
+      }
+    } catch {
+      this.retryLater("offline"); // the GET failed, or the server's log would not apply here
     }
   }
 
@@ -173,29 +203,50 @@ export class Sync {
     const wait = steps[Math.min(this.attempts, steps.length - 1)];
     this.attempts += 1;
     this.cancelTimer();
-    this.timer = this.o.clock.setTimeout(() => { this.timer = null; void this.run(); }, wait);
+    this.timerIsBackoff = true;
+    this.timer = this.o.clock.setTimeout(() => { this.timer = null; this.timerIsBackoff = false; void this.run(); }, wait);
   }
 
-  /** Take the server's log, then replay the ops it does not have. `discard` drops them instead. */
-  private async resync(discard = false): Promise<void> {
-    const mine = this.desired();
+  /**
+   * Take the server's log, then replay only the local ops that never reached it. Ops the server
+   * dropped (another client's undo) stay dropped, and a local undo of ops the server still holds
+   * is given up (`undoLost`). `discard` drops the local ops too.
+   */
+  private async resync(discard: boolean): Promise<void> {
     const server = await this.o.transport.get();
+    const unconfirmed = this.desired().filter((op) => !this.confirmed.includes(opId(op))); // after the await: no op is lost
+    const serverIds = server.log.map(opId);
+    const untouched = same(serverIds, this.confirmed) && canonicalJson(server.base) === canonicalJson(this.history.base);
+    if (untouched && !discard) { // only the revision moved: keep the history, undo included
+      this.revision = server.revision;
+      return;
+    }
+    const pendingUndo = this.confirmed.some((id, i) => this.desired().map(opId)[i] !== id) && !untouched;
     this.adopt(server);
-    const known = new Set(server.log.map(opId));
-    this.rebuild(discard ? server.log : [...server.log, ...mine.filter((op) => !known.has(opId(op)))]);
+    const known = new Set(serverIds);
+    this.rebuildOn(server, discard ? [] : unconfirmed.filter((op) => !known.has(opId(op))));
+    if (pendingUndo) this.undoLost = true;
+  }
+
+  /** The history of the server's log (it must apply: a refusal throws), then local ops on top. */
+  private rebuildOn(server: ServerDesign, local: unknown[]): void {
+    this.adopt(server);
+    for (const op of local) {
+      try { this.history.push(op); } catch (err) { this.lastRefusal ??= (err as { code?: string }).code ?? "invalid"; }
+    }
     this.persist();
   }
 
   private adopt(server: ServerDesign): void {
+    const next = new History(server.base);
+    next.reset(server.log); // throws when the client cannot apply the server's own log
+    this.history = next;
     this.revision = server.revision;
     this.confirmed = server.log.map(opId);
-    this.history = new History(server.base);
-    this.history.reset(server.log);
   }
 
-  /** Make the history hold `ops`, dropping any op the document refuses. */
-  private rebuild(ops: unknown[]): void {
-    const base = this.history.base;
+  /** A history of exactly `ops` on `base`, dropping any op the document refuses. */
+  private replace(base: Doc, ops: unknown[]): void {
     this.history = new History(base);
     for (const op of ops) {
       try { this.history.push(op); } catch (err) { this.lastRefusal ??= (err as { code?: string }).code ?? "invalid"; }
@@ -204,16 +255,15 @@ export class Sync {
 
   private persist(): void {
     try {
-      const ops = this.desired();
       if (!this.hasChanges()) this.o.storage.removeItem(this.o.key);
-      else this.o.storage.setItem(this.o.key, JSON.stringify({ revision: this.revision, ops }));
+      else this.o.storage.setItem(this.o.key, JSON.stringify({ revision: this.revision, confirmed: this.confirmed, ops: this.desired() }));
     } catch { /* storage can be blocked or full; syncing still works without it */ }
   }
 
-  private readStored(): { revision: number; ops: unknown[] } | null {
+  private readStored(): Stored | null {
     try {
       const text = this.o.storage.getItem(this.o.key);
-      return text ? (JSON.parse(text) as { revision: number; ops: unknown[] }) : null;
+      return text ? (JSON.parse(text) as Stored) : null;
     } catch {
       return null;
     }

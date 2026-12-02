@@ -55,11 +55,17 @@ class FakeServer implements Transport {
   failNext: Error | null = null;
   /** When set, the next post first sees this op appended by another client. */
   foreign: any = null;
+  failGet: Error | null = null;
+  onGet: (() => void) | null = null;
   get doc(): Doc {
     return this.log.reduce((doc, op) => applyOp(doc, op), BASE);
   }
   async get(): Promise<ServerDesign> {
     this.gets += 1;
+    if (this.failGet) { const err = this.failGet; this.failGet = null; throw err; }
+    const hook = this.onGet;
+    this.onGet = null;
+    if (hook) hook();
     return { revision: this.revision, base: BASE, log: structuredClone(this.log), cursor: this.log.length };
   }
   async post(body: { expected_revision: number; base_cursor?: number; ops: any[] }) {
@@ -174,4 +180,111 @@ test("a refused op is rolled back to the server's document", async () => {
   assert.equal(sync.history.doc.stamps.length, 0);
   assert.equal(sync.lastRefusal, "no_option");
   assert.equal(sync.status, "saved");
+});
+
+const ids = (log: any[]): string[] => log.map((op) => op.op_id);
+
+test("undo, then a foreign op, then a 409: the undone op is not replayed", async () => {
+  const { sync, server, clock } = await setup();
+  sync.dispatch(stamp(1));
+  sync.dispatch(stamp(2));
+  sync.flush();
+  await sync.whenIdle();
+  sync.undo(); // local desired = [1], server still [1,2]
+  server.foreign = stamp(3); // lands before the undo post, so it 409s
+  sync.flush();
+  await sync.whenIdle();
+  clock.advance(5000);
+  await sync.whenIdle();
+  assert.deepEqual(ids(server.log), [id(1), id(2), id(3)]); // the undo lost the race; nothing is replayed twice
+  assert.equal(sync.undoLost, true);
+  assert.equal(canonicalJson(sync.history.doc), canonicalJson(server.doc));
+  assert.equal(sync.status, "saved");
+});
+
+test("another client's undo is adopted on rebase and not replayed", async () => {
+  const { sync, server, clock } = await setup();
+  sync.dispatch(stamp(1));
+  sync.dispatch(stamp(2));
+  sync.flush();
+  await sync.whenIdle();
+  server.log = [server.log[0]]; // someone else undid op 2
+  server.revision += 1;
+  sync.dispatch(stamp(3));
+  clock.advance(300);
+  await sync.whenIdle();
+  assert.deepEqual(ids(server.log), [id(1), id(3)]);
+  assert.equal(canonicalJson(sync.history.doc), canonicalJson(server.doc));
+});
+
+test("an op dispatched while the rebase GET is in flight is posted, not lost", async () => {
+  const { sync, server, clock } = await setup();
+  server.foreign = stamp(1);
+  sync.dispatch(stamp(2));
+  server.onGet = () => sync.dispatch(stamp(3));
+  clock.advance(300);
+  await sync.whenIdle();
+  clock.advance(300);
+  await sync.whenIdle();
+  assert.deepEqual(ids(server.log), [id(1), id(2), id(3)]);
+  assert.equal(canonicalJson(sync.history.doc), canonicalJson(server.doc));
+});
+
+test("a long queue goes up in chunks of at most 200 ops", async () => {
+  const { sync, server } = await setup();
+  for (let n = 1; n <= 250; n += 1) sync.dispatch(stamp(n));
+  sync.flush();
+  await sync.whenIdle();
+  assert.equal(server.log.length, 250);
+  assert.deepEqual(server.posts.map((b) => b.ops.length), [200, 50]);
+  assert.equal(sync.status, "saved");
+});
+
+test("a 429 keeps the queue and retries", async () => {
+  const { sync, server, clock, storage } = await setup();
+  server.failNext = new ApiError(429, "rate_limited");
+  sync.dispatch(stamp(1));
+  clock.advance(300);
+  await sync.whenIdle();
+  assert.equal(sync.status, "offline");
+  assert.equal(sync.history.doc.stamps.length, 1);
+  assert.ok([...storage.data.values()].join("").includes(id(1)));
+  clock.advance(500);
+  await sync.whenIdle();
+  assert.deepEqual(ids(server.log), [id(1)]);
+});
+
+test("a failed GET during a rebase backs off and recovers", async () => {
+  const { sync, server, clock } = await setup();
+  server.foreign = stamp(1);
+  server.failGet = new TypeError("Failed to fetch");
+  sync.dispatch(stamp(2));
+  clock.advance(300);
+  await sync.whenIdle();
+  assert.equal(sync.status, "offline");
+  clock.advance(500);
+  await sync.whenIdle();
+  clock.advance(500);
+  await sync.whenIdle();
+  assert.deepEqual(ids(server.log), [id(1), id(2)]);
+  assert.equal(sync.status, "saved");
+});
+
+test("a reload restores the stored log with its undo, and posts it with no manual flush", async () => {
+  const server = new FakeServer(), storage = new FakeStorage();
+  const first = await setup(server, storage);
+  first.sync.dispatch(stamp(1));
+  first.sync.dispatch(stamp(2));
+  first.sync.flush();
+  await first.sync.whenIdle();
+  server.failNext = new TypeError("Failed to fetch");
+  first.sync.undo();
+  first.sync.flush();
+  await first.sync.whenIdle(); // undo not posted; stored
+  const second = await setup(server, storage);
+  assert.equal(second.sync.history.doc.stamps.length, 1); // the undo survived the reload
+  second.clock.advance(300);
+  await second.sync.whenIdle();
+  assert.deepEqual(ids(server.log), [id(1)]);
+  assert.equal(second.sync.status, "saved");
 });
