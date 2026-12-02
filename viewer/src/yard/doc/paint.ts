@@ -105,6 +105,13 @@ function ringCells(ring: [number, number][], into: Set<string>): void {
   }
 }
 
+/** The lattice cells [i, j] whose centre is inside the ring (even-odd). Used for the mean ground under a shape. */
+export function cellsInRing(ring: [number, number][]): [number, number][] {
+  const found = new Set<string>();
+  ringCells(ring, found);
+  return Array.from(found, (k) => k.split(",").map(Number) as [number, number]);
+}
+
 /** The document's `paint` after one stroke (null when nothing is painted at all). */
 export function paintStroke(paint: Paint | null, points: number[][], radiusM: number, paintClass: string, mode: "brush" | "fill" = "brush"): Paint | null {
   const index = (CLASSES as readonly string[]).indexOf(paintClass);
