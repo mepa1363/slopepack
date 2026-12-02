@@ -10,6 +10,7 @@ Heights are in the vertical datum of the existing raster (CGVD2013 for HRDEM); t
 never converts datums, it only subtracts and replaces heights on one grid. `level_m` and the
 existing raster must share that one reference (the caller converts explicitly or refuses).
 
+Batter edges daylight at `batter_ratio` H:V to the existing ground (spec 5.1); wall edges do not.
 Order of effect (spec 5.2): terraces set heights in document order, the last one wins.
 Cells set by a `concept` stamp are labelled so and are excluded from every check.
 """
@@ -46,13 +47,20 @@ class TerraceSpec:
     ring: list[Point]
     level_m: float
     role: Role = "designed"
+    # one letter per ring edge (ring[i] -> ring[i+1], closed): "w" retaining wall, "b" batter.
+    # None means every edge is a wall.
+    edges: str | None = None
+    batter_ratio: float = 3.0  # H:V, horizontal metres per vertical metre
 
 
 @dataclass(frozen=True)
 class Rasterized:
     design: np.ndarray  # float64 (ny, nx): the designed surface
     role: np.ndarray  # uint8: 0 inherited, 1 designed, 2 concept
-    owner: np.ndarray  # int32: index of the stamp that set the cell, or -1
+    owner: np.ndarray  # int32: index of the stamp whose pad set the cell, or -1 (batter: -1)
+    # per stamp: False when its batter ran to the grid border without meeting the ground (the
+    # ground is steeper than the batter, or the grid is too small), so volumes are understated
+    daylit: list[bool]
 
 
 def points_in_ring(x: np.ndarray, y: np.ndarray, ring: list[Point]) -> np.ndarray:
@@ -71,6 +79,53 @@ def points_in_ring(x: np.ndarray, y: np.ndarray, ring: list[Point]) -> np.ndarra
     return inside
 
 
+def _edge_letters(spec: TerraceSpec) -> str:
+    edges = spec.edges if spec.edges is not None else "w" * len(spec.ring)
+    if len(edges) != len(spec.ring) or set(edges) - {"w", "b"}:
+        raise ValueError(f"edges {edges!r} do not describe the {len(spec.ring)} edges of {spec.id}")
+    return edges
+
+
+def _segment_distance(x: np.ndarray, y: np.ndarray, a: Point, b: Point) -> np.ndarray:
+    """Distance from every point to segment a-b. Same arithmetic as `distToSegment`."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    len2 = dx * dx + dy * dy
+    if len2 == 0:
+        t = np.zeros(x.shape)
+    else:
+        t = np.clip(((x - a[0]) * dx + (y - a[1]) * dy) / len2, 0.0, 1.0)
+    return np.hypot(x - (a[0] + t * dx), y - (a[1] + t * dy))
+
+
+def _batter(
+    existing: np.ndarray, x: np.ndarray, y: np.ndarray, spec: TerraceSpec, pad: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    """Cells outside the pad whose nearest pad edge is a batter edge and where the slope daylights.
+
+    Fill (ground below the level) rises to the pad at 1 V : ratio H, cut mirrors it. The design
+    there is clipped to the existing ground, so the batter ends where it meets the ground.
+    """
+    edges = _edge_letters(spec)
+    if "b" not in edges:
+        return np.zeros(existing.shape, dtype=bool), existing
+    if not (math.isfinite(spec.batter_ratio) and spec.batter_ratio > 0):
+        raise ValueError(f"batter_ratio of {spec.id} must be a finite number above 0")
+    n = len(spec.ring)
+    dist = np.stack(
+        [_segment_distance(x, y, spec.ring[i], spec.ring[(i + 1) % n]) for i in range(n)]
+    )
+    nearest = dist.min(axis=0)
+    batter_d = np.min(
+        np.where(np.array([c == "b" for c in edges])[:, None, None], dist, np.inf), axis=0
+    )
+    use = ~pad & (batter_d <= nearest + 1e-9)
+    slope = batter_d / spec.batter_ratio
+    fill = np.maximum(existing, spec.level_m - slope)
+    cut = np.minimum(existing, spec.level_m + slope)
+    shaped = np.where(existing <= spec.level_m, fill, cut)
+    return use & np.isfinite(existing) & (shaped != existing), shaped
+
+
 def rasterize_stamps(existing: np.ndarray, grid: Grid, specs: list[TerraceSpec]) -> Rasterized:
     """Apply terrace stamps to `existing`. Cells outside every pad keep their existing height."""
     if existing.shape != (grid.ny, grid.nx):
@@ -81,6 +136,7 @@ def rasterize_stamps(existing: np.ndarray, grid: Grid, specs: list[TerraceSpec])
     design = np.array(existing, dtype=np.float64, copy=True)
     role = np.zeros(existing.shape, dtype=np.uint8)
     owner = np.full(existing.shape, -1, dtype=np.int32)
+    daylit = [True] * len(specs)
     x, y = grid.centres()
     # concept goes last (spec 5.2): it overwrites designed cells under it and relabels them
     # `concept`, so those cells never reach a check. Within a role, document order, last wins.
@@ -88,7 +144,20 @@ def rasterize_stamps(existing: np.ndarray, grid: Grid, specs: list[TerraceSpec])
     for index in order:
         spec = specs[index]
         pad = points_in_ring(x, y, spec.ring)
+        daylight, shaped = _batter(existing, x, y, spec, pad)
+        mark = ROLE_CONCEPT if spec.role == "concept" else ROLE_DESIGNED
+        edge = (
+            daylight[0, :].any()
+            or daylight[-1, :].any()
+            or daylight[:, 0].any()
+            or daylight[:, -1].any()
+        )
+        daylit[index] = not edge
+        # a batter never rewrites a cell that a pad (any stamp's) has already set
+        daylight &= owner == -1
+        design[daylight] = shaped[daylight]
+        role[daylight] = mark
         design[pad] = spec.level_m
-        role[pad] = ROLE_CONCEPT if spec.role == "concept" else ROLE_DESIGNED
+        role[pad] = mark
         owner[pad] = index
-    return Rasterized(design=design, role=role, owner=owner)
+    return Rasterized(design=design, role=role, owner=owner, daylit=daylit)

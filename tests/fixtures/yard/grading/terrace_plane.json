@@ -1,10 +1,49 @@
 {
-  "note": "Plan M3-02. Existing ground z = 0.2*y at cell centres; 0.2 m grid; pad x in [0,4], y in [7,13] (4 m x 6 m centred at y=10); level 2.0.",
-  "grid": {"x0": -1.0, "yTop": 15.0, "cell": 0.2, "nx": 30, "ny": 50},
-  "plane": {"a": 0.0, "b": 0.2, "c": 0.0},
-  "stamps": [
-    {"id": "t1", "kind": "terrace", "role": "designed",
-     "ring": [[0, 7], [4, 7], [4, 13], [0, 13]], "level_m": 2.0}
-  ],
-  "expected": {"inside_cells": 600, "level_m": 2.0, "cut_m3": 3.6, "fill_m3": 3.6}
+ "note": "Plan M3-02. Existing ground z = 0.2*y at cell centres; 0.2 m grid; pad x in [0,4], y in [7,13] (4 m x 6 m centred at y=10); level 2.0.",
+ "grid": {
+  "x0": -1.0,
+  "yTop": 15.0,
+  "cell": 0.2,
+  "nx": 30,
+  "ny": 50
+ },
+ "plane": {
+  "a": 0.0,
+  "b": 0.2,
+  "c": 0.0
+ },
+ "stamps": [
+  {
+   "id": "t1",
+   "kind": "terrace",
+   "role": "designed",
+   "ring": [
+    [
+     0,
+     7
+    ],
+    [
+     4,
+     7
+    ],
+    [
+     4,
+     13
+    ],
+    [
+     0,
+     13
+    ]
+   ],
+   "level_m": 2.0
+  }
+ ],
+ "expected": {
+  "inside_cells": 600,
+  "level_m": 2.0,
+  "cut_m3": 3.6,
+  "fill_m3": 3.6,
+  "design_sum": 3000.0,
+  "changed_cells": 600
+ }
 }

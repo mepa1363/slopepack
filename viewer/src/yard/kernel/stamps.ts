@@ -1,6 +1,6 @@
 // Grading stamps rasterised onto a height grid. Mirrors src/slopepack/grading.py (the authority).
 // Preview only: the engine value replaces anything computed here.
-import { cellCentre, pointInRing, type Grid, type HeightArray } from "./raster.ts";
+import { cellCentre, distToSegment, pointInRing, type Grid, type HeightArray } from "./raster.ts";
 
 export type Role = "designed" | "concept";
 export const ROLE_INHERITED = 0;
@@ -12,12 +12,18 @@ export interface TerraceSpec {
   ring: [number, number][];
   level_m: number;
   role: Role;
+  /** One letter per ring edge: "w" retaining wall, "b" batter. Undefined means all walls. */
+  edges?: string;
+  /** H:V; default 3. */
+  batter_ratio?: number;
 }
 
 export interface Rasterized {
   design: Float64Array; // always float64: an absolute level (~1050 m) loses mm in float32
   role: Uint8Array; // 0 inherited, 1 designed, 2 concept
-  owner: Int32Array; // index of the stamp that set the cell, or -1
+  owner: Int32Array; // index of the stamp whose pad set the cell, or -1 (batter cells: -1)
+  /** false when the stamp's batter ran to the grid border without meeting the ground */
+  daylit: boolean[];
 }
 
 export function rasterizeStamps(existing: HeightArray, g: Grid, specs: TerraceSpec[]): Rasterized {
@@ -28,6 +34,7 @@ export function rasterizeStamps(existing: HeightArray, g: Grid, specs: TerraceSp
   const design = Float64Array.from(existing); // existing and level_m share one vertical reference
   const role = new Uint8Array(existing.length);
   const owner = new Int32Array(existing.length).fill(-1);
+  const daylit: boolean[] = specs.map(() => true);
   // concept goes last (spec 5.2): it overwrites designed cells under it and relabels them
   // `concept`; within a role, document order, last wins.
   const order = specs
@@ -35,15 +42,46 @@ export function rasterizeStamps(existing: HeightArray, g: Grid, specs: TerraceSp
     .sort((a, b) => Number(specs[a].role === "concept") - Number(specs[b].role === "concept") || a - b);
   for (const index of order) {
     const spec = specs[index];
+    const n = spec.ring.length;
+    const edges = spec.edges ?? "w".repeat(n);
+    if (edges.length !== n || /[^wb]/.test(edges))
+      throw new Error(`edges "${edges}" do not describe the ${n} edges of ${spec.id}`);
+    const ratio = spec.batter_ratio ?? 3;
+    const mark = spec.role === "concept" ? ROLE_CONCEPT : ROLE_DESIGNED;
+    const hasBatter = edges.includes("b");
+    if (hasBatter && !(Number.isFinite(ratio) && ratio > 0))
+      throw new Error(`batter_ratio of ${spec.id} must be a finite number above 0`);
     for (let r = 0; r < g.ny; r++)
       for (let c = 0; c < g.nx; c++) {
         const [x, y] = cellCentre(g, r, c);
-        if (!pointInRing(x, y, spec.ring)) continue;
         const i = r * g.nx + c;
-        design[i] = spec.level_m;
-        role[i] = spec.role === "concept" ? ROLE_CONCEPT : ROLE_DESIGNED;
-        owner[i] = index;
+        if (pointInRing(x, y, spec.ring)) {
+          design[i] = spec.level_m;
+          role[i] = mark;
+          owner[i] = index;
+          continue;
+        }
+        if (!hasBatter) continue;
+        let nearest = Infinity;
+        let batterD = Infinity;
+        for (let k = 0; k < n; k++) {
+          const a = spec.ring[k];
+          const b = spec.ring[(k + 1) % n];
+          const d = distToSegment(x, y, a[0], a[1], b[0], b[1]);
+          if (d < nearest) nearest = d;
+          if (edges[k] === "b" && d < batterD) batterD = d;
+        }
+        if (batterD > nearest + 1e-9) continue;
+        const slope = batterD / ratio;
+        const ex = existing[i];
+        const shaped = ex <= spec.level_m ? Math.max(ex, spec.level_m - slope) : Math.min(ex, spec.level_m + slope);
+        if (!Number.isFinite(ex) || shaped === ex) continue;
+        if (r === 0 || r === g.ny - 1 || c === 0 || c === g.nx - 1) daylit[index] = false;
+        // a batter never rewrites a cell that a pad (any stamp's) has already set
+        if (owner[i] !== -1) continue;
+        design[i] = shaped;
+        role[i] = mark;
       }
   }
-  return { design, role, owner };
+  return { design, role, owner, daylit };
 }

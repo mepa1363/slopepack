@@ -1,0 +1,48 @@
+{
+ "note": "Ground steeper than 1:ratio never daylights: z = y (100 %), pad [0,4]^2 at 2.0, 3:1. The batter runs to the grid border, so daylit must be false.",
+ "grid": {
+  "x0": -5.0,
+  "yTop": 9.0,
+  "cell": 0.2,
+  "nx": 70,
+  "ny": 70
+ },
+ "plane": {
+  "a": 0.0,
+  "b": 1.0,
+  "c": 0.0
+ },
+ "stamps": [
+  {
+   "id": "s1",
+   "kind": "terrace",
+   "role": "designed",
+   "ring": [
+    [
+     0,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     0,
+     4
+    ]
+   ],
+   "level_m": 2.0,
+   "edges": "bbbb",
+   "batter_ratio": 3.0
+  }
+ ],
+ "expected": {
+  "daylit": [
+   false
+  ]
+ }
+}
