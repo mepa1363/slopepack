@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build and plant</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9EFE6}
+a{color:#2F5D45}a:hover{color:#23352B}
+button,input,select{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #346F9E;outline-offset:2px}
+[data-on="1"]{background:#23352B !important;color:#F8FAF4 !important}
+.item[data-on="1"]{background:#F7E3BC !important;color:#23352B !important;box-shadow:3px 3px 0 #23352B}
+.verb:hover .badge{background:#F7E3BC}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06);opacity:1}100%{transform:scale(1)}}
+.pop{animation:pop .18s ease-out;transform-box:fill-box;transform-origin:50% 100%}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;font-size:15px;line-height:1.45;color:#23352B;background:#E9EFE6">
+
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px 24px;border-bottom:1.5px solid #23352B;background:#F8FAF4">
+  <div style="display:flex;align-items:center;gap:10px">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#23352B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h5v-3h5v-3h5v-3h5"/><path d="M15 7c0-2 1.5-3.5 3.5-3.5 0 2-1.5 3.5-3.5 3.5z" fill="#97C173"/></svg>
+    <span style="font-family:'Young Serif',Georgia,serif;font-size:23px">slopepack</span>
+  </div>
+  <div style="display:flex;flex-direction:column;min-width:200px">
+    <span style="font-weight:700">My backyard</span>
+    <span style="font-size:13px;color:#4B5D52">20 × 32 m lot, falls 3.1 m toward the lane</span>
+  </div>
+  <nav aria-label="Design options" style="display:flex;align-items:flex-end;gap:6px;align-self:stretch;margin:-14px 0">
+    <a href="Build.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:10px 16px 14px;background:#E3A13A;color:#23352B;text-decoration:none;border:1.5px solid #23352B;border-top:none;border-radius:0 0 14px 14px;min-height:44px"><span style="font-family:'Young Serif',Georgia,serif;font-size:20px;line-height:1">A</span><span style="font-size:12px">One wide terrace</span></a>
+    <a href="Compare.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:8px 16px 12px;background:#F8FAF4;color:#23352B;text-decoration:none;border:1.5px solid #23352B;border-top:none;border-radius:0 0 14px 14px;min-height:44px"><span style="font-family:'Young Serif',Georgia,serif;font-size:20px;line-height:1">B</span><span style="font-size:12px">Two terraces</span></a>
+    <button type="button" style="padding:8px 14px 12px;background:transparent;border:1.5px dashed #586770;border-top:none;border-radius:0 0 14px 14px;min-height:44px;cursor:pointer">New option</button>
+  </nav>
+  <div style="flex:1"></div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button type="button" onClick="{{ undo }}" aria-label="Undo" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #23352B;background:#F8FAF4;cursor:pointer;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button type="button" aria-label="Redo" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #23352B;background:#F8FAF4;cursor:pointer;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <button type="button" style="min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid #23352B;background:#2F5D45;color:#F8FAF4;font-weight:700;cursor:pointer">Export for a contractor</button>
+  </div>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px;padding:20px 24px;flex:1;align-items:flex-start">
+
+  <nav aria-label="Tools" style="display:flex;flex-direction:column;gap:10px;flex:0 0 76px">
+    <a class="verb" href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#23352B;font-size:13px"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F8FAF4;border:1.5px solid #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h5v-4h5v-4h5V7h3"/></svg></span>Shape</a>
+    <button type="button" class="verb" onClick="{{ tabBuild }}" aria-pressed="{{ isBuild }}" style="display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;padding:0;font-size:13px;cursor:pointer;font-weight:{{ wBuild }}"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:{{ bgBuild }};border:1.5px solid #23352B;box-shadow:{{ ringBuild }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></span>Build</button>
+    <button type="button" class="verb" onClick="{{ tabPlant }}" aria-pressed="{{ isPlant }}" style="display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;padding:0;font-size:13px;cursor:pointer;font-weight:{{ wPlant }}"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:{{ bgPlant }};border:1.5px solid #23352B;box-shadow:{{ ringPlant }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6-7-6 0 4 3 6 7 6z"/><path d="M12 13c0-4 3-7 7-7 0 4-3 7-7 7z"/></svg></span>Plant</button>
+    <button type="button" class="verb" style="display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;padding:0;font-size:13px;cursor:pointer"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F8FAF4;border:1.5px solid #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l6 6-8 8H6v-6z"/><path d="M3 21l3-3"/></svg></span>Paint</button>
+    <a class="verb" href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#23352B;font-size:13px"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F8FAF4;border:1.5px solid #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg></span>Light</a>
+    <a class="verb" href="Compare.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#23352B;font-size:13px"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F8FAF4;border:1.5px solid #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h7v14H3zM14 5h7v14h-7z"/></svg></span>Compare</a>
+  </nav>
+
+  <main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px">
+    <section aria-label="Your yard in 3D" style="position:relative;background:#D5E8E6;border:1.5px solid #23352B;border-radius:24px;overflow:hidden">
+      <svg viewBox="40 90 600 560" role="img" aria-label="Your backyard model with a deck by the house, a lawn terrace with steps, and the item you are placing shown as a gold outline." style="display:block;width:100%;height:clamp(340px,50vw,640px)">
+        <defs><filter id="wob2"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter></defs>
+        <g aria-hidden="true">
+          <path d="M92 168c6-22 40-26 52-10 10-16 44-14 48 8 18 0 22 22 6 26H98c-18-2-20-22-6-24z" fill="#F8FAF4" opacity=".85"/>
+          <path d="M470 132c5-18 33-21 43-8 8-13 36-11 40 7 15 0 18 18 5 21h-84c-15-2-16-18-4-20z" fill="#F8FAF4" opacity=".85"/>
+        </g>
+        <g filter="url(#wob2)" stroke="#23352B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <path d="{{ g.side }}" fill="#C29470"/>
+          <path d="{{ g.sideTop }}" fill="#86603F"/>
+          <path d="{{ g.front }}" fill="#A97C58"/>
+          <path d="{{ g.frontTop }}" fill="#7A573C"/>
+          <path d="{{ g.c0 }}" fill="#AED487"/>
+          <path d="{{ g.c1 }}" fill="#97C173"/>
+          <path d="{{ g.c2 }}" fill="#83AD63"/>
+          <path d="{{ g.walls }}" fill="#D8CFC0"/>
+          <path d="{{ st.tread }}" fill="#E4DCCF"/>
+          <path d="{{ st.riser }}" fill="#C9BFB0"/>
+          <path d="{{ st.side }}" fill="#B9AE9E"/>
+          <path d="{{ shadows }}" fill="#23352B" fill-opacity=".16" stroke="none"/>
+          <path d="{{ house.left }}" fill="#E8D9C2"/>
+          <path d="{{ house.front }}" fill="#F3E8D6"/>
+          <path d="{{ house.dark }}" fill="#4F6B7A"/>
+          <path d="{{ house.roof }}" fill="#6F8594"/>
+          <path d="{{ deck.sides }}" fill="#9C6A44"/>
+          <path d="{{ deck.top }}" fill="#C9935F"/>
+          <path d="{{ deck.boards }}" fill="none" stroke="#7A5234" stroke-width="1"/>
+          <path d="{{ placedSolid }}" fill="#D8CFC0"/>
+          <path d="{{ placedWood }}" fill="none" stroke="#6B4A33" stroke-width="3.2"/>
+          <path d="{{ trunks }}" fill="none" stroke="#6B4A33" stroke-width="3.5"/>
+          <path d="{{ hedge }}" fill="#5E8C4A"/>
+          <path d="{{ canopy }}" fill="#6E9E50"/>
+          <path d="{{ canopyHi }}" fill="#8DB86B"/>
+          <path d="{{ bloom }}" fill="#C9A3D6"/>
+        </g>
+        <path class="{{ popClass }}" d="{{ popPath }}" fill="{{ popFill }}" stroke="#6B4A33" stroke-width="3.2" aria-hidden="true"/>
+        <g aria-hidden="true" opacity="{{ ghostOpacity }}">
+          <path d="{{ dots }}" fill="#B86E00" stroke="none" opacity=".55"/>
+          <path d="{{ ghost }}" fill="#E3A13A" fill-opacity=".28" stroke="#B86E00" stroke-width="2.4" stroke-dasharray="6 4" stroke-linejoin="round" stroke-linecap="round"/>
+        </g>
+      </svg>
+
+      <div style="position:absolute;left:{{ barL }}%;top:{{ barT }}%;transform:translate(-50%,-135%);z-index:2;display:{{ barDisplay }};flex-direction:column;gap:8px;background:#F8FAF4;border:1.5px solid #23352B;border-radius:16px;padding:10px 12px;box-shadow:3px 3px 0 #23352B;min-width:230px">
+        <strong>{{ sel.title }}</strong>
+        <div style="display:flex;gap:6px">
+          <button type="button" onClick="{{ place }}" style="min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid #23352B;background:#2F5D45;color:#F8FAF4;font-weight:700;cursor:pointer">{{ sel.verb }}</button>
+          <button type="button" onClick="{{ cancel }}" style="min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid #23352B;background:#F8FAF4;cursor:pointer">Cancel</button>
+        </div>
+        <span style="font-size:12px;color:#4B5D52">Press R to turn it 15°. Hold Alt to place freely.</span>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 18px;border-top:1.5px solid #23352B;background:#F8FAF4">
+        <span style="font-weight:700">See the plants</span>
+        <div role="group" aria-label="Years from now" style="display:flex;border:1.5px solid #23352B;border-radius:20px;overflow:hidden">
+          <sc-for list="{{ years }}" as="y" hint-placeholder-count="4">
+            <button type="button" data-on="{{ y.on }}" onClick="{{ y.pick }}" style="min-height:40px;padding:0 14px;border:none;border-left:{{ y.edge }};background:#F8FAF4;cursor:pointer">{{ y.label }}</button>
+          </sc-for>
+        </div>
+        <span style="font-size:13px;color:#4B5D52">{{ yearNote }}</span>
+      </div>
+    </section>
+
+    <section aria-label="Catalogue" style="background:#F8FAF4;border:1.5px solid #23352B;border-radius:18px;padding:14px">
+      <sc-if value="{{ isBuildTab }}" hint-placeholder-val="{{ true }}">
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <sc-for list="{{ buildItems }}" as="it" hint-placeholder-count="6">
+            <button type="button" class="item" data-on="{{ it.on }}" onClick="{{ it.pick }}" style="flex:1 1 120px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;border:1.5px solid #23352B;border-radius:16px;background:#F8FAF4;cursor:pointer">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#23352B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ it.icon }}"/></svg>
+              <strong style="font-size:14px">{{ it.name }}</strong>
+              <span style="font-size:12px;color:#4B5D52">{{ it.size }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isPlantTab }}" hint-placeholder-val="{{ false }}">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:10px">
+          <sc-for list="{{ plants }}" as="p" hint-placeholder-count="5">
+            <button type="button" class="item" data-on="{{ p.on }}" onClick="{{ p.pick }}" style="display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 14px;border:1.5px solid #23352B;border-radius:16px;background:#F8FAF4;cursor:pointer;text-align:left">
+              <strong>{{ p.name }}</strong>
+              <span style="font-size:13px;font-style:italic;color:#4B5D52">{{ p.latin }}</span>
+              <span style="font-size:13px">{{ p.size }}</span>
+              <span style="font-size:13px;color:#4B5D52">{{ p.sun }}</span>
+            </button>
+          </sc-for>
+        </div>
+        <p style="margin:10px 0 0;font-size:12px;color:#4B5D52">Plants that grow well in Calgary. Starter list, still being reviewed.</p>
+      </sc-if>
+    </section>
+  </main>
+
+  <aside aria-label="{{ sel.title }}" style="flex:1 1 300px;max-width:380px;display:flex;flex-direction:column;gap:14px;background:#F8FAF4;border:1.5px solid #23352B;border-radius:22px;padding:20px">
+    <div>
+      <span style="font-size:13px;color:#4B5D52">{{ sel.state }}</span>
+      <h1 style="margin:2px 0 0;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:1.15">{{ sel.title }}</h1>
+      <p style="margin:6px 0 0;color:#4B5D52">{{ sel.desc }}</p>
+    </div>
+    <div style="display:grid;border:1.5px solid #23352B;border-radius:16px;overflow:hidden">
+      <sc-for list="{{ sel.facts }}" as="fa" hint-placeholder-count="2">
+        <div style="display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid #C9D3C6"><span>{{ fa.k }}</span><strong style="font-variant-numeric:tabular-nums;text-align:right">{{ fa.v }}</strong></div>
+      </sc-for>
+    </div>
+    <div style="display:grid;gap:8px">
+      <strong>Checks</strong>
+      <sc-for list="{{ sel.checks }}" as="c" hint-placeholder-count="3">
+        <div style="display:flex;gap:10px;align-items:flex-start"><span style="flex:0 0 22px;height:22px;border-radius:50%;display:grid;place-items:center;background:{{ c.bg }};color:#F8FAF4;font-size:13px;font-weight:700" aria-hidden="true">{{ c.g }}</span><span style="font-size:14px">{{ c.t }}</span></div>
+      </sc-for>
+    </div>
+    <p style="margin:0;font-size:13px;color:#4B5D52">{{ sel.note }}</p>
+  </aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+function P(x,y,z){return [400+(x-y)*10.392,590-(x+y)*6-z*18];}
+function f(n){return n.toFixed(1);}
+function pt(p){var q=P(p[0],p[1],p[2]);return f(q[0])+' '+f(q[1]);}
+function poly(a){return 'M'+a.map(pt).join('L')+'Z';}
+function pline(a){return 'M'+a.map(pt).join('L');}
+function blob(x,y,z,rx,ry,dx,dy){var q=P(x,y,z),cx=q[0]+(dx||0),cy=q[1]+(dy||0);return 'M'+f(cx-rx)+' '+f(cy)+'a'+f(rx)+' '+f(ry)+' 0 1 0 '+f(2*rx)+' 0a'+f(rx)+' '+f(ry)+' 0 1 0 '+f(-2*rx)+' 0Z';}
+function ex(y){return y<=6?0.05*y:y<=18?0.3+0.2*(y-6):y<=24?2.7+0.06*(y-18):3.06;}
+function segs(ts){var ys=[0,6,18,24,32];ts.forEach(function(t){ys.push(t.y0,t.y1);});var u=ys.filter(function(v,i){return ys.indexOf(v)===i;}).sort(function(a,b){return a-b;});var out=[];for(var i=0;i<u.length-1;i++){var a=u[i],b=u[i+1];var t=ts.filter(function(t){return a>=t.y0&&b<=t.y1;})[0];out.push(t?{a:a,b:b,za:t.L,zb:t.L,pad:1,s:0}:{a:a,b:b,za:ex(a),zb:ex(b),pad:0,s:Math.round((ex(b)-ex(a))/(b-a)*100)});}return out;}
+function zd(sg,y){var g=sg.filter(function(g){return y>=g.a&&y<=g.b;})[0];return g.za+(g.zb-g.za)*(y-g.a)/(g.b-g.a);}
+function ground(sg){var c=['','',''];sg.forEach(function(g){var k=g.pad?0:g.s>=15?2:1;c[k]+=poly([[0,g.a,g.za],[20,g.a,g.za],[20,g.b,g.zb],[0,g.b,g.zb]]);});var walls='';for(var i=0;i<sg.length-1;i++){var lo=sg[i].zb,hi=sg[i+1].za,y=sg[i].b;if(hi-lo>0.01)walls+=poly([[0,y,lo],[20,y,lo],[20,y,hi],[0,y,hi]]);}var pr=[];sg.forEach(function(g){pr.push([0,g.a,g.za],[0,g.b,g.zb]);});var rev=pr.slice().reverse().map(function(p){return [0,p[1],p[2]-0.45];});return {c0:c[0],c1:c[1],c2:c[2],walls:walls,side:poly([[0,0,-2.2]].concat(pr,[[0,32,-2.2]])),sideTop:poly(pr.concat(rev)),front:poly([[0,0,0],[20,0,0],[20,0,-2.2],[0,0,-2.2]]),frontTop:poly([[0,0,0],[20,0,0],[20,0,-0.45],[0,0,-0.45]])};}
+function house(){var x0=3,x1=15,y0=25,y1=31,z=3.06,h=3,ym=28,r=5.5;return {front:poly([[x0,y0,z],[x1,y0,z],[x1,y0,z+h],[x0,y0,z+h]]),left:poly([[x0,y0,z],[x0,y1,z],[x0,y1,z+h],[x0,ym,z+r],[x0,y0,z+h]]),roof:poly([[x0-0.4,y0-0.5,z+h-0.25],[x1+0.4,y0-0.5,z+h-0.25],[x1+0.4,ym,z+r],[x0-0.4,ym,z+r]]),dark:poly([[8.2,y0,z],[9.4,y0,z],[9.4,y0,z+2.1],[8.2,y0,z+2.1]])+poly([[4.4,y0,z+1],[6.6,y0,z+1],[6.6,y0,z+2.2],[4.4,y0,z+2.2]])+poly([[11,y0,z+1],[13.4,y0,z+1],[13.4,y0,z+2.2],[11,y0,z+2.2]])};}
+function stairs(x0,x1,yT,yB,zT,n){var zB=ex(yB),t=(yT-yB)/n,r=(zT-zB)/n,tr='',ri='',sd=[[x0,yT,zT]];for(var k=1;k<=n;k++){var ya=yT-(k-1)*t,yb=yT-k*t,z=zT-k*r;ri+=poly([[x0,ya,z],[x1,ya,z],[x1,ya,z+r],[x0,ya,z+r]]);if(k<n)tr+=poly([[x0,yb,z],[x1,yb,z],[x1,ya,z],[x0,ya,z]]);sd.push([x0,ya,z],[x0,yb,z]);}sd.push([x0,yT,ex(yT)]);return {tread:tr,riser:ri,side:poly(sd)};}
+function box(x0,x1,y0,y1,z0,h){return poly([[x0,y0,z0+h],[x1,y0,z0+h],[x1,y1,z0+h],[x0,y1,z0+h]])+poly([[x0,y0,z0],[x1,y0,z0],[x1,y0,z0+h],[x0,y0,z0+h]])+poly([[x0,y0,z0],[x0,y1,z0],[x0,y1,z0+h],[x0,y0,z0+h]]);}
+function pergola(L){var d='';[[12,10],[17,10],[12,14],[17,14]].forEach(function(p){d+=pline([[p[0],p[1],L],[p[0],p[1],L+2.6]]);});d+=poly([[11.6,10,L+2.6],[17.4,10,L+2.6],[17.4,14,L+2.6],[11.6,14,L+2.6]]);for(var x=12.4;x<17;x+=0.8)d+=pline([[x,9.7,L+2.75],[x,14.3,L+2.75]]);return d;}
+function fence(sg){var d='';for(var y=0;y<24;y+=2.4){var yb=Math.min(24,y+2.4),z=Math.max(zd(sg,y),zd(sg,yb));d+=poly([[20,y,z],[20,yb,z],[20,yb,z+1.8],[20,y,z+1.8]]);}return d;}
+var L=1.5,SG=segs([{y0:9,y1:15,L:L}]);
+var SPOT={saskatoon:[4.5,12.4,L],maple:[15.2,4.2,ex(4.2)],lilac:[2.2,10.4,L],grass:[6.2,14.2,L],spruce:[18.4,20.5,ex(20.5)]};
+var SPECIES=[
+ {id:'saskatoon',name:'Saskatoon berry',latin:'Amelanchier alnifolia',h:4,w:3,yrs:10,sun:'Full sun',size:'4 m tall, 3 m wide in about 10 years',bloom:1},
+ {id:'maple',name:'Amur maple',latin:'Acer ginnala',h:6,w:6,yrs:15,sun:'Sun or part shade',size:'6 m tall, 6 m wide in about 15 years'},
+ {id:'lilac',name:'Dwarf Korean lilac',latin:'Syringa meyeri',h:1.5,w:1.5,yrs:6,sun:'Full sun',size:'1.5 m tall and wide in about 6 years',bloom:1},
+ {id:'grass',name:'Feather reed grass',latin:'Calamagrostis × acutiflora',h:1.5,w:0.7,yrs:3,sun:'Sun or part shade',size:'1.5 m tall in about 3 years'},
+ {id:'spruce',name:'Colorado spruce',latin:'Picea pungens',h:15,w:5,yrs:30,sun:'Full sun',size:'15 m tall, 5 m wide in about 30 years'}];
+var ICON={deck:'M3 14h18M3 14l2 6M21 14l-2 6M6 10h12M8 10v4M16 10v4',pergola:'M5 21V8M19 21V8M3 8h18M3 5h18M7 5v3M12 5v3M17 5v3',fence:'M4 21V7l2-2 2 2v14M16 21V7l2-2 2 2v14M4 11h16M4 17h16',firepit:'M4 16c0 2 3.6 3 8 3s8-1 8-3-3.6-3-8-3-8 1-8 3zM12 13c-2-2-1-4 0-6 1 2 3 3 1 6',planter:'M3 10h18l-2 10H5zM8 10c0-3 2-4 4-6 2 2 4 3 4 6',bench:'M3 12h18M4 12v6M20 12v6M5 8h14v4H5z'};
+var ITEMS={
+ deck:{title:'Deck',name:'Deck',size:'8 × 6 m',verb:'Done',spot:[9,22,3.4],placed:true,desc:'A deck off the back door. Its top is level with the floor inside, so it stands taller as the ground falls away.',facts:[{k:'Size',v:'8.0 × 6.0 m'},{k:'Height above the ground',v:'0.34 to 0.64 m'}],checks:[['ok','Clear of the house wall and the property line'],['ok','Under 0.6 m at the house, so no guard rail there'],['unk','Rail rule for the far edge is not confirmed yet']],note:'Heights come from the measured ground under each corner.'},
+ pergola:{title:'Pergola',name:'Pergola',size:'5 × 4 m',verb:'Place pergola',spot:[14.5,12,L+2.6],desc:'A slatted shade frame. It stands on the lawn terrace, so all four posts start at the same height.',facts:[{k:'Size',v:'5.0 × 4.0 m'},{k:'Height',v:'2.6 m'}],checks:[['ok','On level ground: the lawn terrace'],['ok','1.0 m clear of the upper wall'],['unk','Distance from the property line: the City rule is not confirmed yet']],note:'Gold dots show where it snaps, every 25 cm along the house.'},
+ fence:{title:'Fence',name:'Fence',size:'24 m long',verb:'Place fence',spot:[20,12,3.2],desc:'A board fence along the east side. Its panels step down with the slope so every top stays level.',facts:[{k:'Length',v:'24.0 m in 10 panels'},{k:'Height',v:'1.8 m'}],checks:[['ok','Every panel top is level'],['unk','Height limit for back-yard fences is not confirmed yet']],note:'Steps follow the ground you designed, including the terrace.'},
+ firepit:{title:'Fire pit',name:'Fire pit',size:'1.0 m across',verb:'Place fire pit',spot:[10,3,ex(3)+0.6],desc:'A round fire pit on the flat lower lawn. A small level pad is made under it for you.',facts:[{k:'Size',v:'1.0 m across'},{k:'Pad',v:'2.4 m level circle'}],checks:[['ok','16 m from the house'],['unk','Clearance to fences and trees is not confirmed yet']],note:'The pad adds 0.1 m³ of digging to this option.'},
+ planter:{title:'Planter box',name:'Planter box',size:'2.5 × 4 m',verb:'Place planter',spot:[3.75,12,L+0.6],desc:'A raised bed for vegetables, on the sunny west end of the terrace.',facts:[{k:'Size',v:'2.5 × 4.0 m'},{k:'Height',v:'0.6 m'}],checks:[['ok','On level ground'],['ok','About 8 hours of sun on 21 June (estimate)']],note:'Sun hours come from the house, trees and ground shape.'},
+ bench:{title:'Bench',name:'Bench',size:'2 m',verb:'Place bench',spot:[7.5,10.3,L+0.45],desc:'A garden bench at the front edge of the terrace, looking down the yard.',facts:[{k:'Length',v:'2.0 m'},{k:'Seat height',v:'0.45 m'}],checks:[['ok','On level ground'],['warn','0.3 m from the wall edge with a 0.6 m drop below']],note:'Furniture is for looks only and is not checked as a structure.'}};
+function ghostPath(id){if(id==='pergola')return pergola(L);if(id==='fence')return fence(SG);if(id==='firepit'){var z=ex(3);return blob(10,3,z,14,8)+blob(10,3,z,9,5)+box(9.5,10.5,2.5,3.5,z,0.4);}if(id==='planter')return box(2.5,5,10,14,L,0.6);if(id==='bench')return box(6.5,8.5,10,10.5,L,0.45);if(id==='deck')return box(5,13,19,25,3.06,0.34);var s=SPOT[id];if(s){var sp=SPECIES.filter(function(p){return p.id===id;})[0],r=sp.w/2*10.5;return blob(s[0],s[1],s[2]+sp.h*0.6,r,sp.id==='spruce'?r*2.2:r*0.9);}return '';}
+var TREES=[{x:18,y:27,w:6,h:9},{x:1.8,y:21,w:4,h:5},{x:16.5,y:2.5,w:4.5,h:5.5},{x:3,y:3.5,w:5,h:6}];
+class Component extends DCLogic {
+  state = {tab:'build',item:'pergola',placing:true,placed:[],planted:[],year:3,justPlaced:''};
+  renderVals(){
+    var s=this.state,self=this,g=ground(SG),hs=house(),st=stairs(9,10.6,9,7.2,L,6);
+    var sh='',tr='',cn='',hi='',bl='';
+    function addTree(x,y,z,w,h,shape){var r=w/2*10.5;sh+=blob(x,y,z,r*1.1,r*0.4,-h*3,4);tr+=pline([[x,y,z],[x,y,z+h*0.55]]);if(shape==='spruce'){cn+=blob(x,y,z+h*0.55,r,r*2.2);}else{cn+=blob(x,y,z+h*0.72,r,r*0.9)+blob(x,y,z+h*0.72,r*0.6,r*0.55,-r*0.45,-r*0.5);hi+=blob(x,y,z+h*0.72,r*0.45,r*0.4,r*0.3,-r*0.25);}}
+    TREES.forEach(function(e){addTree(e.x,e.y,ex(e.y),e.w,e.h);});
+    s.planted.forEach(function(id){var sp=SPECIES.filter(function(p){return p.id===id;})[0],k=Math.min(1,s.year/sp.yrs),gr=0.2+0.8*k*k*(3-2*k),p=SPOT[id];addTree(p[0],p[1],p[2],sp.w*gr,sp.h*gr,id);if(sp.bloom&&s.year>0){var q=P(p[0],p[1],p[2]+sp.h*gr*0.72);bl+='M'+f(q[0]-4)+' '+f(q[1]-6)+'a3 3 0 1 0 6 0a3 3 0 1 0 -6 0ZM'+f(q[0]+5)+' '+f(q[1]+2)+'a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z';}});
+    var hk=Math.min(1,s.year/6),hr=6+6*hk,hd='';for(var x=1.2;x<19.5;x+=1.6){if(x>8.4&&x<11.2)continue;hd+=blob(x,8.4,ex(8.4)+0.2+0.3*hk,hr,hr*0.83);}
+    var dk={sides:poly([[5,19,ex(19)],[13,19,ex(19)],[13,19,3.4],[5,19,3.4]])+poly([[5,19,ex(19)],[5,25,3.06],[5,25,3.4],[5,19,3.4]]),top:poly([[5,19,3.4],[13,19,3.4],[13,25,3.4],[5,25,3.4]]),boards:''};for(var bx=5.5;bx<13;bx+=0.5)dk.boards+=pline([[bx,19,3.4],[bx,25,3.4]]);
+    var solid='',wood='';s.placed.forEach(function(id){if(id===s.justPlaced)return;if(id==='pergola'||id==='fence')wood+=ghostPath(id);else solid+=ghostPath(id);});
+    var isTree=!!SPOT[s.item],it=ITEMS[s.item],sp=SPECIES.filter(function(p){return p.id===s.item;})[0];
+    var sel;
+    if(isTree){var done=s.planted.indexOf(s.item)>=0;sel={title:sp.name,verb:'Plant it',state:done?'Planted':'Placing',desc:sp.latin+'. '+sp.size+'.',facts:[{k:'Sun it needs',v:sp.sun},{k:'Sun at this spot',v:'About 7 h on 21 June'}],checks:[{g:'✓',bg:'#2F7A4A',t:'Enough sun here for '+sp.sun.toLowerCase()},{g:'✓',bg:'#2F7A4A',t:'Hardy in Calgary (zone 4)'}],note:'Sun hours are an estimate from the house, the trees and the ground shape.'};}
+    else{var isPlaced=it.placed||s.placed.indexOf(s.item)>=0;sel={title:it.title,verb:it.verb,state:isPlaced?'In your design':'Placing',desc:it.desc,facts:it.facts,note:it.note,checks:it.checks.map(function(c){return {g:c[0]==='ok'?'✓':c[0]==='warn'?'!':'?',bg:c[0]==='ok'?'#2F7A4A':c[0]==='warn'?'#9A5B0E':'#586770',t:c[1]};})};}
+    var spot=isTree?SPOT[s.item]:it.spot,bq=P(spot[0],spot[1],spot[2]+(isTree?sp.h*0.6:0));
+    var showGhost=s.placing&&!(it&&it.placed);
+    var dots='';if(showGhost&&['pergola','planter','bench'].indexOf(s.item)>=0){for(var gx=0.5;gx<20;gx+=1)for(var gy=9.5;gy<15;gy+=1){var q=P(gx,gy,L);dots+='M'+f(q[0]-1.5)+' '+f(q[1])+'a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0Z';}}
+    var yrs=[[0,'Now'],[3,'In 3 years'],[10,'In 10 years'],[20,'In 20 years']];
+    return {
+      g:g,house:hs,st:st,deck:dk,shadows:sh,trunks:tr,canopy:cn,canopyHi:hi,bloom:bl,hedge:hd,
+      placedSolid:solid,placedWood:wood,popPath:s.justPlaced?ghostPath(s.justPlaced):'',popClass:s.justPlaced?'pop':'',popFill:(s.justPlaced==='pergola'||s.justPlaced==='fence')?'none':'#D8CFC0',
+      ghost:showGhost?ghostPath(s.item):'',dots:dots,ghostOpacity:showGhost?'1':'0',
+      barL:f((bq[0]-40)/600*100),barT:f((bq[1]-90)/560*100),barDisplay:showGhost?'flex':'none',
+      sel:sel,
+      isBuildTab:s.tab==='build',isPlantTab:s.tab==='plant',isBuild:s.tab==='build'?'true':'false',isPlant:s.tab==='plant'?'true':'false',
+      bgBuild:s.tab==='build'?'#E3A13A':'#F8FAF4',bgPlant:s.tab==='plant'?'#E3A13A':'#F8FAF4',
+      ringBuild:s.tab==='build'?'0 0 0 4px #E9EFE6,0 0 0 5.5px #23352B':'none',ringPlant:s.tab==='plant'?'0 0 0 4px #E9EFE6,0 0 0 5.5px #23352B':'none',
+      wBuild:s.tab==='build'?'700':'400',wPlant:s.tab==='plant'?'700':'400',
+      tabBuild:function(){self.setState({tab:'build',item:'pergola',placing:self.state.placed.indexOf('pergola')<0,justPlaced:''});},
+      tabPlant:function(){self.setState({tab:'plant',item:'saskatoon',placing:self.state.planted.indexOf('saskatoon')<0,justPlaced:''});},
+      buildItems:['deck','pergola','fence','firepit','planter','bench'].map(function(id){return {name:ITEMS[id].name,size:ITEMS[id].size,icon:ICON[id],on:s.item===id?'1':'0',pick:function(){self.setState({item:id,placing:!ITEMS[id].placed&&self.state.placed.indexOf(id)<0,justPlaced:''});}};}),
+      plants:SPECIES.map(function(p){return {name:p.name,latin:p.latin,size:p.size,sun:p.sun,on:s.item===p.id?'1':'0',pick:function(){self.setState({item:p.id,placing:self.state.planted.indexOf(p.id)<0,justPlaced:''});}};}),
+      years:yrs.map(function(y,i){return {label:y[1],on:s.year===y[0]?'1':'0',edge:i?'1.5px solid #23352B':'none',pick:function(){self.setState({year:y[0],justPlaced:''});}};}),
+      yearNote:s.year===0?'New plants as they come from the nursery.':'New plants grown to about '+s.year+' years. Measured trees stay as they are today.',
+      place:function(){var st2=self.state,id=st2.item;if(SPOT[id]){self.setState({planted:st2.planted.concat([id]),placing:false,justPlaced:''});}else{self.setState({placed:st2.placed.concat([id]),placing:false,justPlaced:id});}},
+      cancel:function(){self.setState({placing:false});},
+      undo:function(){var st2=self.state;if(st2.tab==='plant'&&st2.planted.length){self.setState({planted:st2.planted.slice(0,-1)});}else if(st2.placed.length){self.setState({placed:st2.placed.slice(0,-1),justPlaced:''});}}
+    };
+  }
+}
+</script>
+</body>
+</html>

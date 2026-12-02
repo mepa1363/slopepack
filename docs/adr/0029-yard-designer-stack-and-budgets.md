@@ -1,0 +1,116 @@
+# 0029. Yard Designer: stack, budgets and scope
+
+Status: accepted (2026-12-01). The owner gave the direction "start with something
+straightforward and don't limit ourselves early", then delegated the remaining choices
+("use your best judgment to make the decisions for me"). Those choices and their reasons are
+under [Decisions made on the owner's behalf](#decisions-made-on-the-owners-behalf).
+
+## Context
+
+The homeowner track (ADR 0021) needs a game-like 3D designer for sloped yards that stays
+smooth on phones. ADRs 0021 and 0023 limited it to code-drawn, instanced visuals with no
+GLTF, under a 540 kB three.js chunk ceiling, and froze image providers. A late-2026 review
+of the three.js ecosystem (research report, 2026-12-01) found three things:
+
+- three.js r187 ships `WebGPURenderer`, which falls back to WebGL 2 automatically.
+- TSL is now the shader path.
+- On phones, memory and download size bind before GPU features do.
+
+The full design is in [YARD_DESIGNER_SPEC.md](../YARD_DESIGNER_SPEC.md).
+
+## Decisions
+
+1. **Framework.** Keep vanilla three.js and Solid 2 for the HUD. Do not adopt R3F,
+   Threlte or `solid-three`. The design document, scene compiler and kernel are
+   framework-free TypeScript.
+2. **Renderer.** Upgrade three r170 → r187 in steps of no more than ten releases. Use
+   `three/webgpu` (`WebGPURenderer` with automatic WebGL 2 fallback) and write all new
+   shaders in TSL. **Gate:** the M0 bake-off. If WebGPU is more than 10 % worse than
+   `WebGLRenderer` on frame time or memory on any test phone, the default backend becomes
+   `WebGLRenderer`, and this ADR records the numbers.
+3. **Bundle budget.** Retire the 540 kB three-chunk ceiling and the strict-xfail in
+   `tests/viewer/test_bundle_size.py`. Replace them with gzip budgets: an initial budget
+   (provisional ≤ 300 kB, locked at measured + 10 % in M0) and per-lazy-chunk budgets
+   (≤ 200 kB). A budget is raised only by editing this ADR.
+4. **Assets.** Lift "no GLTF / no downloaded assets" (ADR 0021, ADR 0023) for **CC0**
+   assets only, through the `gltf-transform` Meshopt + KTX2 pipeline with a licence and
+   hash manifest. Structures (deck, wall, steps, fence, pergola, path, terrace) stay
+   procedural, because they must be dimensionally true.
+5. **Pre-approved dependencies.** These are the ones listed in spec §10. Others need a line here.
+6. **Numbers.** The browser may compute *preview* values (cut/fill, slope, wall height)
+   for feedback. They are labelled as previews, replaced by engine values, and bounded by
+   CI parity tests. The engine stays the only authoritative source (ADR 0021).
+7. **Draft v3.** Draft v2 (ADR 0023, built in P2) already holds `objects`. v3 adds `stamps`,
+   `plants`, `paint`, an op log and option branches. The v2 → v3 migration and the refusal
+   rules follow the ADR 0023 pattern: v1 and v2 open as v3, and older code refuses v3 loudly.
+   P2 `planting` objects stay objects (planting beds); `plants` starts empty (decision D2).
+8. **Build on P1–P4, don't restart.** The homeowner P1–P4 work (massing, objects, drawing,
+   options, chat, option summary) is the baseline. Yard Designer ports and extends it; see
+   the baseline table in [YARD_DESIGNER_PLAN.md](../YARD_DESIGNER_PLAN.md#baseline-what-already-exists).
+9. **UI.** The look, components and interactions are specified in
+   [YARD_DESIGNER_UI.md](../YARD_DESIGNER_UI.md). The mockups in `docs/design/yard-designer/` are
+   the visual reference. Fonts (Young Serif, Atkinson Hyperlegible; both SIL OFL) are
+   self-hosted as woff2 assets with their licences, so Studio makes no font network calls.
+
+## Answers to the open questions (straightforward defaults)
+
+| Question | Decision |
+| --- | --- |
+| Primary device | Design on a laptop first (Studio). Build the renderer, gestures and budgets for phones from day one. Phones view and lightly edit via the packaged viewer and `serve --lan` (read-only at first). |
+| Grading style | Parametric stamps are the main tool. A `concept` brush (raise, lower, smooth) is also available, labelled `concept`, and excluded from checks. |
+| Block or warn | **Warn, don't block.** Tint plus a chip for pass, warning, fail or unknown. Block only invalid geometry: self-intersection, outside the data extent, or under 3 raycast hits (ADR 0024). |
+| AI photoreal | A **reward moment** ("Make it real" button), not part of the core loop. Budget-gated, watermarked, and it never feeds numbers. |
+| Splats | **Backdrop only** ("reality view"), never editable, never overriding measured terrain. M8. |
+| LLM provider | Already decided 2026-11-30 (HOMEOWNER_PLAN decision 1): Anthropic Sonnet through the `anthropic` SDK, key from `ANTHROPIC_API_KEY`. This ADR changes nothing about it. ADR 0025 rules are unchanged. |
+| Desktop only (MVP) | Still true for *editing* in the first release. Phone viewing is in scope. |
+
+## Decisions made on the owner's behalf
+
+The owner delegated these on 2026-12-01. Each one favours accuracy first (CLAUDE.md
+priority 1) and the smallest change to built work.
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D1 | **Accept this ADR as written.** The WebGPU default stays gated by the M0 bake-off (decision 2). | The gate already guards the one risky choice. Everything else is reversible per milestone. |
+| D2 | **P2 `planting` objects stay `objects` (kind `planting`, shown as "Planting bed").** v3 `plants` holds individual plants with a species and starts empty on migration. A plant may name the bed it sits in (`bed_id`, optional). | This reverses the earlier proposal to migrate plantings into `plants` with `species: null`. A P2 planting is a bed: a polygon with a soil depth, whose soil ADR 0028 counts in "soil to add". Turning beds into point plants would lose the footprint and the soil, and change built option summaries. Beds and plants are different things to a homeowner too. |
+| D3 | **Heights render at true scale by default.** "Make slopes easier to see" (1×, 1.5×, 2×) is an optional, render-only view setting with a visible "heights × N" tag (UI guide §3.4). | Accuracy first: a default exaggeration would make every slope look steeper than it is, in the place homeowners judge their yard. The mockups' 1.5× was for legibility on a small SVG. |
+| D4 | **The hand-edit op log is `design_ops`.** P4 chat replies (`editops.py`) stay exactly as ADR 0025 defines them and compile into design ops. | No churn to the built and tested chat path. One op log for undo, branches and history. |
+
+## Unfreezing schedule (ADR 0021 boundary)
+
+| Module | Unfreezes in | Why |
+| --- | --- | --- |
+| `image_providers`, `fal_images` | M7 | Make it real |
+| `render_controls` (passes) | M7 | Depth/ID conditioning |
+| `object_identity` | Stays frozen | Not needed: the yard IDs follow ADR 0015 |
+| `scan-workspace` | Stays frozen | Free scale is still disallowed |
+
+Each unfreeze edits `tests/test_frozen_boundary.py` in the same PR and cites this ADR.
+
+## Supersedes
+
+- ADR 0021: the bullet "objects drawn in code … no GLTF" applies to structures only.
+- ADR 0023: "the three.js chunk is near its ceiling … no GLTF assets" in Context.
+- `docs/HOMEOWNER_PLAN.md` open decision 3 (headroom).
+- The CLAUDE.md stack list is updated with the §10 dependencies in M0.
+
+## Consequences
+
+- The viewer is restructured into `viewer/src/yard/*`. The existing `studio/scene3d.ts`,
+  `massing.ts`, `objects3d.ts`, `drawing.ts`, `selection.ts`, `chat-panel.ts` and
+  `option-cards.ts` are ported (not duplicated), then removed.
+- Two implementations of op application and grading exist (TS preview, Python
+  authority). Shared fixtures under `tests/fixtures/yard/` keep them in step.
+- A new failure mode: WebGPU-specific bugs. `?renderer=webgl` and the CI WebGL run
+  mitigate it.
+
+## Tests that would catch a wrong assumption
+
+- `tests/viewer/test_bundle_budget.py`: gzip sizes per chunk against the table above.
+- `tests/yard/test_parity.py` and `viewer/tests/yard/parity.test.ts` both run every
+  fixture in `tests/fixtures/yard/` and compare within the spec §6.4 tolerances.
+- `tests/test_sun.py`: Calgary at solar noon on 2026-06-21 has an altitude within 0.1° of
+  the NOAA reference and an azimuth of 180° ± 0.5°. The TS conversion test asserts the ENU
+  direction has a negative north component and a positive up component.
+- `tests/yard/test_assets_manifest.py`: every shipped asset has a CC0 licence, its sha256 and
+  bytes match, and its textures are KTX2 within the size limit.

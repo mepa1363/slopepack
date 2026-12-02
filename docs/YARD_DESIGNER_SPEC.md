@@ -1,0 +1,670 @@
+# Yard Designer: product and technical specification
+
+Status: accepted (2026-12-01). Decisions are recorded in
+[ADR 0029](adr/0029-yard-designer-stack-and-budgets.md). The build order is in
+[YARD_DESIGNER_PLAN.md](YARD_DESIGNER_PLAN.md).
+
+Yard Designer is the homeowner track's design surface: a game-like 3D editor where a
+non-technical homeowner reshapes a **sloped** backyard, places things, plants, paints the
+ground, compares options and gets ideas. It sits on the slopepack engine, so every number
+it shows is still traceable to measured terrain with a stated uncertainty.
+
+> One sentence: **Sims build mode for your real, sloped backyard, where every number is true.**
+
+---
+
+## 0. Agent operating contract
+
+Read this section before any code change.
+
+1. **Reading order.** `CLAUDE.md` → this spec → ADR 0029 → `YARD_DESIGNER_UI.md` → `YARD_DESIGNER_PLAN.md` →
+   the ADRs this spec cites (0015, 0016, 0021–0028). `docs/SPEC.md` and `docs/STUDIO_V0.md`
+   still govern the contractor path. Yard Designer must not break it.
+2. **The engine is the only source of authoritative numbers.** The browser may compute a
+   *preview* value for instant feedback (§6.4). Every preview is labelled as one and is
+   replaced by the engine value when it arrives. A preview that differs from the engine
+   value by more than its tolerance is a bug, and the parity tests catch it.
+3. **One GitHub issue per PR.** Write the test with an exact expected answer first, then the code.
+   Each task in the plan names its exact-answer test.
+4. **Dependencies.** ADR 0029 pre-approves the libraries in §10. Any other dependency
+   needs a new ADR line before it is added.
+5. **Frozen boundary.** ADR 0029 unfreezes named modules on a schedule. A phase that moves
+   a module out of `FROZEN` edits `tests/test_frozen_boundary.py` in the same PR and names ADR 0029.
+6. **Status vocabulary is unchanged.** Values are `measured | user-confirmed | inferred | designed`.
+   Checks return `pass | fail | unknown`. A rule with `status: placeholder` never produces `pass`.
+7. **When reality differs from this spec** (a library API, a size, a browser limit), stop
+   and write it down in the PR and in `docs/adr/`. Do not work around it silently.
+
+---
+
+## 1. Goals and non-goals
+
+### Goals
+
+- **G1 Recognise.** Within 3 s of opening a project, the homeowner sees their own yard in
+  3D: terrain, house, trees, parcel line, and sun and shadow for today.
+- **G2 Play.** They can reshape the ground (terraces, walls, steps, paths, berms), build
+  (deck, pergola, fence, fire pit, planters, seating), plant (species with growth over the
+  years), and paint surfaces (lawn, mulch, gravel, pavers). The interaction is drag,
+  ghost, snap and commit, with unlimited undo.
+- **G3 Truth.** Every edit shows live "truth chips": slope %, cut/fill m³ with a low/high range,
+  wall height, and rule status. Each value carries its provenance badge.
+- **G4 Ideas.** Starter layouts, A/B/C options, a compare view, chat-to-edit, time
+  sliders (hour, month, years of growth) and a "Make it real" photoreal impression.
+- **G5 Smooth everywhere.** Smooth on a laptop, and smooth on a mid-range phone for viewing
+  and light editing (§9).
+- **G6 Hand-off.** Export to the existing pack (PDF, DXF, GLB) for a contractor.
+
+### Non-goals for this spec
+
+- Structural engineering. Walls over the rule-pack screen show "needs a professional".
+  The app never sizes footings or rebar.
+- Hosting and multi-user. Studio stays a local loopback service (ADR 0015 service). Phone
+  use goes through the packaged viewer build (§9.4). Remote hosting is a later decision.
+- Free-form vertex sculpting as a measured tool. The concept brush (§5.3) is explicitly
+  labelled `concept` and never feeds a check.
+
+---
+
+## 2. Experience
+
+### 2.1 Core loop
+
+```
+   open yard ──► look around (sun, slope heat-map) ──► pick a verb ──► drag ghost
+       ▲                                                      │
+       │                                                      ▼
+   compare A/B/C ◄── save as option ◄── read truth chips ◄── commit (pop + sound)
+       │
+       └──► "Make it real" impression  ──►  export pack for contractor
+```
+
+### 2.2 Six verbs (the tool palette)
+
+| Verb | What it does | Main objects |
+| --- | --- | --- |
+| **Shape** | Grading stamps on the design ground | terrace/pad, retaining wall, steps, path, berm/swale, concept brush |
+| **Build** | Place parametric structures | deck, pergola, fence, fire pit, planter box, bench, shed pad, play area |
+| **Plant** | Place species from a catalogue | trees, shrubs, perennials, hedges (as a line), lawn |
+| **Paint** | Paint ground material | lawn, mulch, gravel, pavers, flagstone, bare soil |
+| **Light** | Sun and time | hour, month, sun-hours heat-map, shadow study |
+| **Compare** | Options and sharing | A/B/C tabs, side-by-side, Make it real, export |
+
+### 2.3 Screen layout: desktop (first release)
+
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ ◀ Projects   123 Example St ▾     [A]  B   C   + option        ↶ ↷  ⋯  Export │
+├───────┬──────────────────────────────────────────────────────────┬───────────┤
+│ SHAPE │                                                          │ Selected: │
+│ BUILD │                                                          │ Terrace B │
+│ PLANT │                 3D VIEWPORT (yard)                       │ ───────── │
+│ PAINT │                                                          │ level  ▸  │
+│ LIGHT │       ┌─truth chip──────────────────────┐                │ 1092.40 m │
+│COMPARE│       │ Terrace B  slope 2.0%  [designed]│                │ size 6×4m │
+│       │       │ cut 3.6 m³ (3.1–4.1) fill 3.6 m³ │                │ edge: wall│
+│       │       │ wall 0.9 m  ● pass  (≤1.2 m)     │                │ ───────── │
+│       │       └─────────────────────────────────┘                │ checks    │
+│       │                                                          │ ● 3 pass  │
+│       │  [Orbit][Plan][Walk]      ☀ 14:00 ─────●──── Jul ▾        │ ◐ 1 unk.  │
+├───────┴──────────────────────────────────────────────────────────┴───────────┤
+│ Catalogue drawer: [deck] [pergola] [fence] [fire pit] [planter] [bench] ...   │
+│ History: ●──●──●──●──◉ (scrub to undo)                         Chat: "…"  ⏎   │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 2.4 Screen layout: phone (view and light edit)
+
+```
+┌───────────────────────┐
+│ ◀  A  B  C       ⋯    │
+│                       │
+│      3D VIEWPORT      │
+│                       │
+│  ┌ chip ───────────┐  │
+│  │ Deck 0.6 m ● ok │  │
+│  └─────────────────┘  │
+│ ☀ 14:00 ───●──── Jul  │
+├───────────────────────┤
+│ ▢Shape ▢Build ▢Plant  │  ← thumb zone; long-press = radial menu
+│ ▢Paint ▢Light ▢More   │
+└───────────────────────┘
+```
+
+### 2.5 What makes it feel like a game (requirements, not polish)
+
+- **R-GF1 Ghost, then commit.** Dragging from the catalogue shows a translucent ghost
+  that snaps to the terrain, the 0.25 m house-aligned grid (ADR 0024 frame) and nearby
+  edges. Its tint is green, amber, red or grey for pass, warning, fail or unknown.
+  Releasing commits it as one EditOp.
+- **R-GF2 Feedback within 100 ms** (p95, §9). The ghost moves on the next frame. Heavy work
+  goes to a Worker, so the UI never waits on it.
+- **R-GF3 Juice.** A 150 ms ease-out pop on placement and a short "grow-in" for plants.
+  Grading shows a soft dust puff and the ground eases to its new level over 250 ms. Each
+  verb has one short sound, and a mute toggle is persisted. Idle wind sways plants.
+  Everything respects `prefers-reduced-motion`.
+- **R-GF4 Few verbs, big targets.** Six verbs. Contextual handles instead of full
+  transform gizmos: a ring to rotate, edge arrows to resize, a vertical arrow for height.
+  A "Precise" panel for numbers is always one click away.
+- **R-GF5 Safe to experiment.** Unlimited undo and redo, and a history scrubber. Options
+  are cheap branches. Nothing is lost on reload: the draft autosaves.
+- **R-GF6 Never a blank canvas.** A new project offers three starter layouts generated
+  for the lot (§7.3).
+- **R-GF7 Time is a toy.** The hour, month and years-of-growth sliders update the scene
+  live.
+
+---
+
+## 3. Architecture
+
+### 3.1 High level
+
+```
+┌─────────────────────────── Browser: Studio (main thread) ──────────────────────────┐
+│ Solid 2 HUD: palette · catalogue · inspector · truth chips · options · history · chat│
+│        │ dispatch(EditOp[])                               ▲ signals (derived)        │
+│        ▼                                                  │                          │
+│ ┌──────────────── yard/doc: Design Document (framework-free, pure TS) ────────────┐ │
+│ │ Draft v3 mirror · op log · cursor (undo/redo) · branches A/B/C · preview values  │ │
+│ │ applyOp() = same semantics as Python (shared JSON fixtures)                      │ │
+│ └──────┬───────────────────────────┬──────────────────────────┬──────────────────┘ │
+│        │ ops                       │ doc snapshot             │ ops (debounced)     │
+│        ▼                           ▼                          ▼                     │
+│ ┌ yard/scene: compiler ┐  ┌ yard/interact ────────────┐  ┌ yard/engine: API client ┐ │
+│ │ object → mesh builders│  │ camera-controls (3 modes) │  │ POST ops → engine values │ │
+│ │ (deck, wall, steps…)  │  │ BVH raycast · snap · ghost│  │ revision + checks        │ │
+│ └──────────┬────────────┘  │ handles · freehand · touch│  └────────────┬─────────────┘ │
+│            ▼               └─────────────┬─────────────┘               │               │
+│ ┌──────────────── yard/render: renderer adapter (three r187, three/webgpu) ─────────┐ │
+│ │ WebGPURenderer (auto WebGL2 fallback) · TSL materials via MaterialRegistry         │ │
+│ │ terrain = grid + height texture + splat map · InstancedMesh2 plants · near grass   │ │
+│ │ SunCalc sun + 1 shadow map · RenderPipeline (GTAO, outline, SMAA) · CSS2D labels   │ │
+│ │ on-demand frames · adaptive DPR · quality tiers                                    │ │
+│ └────────────────────────────────────────────────────────────────────────────────────┘ │
+└───────────┬─────────────────────────────────────────────────────────┬─────────────────┘
+            │ postMessage (transferable Float32Array)                  │ lazy fetch
+┌───────────▼──── yard/kernel in Workers ───────────┐   ┌──────────────▼── assets ─────────┐
+│ existing + design rasters · stamps → design raster│   │ GLB (Meshopt) + KTX2 per category │
+│ preview cut/fill (prism) · slope · flow arrows    │   │ assets/manifest.json: licence,    │
+│ sun-hours · manifold-3d (lazy) wall/step solids   │   │ sha256, bytes, tier               │
+└───────────────────────────────────────────────────┘   └──────────────────────────────────┘
+            │ HTTP (loopback, ADR 0015 service)
+┌───────────▼──────────────────── Python engine (authoritative) ─────────────────────────┐
+│ Draft v3 (pydantic) · design_ops.apply · grading.rasterize_stamps · design.cut_fill     │
+│ wall_heights · drainage · rules (calgary.yaml) · checks.json · scene compiler (ADR 0015)│
+│ pack: PDF / DXF / GLB · image adapters (Make it real) · LLM adapter (chat → EditOp)     │
+└─────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### 3.2 Responsibilities
+
+| Layer | Owns | Never does |
+| --- | --- | --- |
+| Python engine | Authoritative geometry in EPSG:2955 doubles, rasters, cut/fill, checks, rules, provenance, exports | Rendering decisions |
+| `yard/doc` | The client mirror of Draft v3, the op log, undo/redo, branches, preview values | Touch three.js or the DOM |
+| `yard/kernel` | Fast preview maths on rasters in Workers | Report a number as authoritative |
+| `yard/scene` | Turn document objects into three.js meshes (procedural builders) | Hold state that is not in the document |
+| `yard/render` | Renderer, materials, lights, post-processing, frame loop, quality tiers | Hold design state |
+| `yard/interact` | Pointer, touch, camera, raycast, snap, ghost, handles, freehand | Mutate the document except by `dispatch(EditOp[])` |
+| `yard/hud` (Solid) | UI state only: panels, drawers, selection | Hold design state |
+
+### 3.3 Source layout
+
+```
+viewer/src/yard/
+  doc/        document.ts  ops.ts (generated types)  apply.ts  history.ts  branches.ts  preview.ts
+  kernel/     raster.ts  stamps.ts  cutfill.ts  slope.ts  flow.ts  sunhours.ts  protocol.ts
+  worker/     kernel.worker.ts  solids.worker.ts (manifold, lazy)
+  render/     adapter.ts  loop.ts  tiers.ts  terrain.ts  materials/registry.ts  materials/stylized.ts
+              materials/realistic.ts  vegetation.ts  grass.ts  sun.ts  post.ts  labels.ts
+  scene/      compile.ts  builders/{deck,pergola,fence,firepit,planter,bench,wall,steps,path,terrace}.ts
+  interact/   camera.ts  raycast.ts  snap.ts  ghost.ts  handles.ts  freehand.ts  gestures.ts
+  catalog/    kinds.ts  species.ts  assets.ts
+  engine/     client.ts  sync.ts
+  hud/        App.tsx  Palette.tsx  Catalogue.tsx  Inspector.tsx  TruthChip.tsx  Options.tsx
+              History.tsx  TimeBar.tsx  Chat.tsx
+  audio/      sfx.ts
+schema/design_ops.schema.json      (single source; generates TS types and pydantic models)
+src/slopepack/design_ops.py        (apply, validate; the hand-edit op log)
+src/slopepack/editops.py           (exists, P4: chat replies per ADR 0025; compiled to design ops)
+src/slopepack/grading.py           (stamps → design raster, in doubles)
+src/slopepack/studio/design.py     (Draft v3, migration v1/v2 → v3)
+src/slopepack/sun.py               (reference sun position for parity tests)
+tests/fixtures/yard/               (shared golden fixtures: ops, rasters, expected outputs)
+```
+
+`viewer/src/studio/*` keeps working. Yard Designer becomes the **Design** workspace inside
+Studio. The P1–P4 viewer code (`scene3d.ts`, `massing.ts`, `objects3d.ts`, `drawing.ts`,
+`selection.ts`, `object-panel.ts`, `chat-panel.ts`, `option-cards.ts`, `summary-text.ts`) is
+ported into `yard/*` and then deleted, not duplicated. On the Python side `objects.py`,
+`object_checks.py`, `object_edits.py`, `option_summary.py` and `editops.py` stay and are
+extended. The plan's baseline table maps each one to the task that moves it.
+
+---
+
+## 4. Data model
+
+### 4.1 Draft v3
+
+Draft v2 (ADR 0023, built in P2) already has `objects`. v3 adds the rest, and `version`
+changes from `2` to `3`. A v2 draft migrates with its objects unchanged and `stamps: []`,
+`paint: null`, `plants: []`. A v1 draft goes through the existing v1 → v2 migration first.
+P2 `planting` objects stay objects: they are planting beds (an area with soil, counted in
+ADR 0028's soil to add). `plants` holds individual plants with a species, and a plant may
+name the bed it sits in with `bed_id` (ADR 0029 D2).
+
+```
+Draft v3
+├─ version: 3, units: "m", crs: "EPSG:2955", vertical_datum: "CGVD2013"
+├─ features[]        (v1: terrace | wall | keep; unchanged)
+├─ stamps[]          grading primitives (§5)                       status: designed
+├─ objects[]         structures (§6.2)                               status: designed
+├─ plants[]          species instances (§6.3)                        status: designed
+├─ paint             splat-map reference: {raster_sha256, classes[], cell_m}
+├─ options           { A: {name, created, op_cursor}, B: …, C: … }
+└─ provenance[]      shared records, referenced by id
+```
+
+Every geometric field is stored in EPSG:2955 doubles. The browser converts to float32 at
+the render boundary only, relative to the pack origin (ADR 0005, ADR 0016).
+
+### 4.2 Two rasters
+
+| Raster | Source | Status | Notes |
+| --- | --- | --- | --- |
+| `existing` | Accepted ground (pack terrain) | measured / inferred per cell | Read-only. Never edited. |
+| `design` | `existing` plus stamps, rasterized | designed (edited cells) / inherited | Recomputed from stamps. Never stored as the only truth. |
+
+The stamps are the truth and the design raster is derived from them. The engine
+rasterizes in doubles (`grading.py`). The kernel rasterizes the same stamps in a Worker
+for preview, and a parity test bounds the difference (§6.4).
+
+### 4.3 EditOp
+
+There is one closed schema, `schema/design_ops.schema.json`, for every change to a draft.
+The P4 chat replies (`editops.py`: `add_object`, `move_object`, `resize_object`,
+`remove_object`, `ask_rule`, `clarify`) stay exactly as ADR 0025 defines them and are
+compiled into design ops after validation. Hand edits, chat edits and template generation all produce the same ops.
+
+```jsonc
+// Common envelope
+{ "op": "add" | "update" | "remove" | "set_option" | "paint" | "batch",
+  "id": "stamp:terrace:7",           // stable, source-scoped (ADR 0015 ID rules)
+  "origin": "hand" | "chat" | "template" | "migration",
+  "values": { "<param>": { "v": 1092.4, "src": "user" | "default" | "engine" | "text",
+                            "text": "…" } } }   // text = original user words for chat (ADR 0025)
+```
+
+| op | Targets | Notes |
+| --- | --- | --- |
+| `add` | stamp, object, plant | Must carry kind and geometry. Defaults are labelled `default`. |
+| `update` | any id | Partial values. Relative deltas use `delta_*` and are summed by the engine (ADR 0025). |
+| `remove` | any id | Leaves a tombstone so undo restores the same id. |
+| `paint` | paint raster | Brush stroke: polyline, radius, class. Stored as a stroke so it can be replayed. |
+| `set_option` | options | Branch, rename, copy A→B. |
+| `batch` | many | Atomic. One undo step. |
+
+**Rules.** The schema has `additionalProperties: false` everywhere. Unknown op → reject.
+An `add` without geometry → reject. A chat-origin number not grounded per ADR 0025 → reject with
+`ungrounded_number`.
+
+### 4.4 Op log and history
+
+- The document is `fold(applyOp, migrate(base), ops[0..cursor])`. Undo moves the cursor.
+  Redo moves it forward. A new op after an undo truncates the redo tail, and the history
+  panel shows this.
+- Options are branches: an option records a parent option and an op cursor. "Copy A to B" forks.
+- Snapshots are taken every 50 ops, so applying the log is O(50) at worst.
+- The server stores the log with the draft (`design/oplog.jsonl`) and a revision number.
+  The client sends `expected_revision`. A conflict returns 409 with the current revision,
+  and the client re-bases (ADR 0017 revision rules).
+
+---
+
+## 5. Shape: grading on slopes
+
+Slopes are the reason this product exists. Homeowners do not push vertices. They place
+**stamps**, which are parametric and explainable, and the engine can check them.
+
+### 5.1 Stamps
+
+| Stamp | Parameters (defaults are `default`, user edits are `user`) | Effect on the design raster |
+| --- | --- | --- |
+| `terrace` (pad) | polygon, `level_m` (absolute CGVD2013) or `level_from: "uphill_edge" \| "downhill_edge" \| "mean"`, `edge: "batter" \| "wall"` per edge, `batter_ratio` (H:V, default 3:1) | Cells inside → level. Outside, a batter daylights to existing ground. Wall edges make a vertical step and create a `wall` object. |
+| `wall` | polyline, `top_m`, `face: "left" \| "right"`, `material` | Retained side at top. Splits cells. Produces a solid via manifold. |
+| `steps` | path polyline (start → end), `riser_m` 0.17, `tread_m` 0.30, `width_m` 1.2, `landing_every_n` 12 | Generated from the elevation change along the path. Riser count = ceil(Δh / max_riser). Landings are inserted. |
+| `path` | polyline, `width_m` 1.0, `max_cross_slope_pct` 2, `max_long_slope_pct` (none), `regrade: bool` | Drapes on the ground. If `regrade`, it cuts or fills a ribbon to the limits and reports where it can't. |
+| `berm` / `swale` | polyline, `height_m` (± for swale), `width_m` | Sweeps a cosine profile along the line. |
+| `concept_brush` | strokes, `raise \| lower \| smooth`, radius, strength | Labelled `concept`. Feeds no check, and the truth chips say so. |
+
+The step and path defaults are **geometry defaults, not rule claims**. Their rule
+checks (`steps.max_riser_m` and others) are added to `calgary.yaml` as `placeholder`,
+so they return `unknown` until confirmed (ADR 0023 pattern).
+
+### 5.2 Order of application
+
+Stamps apply in document order. `terrace` and `path` set heights. `wall` resolves
+discontinuities. `berm`/`swale` add on top. `concept_brush` is last. The order is part of
+the parity fixtures.
+
+### 5.3 Live outputs per stamp (truth chips)
+
+- Slope % (mean, max) on the stamp, and the cross-slope for a path.
+- Cut, fill and net m³, each as value and low–high (the engine's sigma method in `design.cut_fill`).
+- Wall height range along its length (`design.wall_heights`) and the rule status against
+  `retaining_wall.permit_height_m` (currently `default`: 1.2 m). Over it: amber "needs a permit / professional review".
+- Drainage: flow arrows recomputed on the design raster. A red marker shows where flow
+  heads toward the foundation zone (the check stays `unknown` while that rule is a placeholder).
+
+### 5.4 Overlays (toggle, in Shape)
+
+- Slope heat-map: classes 0–2, 2–5, 5–10, 10–20, 20–33 and over 33 %.
+- Cut/fill map: blue for fill, brown for cut, and white within ±sigma (shown as "no change detectable").
+- Contours at an interval of at least 2 × sigma (CLAUDE.md rule).
+- Flow arrows.
+
+---
+
+## 6. Build, Plant, Paint
+
+### 6.1 Placement mechanics (shared)
+
+1. Pick from the catalogue → the ghost follows the pointer. The raycast goes through
+   `three-mesh-bvh` on the terrain.
+2. Snap priority: an existing edge or vertex within 0.3 m, then the house frame grid
+   (0.25 m, 15° rotation), then free placement. Hold Alt (or use a two-finger hold) to
+   disable snapping.
+3. Ground conformance per kind: `deck` is level, with its top set from the uphill edge
+   and legs to the ground. `pergola` posts drop to the ground. `fence` follows the ground,
+   stepped or raked. `fire_pit` sits on a levelled pad that creates an implicit `terrace`
+   stamp. `planter` is level. `bench` is level, on a pad.
+4. Rule tint updates on every move from preview values. The commit sends one `add` op.
+5. Handles appear on the selected object. A drag emits `update` ops, coalesced to one
+   undo step per gesture.
+
+### 6.2 Object kinds
+
+These are the ADR 0023 kinds plus additions. All are procedural: dimensionally truthful,
+small in code, and there is no GLB.
+
+| Kind | Key params | Ground rule |
+| --- | --- | --- |
+| `deck` | polygon, `top_m_above_ground` or `top_level_m`, `rail`, `board_dir_deg`, `material` | Level top. Clearance check (ADR 0014 logic, ported to Python per ADR 0021). |
+| `pergola` | polygon, `height_m`, `post_spacing_m` | Posts to ground |
+| `fence` | line, `height_m`, `style`, `follow: "step" \| "rake"` | Follows ground |
+| `fire_pit` | centre, `diameter_m` | Implicit pad |
+| `planter` | polygon, `height_m` | Level |
+| `bench`, `table_set`, `bbq`, `lounger` | centre, heading | Asset (GLB) props on an implicit pad. Decorative role (ADR 0015 "visual props"). |
+| `shed_pad`, `play_area` | polygon | Implicit terrace |
+
+### 6.3 Plants
+
+- **Species record** (`catalog/species.ts`, data only): name, `mature_height_m`,
+  `mature_spread_m`, `years_to_mature`, `sun: full|part|shade`, `zone_min` (hardiness),
+  `bloom_months[]`, `seasonal_colour[12]`, `lod_assets[]`, `licence`. The starter
+  catalogue has about 40 species that grow in Calgary (zone 4a/4b). The list is `default`
+  data with a source column.
+- **Growth.** The instance scale is `f(age_years)`, using a smooth-step to mature size.
+  The years slider (0, 1, 3, 5, 10, 20) sets age for every plant. The month slider drives
+  the colour and leaf-on/leaf-off uniforms.
+- **Existing trees** from DSM−DTM (ADR 0022) render as instances with their inferred
+  height and status badge. The user can confirm, remove or set the species, which emits ops.
+- **Sun fit.** When the sun-hours map exists, each plant shows "gets about 5.5 h sun in
+  July (needs full sun ≥6 h)" as a chip. This is `inferred` from the terrain, house and tree
+  occluders, not a guarantee.
+- **Rendering.** `InstancedMesh2` per species and LOD level, with shadow LOD. Trees
+  are baked offline from `ez-tree` presets into GLB LOD0/1/2 and a billboard LOD3.
+
+### 6.4 Preview vs. authoritative values
+
+```
+ user drag ─► kernel preview (Worker, <16 ms) ─► chip shows "~3.6 m³" (italic, preview badge)
+                 │
+ commit op ─► engine POST /design/ops ─► engine value 3.6 m³ (3.1–4.1) [designed] ─► chip solid
+```
+
+Tolerances: cut/fill within max(0.05 m³, 1 %); slope within 0.1 percentage points;
+wall height within 5 mm. The CI parity suite runs both implementations on
+`tests/fixtures/yard/*` and fails beyond these tolerances.
+
+### 6.5 Paint
+
+The paint layer is a class raster at 0.10 m, aligned to the terrain grid, stored as a
+PNG with a sidecar and a hash. Classes are `lawn, mulch, gravel, pavers, flagstone, soil`.
+Brush strokes are ops, and the raster is derived from them. The render path uses a splat
+map with a TSL blend and triplanar sampling on cells steeper than 20 %. Near-field blade
+grass grows only on `lawn` cells within the grass radius (§8.3). Paint affects drainage
+only in a later phase (runoff coefficients are out of scope now).
+
+---
+
+## 7. Ideas: options, starters, chat, Make it real
+
+### 7.1 A/B/C options
+
+These are branches of the op log (§4.4). Option create, copy, rename and delete already exist
+(P4, `/options`) and keep their API. **Compare** shows two options side by side with the
+cameras synced, plus a table of totals. The table starts from the engine option summary
+(ADR 0028: soil to add as a range, usable area, check counts) and adds cut, fill, wall
+length and maximum height, wall face area, and steps. Every row is an engine value; the
+viewer only formats it.
+
+### 7.2 Time
+
+There are three sliders: hour (sunrise to sunset), month, and years of growth. Changing
+them updates the uniforms only, and the frame cost stays the same.
+
+### 7.3 Starter layouts
+
+A deterministic generator (Python, `starters.py`) produces three layouts from the lot:
+"Level patio by the house", "Terraced garden" and "Low-maintenance". It uses the slope
+classes, the house back door (if known; otherwise the house edge facing the yard), the sun
+map and the parcel. Its output is a list of `template`-origin ops. The same seed gives the
+same ops. Starters are ideas and are labelled as such.
+
+### 7.4 Chat → design ops
+
+Chat exists since P4 and follows ADR 0025 exactly: Anthropic Sonnet through the `anthropic`
+SDK, key from `ANTHROPIC_API_KEY`, typed replies in `editops.py`, grounded numbers only,
+recorded fixtures in tests. Yard Designer changes two things. First, validated chat replies
+are compiled into design ops, so they share undo, branches and the history scrubber. Second,
+the returned ops show as a **pending diff**: a ghosted preview with accept and reject.
+Accepted ops enter the log with `origin: "chat"`. New object kinds and stamps are added to
+the chat schema only when their checks exist.
+
+### 7.5 Make it real (photoreal impression)
+
+- The offline renderer (`render_three.py`, ADR 0016/0018) renders the depth, object-ID
+  and clay passes from the current camera.
+- An image adapter sends the passes and a per-region prompt built from the object kinds
+  and materials. The default is fal FLUX depth control. The existing OpenAI and Gemini
+  adapters are alternatives.
+- The result is always watermarked **"AI impression — not to scale"**. It is stored with
+  its inputs' hashes, it never feeds a number, and it costs at most one call per click,
+  with a per-project budget shown before the call.
+
+---
+
+## 8. Rendering
+
+### 8.1 Renderer
+
+- Use `three@0.187.x` via `three/webgpu`: `WebGPURenderer`, which falls back to WebGL 2
+  automatically. `?renderer=webgl` forces the fallback, for tests and support.
+- All custom shading is TSL. No `ShaderMaterial` and no `onBeforeCompile`.
+- Post-processing uses `RenderPipeline`: GTAO at half resolution, outline (selection and
+  hover), and SMAA. TRAA, SSR and DOF are only in the realistic or photo tiers.
+- The frame loop is **on demand**. Render when the camera moves, an op applies, a tween
+  runs, or wind is visible and the tab is focused. Wind pauses after 10 s idle.
+- The bake-off gate (plan M0) can switch the backend default to `WebGLRenderer` with GLSL
+  if WebGPU fails its budget on the test phones. The adapter isolates this choice.
+
+### 8.2 Terrain
+
+- A single parcel-plus-margin mesh: a `PlaneGeometry` grid at the design raster
+  resolution (a cap of 256×256 vertices on phones, 512×512 on laptops, resampled), with
+  heights from a float texture in the TSL `positionNode`. An edit is a texture
+  sub-update, not a geometry rebuild.
+- A context skirt of 30 m beyond the parcel from HRDEM at 2 m, darker and desaturated.
+- A CPU mirror of heights is kept for the BVH raycast. The BVH is rebuilt in a Worker
+  after a stamp commit, and the previous BVH is used until it is ready.
+
+### 8.3 Look: stylized now, realistic later
+
+```
+MaterialSpec(kind) ──► registry.get(kind, tier) ──► NodeMaterial
+                         │
+          tier = "stylized" (default) | "realistic" | "photo" (offline only)
+```
+
+| | Stylized (v1) | Realistic (v2) |
+| --- | --- | --- |
+| Shading | Banded diffuse, palette atlas, vertex AO | PBR `MeshStandardNodeMaterial` |
+| Ground | Flat colours with a soft noise per class | ambientCG CC0 sets (KTX2) |
+| Sky | Gradient plus a sun disc | Poly Haven HDRI (1k on phones) |
+| Plants | Low-poly (Quaternius/Kenney CC0 + ez-tree stylized) | ez-tree realistic presets |
+| Grass | Near-field blades ≤ 50k (phone) | Same, denser on laptops |
+| Post | GTAO + outline + SMAA | + TRAA, optional SSR on pavers |
+
+The sun rig is shared by both tiers, so shadow studies are identical across tiers.
+
+### 8.4 Sun
+
+- `suncalc` gives the position. Its azimuth is measured from **south, positive toward
+  west**. Convert to ENU with `az_n = az_s + 180°` (clockwise from north), then
+  `dir = (sin az_n · cos alt, cos az_n · cos alt, sin alt)` in (E, N, U). Map to three.js
+  with the existing `toThree` axis transform only.
+- Use one directional light and one shadow map (2048² on phones, 4096² on laptops), with
+  an orthographic frustum fitted to the parcel bounding box.
+- Sun-hours map: a Worker or GPU pass accumulates visibility every 15 minutes from sunrise
+  to sunset for a chosen day. Occluders are the terrain, house massing and tree crowns.
+  The result is `inferred`.
+
+### 8.5 Labels
+
+`CSS2DRenderer` for truth chips, dimensions and handles. They are accessible, work on both
+backends and keep the bundle small. Do not use troika text.
+
+---
+
+## 9. Performance and assets
+
+### 9.1 Budgets (replace the 540 kB three-chunk ceiling)
+
+These are proposed. M0 measures them and records the final figures in ADR 0029.
+
+| Budget | Phone | Laptop |
+| --- | --- | --- |
+| Initial JS (gzip) before the first terrain frame | ≤ 300 kB (provisional; M0 locks it at measured + 10 %) | same |
+| Each lazy chunk (gzip) | ≤ 200 kB, except manifold WASM (its own budget) | same |
+| First render (terrain + house, no plants) | ≤ 3 s on throttled 4G | ≤ 1.5 s |
+| Assets in the first 10 s | ≤ 3 MB | ≤ 8 MB |
+| Draw calls | ≤ 150 | ≤ 400 |
+| Triangles on screen | ≤ 300k | ≤ 1.5M |
+| Textures | KTX2 only, ≤ 1024² | ≤ 2048² |
+| Estimated GPU memory | ≤ 200 MB | ≤ 600 MB |
+| Grass blades | ≤ 50k | ≤ 300k |
+| Orbit | ≥ 30 fps (pass at 28.5, ADR 0019) | ≥ 60 fps (pass at 57) |
+| p95 input → next frame | ≤ 100 ms (orbit, drag ghost, handle drag, paint stroke) | same |
+| Stamp commit → preview chips | ≤ 150 ms (phone), ≤ 50 ms (laptop) | |
+
+### 9.2 Quality tiers
+
+`low | medium | high` are chosen at start-up from the backend, `devicePixelRatio`, a
+2-second micro-benchmark, and `navigator.deviceMemory` where available. They adapt at
+runtime: DPR steps between 1.0 and 1.75 (phone) or 1.0 and 2.0 (laptop) on rolling frame
+time, with hysteresis. Each tier sets the shadow map size, GTAO on or off, grass count,
+plant LOD bias and terrain resolution.
+
+### 9.3 Assets
+
+- Sources are CC0 only for bundled assets: Kenney, Poly Haven, ambientCG, and Quaternius
+  packs whose page says CC0 (QAL packs are excluded). Poly Pizza only when the model is CC0.
+- The pipeline is `scripts/assets/build.mjs`: `gltf-transform optimize --compress meshopt
+  --texture-compress ktx2 --texture-size 1024` (2048 for the laptop tier). It writes
+  `assets/manifest.json` with path, sha256, bytes, triangle count, licence, source URL and
+  tier.
+- A CI test fails if any asset lacks a licence entry, or if its hash or bytes do not
+  match the manifest. ADR 0015 asset hashing applies.
+- Loading is lazy per catalogue category, when the drawer first opens.
+
+### 9.4 Phone delivery
+
+Studio is a loopback service on the owner's computer. Phones get the same renderer
+through the packaged viewer (`slopepack package` → `index.html` + sidecars), opened as
+files or served on the LAN by `slopepack serve --lan` (new, read-only, token in the URL
+fragment like ADR 0015). Phone editing of the draft is a later decision. The renderer,
+gestures and budgets are built for phones from day one.
+
+### 9.5 Measurement
+
+Extend `scripts/measure_perf.py` and `docs/PERFORMANCE_RUNBOOK.md` with the new budgets,
+plus stats-gl and the three.js Inspector in dev builds. CI reports `unknown` for
+hardware budgets (the existing rule). Real-device runs are recorded in
+`docs/verification/`.
+
+---
+
+## 10. Dependencies (pre-approved by ADR 0029)
+
+| Package | Use | Load |
+| --- | --- | --- |
+| `three@0.187.x` | Renderer, TSL | Initial |
+| `three-mesh-bvh` | Raycast, snap queries | Initial |
+| `camera-controls` | Orbit / plan / walk cameras | Initial |
+| `@three.ez/instanced-mesh` | Plants: per-instance culling and LOD | Lazy (Plant) |
+| `suncalc` | Sun position | Initial |
+| `manifold-3d` | Wall and step solids (Worker) | Lazy (first wall or steps commit) |
+| `@dgreenheck/ez-tree` | **Build time only**: bake the species LODs | Not shipped |
+| `@gltf-transform/cli` | **Build time only**: asset pipeline | Not shipped |
+| `stats-gl` | Dev and perf builds only | Dev |
+| `json-schema-to-typescript`, `datamodel-code-generator` | Codegen from `design_ops.schema.json` | Dev |
+| `anthropic` (Python) | Chat (already in use since P4) | Existing |
+
+The Python sun reference for parity tests is a small NOAA solar-position implementation
+in `src/slopepack/sun.py`, not a new dependency.
+
+Excluded for now: React/R3F, Threlte, `solid-three`, pmndrs `postprocessing`, troika,
+`three-bvh-csg` (manifold covers it), and Spark (until M8).
+
+---
+
+## 11. Accuracy rules specific to Yard Designer
+
+- Every chip value shows a status badge: `M` measured, `C` user-confirmed, `I` inferred,
+  `D` designed, `~` preview, `?` unknown, plus a hover or long-press with its provenance.
+- Volumes always show value and low–high. Heights show ± sigma.
+- Decorative props, concept-brush ground and AI impressions carry the `decorative` or
+  `concept` role and are excluded from checks and quantities. The export marks them.
+- Float32 lives only in the renderer and the kernel previews. Op values, the document and
+  the server use doubles. Kernel inputs are relative to the pack origin, so float32 error
+  stays below 1 mm over a 200 m extent. A test asserts this.
+
+---
+
+## 12. Accessibility and input
+
+- Pointer Events only, so mouse, pen and touch share one code path.
+- Gestures: one finger drags or places, two fingers orbit, pinch zooms, a long-press opens
+  the radial menu, and a two-finger tap undoes.
+- Keyboard: verbs on 1–6, `Z`/`Shift+Z` for undo and redo, `Esc` cancels a ghost, `R`
+  rotates the ghost 15°, arrows nudge 0.25 m, and `P` opens the Precise panel.
+- Every truth chip value is also in the inspector as text. Colours are never the only signal:
+  each tint also has an icon (✓ ! ✕ ?).
+- `tests/studio/test_accessibility.py` is extended for the new workspace.
+
+---
+
+## 13. Acceptance (whole feature)
+
+1. The owner opens their lot and recognises the yard in ≤ 3 s on a laptop.
+2. The owner makes two different options with no typed numbers: one with a terrace and
+   wall, one with a deck, steps and planting. Every chip value is traceable to the engine.
+3. Golden fixtures: the cut/fill preview and engine agree within tolerance, and the
+   synthetic exact-answer cases are exact (plan M3).
+4. The sun position matches the reference within 0.1° altitude and 0.5° azimuth for the
+   test dates.
+5. The phone budgets in §9.1 pass on the three test devices, recorded per the runbook.
+6. A chat request produces checked ops or a clear refusal, and never an ungrounded number.
+7. The export pack contains the option geometry, and DXF/PDF/GLB open and match the
+   engine values.
