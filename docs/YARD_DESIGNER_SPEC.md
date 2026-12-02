@@ -260,7 +260,7 @@ Draft v3
 ├─ stamps[]          grading primitives (§5)                       status: designed
 ├─ objects[]         structures (§6.2)                               status: designed
 ├─ plants[]          species instances (§6.3)                        status: designed
-├─ paint             splat-map reference: {raster_sha256, classes[], cell_m}
+├─ paint             class raster: {raster_sha256, classes[], cell_m, runs[]} (§6.5)
 ├─ options           { A: <name>, B: <name>, C: <name> }   (tags on items, ADR 0029 D10)
 ├─ tombstones[]      ids that were removed and are never reused (ADR 0029 D15)
 └─ provenance[]      shared records, referenced by id
@@ -431,8 +431,7 @@ wall height within 5 mm. The CI parity suite runs both implementations on
 
 ### 6.5 Paint
 
-The paint layer is a class raster at 0.10 m, aligned to the terrain grid, stored as a
-PNG with a sidecar and a hash. Classes are `lawn, mulch, gravel, pavers, flagstone, soil`.
+The paint layer is a class raster at 0.10 m on a global EPSG:2955 lattice, stored in the draft as sorted runs with their SHA-256 (ADR 0029, M5-03 notes; a PNG is an export of the runs, not the truth). Classes are `lawn, mulch, gravel, pavers, flagstone, soil`.
 Brush strokes are ops, and the raster is derived from them. The render path uses a splat
 map with a TSL blend and triplanar sampling on cells steeper than 20 %. Near-field blade
 grass grows only on `lawn` cells within the grass radius (§8.3). Paint affects drainage
