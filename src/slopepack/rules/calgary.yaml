@@ -31,3 +31,9 @@ fire_pit:
 # not a City value; the riser check is `unknown` until the owner confirms it with a citation.
 steps:
   max_riser_m: {value: 0.17, status: placeholder, source: "PLACEHOLDER: not a City value; confirm the maximum riser height"}
+# M4 kinds: also PLACEHOLDER, same rule as above.
+fence:
+  max_height_m: {value: 2.0, status: placeholder, source: "PLACEHOLDER: not a City value; confirm the maximum fence height"}
+shed_pad:
+  max_area_m2: {value: 10.0, status: placeholder, source: "PLACEHOLDER: not a City value; confirm the largest shed that needs no permit"}
+  min_setback_m: {value: 0.6, status: placeholder, source: "PLACEHOLDER: not a City value; confirm the shed setback from the lot line"}

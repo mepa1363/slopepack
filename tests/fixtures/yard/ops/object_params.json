@@ -1,27 +1,45 @@
 {
- "deck": {
-  "length_m": "number",
-  "rail": "bool",
-  "rail_height_m": "number",
-  "top_m_above_ground": "number",
-  "width_m": "number"
- },
- "fence": {
-  "height_m": "number"
- },
- "fire_pit": {
-  "diameter_m": "number"
- },
- "pergola": {
-  "height_m": "number",
-  "length_m": "number",
-  "post_spacing_m": "number",
-  "width_m": "number"
- },
- "planting": {
-  "length_m": "number",
-  "mature_height_m": "number",
-  "species_class": "text",
-  "width_m": "number"
- }
+  "deck": {
+    "length_m": "number",
+    "rail": "bool",
+    "rail_height_m": "number",
+    "top_m_above_ground": "number",
+    "width_m": "number"
+  },
+  "fence": {
+    "height_m": "number"
+  },
+  "fire_pit": {
+    "diameter_m": "number"
+  },
+  "pergola": {
+    "height_m": "number",
+    "length_m": "number",
+    "post_spacing_m": "number",
+    "width_m": "number"
+  },
+  "planting": {
+    "length_m": "number",
+    "mature_height_m": "number",
+    "species_class": "text",
+    "width_m": "number"
+  },
+  "planter": {
+    "length_m": "number",
+    "width_m": "number",
+    "height_m": "number"
+  },
+  "bench": {
+    "length_m": "number",
+    "width_m": "number",
+    "height_m": "number"
+  },
+  "shed_pad": {
+    "length_m": "number",
+    "width_m": "number"
+  },
+  "play_area": {
+    "length_m": "number",
+    "width_m": "number"
+  }
 }

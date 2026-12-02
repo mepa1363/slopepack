@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { inferredMaterial } from "../../src/studio/massing.ts";
+import { inferredMaterial } from "../../src/yard/scene/massing.ts";
 import { upgradeLegacy } from "../../src/yard/render/legacy.ts";
 
 const isNode = (m: unknown): boolean => (m as { isNodeMaterial?: boolean }).isNodeMaterial === true;
