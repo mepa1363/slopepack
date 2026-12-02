@@ -104,7 +104,9 @@ export async function renderScene(
   const tier = chooseTier({ backend: adapter.backend, deviceMemory: (navigator as { deviceMemory?: number }).deviceMemory,
     microBenchMs: undefined, phone });
   const dprRange = phone ? PHONE_DPR : LAPTOP_DPR;
-  const dprControl = createDprController({ ...dprRange, start: Math.min(devicePixelRatio, dprRange.max) });
+  // Never above the display's own ratio: more is supersampling nobody asked for.
+  const dprMax = Math.max(dprRange.min, Math.min(devicePixelRatio, dprRange.max));
+  const dprControl = createDprController({ ...dprRange, max: dprMax, start: dprMax });
   const showStats = new URLSearchParams(location.search).get("debug") === "perf";
   const stats = showStats ? el("div", "tier-overlay") : null;
   if (stats) { stats.setAttribute("aria-hidden", "true"); container.append(stats); }
@@ -119,13 +121,15 @@ export async function renderScene(
   const compass = el("div", "north-indicator", "↑ N");
   container.append(compass);
   let disposed = false, lost = false, drawn = 0, sizedW = 0, sizedH = 0, sizedBy: RenderAdapter | null = null;
-  let appliedDpr = 0;
+  let ratioBy: RenderAdapter | null = null, ratioApplied = 0;
   const drawFrame = (_now: number, dt: number) => {
     if (disposed || lost) return;
-    // Only frames that follow another within a quarter second are a real frame time; the first
-    // frame after idle is not.
-    if (dt > 0 && dt < 250) { dprControl.push(dt); if (dprControl.dpr !== appliedDpr) { appliedDpr = dprControl.dpr; sizedBy = null; } }
-    if (sizedBy !== adapter) adapter.setPixelRatio(dprControl.dpr);
+    if (dt > 0) dprControl.push(dt);
+    // setPixelRatio resizes the targets itself, so no separate size pass is needed for it.
+    if (ratioBy !== adapter || ratioApplied !== dprControl.dpr) {
+      adapter.setPixelRatio(dprControl.dpr);
+      ratioBy = adapter; ratioApplied = dprControl.dpr;
+    }
     describe();
     if (!canvas.clientWidth || !canvas.clientHeight) return;
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
@@ -357,6 +361,7 @@ export async function renderScene(
     clearGhost();
     canvas.removeEventListener("webglcontextrestored", onContextRestored);
     failure.remove();
+    stats?.remove();
     labelLayer.remove();
     noteList.remove();
     compass.remove();

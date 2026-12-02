@@ -64,3 +64,48 @@ test("tier is chosen from backend, memory and a micro-benchmark, and every tier 
   assert.equal(TIERS.high.gtao, true);
   assert.equal(TIERS.low.shadowMap <= TIERS.medium.shadowMap && TIERS.medium.shadowMap <= TIERS.high.shadowMap, true);
 });
+
+test("repeating the plan series: the ratio goes up once and is never tried again (no flip-flop)", () => {
+  const ctl = createDprController(PHONE_DPR);
+  const series: [number, number][] = [];
+  for (let i = 0; i < 4; i++) series.push([40, 30], [12, 120]);
+  const changes = run(ctl, series);
+  assert.deepEqual(changes.map(c => c.dpr), [1.5, 1.75, 1.5, 1.25, 1]);
+  assert.equal(changes.filter((c, i) => i > 0 && c.dpr > changes[i - 1].dpr).length, 1);
+});
+
+test("a closed loop where the frame time jumps by whole vsyncs settles instead of cycling", () => {
+  const ctl = createDprController(PHONE_DPR);
+  // 60 Hz: one vsync (16.7 ms) at 1.5 or below, three (50 ms) at 1.75.
+  const frameMs = (dpr: number) => (dpr >= 1.75 ? 50 : 1000 / 60);
+  const ups: number[] = [];
+  let last = ctl.dpr;
+  let t = 0;
+  for (let i = 0; i < 20_000; i++) {
+    const ms = frameMs(ctl.dpr);
+    ctl.push(ms);
+    t += ms;
+    if (ctl.dpr > last) ups.push(t);
+    last = ctl.dpr;
+  }
+  // Without the hold this is one up every few seconds for ever; with it the retries thin out
+  // (10 s, 20 s, 40 s, ...), so a 5-minute run sees only a handful.
+  assert.equal(ups.length >= 2 && ups.length <= 6, true);
+  const gaps = ups.slice(1).map((u, i) => u - ups[i]);
+  assert.equal(gaps.every((g, i) => i === 0 || g > gaps[i - 1]), true);
+});
+
+test("the ratio never goes above the device's own: max 1 stays at 1", () => {
+  const ctl = createDprController({ min: 1, max: 1, step: 0.25 });
+  run(ctl, [[8, 2000]]);
+  assert.equal(ctl.dpr, 1);
+});
+
+test("an unmeasured micro-benchmark never earns the high tier; a measured one can", () => {
+  assert.equal(chooseTier({ backend: "webgpu", deviceMemory: 16, microBenchMs: undefined, phone: false }), "medium");
+  assert.equal(chooseTier({ backend: "webgpu", deviceMemory: 16, microBenchMs: 15, phone: false }), "high");
+  assert.equal(chooseTier({ backend: "webgpu", deviceMemory: 16, microBenchMs: 15.1, phone: false }), "medium");
+  assert.equal(chooseTier({ backend: "webgpu", deviceMemory: 16, microBenchMs: 30.1, phone: false }), "low");
+  assert.equal(chooseTier({ backend: "webgpu", deviceMemory: 4, microBenchMs: 4, phone: false }), "high");
+  assert.equal(chooseTier({ backend: "webgpu", deviceMemory: 3.9, microBenchMs: 4, phone: false }), "low");
+});

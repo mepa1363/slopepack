@@ -107,3 +107,15 @@ test("dispose() cancels the pending frame", () => {
   loop.invalidate();
   assert.equal(clock.pending, 0);
 });
+
+test("the frame time is the wait from the request, so idle time before a request never counts", () => {
+  const clock = new FakeClock();
+  const seen: number[] = [];
+  const loop = createLoop((_now, dt) => void seen.push(dt), clock);
+  loop.invalidate();
+  clock.tick(16);
+  clock.t += 5000; // idle
+  loop.invalidate();
+  clock.tick(16);
+  assert.deepEqual(seen, [16, 16]);
+});
