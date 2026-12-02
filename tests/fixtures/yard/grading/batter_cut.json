@@ -1,0 +1,56 @@
+{
+ "note": "Cut batter: ground z=2 everywhere, pad [0,4]^2 lowered to 1.0, 3:1. 1.5 m out: 1.0 + 1.5/3 = 1.5.",
+ "grid": {
+  "x0": -5.0,
+  "yTop": 9.0,
+  "cell": 0.2,
+  "nx": 70,
+  "ny": 70
+ },
+ "plane": {
+  "a": 0.0,
+  "b": 0.0,
+  "c": 2.0
+ },
+ "stamps": [
+  {
+   "id": "c1",
+   "kind": "terrace",
+   "role": "designed",
+   "ring": [
+    [
+     0,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     4,
+     4
+    ],
+    [
+     0,
+     4
+    ]
+   ],
+   "level_m": 1.0,
+   "edges": "bbbb",
+   "batter_ratio": 3.0
+  }
+ ],
+ "expected": {
+  "probe": {
+   "x": -1.5,
+   "y": 2.1,
+   "design": 1.5
+  },
+  "midline_y": 2.1,
+  "last_changed_x": -2.9,
+  "first_unchanged_x": -3.1,
+  "daylit": [
+   true
+  ]
+ }
+}

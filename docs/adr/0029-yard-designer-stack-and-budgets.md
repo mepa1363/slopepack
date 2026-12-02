@@ -218,6 +218,8 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
   (`tests/studio/test_chat_p4_goldens.py`) sets sigma and `tombstones` aside; everything else, and
   every reply sentence, is identical to the P4 goldens.
 
+**M2-10 notes (HUD shell).** Built: `tokens.css` (all UI §2.1/§2.4 tokens; a test pins the hex values to the guide and checks 14 text/background pairs at WCAG ≥ 4.5), `Shell.tsx` (AppHeader with the option tabs written inline, VerbRail with the six verbs; there is no separate OptionRibbons component yet) and a Playwright layout test (390×844: verb grid in the bottom 160 px as 2×3, no horizontal overflow; 1280×800: 76 px rail; 44 px targets). **Not built:** the phone A/B/C pill row (options just wrap), keys 1–6 (so no `aria-keyshortcuts`), the mockups' icon paths and the stepped-slope glyph in the wordmark, the self-hosted Young Serif and Atkinson Hyperlegible woff2 files and the `assets/manifest.json` entries — downloading needs the owner's explicit OK (sources: fontsource on jsDelivr, OFL.txt from google/fonts), so `tokens.css` falls back to Georgia and `system-ui` as UI §2.3 allows. Also not built: the tablet bottom sheet, option context menu, keys 1–6, undo/redo state, the wiring to `yard/doc` and the runtime "rendered text must be a copy string" check (the static scan in `test_hud_copy.py` covers views); no screenshots yet (the shell is not mounted in Studio).
+
 ### M5-03 notes: the paint raster (spec deviation, owner to confirm)
 
 - Spec §4.1 and §6.5 describe `paint` as a reference to a PNG with a sidecar. Apply must be a pure
@@ -250,6 +252,8 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
 - Markers and draped lines are placed with the full-resolution heights (plus 0.12 to 0.2 m); on a decimated tier of a rough lot they can sink under the drawn grid. Numbers are unaffected: they come from the full-resolution Terrain, never from the mesh or the mirror.
 - `setHeights` updates the height texture only. M3 must also refresh normals, bounds and the no-data index.
 - Deferred: the HRDEM context skirt (a data-pipeline change: `steps/dem.py`, `package.py`, `packschema.py`; owner question on whether it shows in Orbit) and a WebGPU pixel check (headless has no usable WebGPU).
+
+**M2-08 notes (measure).** `interact/measure.ts` is the maths only (full-resolution Terrain, bilinear, `unknown` with a reason, slope sigma, `basis: inferred` when an end rests on an interpolated cell). The Plan/Orbit pick-two-points tool and the on-canvas readout are not built; they need the M2-07 TruthChip and M2-04 wiring. Heights are relative to the pack origin; the UI adds `origin.h`. The exact-answer test was written together with the implementation, not shown failing first.
 
 **M2-03 notes (massing port).** `studio/massing.ts` moved unchanged to `yard/scene/massing.ts` (imports updated only; `massing.test.ts`, `objects3d.test.ts`, `legacy.test.ts` pass). Two deviations from the plan, for the owner:
 1. **Trees stay on `THREE.InstancedMesh`, not `InstancedMesh2`.** `@three.ez/instanced-mesh` 0.3.x `InstancedMesh2` extends `Mesh` with `instancesCount`; its `count` is the number rendered last frame (the total is `instancesCount`) and `instanceMatrix` is an empty internal stub (matrices live in `matricesTexture`, read with `getMatrixAt`), so `massing.test.ts` assertions on both cannot hold unchanged, yet the plan says the test passes with imports updated only. Swap later with the test updated, or keep as is; owner's call. Not spiked on a GPU backend.
