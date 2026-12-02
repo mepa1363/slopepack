@@ -3,7 +3,7 @@
 The file is a record, not the truth. `state.json` holds the draft, `oplog_count` (the number of
 ops) and `oplog_sha` (the hash of the committed file). The file is always replaced whole. A file
 whose hash is not `oplog_sha` (a crash between the file write and the state write, or a reader that
-met a write half-way) is not used: the log restarts from the stored draft.
+saw a write half-way) is not used: the log restarts from the stored draft.
 """
 
 import hashlib
