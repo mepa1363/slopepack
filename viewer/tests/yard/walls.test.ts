@@ -24,6 +24,8 @@ test("preview wall heights equal the engine within 5 mm (plan M3-05: 1.00 m and 
     const w = wallHeightsPreview(existing, g, t, fx.wall_line);
     assert.ok(Math.abs((w.maxHeight as number) - cs.height_m) <= tol.wall_m, `${cs.level_m}: ${w.maxHeight}`);
     assert.equal(w.unknown, 0);
+    assert.equal(w.samples.length, 33);
+    for (const smp of w.samples) assert.ok(Math.abs((smp.height as number) - cs.per_sample_m) <= tol.wall_m, `${cs.level_m} @ ${smp.chainage}`);
     assert.equal(w.length, 8);
   }
 });

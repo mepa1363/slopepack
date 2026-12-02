@@ -2,7 +2,7 @@
 // Mirrors design.wall_heights (the engine value, which adds the 2-sigma range and the permit
 // rule). A side inside a designed terrace has that terrace's level; any other side is the
 // existing ground taken on the wall line. Previews carry no sigma and never say pass or fail.
-import { pointInRing, sampleBilinear, type Grid, type HeightArray } from "./raster.ts";
+import { distToSegment, pointInRing, sampleBilinear, type Grid, type HeightArray } from "./raster.ts";
 import type { TerraceSpec } from "./stamps.ts";
 
 export const WALL_STEP_M = 0.25;
@@ -29,6 +29,17 @@ function interpolate(line: Pt[], s: number): Pt {
     rest -= len;
   }
   return line[0];
+}
+
+/** Inside or on the boundary, like shapely `covers` in the engine (pointInRing alone drops right/top edges). */
+function covers(x: number, y: number, ring: [number, number][]): boolean {
+  if (pointInRing(x, y, ring)) return true;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    if (distToSegment(x, y, a[0], a[1], b[0], b[1]) <= 1e-9) return true;
+  }
+  return false;
 }
 
 const mm = (v: number) => Math.round(v * 1000) / 1000;
@@ -68,7 +79,7 @@ export function wallHeightsPreview(
     const side = (k: number): number[] => {
       const qx = p[0] + k * offset * nx;
       const qy = p[1] + k * offset * ny;
-      const levels = designed.filter((t) => pointInRing(qx, qy, t.ring)).map((t) => t.level_m);
+      const levels = designed.filter((t) => covers(qx, qy, t.ring)).map((t) => t.level_m);
       return levels.length ? levels : Number.isFinite(ground) ? [ground] : [];
     };
     let best: number | null = null;

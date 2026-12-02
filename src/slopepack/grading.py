@@ -212,7 +212,9 @@ class DerivedWall:
 
 
 def terrace_walls(spec: TerraceSpec) -> list[DerivedWall]:
-    """The wall edges of a terrace as wall lines."""
+    """The wall edges of a terrace as wall lines. A concept terrace feeds no check: no walls."""
+    if spec.role == "concept":
+        return []
     edges = _edge_letters(spec)
     n = len(spec.ring)
     return [
@@ -233,6 +235,10 @@ class WallReport:
     reason: str
     rule_status: str  # confirmed | default | placeholder, shown next to the chip
     rule_value_m: float
+    # for a placeholder rule: what the status would be if the working value were right, shown
+    # as indicative only (never a pass)
+    indicative: Literal["pass", "fail", "unknown"] | None
+    prov: list[str]  # provenance keys of the rule behind this chip
 
 
 def wall_report(
@@ -243,7 +249,9 @@ def wall_report(
     Heights are the engine's `design.wall_heights` (the step between the two sides, with a
     2-sigma range). `pass` only when even the upper bound is under the threshold, `fail` only
     when even the lower bound reaches it; anything else, and any placeholder rule, is `unknown`.
-    Concept terraces are excluded from checks.
+    Concept terraces are excluded from checks. As in the engine, a side that is not inside a
+    designed terrace is read from the existing ground on the wall line, not from the design
+    raster, so a batter, berm or path on that side is not seen by this check.
     """
     options = [
         Terrace(t.id, i, "A", t.level_m, "lawn", Polygon(t.ring))
@@ -252,17 +260,17 @@ def wall_report(
     ]
     wall = Wall("wall", 0, "A", "retaining", LineString(line))
     result = wall_heights(surface, wall, options, None, rule.value)
+    if result.permit is None:
+        status: Literal["pass", "fail", "unknown"] = "unknown"
+    else:
+        status = "fail" if result.permit else "pass"
+    prov = ["rules.retaining_wall.permit_height_m", rule.source, "dem.measured", "options"]
     if rule.status == "placeholder":
         return WallReport(
             result, "unknown", None, "the permit height rule is a placeholder; not confirmed",
-            rule.status, rule.value,
+            rule.status, rule.value, status, prov,
         )  # fmt: skip
-    if result.permit is None:
-        return WallReport(
-            result, "unknown", None, result.reason or "unknown", rule.status, rule.value
-        )
-    if result.permit:
-        return WallReport(
-            result, "fail", WALL_LABEL_FAIL, result.reason or "", rule.status, rule.value
-        )
-    return WallReport(result, "pass", None, result.reason or "", rule.status, rule.value)
+    label = WALL_LABEL_FAIL if status == "fail" else None
+    return WallReport(
+        result, status, label, result.reason or "", rule.status, rule.value, None, prov
+    )

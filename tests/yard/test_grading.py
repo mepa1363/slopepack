@@ -302,3 +302,61 @@ def test_terrace_wall_edges_become_derived_walls():
     assert walls[0].line == [(-4, 0), (4, 0)]
     batter = TerraceSpec(id="t1", ring=spec.ring, level_m=1.0, edges="bwbw")
     assert [w.id for w in terrace_walls(batter)] == ["t1:e1", "t1:e3"]
+
+
+def test_every_wall_sample_equals_the_step_including_the_two_ends():
+    from slopepack.grading import wall_report
+
+    fx = load("wall_plane.json")
+    surface = surface_of(fx, grid_of(fx))
+    line = [tuple(p) for p in fx["wall_line"]]
+    for case in fx["cases"]:
+        rep = wall_report(surface, line, _terraces_at(fx, case["level_m"]), _rule())
+        heights = [h for _, h, _ in rep.result.samples]
+        assert len(heights) == 33 and rep.result.unknown == 0
+        assert all(abs(h - case["per_sample_m"]) < 1e-9 for h in heights)
+
+
+def test_a_height_within_two_sigma_of_the_rule_is_unknown_not_a_guess():
+    from slopepack.grading import wall_report
+
+    fx = load("wall_plane.json")
+    surface = surface_of(fx, grid_of(fx))
+    line = [tuple(p) for p in fx["wall_line"]]
+    rep = wall_report(surface, line, _terraces_at(fx, fx["band_case"]["level_m"]), _rule())
+    assert rep.status == "unknown" and rep.label is None
+
+
+def test_placeholder_rule_gives_an_indicative_result_but_never_a_pass_or_fail():
+    from slopepack.grading import wall_report
+
+    fx = load("wall_plane.json")
+    surface = surface_of(fx, grid_of(fx))
+    line = [tuple(p) for p in fx["wall_line"]]
+    low = wall_report(surface, line, _terraces_at(fx, 1.0), _rule("placeholder"))
+    tall = wall_report(surface, line, _terraces_at(fx, 1.4), _rule("placeholder"))
+    assert (low.status, low.indicative) == ("unknown", "pass")
+    assert (tall.status, tall.indicative, tall.label) == ("unknown", "fail", None)
+    assert "rules.retaining_wall.permit_height_m" in tall.prov
+
+
+def test_no_data_under_the_wall_is_unknown():
+    from slopepack.grading import wall_report
+
+    fx = load("wall_plane.json")
+    surface = surface_of(fx, grid_of(fx))
+    rep = wall_report(surface, [(-4.0, -50.0), (4.0, -50.0)], [], _rule())
+    assert rep.status == "unknown" and rep.result.max_height is None
+
+
+def test_a_concept_terrace_has_no_walls_and_feeds_no_check():
+    from slopepack.grading import terrace_walls, wall_report
+
+    fx = load("wall_plane.json")
+    surface = surface_of(fx, grid_of(fx))
+    s = specs_of(fx)[0]
+    concept = TerraceSpec(s.id, s.ring, 1.4, role="concept", edges="wwww")
+    assert terrace_walls(concept) == []
+    line = [tuple(p) for p in fx["wall_line"]]
+    rep = wall_report(surface, line, [concept], _rule())
+    assert rep.result.max_height == 0.0  # concept is ignored: nothing to retain, not a guess
