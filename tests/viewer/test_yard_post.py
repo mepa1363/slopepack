@@ -45,11 +45,17 @@ def test_outline_is_the_mask_dilated_by_exactly_two_pixels(tier: str) -> None:
     assert not (ring & mask).any(), "the outline never covers the object"
 
 
-def test_the_final_image_draws_the_ring_in_ink_and_leaves_the_object_alone() -> None:
-    data = run_case("post", query="tier=medium", viewport=(320, 240))
+@pytest.mark.parametrize("tier", ["medium", "low"])
+def test_the_final_image_draws_the_ring_in_ink_and_leaves_the_object_alone(tier: str) -> None:
+    data = run_case("post", query=f"tier={tier}", viewport=(320, 240))
     w, h = data["width"], data["height"]
     ring = np.array(data["outline"]).reshape(h, w) > 127
     mask = np.array(data["mask"]).reshape(h, w) > 127
     final = np.array(data["final"]).reshape(h, w)  # red channel
     assert np.abs(final[ring].astype(int) - 0x23).max() <= 3, "ring pixels are --ink"
     assert (final[mask] > 0xC0).all(), "the selected object keeps its gold (red 0xE3)"
+    assert ((final > 0xC0) & ~mask & ~ring).sum() > 0, "other pixels are untouched"
+    # The mask covers the whole gold object: outside it the image is background (red 0xE7),
+    # the green box (red <= 0x2F) or the ink ring, and never gold (red 200..228).
+    outside = final[~mask & ~ring]
+    assert not ((outside >= 200) & (outside <= 228)).any(), "gold pixels outside the mask"

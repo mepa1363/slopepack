@@ -16,6 +16,8 @@ function read(canvas: HTMLCanvasElement): Uint8ClampedArray {
 export async function run({ canvas, adapter, search }: CaseContext): Promise<CaseResult> {
   const tier = (search.get("tier") ?? "medium") as Tier;
   const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xe7ebe3); // a light background must not leak into the mask
+  adapter.renderer.setClearColor(0xe7ebe3, 1);
   const unlit = (c: number) => new THREE.MeshBasicMaterial({ color: c });
   const selected = new THREE.Mesh(new THREE.BoxGeometry(2, 1, 2), unlit(0xe3a13a));
   selected.layers.enable(SELECTION_LAYER);
@@ -27,6 +29,9 @@ export async function run({ canvas, adapter, search }: CaseContext): Promise<Cas
   camera.lookAt(1.5, 0, 0);
   camera.updateMatrixWorld(true);
   const post = createPost(adapter.renderer, scene, camera, tier);
+  camera.position.set(3, 5.5, 8.5); // move after createPost: the pass must follow the real camera
+  camera.lookAt(1.2, 0, 0);
+  camera.updateMatrixWorld(true);
   const frame = (view: "mask" | "outline" | "final"): number[] => {
     post.setView(view);
     post.render();

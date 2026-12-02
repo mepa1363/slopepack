@@ -4,7 +4,7 @@
 // The outline is a mask pass (selected objects only, on SELECTION_LAYER, drawn flat white) dilated
 // by exactly OUTLINE_PX with a disc kernel, minus the object itself. dilate.ts is its CPU reference.
 import * as THREE from "three";
-import { MeshBasicNodeMaterial, RenderPipeline } from "three/webgpu";
+import { MeshBasicNodeMaterial, RenderPipeline, type WebGPURenderer } from "three/webgpu";
 import { builtinAOContext, float, mrt, normalView, pass, screenSize, screenUV, vec2, vec3, vec4 } from "three/tsl";
 import { ao } from "three/examples/jsm/tsl/display/GTAONode.js";
 import { TIERS, type Tier } from "./tiers";
@@ -19,31 +19,49 @@ export interface Post {
   render(): void;
   /** Debug and test views of the intermediate passes. */
   setView(view: PostView): void;
-  setSize(width: number, height: number): void;
   enableSmaa(): Promise<void>;
   dispose(): void;
 }
 
-export function createPost(renderer: THREE.WebGLRenderer | unknown, scene: THREE.Scene, camera: THREE.Camera, tier: Tier): Post {
+export function createPost(renderer: WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, tier: Tier): Post {
   const settings = TIERS[tier];
-  const pipeline = new RenderPipeline(renderer as never);
+  const pipeline = new RenderPipeline(renderer);
 
   // Colour, with ambient occlusion on tiers that have it.
   const scenePass = pass(scene, camera);
+  const preDisposables: { dispose?: () => void }[] = [];
   let colour: ReturnType<typeof pass> | unknown = scenePass;
   if (settings.gtao) {
     const prePass = pass(scene, camera);
     prePass.setMRT(mrt({ output: normalView }));
+    preDisposables.push(prePass);
     const occlusion = ao(prePass.getTextureNode("depth"), prePass.getTextureNode(), camera as THREE.PerspectiveCamera);
     occlusion.resolutionScale = 0.5; // half resolution
     scenePass.contextNode = builtinAOContext(occlusion.getTextureNode().sample(screenUV).r);
   }
 
-  // Selection mask: only objects on SELECTION_LAYER, flat white on black.
-  const maskCamera = camera.clone() as THREE.PerspectiveCamera;
-  maskCamera.layers.set(SELECTION_LAYER);
-  const maskPass = pass(scene, maskCamera);
-  maskPass.overrideMaterial = new MeshBasicNodeMaterial({ color: 0xffffff });
+  // Selection mask: only objects on SELECTION_LAYER, flat white on black. Samples 0: a resolved
+  // (MSAA) mask would have fractional edges and the ring would overlap the object. The pass
+  // ignores the scene's background, fog and the renderer's clear colour. Deviation from "ID
+  // pixels": this is the selected object's whole silhouette, not depth-tested against other
+  // geometry, so a hidden part of a selected object still gets a ring (ADR 0029, M2-06 notes).
+  const maskPass = pass(scene, camera, { samples: 0 });
+  const selectionLayers = new THREE.Layers();
+  selectionLayers.set(SELECTION_LAYER);
+  maskPass.setLayers(selectionLayers);
+  const maskMaterial = new MeshBasicNodeMaterial({ color: 0xffffff, fog: false });
+  maskPass.overrideMaterial = maskMaterial;
+  const updateBefore = maskPass.updateBefore.bind(maskPass);
+  maskPass.updateBefore = (frame: unknown) => {
+    const { background, fog } = scene;
+    const clear = new THREE.Color(), alpha = renderer.getClearAlpha();
+    renderer.getClearColor(clear);
+    scene.background = null; scene.fog = null;
+    renderer.setClearColor(0x000000, 0);
+    try { return updateBefore(frame as never); } finally {
+      scene.background = background; scene.fog = fog; renderer.setClearColor(clear, alpha);
+    }
+  };
   const maskTexture = maskPass.getTextureNode();
   const texel = vec2(1, 1).div(screenSize);
   const at = (dx: number, dy: number) => maskTexture.sample(screenUV.add(texel.mul(vec2(dx, dy)))).r;
@@ -66,25 +84,22 @@ export function createPost(renderer: THREE.WebGLRenderer | unknown, scene: THREE
     mask: vec4(self, self, self, 1),
     outline: vec4(ring, ring, ring, 1),
   };
-  pipeline.outputNode = views.final as never;
+  let finalOutput: unknown = views.final;
+  pipeline.outputNode = finalOutput as never;
+  const disposables: { dispose?: () => void }[] = [scenePass, maskPass, maskMaterial, ...preDisposables];
 
   return {
-    render() {
-      maskCamera.position.copy(camera.position);
-      maskCamera.quaternion.copy(camera.quaternion);
-      maskCamera.projectionMatrix.copy((camera as THREE.PerspectiveCamera).projectionMatrix);
-      maskCamera.projectionMatrixInverse.copy((camera as THREE.PerspectiveCamera).projectionMatrixInverse);
-      maskCamera.updateMatrixWorld(true);
-      pipeline.render();
-    },
-    setView(view) { pipeline.outputNode = views[view] as never; pipeline.needsUpdate = true; },
-    setSize() { /* the pipeline follows the renderer size */ },
+    render() { pipeline.render(); },
+    setView(view) { pipeline.outputNode = (view === "final" ? finalOutput : views[view]) as never; pipeline.needsUpdate = true; },
     async enableSmaa() {
       if (tier === "low") return; // low tier: no SMAA
       const { smaa } = await import("three/examples/jsm/tsl/display/SMAANode.js");
-      pipeline.outputNode = smaa(views.final as never) as never;
+      const node = smaa(views.final as never);
+      disposables.push(node as never);
+      finalOutput = node;
+      pipeline.outputNode = node as never;
       pipeline.needsUpdate = true;
     },
-    dispose() { pipeline.dispose(); },
+    dispose() { for (const d of disposables) d.dispose?.(); pipeline.dispose(); },
   };
 }
