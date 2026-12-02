@@ -29,7 +29,12 @@ export async function renderScene(
   const canvas = el("canvas", "three-map");
   canvas.setAttribute("aria-label", "Interactive 3D terrain. Use Plan for numeric and pointer editing.");
   container.append(canvas);
-  const rendererOptions = { choice: rendererChoice(location.search), clearColor: SCENE_BACKGROUND };
+  // stats-gl and the Inspector load only in a development build with ?debug=perf; the DEV guard
+  // lets the bundler drop the import (and both libraries) from production.
+  const wantPerf = import.meta.env.DEV && new URLSearchParams(location.search).get("debug") === "perf";
+  const perfModule = wantPerf ? await import("../yard/debug/perf") : null;
+  const rendererOptions = { choice: rendererChoice(location.search), clearColor: SCENE_BACKGROUND,
+    inspector: perfModule?.createInspector() };
   const built = buildScene(pack, site.terrain);
   const groups = buildOptionGroups(pack, (o, x, y) => designHeightAt(pack, site.terrain, o, x, y));
   for (const [key, group] of groups) {
@@ -110,6 +115,7 @@ export async function renderScene(
   const showStats = new URLSearchParams(location.search).get("debug") === "perf";
   const stats = showStats ? el("div", "tier-overlay") : null;
   if (stats) { stats.setAttribute("aria-hidden", "true"); container.append(stats); }
+  const perf = perfModule ? await perfModule.attachStats(container, adapter.renderer) : null;
   const describe = () => {
     canvas.dataset.tier = tier;
     canvas.dataset.dpr = String(dprControl.dpr);
@@ -131,6 +137,7 @@ export async function renderScene(
       ratioBy = adapter; ratioApplied = dprControl.dpr;
     }
     describe();
+    perf?.update();
     if (!canvas.clientWidth || !canvas.clientHeight) return;
     camera.aspect = canvas.clientWidth / canvas.clientHeight;
     camera.updateProjectionMatrix();
@@ -362,6 +369,7 @@ export async function renderScene(
     canvas.removeEventListener("webglcontextrestored", onContextRestored);
     failure.remove();
     stats?.remove();
+    perf?.dispose();
     labelLayer.remove();
     noteList.remove();
     compass.remove();
