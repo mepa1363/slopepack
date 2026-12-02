@@ -476,3 +476,43 @@ def test_path_over_ground_without_data_is_unknown_not_zero():
     grid = grid_of(fx)
     r = path_slopes(np.full((grid.ny, grid.nx), np.nan), grid, _path_spec(fx["cases"][0]))
     assert r.unknown > 0 and r.cross_pct_max is None and r.over_target is None
+
+
+def test_regrading_a_diagonal_path_cuts_the_cross_slope_to_a_fraction():
+    from slopepack.grading import path_slopes
+
+    fx = load("path_plane.json")
+    grid = grid_of(fx)
+    existing = plane(fx, grid)
+    d = {**fx["regrade_diagonal"], "name": "diag"}
+    spec = _path_spec(d, regrade=True)
+    before = path_slopes(existing, grid, spec).cross_pct_max
+    after = path_slopes(rasterize_stamps(existing, grid, [spec]).design, grid, spec).cross_pct_max
+    assert before > 10.0 and after < before * d["max_ratio_after_before"]
+
+
+def test_regrade_reads_the_design_so_far_not_the_original_ground():
+    fx = load("path_plane.json")
+    grid = grid_of(fx)
+    existing = plane(fx, grid)
+    pad = fx["regrade_after_pad"]["pad"]
+    spec = _path_spec({**fx["regrade_after_pad"], "name": "p"}, regrade=True)
+    out = rasterize_stamps(
+        existing,
+        grid,
+        [TerraceSpec(pad["id"], [tuple(p) for p in pad["ring"]], pad["level_m"]), spec],
+    )
+    ribbon = out.owner == 1
+    assert ribbon.sum() > 0 and np.allclose(out.design[ribbon], pad["level_m"], atol=1e-9)
+
+
+def test_a_partly_unmeasured_path_is_never_reported_as_within_target():
+    from slopepack.grading import path_slopes
+
+    fx = load("path_plane.json")
+    grid = grid_of(fx)
+    z = plane(fx, grid)
+    c = {**fx["cases"][1], "line": [[0, 3], [0, 500]]}  # runs off the grid
+    r = path_slopes(z, grid, _path_spec(c))
+    assert r.unknown > 0
+    assert r.over_target is not False

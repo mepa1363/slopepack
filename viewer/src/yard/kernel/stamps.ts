@@ -86,13 +86,14 @@ export function rasterizeStamps(existing: HeightArray, g: Grid, specs: StampSpec
   for (const index of order) {
     const spec = specs[index];
     if (isPath(spec)) {
+      const ground = spec.regrade ? design.slice() : design; // read the design as it was before this ribbon
       if (spec.regrade)
         for (let r = 0; r < g.ny; r++)
           for (let c = 0; c < g.nx; c++) {
             const [x, y] = cellCentre(g, r, c);
             const { fx, fy, d } = footOnLine(spec.line, x, y);
             if (d > spec.width_m / 2) continue;
-            const h = sampleBilinear(existing, g, fx, fy);
+            const h = sampleBilinear(ground, g, fx, fy); // the design so far, earlier stamps included
             if (!Number.isFinite(h)) continue; // no ground data under the foot: stays inherited
             const i = r * g.nx + c;
             design[i] = h;

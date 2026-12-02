@@ -36,6 +36,7 @@ function along(line: Pt[], s: number): Pt {
 }
 
 export function pathSlopes(design: HeightArray, g: Grid, spec: PathSpec, step = 0.25): PathSlopes {
+  if (!(Number.isFinite(step) && step > 0)) throw new Error("step must be above 0");
   if (spec.line.length < 2 || !(spec.width_m > 0)) throw new Error(`path ${spec.id} needs 2+ points and a width above 0`);
   const maxCross = spec.max_cross_slope_pct ?? 2;
   const length = polylineLength(spec.line);
@@ -44,7 +45,6 @@ export function pathSlopes(design: HeightArray, g: Grid, spec: PathSpec, step = 
   for (let k = 0; k < n; k++) chain.push(Math.min(k * step, length));
   chain.push(length);
   const half = spec.width_m / 2;
-  const off = half - g.cell >= g.cell / 2 ? half - g.cell : half; // one cell inside each edge
   const zs: number[] = [];
   const cross: number[] = [];
   let unknown = 0;
@@ -56,14 +56,21 @@ export function pathSlopes(design: HeightArray, g: Grid, spec: PathSpec, step = 
     zs.push(sampleBilinear(design, g, p[0], p[1]));
     let zl = NaN;
     let zr = NaN;
+    let off = half;
     if (norm >= 1e-9) {
       const nx = -(b[1] - a[1]) / norm;
       const ny = (b[0] - a[0]) / norm;
+      if (spec.regrade) {
+        // a regraded ribbon is read inside it; a ribbon too narrow for that falls back to the edges
+        const inset = half - g.cell * (Math.abs(nx) + Math.abs(ny));
+        off = inset >= g.cell / 2 ? inset : half;
+      }
       zl = sampleBilinear(design, g, p[0] + off * nx, p[1] + off * ny);
       zr = sampleBilinear(design, g, p[0] - off * nx, p[1] - off * ny);
     }
     if (Number.isFinite(zl) && Number.isFinite(zr)) cross.push((Math.abs(zl - zr) / (2 * off)) * 100);
     else unknown++;
+    if (!Number.isFinite(zs[zs.length - 1])) unknown++;
   }
   const longs: number[] = [];
   const stretches: [number, number][] = [];
@@ -79,14 +86,14 @@ export function pathSlopes(design: HeightArray, g: Grid, spec: PathSpec, step = 
     }
   }
   if (!cross.length || !longs.length)
-    return { long_pct_max: null, long_pct_mean: null, cross_pct_max: null, cross_pct_mean: null, over_target: null, over_stretches: [], unknown: unknown + (cross.length ? 0 : 1) };
+    return { long_pct_max: null, long_pct_mean: null, cross_pct_max: null, cross_pct_mean: null, over_target: null, over_stretches: [], unknown };
   const sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
   return {
     long_pct_max: Math.max(...longs),
     long_pct_mean: sum(longs) / longs.length,
     cross_pct_max: Math.max(...cross),
     cross_pct_mean: sum(cross) / cross.length,
-    over_target: Math.max(...cross) > maxCross + 1e-9 || stretches.length > 0,
+    over_target: Math.max(...cross) > maxCross + 1e-9 || stretches.length > 0 ? true : unknown > 0 ? null : false,
     over_stretches: stretches,
     unknown,
   };

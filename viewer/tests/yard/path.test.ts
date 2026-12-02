@@ -53,3 +53,28 @@ test("no ground data is unknown, never zero", () => {
   assert.equal(r.cross_pct_max, null);
   assert.equal(r.over_target, null);
 });
+
+test("regrading a diagonal path cuts the cross slope to a fraction", () => {
+  const d = { ...fx.regrade_diagonal, name: "diag" };
+  const s = spec(d, true);
+  const before = pathSlopes(plane, g, s).cross_pct_max as number;
+  const after = pathSlopes(rasterizeStamps(plane, g, [s]).design, g, s).cross_pct_max as number;
+  assert.ok(before > 10 && after < before * d.max_ratio_after_before, `${before} -> ${after}`);
+});
+
+test("regrade reads the design so far, not the original ground", () => {
+  const p = fx.regrade_after_pad;
+  const out = rasterizeStamps(plane, g, [
+    { id: p.pad.id, ring: p.pad.ring, level_m: p.pad.level_m, role: "designed" },
+    spec({ ...p, name: "p" }, true),
+  ]);
+  let n = 0;
+  for (let i = 0; i < plane.length; i++) if (out.owner[i] === 1) { n++; assert.ok(Math.abs(out.design[i] - p.pad.level_m) < 1e-9); }
+  assert.ok(n > 0);
+});
+
+test("a partly unmeasured path is never reported within target", () => {
+  const r = pathSlopes(plane, g, spec({ ...fx.cases[1], line: [[0, 3], [0, 500]] }));
+  assert.ok(r.unknown > 0);
+  assert.notEqual(r.over_target, false);
+});

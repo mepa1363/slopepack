@@ -67,7 +67,8 @@ class TerraceSpec:
 @dataclass(frozen=True)
 class PathSpec:
     """A path ribbon along a centreline. Draped by default (heights untouched); with `regrade`
-    every ribbon cell takes the ground height at its foot on the centreline (cross slope 0)."""
+    every ribbon cell takes the height of the design so far (earlier stamps included) at its foot
+    on the centreline, so the cross slope is 0 up to the grid resolution."""
 
     id: str
     line: list[Point]
@@ -181,13 +182,13 @@ def _foot_and_distance(
 
 
 def _regrade_ribbon(
-    existing: np.ndarray, grid: Grid, x: np.ndarray, y: np.ndarray, spec: PathSpec
+    ground: np.ndarray, grid: Grid, x: np.ndarray, y: np.ndarray, spec: PathSpec
 ) -> tuple[np.ndarray, np.ndarray]:
     fx, fy, dist = _foot_and_distance(x, y, spec.line)
     ribbon = dist <= spec.width_m / 2
-    heights = np.full(existing.shape, np.nan)
+    heights = np.full(ground.shape, np.nan)
     for r, c in zip(*np.nonzero(ribbon), strict=True):
-        heights[r, c] = sample_bilinear(existing, grid.transform, fx[r, c], fy[r, c])
+        heights[r, c] = sample_bilinear(ground, grid.transform, fx[r, c], fy[r, c])
     ribbon &= np.isfinite(heights)  # no ground data under the foot: the cell stays inherited
     return ribbon, heights
 
@@ -215,7 +216,7 @@ def rasterize_stamps(
         spec = specs[index]
         if isinstance(spec, PathSpec):
             if spec.regrade:
-                ribbon, heights = _regrade_ribbon(existing, grid, x, y, spec)
+                ribbon, heights = _regrade_ribbon(design, grid, x, y, spec)
                 design[ribbon] = heights[ribbon]
                 role[ribbon] = ROLE_CONCEPT if spec.role == "concept" else ROLE_DESIGNED
                 owner[ribbon] = index
@@ -464,9 +465,9 @@ def _polyline_length(line: list[Point]) -> float:
 
 def _along(line: list[Point], s: float) -> Point:
     rest = max(s, 0.0)
-    for a, b in zip(line[:-1], line[1:], strict=True):
+    for i, (a, b) in enumerate(zip(line[:-1], line[1:], strict=True)):
         seg = math.hypot(b[0] - a[0], b[1] - a[1])
-        if rest <= seg or (a, b) == (line[-2], line[-1]):
+        if rest <= seg or i == len(line) - 2:
             t = 0.0 if seg == 0 else min(rest / seg, 1.0)
             return (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
         rest -= seg
@@ -477,18 +478,25 @@ def path_slopes(design: np.ndarray, grid: Grid, spec: PathSpec, step: float = 0.
     """Long and cross slope (percent) of a path on a design raster, sampled every `step` m.
 
     Long slope is the height change along the centreline between samples; cross slope is the
-    height difference across the ribbon at a sample divided by the distance spanned. Samples
-    without data are counted in `unknown`, never read as flat.
+    height difference across the ribbon at a sample divided by the distance spanned. A sample
+    with no data under it is counted in `unknown` (centreline or cross), never read as flat.
+    `over_target` is True when anything measured is over a target, None when nothing is over
+    but part of the path is unmeasured, False only when all of it was measured.
+
+    A draped path is read at its two edges. A regraded ribbon is a flat band of whole cells, so
+    it is read inside it, far enough from each edge that the bilinear blend stays on ribbon cells
+    (one cell plus the diagonal spread); on a ribbon too narrow for that, it falls back to the
+    edges and so reports a conservatively high cross slope, never a falsely flat one.
     """
     _check_path(spec)
+    if not (math.isfinite(step) and step > 0):
+        raise ValueError("step must be above 0")
+    max_cross = 2.0 if spec.max_cross_slope_pct is None else spec.max_cross_slope_pct
     length = _polyline_length(spec.line)
     n = max(1, math.ceil(length / step - 1e-9))
     chain = [min(k * step, length) for k in range(n)] + [length]
     tf = grid.transform
-    # sample one cell inside each edge so a regraded ribbon is read on its own cells, not blended
-    # with the ground beyond it; the slope divides by the distance actually spanned
     half = spec.width_m / 2
-    off = half - grid.cell if half - grid.cell >= grid.cell / 2 else half
     zs: list[float] = []
     cross: list[float] = []
     unknown = 0
@@ -496,17 +504,21 @@ def path_slopes(design: np.ndarray, grid: Grid, spec: PathSpec, step: float = 0.
         p = _along(spec.line, s)
         a, b = _along(spec.line, max(s - 0.01, 0.0)), _along(spec.line, min(s + 0.01, length))
         norm = math.hypot(b[0] - a[0], b[1] - a[1])
-        zc = sample_bilinear(design, tf, *p)
-        if norm < 1e-9:
-            zl = zr = math.nan
-        else:
+        zs.append(sample_bilinear(design, tf, *p))
+        zl = zr = math.nan
+        if norm >= 1e-9:
             nx, ny = -(b[1] - a[1]) / norm, (b[0] - a[0]) / norm
+            off = half
+            if spec.regrade:
+                inset = half - grid.cell * (abs(nx) + abs(ny))
+                off = inset if inset >= grid.cell / 2 else half
             zl = sample_bilinear(design, tf, p[0] + off * nx, p[1] + off * ny)
             zr = sample_bilinear(design, tf, p[0] - off * nx, p[1] - off * ny)
-        zs.append(zc)
         if math.isfinite(zl) and math.isfinite(zr):
             cross.append(abs(zl - zr) / (2 * off) * 100.0)
         else:
+            unknown += 1
+        if not math.isfinite(zs[-1]):
             unknown += 1
     longs: list[float] = []
     stretches: list[tuple[float, float]] = []
@@ -522,8 +534,9 @@ def path_slopes(design: np.ndarray, grid: Grid, spec: PathSpec, step: float = 0.
             else:
                 stretches.append((chain[k - 1], chain[k]))
     if not cross or not longs:
-        return PathSlopes(None, None, None, None, None, [], unknown + (0 if cross else 1))
-    over = max(cross) > spec.max_cross_slope_pct + 1e-9 or bool(stretches)
+        return PathSlopes(None, None, None, None, None, [], unknown)
+    over_now = max(cross) > max_cross + 1e-9 or bool(stretches)
+    over: bool | None = True if over_now else (None if unknown else False)
     return PathSlopes(
         max(longs), sum(longs) / len(longs), max(cross), sum(cross) / len(cross),
         over, stretches, unknown,
