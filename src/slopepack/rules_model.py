@@ -112,6 +112,19 @@ class FirePitRules(BaseModel):
     min_clearance_to_fence_m: RuleValue
 
 
+class FenceRules(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    max_height_m: RuleValue
+
+
+class ShedPadRules(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    max_area_m2: RuleValue
+    min_setback_m: RuleValue
+
+
 class Rules(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -123,6 +136,8 @@ class Rules(BaseModel):
     deck: DeckRules | None = None
     pergola: PergolaRules | None = None
     fire_pit: FirePitRules | None = None
+    fence: FenceRules | None = None
+    shed_pad: ShedPadRules | None = None
 
     def flat(self) -> dict[str, RuleValue]:
         """Every rule value by a dotted name, e.g. ``retaining_wall.permit_height_m``."""
@@ -134,6 +149,8 @@ class Rules(BaseModel):
             ("deck", self.deck),
             ("pergola", self.pergola),
             ("fire_pit", self.fire_pit),
+            ("fence", self.fence),
+            ("shed_pad", self.shed_pad),
         ):
             if model is None:
                 continue
