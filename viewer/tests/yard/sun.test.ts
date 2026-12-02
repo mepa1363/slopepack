@@ -50,9 +50,14 @@ test("at 18:00 Calgary time the azimuth is in (225, 315)", () => {
   assert.ok(sun.azimuthDeg > 225 && sun.azimuthDeg < 315, String(sun.azimuthDeg));
 });
 
-test("local time is America/Edmonton, never the device zone: December is UTC-7", () => {
-  assert.equal(localToUtc("2026-12-21", 12, 0).toISOString(), "2026-12-21T19:00:00.000Z");
-  assert.equal(localToUtc("2026-09-21", 12, 30).toISOString(), "2026-09-21T18:30:00.000Z");
+test("local time is America/Edmonton, never the device zone, whatever tzdata says about winter", () => {
+  // Alberta stopped changing clocks in 2026 (tzdata 2026c: permanent UTC-6), so December is -6 on
+  // current tzdata and -7 on older. Check the round trip through the zone, not a fixed offset.
+  const shown = (d: Date): string =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "America/Edmonton", hourCycle: "h23", hour: "2-digit", minute: "2-digit" }).format(d);
+  assert.equal(shown(localToUtc("2026-12-21", 12, 0)), "12:00");
+  assert.equal(shown(localToUtc("2026-09-21", 12, 30)), "12:30");
+  assert.equal(localToUtc("2026-09-21", 12, 30).toISOString(), "2026-09-21T18:30:00.000Z"); // -6 either way
 });
 
 test("three.js axes: x east, y up, z = -north", () => {
