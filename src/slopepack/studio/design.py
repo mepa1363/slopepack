@@ -848,6 +848,39 @@ def post_ops(
     return _post_result(updated, revision + 1, len(log), skipped)
 
 
+def log_before(lot: LotPaths, current: dict) -> tuple[dict, list[dict]]:
+    """The log (base and committed ops) a writer that publishes its own draft will extend."""
+    base, ops, _ = _log_view(lot, current)
+    return base, ops
+
+
+def append_chat_batch(lot: LotPaths, before: tuple[dict, list[dict]], batch: dict) -> bool:
+    """A chat edit was published as the next revision by the checked path. Make its `batch` the
+    last op of the log, when base + log + batch reproduce the stored draft exactly. Otherwise the
+    log is left to restart from that draft (ADR 0030), and this returns False."""
+    current = state(lot)
+    base, ops = before
+    log = [*ops, batch]
+    try:
+        doc = _fold(base, log)
+    except design_ops.OpRefused:
+        return False
+    if oplog.digest(doc) != oplog.digest(current["draft"]):
+        return False
+    sha = oplog.write_log(lot, log)
+    save_state(
+        lot,
+        {
+            **current,
+            "oplog_count": len(log),
+            "oplog_sha": sha,
+            "oplog_base": base,
+            "oplog_head": oplog.digest(current["draft"]),
+        },
+    )
+    return True
+
+
 def _post_result(current: dict, revision: int, cursor: int, skipped: list[str]) -> dict:
     return {
         "revision": revision,

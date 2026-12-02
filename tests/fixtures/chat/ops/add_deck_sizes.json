@@ -1,0 +1,71 @@
+{
+  "at": "2026-12-01",
+  "op": "batch",
+  "op_id": "00000000000000000000000000000002",
+  "ops": [
+    {
+      "at": "2026-12-01",
+      "geometry_projected": {
+        "coordinates": [
+          [
+            [
+              705013.0,
+              5659027.5
+            ],
+            [
+              705013.0,
+              5659032.5
+            ],
+            [
+              705017.0,
+              5659032.5
+            ],
+            [
+              705017.0,
+              5659027.5
+            ],
+            [
+              705013.0,
+              5659027.5
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "heading_deg": 0.0,
+      "id": "cccccccccccccccccccccccccccccccc",
+      "kind": "deck",
+      "note": "Placed from a chat request. Footprint from named default dimensions and these sizes from the homeowner's message or engine facts: length_m = 5 m (metres, no conversion); width_m = 4 m (metres, no conversion); nothing was measured.",
+      "op": "add",
+      "op_id": "00000000000000000000000000000001",
+      "option": "A",
+      "origin": "chat",
+      "target": "object",
+      "values": {
+        "length_m": {
+          "src": "text",
+          "text": "5 m",
+          "v": 5.0
+        },
+        "rail": {
+          "src": "default",
+          "v": true
+        },
+        "rail_height_m": {
+          "src": "default",
+          "v": 0.9
+        },
+        "top_m_above_ground": {
+          "src": "default",
+          "v": 0.6
+        },
+        "width_m": {
+          "src": "text",
+          "text": "4 m",
+          "v": 4.0
+        }
+      }
+    }
+  ],
+  "origin": "chat"
+}

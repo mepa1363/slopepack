@@ -1,7 +1,10 @@
 """What the P4 chat code (ADR 0025) produced for each applying fixture, kept as golden JSON.
 
 The goldens were written from the code as it was before chat was split into compile + apply (M1-07).
-`SLOPEPACK_UPDATE_GOLDENS=1` rewrites them; a normal run only compares.
+`SLOPEPACK_UPDATE_GOLDENS=1` rewrites them; a normal run only compares. Since the split the draft is
+made by `design_ops.apply`, and one thing differs on purpose: an op carries no ground sigma, so an
+added object's `provenance.sigma_v_m` is null (the checks sample the ground themselves). The goldens
+keep the P4 value; the comparison sets it aside.
 """
 
 import json
@@ -34,10 +37,16 @@ def run_scenario(lot, fixture: str, message: str, with_deck: bool) -> dict:
     return {"text": result["text"], "objects": objects_of(lot)}
 
 
+def without_sigma(objects: list[dict]) -> list[dict]:
+    return [{**o, "provenance": {**o["provenance"], "sigma_v_m": None}} for o in objects]
+
+
 @pytest.mark.parametrize(("fixture", "message", "with_deck"), SCENARIOS)
 def test_the_chat_edit_matches_its_p4_golden(lot_at_2, fixture, message, with_deck) -> None:
     got = run_scenario(lot_at_2, fixture, message, with_deck)
     path = GOLDENS / f"{fixture}.json"
     if os.environ.get("SLOPEPACK_UPDATE_GOLDENS") == "1":
         path.write_text(json.dumps(got, indent=2, sort_keys=True) + "\n")
-    assert got == json.loads(path.read_text())
+    want = json.loads(path.read_text())
+    assert got["text"] == want["text"]
+    assert without_sigma(got["objects"]) == without_sigma(want["objects"])

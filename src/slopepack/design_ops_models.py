@@ -57,8 +57,8 @@ class Note(RootModel[StrictStr]):
     root: Annotated[
         StrictStr,
         Field(
-            description="Becomes provenance.method of the thing the op creates.",
-            max_length=200,
+            description="Becomes provenance.method of the thing the op creates, or of the thing an update changes (with provenance.acquired = at).",
+            max_length=400,
             min_length=1,
             title="Note",
         ),

@@ -176,3 +176,20 @@ Each unfreeze edits `tests/test_frozen_boundary.py` in the same PR and cites thi
   direction has a negative north component and a positive up component.
 - `tests/yard/test_assets_manifest.py`: every shipped asset has a CC0 licence, its sha256 and
   bytes match, and its textures are KTX2 within the size limit.
+
+### M1-07 notes: chat compiles to design ops
+
+- `chat.compile_resolved` turns the resolved chat operations of one message into one `batch` with
+  origin `chat`; `design_ops.apply` makes the draft. `editops.py`, `grounding.py` and `resolve()` are
+  unchanged. The checked publish path (`edit_objects`) still writes the draft, undo stack and
+  checks; the batch is then appended to the log (`design.append_chat_batch`) only when
+  base + log + batch reproduces the stored draft exactly. Otherwise the log restarts (ADR 0030).
+- A size the user wrote is `src: "text"` with the user's words in `text`; an engine fact is
+  `src: "engine"`; a default stays `default`. Chat never emits `src: "user"`.
+- Two schema/apply changes were needed so the P4 method text survives: `Note` allows 400 characters
+  (was 200), and an `update` that carries a `note` sets `provenance.method` and `acquired` (Python
+  and TypeScript, one new parity step).
+- Known difference from P4: an op carries no ground sigma, so an added object's
+  `provenance.sigma_v_m` is null. The checks sample the ground themselves. The parity test
+  (`tests/studio/test_chat_p4_goldens.py`) sets sigma and `tombstones` aside; everything else, and
+  every reply sentence, is identical to the P4 goldens.

@@ -1,0 +1,15 @@
+{
+  "at": "2026-12-01",
+  "op": "batch",
+  "op_id": "00000000000000000000000000000002",
+  "ops": [
+    {
+      "at": "2026-12-01",
+      "id": "dddddddddddddddddddddddddddddddd",
+      "op": "remove",
+      "op_id": "00000000000000000000000000000001",
+      "origin": "chat"
+    }
+  ],
+  "origin": "chat"
+}

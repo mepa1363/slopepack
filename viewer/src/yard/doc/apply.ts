@@ -186,6 +186,7 @@ function update(doc: Json, op: Json): void {
     if (list === "stamps") checkLevel(next);
     item.params[base] = { value: next, source: values[key].src === "default" && !isDelta ? "default" : "user-set" };
   }
+  if ("note" in op) item.provenance = { ...item.provenance, method: op.note, acquired: op.at };
 }
 
 function remove(doc: Json, op: Json): void {
