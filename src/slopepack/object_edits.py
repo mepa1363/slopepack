@@ -26,6 +26,10 @@ FOOTPRINT_PARAMS = {
     "planting": ("length_m", "width_m"),
     "fire_pit": ("diameter_m",),
     "fence": (),
+    "planter": ("length_m", "width_m"),
+    "bench": ("length_m", "width_m"),
+    "shed_pad": ("length_m", "width_m"),
+    "play_area": ("length_m", "width_m"),
 }
 RESIZABLE: dict[str, tuple[str, ...]] = {
     "deck": ("length_m", "width_m", "top_m_above_ground", "rail_height_m"),
@@ -33,6 +37,10 @@ RESIZABLE: dict[str, tuple[str, ...]] = {
     "fire_pit": ("diameter_m",),
     "planting": ("length_m", "width_m", "mature_height_m"),
     "fence": ("height_m",),
+    "planter": ("length_m", "width_m", "height_m"),
+    "bench": ("length_m", "width_m", "height_m"),
+    "shed_pad": ("length_m", "width_m"),
+    "play_area": ("length_m", "width_m"),
 }
 DIRECTIONS = {
     "north": (0.0, 1.0),
