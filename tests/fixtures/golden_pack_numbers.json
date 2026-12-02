@@ -70,6 +70,7 @@
   "checks.rules.pergola.max_height_m.value": 3.0,
   "checks.rules.retaining_wall.combine_within_m.value": 1.0,
   "checks.rules.retaining_wall.permit_height_m.value": 1.2,
+  "checks.rules.steps.max_riser_m.value": 0.17,
   "checks.rules.takeoff.base_depth_m.value": 0.15,
   "checks.rules.takeoff.base_width_m.value": 0.6,
   "checks.rules.takeoff.block_course_m.value": 0.15,
