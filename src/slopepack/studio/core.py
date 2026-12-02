@@ -96,10 +96,12 @@ class StudioError(Exception):
         status: int = 422,
         retryable: bool = False,
         issues: list[dict[str, Any]] | None = None,
+        extra: dict[str, Any] | None = None,
     ):
         super().__init__(message)
         self.code, self.status, self.retryable = code, status, retryable
         self.issues = issues or []
+        self.extra = extra or {}  # more fields for the error body, such as `current`
 
 
 def trusted(lot: LotPaths) -> None:

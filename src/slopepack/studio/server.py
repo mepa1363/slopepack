@@ -73,6 +73,13 @@ class DraftRequest(RevisionRequest):
     source_options_sha: str | None = None
 
 
+class DesignOpsRequest(RevisionRequest):
+    """Design ops to append to the log. `base_cursor` truncates the log first (undo and redo)."""
+
+    base_cursor: Annotated[int, Field(strict=True, ge=0)] | None = None
+    ops: list[dict] = Field(max_length=200)
+
+
 class CheckRequest(RevisionRequest):
     kind: Literal["check"] = "check"
 
@@ -377,6 +384,12 @@ class Handler(BaseHTTPRequestHandler):
                         lot, req.expected_revision, req.draft, req.action, req.source_options_sha
                     )
                 )
+        elif tail == "/design" and method == "GET":
+            self._json(design.design_state(lot))
+        elif tail == "/design/ops" and method == "POST":
+            req = self._body(DesignOpsRequest)
+            with lot_writer(lot.root):
+                self._json(design.post_ops(lot, req.expected_revision, req.ops, req.base_cursor))
         elif tail == "/validate-design" and method == "POST":
             req = self._body(CheckRequest)
             self._start(
@@ -717,7 +730,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         except StudioError as err:
             self._json(
-                {"code": err.code, "message": str(err), "retryable": err.retryable}, err.status
+                {"code": err.code, "message": str(err), "retryable": err.retryable, **err.extra},
+                err.status,
             )
         except KeyError:
             self._json(

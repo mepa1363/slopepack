@@ -10,7 +10,7 @@ from uuid import NAMESPACE_URL, uuid5
 from pydantic import Field, model_validator
 from shapely.geometry import mapping, shape
 
-from slopepack import gdalcli
+from slopepack import design_ops, gdalcli
 from slopepack import objects as design_objects
 from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
 from slopepack.options import Options, OptionsError, load_options, refuse_unsaved_edits
@@ -20,6 +20,7 @@ from slopepack.spatial_integrity import grading_issues
 from slopepack.steps.check import STEP_VERSION as CHECK_VERSION
 from slopepack.steps.check import _surface, check
 from slopepack.steps.fuse import surface_inputs
+from slopepack.studio import oplog
 from slopepack.studio.core import (
     Identifier,
     Job,
@@ -751,3 +752,106 @@ def validate(lot: LotPaths, job: Job, expected: int) -> dict:
         )
         validate_spatial_design(lot, loaded, feature_map, fused)
     return {"feature_map": feature_map}
+
+
+def _log_view(lot: LotPaths, current: dict) -> tuple[dict, list[dict], dict]:
+    """(base, ops, draft): the draft the log starts from, the committed ops, and the draft now.
+    The log is trusted only while the stored draft is exactly what it produced. A legacy writer
+    (PUT /draft, objects, options, chat before M1-07) replaces the draft; then the log restarts
+    with that draft as its base (ADR 0030)."""
+    draft = (
+        current["draft"] if "draft" in current else imported_options(lot)[0].model_dump(mode="json")
+    )
+    count = current.get("oplog_count")
+    if count is not None and current.get("oplog_head") == oplog.digest(draft):
+        ops = oplog.read_log(lot, count)
+        if ops is not None:
+            return current["oplog_base"], ops, draft
+    return draft, [], draft
+
+
+def design_state(lot: LotPaths) -> dict:
+    current = state(lot)
+    base, ops, draft = _log_view(lot, current)
+    return {
+        "revision": current.get("revision", 0),
+        "base": base,
+        "log": ops,
+        "cursor": len(ops),
+        "draft": draft,
+        "checks": _checks_status(current),
+    }
+
+
+def _checks_status(current: dict) -> dict:
+    """After an op the checks are `stale`: they take seconds, and Recalculate runs them (D11)."""
+    return {"status": "stale" if current.get("check_fingerprint") else "missing"}
+
+
+def post_ops(
+    lot: LotPaths,
+    expected: int,
+    raw_ops: list,
+    base_cursor: int | None = None,
+    *,
+    origins: tuple[str, ...] = ("hand",),
+) -> dict:
+    """Append design ops to the log and make the result the draft, as revision + 1. All of the
+    ops apply or none do. `base_cursor` first drops the ops after it (undo, redo). An op whose
+    `op_id` is already in the log is skipped. The caller holds the lot writer lock."""
+    current = require_revision(lot, expected)
+    base, ops, draft = _log_view(lot, current)
+    cursor = len(ops) if base_cursor is None else base_cursor
+    if cursor > len(ops):
+        raise StudioError("cursor", f"The log has {len(ops)} ops; base_cursor is {cursor}.")
+    kept = ops[:cursor]
+    doc = draft if cursor == len(ops) else _fold(base, kept)
+    seen = {op["op_id"] for op in kept}
+    added, skipped = [], []
+    for raw in raw_ops:
+        try:
+            op = design_ops.validate(raw)
+            if op["origin"] not in origins:
+                raise StudioError(
+                    "origin", f"This endpoint accepts only {', '.join(origins)} ops.", status=422
+                )
+            if op["op_id"] in seen:
+                skipped.append(op["op_id"])
+                continue
+            doc = design_ops.apply(doc, op)
+        except design_ops.OpRefused as err:
+            raise StudioError(err.code, str(err)) from err
+        seen.add(op["op_id"])
+        added.append(op)
+    revision = current.get("revision", 0)
+    if not added and cursor == len(ops):
+        return _post_result(current, revision, len(ops), skipped)
+    log = [*kept, *added]
+    oplog.write_log(lot, log)
+    updated = {
+        **current,
+        "revision": revision + 1,
+        "draft": doc,
+        "oplog_count": len(log),
+        "oplog_base": base,
+        "oplog_head": oplog.digest(doc),
+    }
+    save_state(lot, updated)
+    return _post_result(updated, revision + 1, len(log), skipped)
+
+
+def _post_result(current: dict, revision: int, cursor: int, skipped: list[str]) -> dict:
+    return {
+        "revision": revision,
+        "cursor": cursor,
+        "engine_values": {},
+        "checks": _checks_status(current),
+        "skipped": skipped,
+    }
+
+
+def _fold(base: dict, ops: list[dict]) -> dict:
+    doc = base
+    for op in ops:
+        doc = design_ops.apply(doc, op)
+    return doc
