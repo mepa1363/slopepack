@@ -1,7 +1,7 @@
 # Yard Designer M5 verification (Paint and Draw)
 
 Three PRs, none merged: M5-03 #189 (on main), M5-01 #190 (on main), M5-02 (on M5-03 and M5-01; it also holds the merge of #190). The owner merges.
-M2 (scene, cameras, HUD) was not available (`gh pr list --search "M2-"` showed none open), so everything that needs it is **blocked**, not stubbed. Main's CI was still running when this started (no run red).
+M2 (scene, cameras, HUD) was not available (`gh pr list --search "M2-"` showed only the M2-00 prep PR #191, no scene, camera or HUD), so everything that needs it is **blocked**, not stubbed. Main's CI was still running when this started (no run red).
 
 ## Built
 
