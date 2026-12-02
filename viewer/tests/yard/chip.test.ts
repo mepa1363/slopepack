@@ -40,3 +40,34 @@ test("a length with sigma uses ± and the measured badge; the popover lists prov
 test("an unrecognised status is an error, not a default badge", () => {
   assert.throws(() => chipModel({ v: 1, status: "guess", unit: "m" } as never));
 });
+
+test("badge and popover agree: an unknown value shows ? in both, a preview says Checking…", () => {
+  const u = chipModel({ v: null, status: "designed", unit: "m³", reason: "No ground data here." });
+  assert.equal(u.badge.letter, "?");
+  assert.equal(u.popover[0].value, u.badge.words);
+  const p = chipModel({ v: 3.6, lo: 3.1, hi: 4.1, status: "designed", unit: "m³" }, { preview: true });
+  assert.equal(p.popover[0].value, p.badge.words);
+});
+
+test("a preview with no value is not drawn as a preview: it is unknown, never ~", () => {
+  const c = chipModel({ v: null, status: "designed", unit: "m³", reason: "No ground data here." }, { preview: true });
+  assert.equal(c.badge.letter, "?");
+  assert.equal(c.italic, false);
+  assert.ok(!c.text.startsWith("~"));
+});
+
+test("a known value cannot carry the status unknown; NaN and undefined are unknown, no range beside them", () => {
+  assert.throws(() => chipModel({ v: 3.6, lo: 3.1, hi: 4.1, status: "unknown", unit: "m³" }));
+  const c = chipModel({ v: Number.NaN, lo: 3.1, hi: 4.1, status: "designed", unit: "m³", reason: "No ground data here." });
+  assert.ok(c.text.includes("No ground data here.") && !c.text.includes("3.1"));
+});
+
+test("a height with no sigma says so; it is never a bare height", () => {
+  const c = chipModel({ v: 2.4, status: "measured", unit: "m" });
+  assert.notEqual(c.text, "2.40 m");
+  assert.ok(c.text.startsWith("2.40 m"));
+});
+
+test("an area reads whole square metres", () => {
+  assert.equal(chipModel({ v: 24.4, status: "designed", unit: "m²" }).text, "24 m²");
+});

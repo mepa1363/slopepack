@@ -1,6 +1,7 @@
 // CSS2D labels (spec §8.6): DOM text pinned to three.js positions, so it stays crisp and
-// selectable. Lazy: import it with the first label, not in the first-frame chunk.
-import * as THREE from "three";
+// selectable. Import it with the first label. (CSS2DRenderer is ~1 kB gzip and the studio build
+// groups all of `three/` into one chunk, so it is not separately lazy.)
+import type * as THREE from "three";
 import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 
 export interface LabelLayer {
@@ -17,6 +18,7 @@ export function createLabelLayer(parent: HTMLElement): LabelLayer {
   dom.className = "yard-labels";
   dom.style.cssText = "position:absolute;inset:0;pointer-events:none;overflow:hidden";
   parent.appendChild(dom);
+  renderer.setSize(parent.clientWidth, parent.clientHeight);
   const objects = new Set<CSS2DObject>();
   return {
     add(element, at) {

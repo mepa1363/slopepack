@@ -12,3 +12,14 @@ def test_the_mounted_chip_reads_and_looks_as_specified() -> None:
     designed, previewed = data["out"]
     assert designed == {"text": "3.6 m³ (3.1–4.1)", "badge": "D", "italic": "normal"}
     assert previewed == {"text": "~3.6 m³", "badge": "~", "italic": "italic"}
+    assert data["label"] == "Your design: 3.6 m³ (3.1–4.1)"
+    assert (data["closed"], data["open"]) == ("false", "true")
+    assert data["popover"] == [
+        "Status",
+        "Your design",
+        "Source",
+        "Design",
+        "Method",
+        "cut and fill",
+    ]
+    assert data["controls"] is True

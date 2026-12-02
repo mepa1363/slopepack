@@ -1,15 +1,15 @@
 // The TruthChip's content (spec §11, M2-07): text, badge, style and popover rows from one quantity.
 // Pure, so the strings are unit-tested; TruthChip.tsx only draws what this returns.
 import * as copy from "./copy.ts";
-import { statusBadge, type Badge } from "./badges.ts";
-import { areaInt, chipRange, height1, heightSigma, preview, volume } from "./format.ts";
+import { statusBadge, type Badge, type Status } from "./badges.ts";
+import { areaInt, chipRange, heightSigma, preview, volume } from "./format.ts";
 
 export interface ChipQuantity {
   v: number | null;
   lo?: number | null;
   hi?: number | null;
   sigma?: number | null;
-  status: string;
+  status: Status;
   unit: "m³" | "m" | "m²";
   reason?: string;
   prov?: string[];
@@ -24,23 +24,32 @@ export interface ChipModel {
   popover: { label: string; value: string }[];
 }
 
+const isKnown = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
+
 function valueText(q: ChipQuantity): string {
   switch (q.unit) {
-    case "m³": return q.v === null ? volume(null, q.reason) : `${volume(q.v)} ${chipRange(q.lo, q.hi)}`;
-    case "m²": return areaInt(q.v, q.reason);
-    case "m": return q.sigma !== undefined ? heightSigma(q.v, q.sigma, q.reason) : height1(q.v, q.reason);
+    case "m³": return isKnown(q.v) ? `${volume(q.v)} ${chipRange(q.lo, q.hi)}` : volume(null, q.reason);
+    case "m²": return areaInt(isKnown(q.v) ? q.v : null, q.reason);
+    case "m": return heightSigma(isKnown(q.v) ? q.v : null, q.sigma, q.reason); // a height always shows ±, or says it is missing
   }
 }
 
 export function chipModel(q: ChipQuantity, options: { preview?: boolean } = {}): ChipModel {
-  const known = q.v !== null && Number.isFinite(q.v);
-  const showPreview = options.preview === true && known;
-  const status = known ? q.status : "unknown";
-  const badge = statusBadge(showPreview ? "preview" : status);
-  if (!showPreview) statusBadge(q.status); // an unrecognised status is an error even when unknown hides it
-  const text = showPreview ? preview(q.unit === "m³" ? volume(q.v) : valueText(q)) : valueText(q);
-  const popover = [{ label: copy.chipLabelStatus, value: statusBadge(q.status).words }];
+  statusBadge(q.status); // an unrecognised status is an error, whatever the value
+  const known = isKnown(q.v);
+  if (known && q.status === "unknown") throw new Error("a value cannot carry the status unknown");
+  // One effective status feeds both the badge and the popover, so they cannot disagree.
+  const effective = !known ? "unknown" : options.preview === true ? "preview" : q.status;
+  const badge = statusBadge(effective);
+  const showPreview = effective === "preview";
+  const text = showPreview ? preview(valueTextForPreview(q)) : valueText(q);
+  const popover = [{ label: copy.chipLabelStatus, value: badge.words }];
   if (q.prov?.length) popover.push({ label: copy.chipLabelSource, value: q.prov.join("; ") });
   if (q.method) popover.push({ label: copy.chipLabelMethod, value: q.method });
   return { text, badge, italic: showPreview, popover };
+}
+
+/** A preview shows the value alone (no range): the range is not final until the check finishes. */
+function valueTextForPreview(q: ChipQuantity): string {
+  return q.unit === "m³" ? volume(q.v) : valueText(q);
 }

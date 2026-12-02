@@ -217,3 +217,5 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
   (P4 re-sampled it; keeping the old value would be false precision on a new place). The checks sample the ground themselves. The parity test
   (`tests/studio/test_chat_p4_goldens.py`) sets sigma and `tombstones` aside; everything else, and
   every reply sentence, is identical to the P4 goldens.
+
+**M2-07 notes (labels, TruthChip).** `chip-model.ts` holds every string (tested); `TruthChip.tsx` draws it (mounted and clicked in headless Chromium); `render/labels.ts` is the CSS2D layer, untested and not wired into Studio; styles come with tokens.css (M2-10). A known value cannot carry status `unknown`; one effective status feeds badge and popover. Open: UI guide §6.1 says chip heights use 1 decimal but the M2-12 formatter gives `2.40 ± 0.15 m` (spec §11: ± sigma) — owner to settle; the popover lacks date and sigma rows (needs a date field in the quantity); the "checking…/checked" state line is M2-10; `statusBadge` throws on a bad engine status, so wiring needs an error boundary. CSS2DRenderer lands in the shared `three` chunk (about 1 kB gzip).
