@@ -243,3 +243,12 @@ def test_engine_values_in_the_shared_fixtures_are_current_and_preview_tolerance_
         got = cut_fill_design(surface, out.design, out.role)
         assert abs(got.cut - fx["expected"]["engine_cut_m3"]) < tol["exact"]
         assert abs(got.fill - fx["expected"]["engine_fill_m3"]) < tol["exact"]
+
+
+def test_a_batter_that_never_daylights_makes_cut_fill_unknown():
+    fx = load("batter_steep.json")
+    grid = grid_of(fx)
+    surface = surface_of(fx, grid)
+    out = rasterize_stamps(surface.z, grid, specs_of(fx))
+    got = cut_fill_design(surface, out.design, out.role, out.daylit)
+    assert got.cut is None and got.fill is None and "does not meet" in got.reason

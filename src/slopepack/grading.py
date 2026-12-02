@@ -165,7 +165,9 @@ def rasterize_stamps(existing: np.ndarray, grid: Grid, specs: list[TerraceSpec])
     return Rasterized(design=design, role=role, owner=owner, daylit=daylit)
 
 
-def cut_fill_design(surface: Surface, design: np.ndarray, role: np.ndarray) -> VolumeResult:
+def cut_fill_design(
+    surface: Surface, design: np.ndarray, role: np.ndarray, daylit: list[bool] | None = None
+) -> VolumeResult:
     """Cut and fill of a design raster against the existing surface, with 2-sigma ranges.
 
     Reuses the engine's volume method (`design.volume_result`, the one `design.cut_fill` runs
@@ -174,6 +176,12 @@ def cut_fill_design(surface: Surface, design: np.ndarray, role: np.ndarray) -> V
     """
     if design.shape != surface.z.shape or role.shape != design.shape:
         raise ValueError("design, role and surface must share one grid")
+    if daylit is not None and not all(daylit):
+        # a batter that never meets the ground would understate both volumes: say unknown
+        return VolumeResult(
+            None, None, None, None, None, None, 0.0, 0.0, 0.0,
+            reason="a batter does not meet the existing ground inside the grid",
+        )  # fmt: skip
     rows, cols = np.nonzero(role == ROLE_DESIGNED)
     concept = int((role == ROLE_CONCEPT).sum())
     if rows.size == 0:
