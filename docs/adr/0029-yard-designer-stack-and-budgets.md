@@ -109,6 +109,35 @@ Backend default: **not decided.** On an Apple M1 laptop (headed, real GPU) WebGP
 than the WebGL 2 backend at any load tried (see `docs/verification/yard-bakeoff.md`), so there is
 no evidence against `auto` so far. The rule is "on any test phone", so the phone runs still decide.
 
+### M1 decisions (owner delegated: start M1, 2026-12-02)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D10 | **Options stay tags on items** (the existing `option` field and `Draft.options: dict[Slot, Label]`), not separate branches. There is one linear op log with global undo. `set_option` ops (`create`, `rename`, `copy`, `delete`) edit the slots, and the client function `optionView(doc, slot)` is the "branch". Spec §4.1 and §4.4 are edited to match (no per-option op cursors). | P2 and P4 already store `option` on every feature and object, and ADR 0028's summary reads it. Separate branches would need a second history model and a migration of built work for no user-visible gain. |
+| D11 | `POST /projects/<id>/design/ops` **does not run checks** (they take seconds). It returns `checks` with status `stale` and `engine_values: {}`. The Recalculate job stays. The body may carry `base_cursor` for undo and redo: the log is truncated to it, then the ops are appended. | A 300 ms autosave cannot wait for the engine. Checks stay the engine's job and are never guessed. |
+| D12 | The project-wide `revision` is reused. A stale write returns 409 `{code: "stale_revision", current: <n>}` (`StudioError` gains `extra`). A `busy` 409 (the lot writer is contended) is a different code and is retried without a rebase. | One revision counter means one rule for every writer (ADR 0017). |
+| D13 | **No new runtime validator dependency.** A hand-written JSON Schema subset validator in TypeScript (`viewer/src/yard/doc/validate.ts`) checks ops. A test fails when the schema uses a keyword outside the supported subset. `json-schema-to-typescript` 16.0.0 and `datamodel-code-generator` 0.107.0 are pinned exactly as dev dependencies. | Keeps the initial bundle small and the validator auditable. Pydantic validates in Python. |
+| D14 | Every id is 32 hex (`^[a-f0-9]{32}$`), minted by the client. Ops carry `op_id` (dedupe), `origin` (`hand`, `chat`, `template`, `migration`), `at` (`YYYY-MM-DD`, so apply is deterministic) and `note` (becomes `provenance.method`). The union is named `DesignOp`; `EditOp` stays the chat union in `editops.py`. | Same id shape as features and objects. A deterministic apply is what makes the Python and TypeScript parity test possible. |
+| D15 | Draft v3 has a top-level `tombstones: [Identifier]`. A removed id is listed there and is never reused. The M1-07 parity check against the P4 results excludes `tombstones`. | Spec §4.3 requires removal to leave a tombstone. P4 removed objects without one. |
+
+Schema notes (M1-01): the schema is `schema/design_ops.schema.json`. Every object has
+`additionalProperties: false`, except the two maps `Values` (parameter name to `Value`) and
+`id_map` (copied id to new id). The `paint` op names its class `paint_class`, because `class` is a
+reserved word in the generated code. Date patterns use `[0-9]`, because `\d` matches more digits in
+Python than in JavaScript.
+
+Apply notes (M1-03): `design_ops.apply` and `applyOp` refuse the same ops with the same codes. The
+Python side also runs `Draft.model_validate` on the result as a backstop, which adds the list caps
+(for example 100 objects, 2000 plants) and the footprint-versus-size check. To keep the TypeScript
+preview from accepting what the server refuses, both sides enforce the coordinate bounds, the
+`level_m` range, "a bed and its plants stay in one option", and "a new size needs the new
+footprint in the same op" (`length_m`, `width_m` and `diameter_m` change only together with
+`geometry_projected`). The chat grounding check in `validate` only requires that `text` is present
+(and refuses `src: "user"` from chat). The full ADR 0025 rule (the number appears in the user's
+words) stays in `editops.py`/`grounding.py`, and the M1-07 compile step is where it is enforced.
+`engine` and `text` sources are stored as `user-set` params. A paint stroke is refused
+`not_implemented` until M5.
+
 ## Unfreezing schedule (ADR 0021 boundary)
 
 | Module | Unfreezes in | Why |
@@ -147,3 +176,21 @@ Each unfreeze edits `tests/test_frozen_boundary.py` in the same PR and cites thi
   direction has a negative north component and a positive up component.
 - `tests/yard/test_assets_manifest.py`: every shipped asset has a CC0 licence, its sha256 and
   bytes match, and its textures are KTX2 within the size limit.
+
+### M1-07 notes: chat compiles to design ops
+
+- `chat.compile_resolved` turns the resolved chat operations of one message into one `batch` with
+  origin `chat`; `design_ops.apply` makes the draft. `editops.py`, `grounding.py` and `resolve()` are
+  unchanged. The checked publish path (`edit_objects`) still writes the draft, undo stack and
+  checks; the batch is then appended to the log (`design.append_chat_batch`) only when
+  base + log + batch reproduces the stored draft exactly. Otherwise the log restarts (ADR 0030).
+- A size the user wrote is `src: "text"` with the user's words in `text`; an engine fact is
+  `src: "engine"`; a default stays `default`. Chat never emits `src: "user"`.
+- Two schema/apply changes were needed so the P4 method text survives: `Note` allows 400 characters
+  (was 200), and an `update` that carries a `note` sets `provenance.method` and `acquired` (Python
+  and TypeScript, one new parity step).
+- Known difference from P4: an op carries no ground sigma, so an added object's
+  `provenance.sigma_v_m` is null, and an `update` that changes `geometry_projected` sets it to null
+  (P4 re-sampled it; keeping the old value would be false precision on a new place). The checks sample the ground themselves. The parity test
+  (`tests/studio/test_chat_p4_goldens.py`) sets sigma and `tombstones` aside; everything else, and
+  every reply sentence, is identical to the P4 goldens.

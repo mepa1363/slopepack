@@ -1,0 +1,43 @@
+{
+  "at": "2026-12-01",
+  "op": "batch",
+  "op_id": "00000000000000000000000000000002",
+  "ops": [
+    {
+      "at": "2026-12-01",
+      "geometry_projected": {
+        "coordinates": [
+          [
+            [
+              705023.2,
+              5659030.6
+            ],
+            [
+              705023.2,
+              5659035.4
+            ],
+            [
+              705026.8,
+              5659035.4
+            ],
+            [
+              705026.8,
+              5659030.6
+            ],
+            [
+              705023.2,
+              5659030.6
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "id": "dddddddddddddddddddddddddddddddd",
+      "note": "Placed on the terrain by clicking in Studio. Footprint from named default dimensions; no dimension was typed or measured. sigma_v_m is the vertical sigma of the ground under it.",
+      "op": "update",
+      "op_id": "00000000000000000000000000000001",
+      "origin": "chat"
+    }
+  ],
+  "origin": "chat"
+}

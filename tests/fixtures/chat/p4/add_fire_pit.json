@@ -1,0 +1,227 @@
+{
+  "objects": [
+    {
+      "geometry_projected": {
+        "coordinates": [
+          [
+            [
+              705023.2,
+              5659027.6
+            ],
+            [
+              705023.2,
+              5659032.4
+            ],
+            [
+              705026.8,
+              5659032.4
+            ],
+            [
+              705026.8,
+              5659027.6
+            ],
+            [
+              705023.2,
+              5659027.6
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "heading_deg": 0.0,
+      "id": "dddddddddddddddddddddddddddddddd",
+      "kind": "deck",
+      "option": "A",
+      "params": {
+        "length_m": {
+          "source": "default",
+          "value": 4.8
+        },
+        "rail": {
+          "source": "default",
+          "value": true
+        },
+        "rail_height_m": {
+          "source": "default",
+          "value": 0.9
+        },
+        "top_m_above_ground": {
+          "source": "default",
+          "value": 0.6
+        },
+        "width_m": {
+          "source": "default",
+          "value": 3.6
+        }
+      },
+      "provenance": {
+        "acquired": "2026-12-01",
+        "method": "Placed on the terrain by clicking in Studio. Footprint from named default dimensions; no dimension was typed or measured. sigma_v_m is the vertical sigma of the ground under it.",
+        "sigma_v_m": 0.026,
+        "source": "studio",
+        "status": "designed"
+      },
+      "status": "designed"
+    },
+    {
+      "geometry_projected": {
+        "coordinates": [
+          [
+            [
+              705027.4666235696,
+              5659032.949935354
+            ],
+            [
+              705027.4570162098,
+              5659032.852390193
+            ],
+            [
+              705027.4285633359,
+              5659032.758593638
+            ],
+            [
+              705027.3823583757,
+              5659032.6721502375
+            ],
+            [
+              705027.3201769602,
+              5659032.596381964
+            ],
+            [
+              705027.2444086861,
+              5659032.534200548
+            ],
+            [
+              705027.1579652858,
+              5659032.487995588
+            ],
+            [
+              705027.0641687306,
+              5659032.459542714
+            ],
+            [
+              705026.9666235696,
+              5659032.449935354
+            ],
+            [
+              705026.8690784086,
+              5659032.459542714
+            ],
+            [
+              705026.7752818534,
+              5659032.487995588
+            ],
+            [
+              705026.6888384531,
+              5659032.534200548
+            ],
+            [
+              705026.613070179,
+              5659032.596381964
+            ],
+            [
+              705026.5508887635,
+              5659032.6721502375
+            ],
+            [
+              705026.5046838033,
+              5659032.758593638
+            ],
+            [
+              705026.4762309294,
+              5659032.852390193
+            ],
+            [
+              705026.4666235696,
+              5659032.949935354
+            ],
+            [
+              705026.4762309294,
+              5659033.047480515
+            ],
+            [
+              705026.5046838033,
+              5659033.14127707
+            ],
+            [
+              705026.5508887635,
+              5659033.227720471
+            ],
+            [
+              705026.613070179,
+              5659033.303488744
+            ],
+            [
+              705026.6888384531,
+              5659033.36567016
+            ],
+            [
+              705026.7752818534,
+              5659033.41187512
+            ],
+            [
+              705026.8690784086,
+              5659033.4403279945
+            ],
+            [
+              705026.9666235696,
+              5659033.449935354
+            ],
+            [
+              705027.0641687306,
+              5659033.4403279945
+            ],
+            [
+              705027.1579652858,
+              5659033.41187512
+            ],
+            [
+              705027.2444086861,
+              5659033.36567016
+            ],
+            [
+              705027.3201769602,
+              5659033.303488744
+            ],
+            [
+              705027.3823583757,
+              5659033.227720471
+            ],
+            [
+              705027.4285633359,
+              5659033.14127707
+            ],
+            [
+              705027.4570162098,
+              5659033.047480515
+            ],
+            [
+              705027.4666235696,
+              5659032.949935354
+            ]
+          ]
+        ],
+        "type": "Polygon"
+      },
+      "heading_deg": 0.0,
+      "id": "cccccccccccccccccccccccccccccccc",
+      "kind": "fire_pit",
+      "option": "A",
+      "params": {
+        "diameter_m": {
+          "source": "default",
+          "value": 1.0
+        }
+      },
+      "provenance": {
+        "acquired": "2026-12-01",
+        "method": "Placed from a chat request. Footprint from named default dimensions; nothing was measured.",
+        "sigma_v_m": 0.026,
+        "source": "studio",
+        "status": "designed"
+      },
+      "status": "designed"
+    }
+  ],
+  "text": "I added Fire pit 2 to Deck: 1.00 m across (default sizes). Checks: 2 pass, 0 fail, 3 unknown. fire_pit_clear_of_house is unknown: I do not have that rule (fire_pit.min_clearance_to_house_m is a placeholder). fire_pit_clear_of_fence is unknown: I do not have that rule (fire_pit.min_clearance_to_fence_m is a placeholder)."
+}

@@ -241,6 +241,8 @@ def update_object(
 def remove_object(lot: LotPaths, job: Job, expected: int, object_id: str) -> dict:
     def change(draft: Draft, _surface) -> Draft:
         _find(draft, object_id)
+        if any(p.bed_id == object_id for p in draft.plants):
+            raise StudioError("bed_in_use", "Remove the plants in this bed first.", status=409)
         keep = [o.model_dump(mode="json") for o in draft.objects if o.id != object_id]
         return Draft.model_validate({**draft.model_dump(mode="json"), "objects": keep})
 

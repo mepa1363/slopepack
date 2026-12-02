@@ -73,6 +73,6 @@ def test_the_key_is_not_written_anywhere_in_the_repository() -> None:
         str(p)
         for pattern in ("src/**/*.py", "tests/**/*.py", "tests/fixtures/chat/*", "docs/**/*.md")
         for p in root.glob(pattern)
-        if "sk-ant-" in p.read_text() and p.name != "test_llm.py"
+        if p.is_file() and "sk-ant-" in p.read_text() and p.name != "test_llm.py"
     ]
     assert hits == []
