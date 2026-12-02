@@ -20,8 +20,11 @@ from dataclasses import dataclass
 from typing import Literal
 
 import numpy as np
+from shapely.geometry import LineString, Polygon
 
-from slopepack.design import Surface, VolumeResult, volume_result
+from slopepack.design import Surface, VolumeResult, WallResult, volume_result, wall_heights
+from slopepack.options import Terrace, Wall
+from slopepack.rules_model import RuleValue
 
 Role = Literal["designed", "concept"]
 ROLE_INHERITED, ROLE_DESIGNED, ROLE_CONCEPT = 0, 1, 2
@@ -197,3 +200,69 @@ def cut_fill_design(
         )
     result.details["concept_cells"] = float(concept)
     return result
+
+
+# --- walls (M3-05) -------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DerivedWall:
+    id: str  # "<stamp id>:e<edge index>"; derived, never stored in the document
+    line: list[Point]
+
+
+def terrace_walls(spec: TerraceSpec) -> list[DerivedWall]:
+    """The wall edges of a terrace as wall lines."""
+    edges = _edge_letters(spec)
+    n = len(spec.ring)
+    return [
+        DerivedWall(f"{spec.id}:e{i}", [spec.ring[i], spec.ring[(i + 1) % n]])
+        for i in range(n)
+        if edges[i] == "w"
+    ]
+
+
+WALL_LABEL_FAIL = "needs a permit / professional review"
+
+
+@dataclass(frozen=True)
+class WallReport:
+    result: WallResult  # heights from design.wall_heights, the engine method
+    status: Literal["pass", "fail", "unknown"]
+    label: str | None  # shown on a fail
+    reason: str
+    rule_status: str  # confirmed | default | placeholder, shown next to the chip
+    rule_value_m: float
+
+
+def wall_report(
+    surface: Surface, line: list[Point], terraces: list[TerraceSpec], rule: RuleValue
+) -> WallReport:
+    """Height of one wall against `retaining_wall.permit_height_m`.
+
+    Heights are the engine's `design.wall_heights` (the step between the two sides, with a
+    2-sigma range). `pass` only when even the upper bound is under the threshold, `fail` only
+    when even the lower bound reaches it; anything else, and any placeholder rule, is `unknown`.
+    Concept terraces are excluded from checks.
+    """
+    options = [
+        Terrace(t.id, i, "A", t.level_m, "lawn", Polygon(t.ring))
+        for i, t in enumerate(terraces)
+        if t.role == "designed"
+    ]
+    wall = Wall("wall", 0, "A", "retaining", LineString(line))
+    result = wall_heights(surface, wall, options, None, rule.value)
+    if rule.status == "placeholder":
+        return WallReport(
+            result, "unknown", None, "the permit height rule is a placeholder; not confirmed",
+            rule.status, rule.value,
+        )  # fmt: skip
+    if result.permit is None:
+        return WallReport(
+            result, "unknown", None, result.reason or "unknown", rule.status, rule.value
+        )
+    if result.permit:
+        return WallReport(
+            result, "fail", WALL_LABEL_FAIL, result.reason or "", rule.status, rule.value
+        )
+    return WallReport(result, "pass", None, result.reason or "", rule.status, rule.value)

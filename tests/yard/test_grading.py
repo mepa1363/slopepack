@@ -252,3 +252,53 @@ def test_a_batter_that_never_daylights_makes_cut_fill_unknown():
     out = rasterize_stamps(surface.z, grid, specs_of(fx))
     got = cut_fill_design(surface, out.design, out.role, out.daylit)
     assert got.cut is None and got.fill is None and "does not reach" in got.reason
+
+    assert got.cut is None and got.fill is None and "does not meet" in got.reason
+
+
+def _rule(status: str = "default", value: float = 1.2):
+    from slopepack.rules_model import RuleValue
+
+    return RuleValue(value=value, status=status, source="test")
+
+
+def _terraces_at(fx: dict, level: float) -> list[TerraceSpec]:
+    s = specs_of(fx)[0]
+    return [TerraceSpec(id=s.id, ring=s.ring, level_m=level, role=s.role, edges=s.edges)]
+
+
+def test_wall_height_and_permit_rule_pass_then_fail():
+    from slopepack.grading import wall_report
+
+    fx = load("wall_plane.json")
+    surface = surface_of(fx, grid_of(fx))
+    line = [tuple(p) for p in fx["wall_line"]]
+    for case in fx["cases"]:
+        rep = wall_report(surface, line, _terraces_at(fx, case["level_m"]), _rule())
+        assert abs(rep.result.max_height - case["height_m"]) < 1e-9
+        assert rep.status == case["status"]
+        assert rep.rule_status == "default"
+        if "label" in case:
+            assert rep.label == case["label"]
+
+
+def test_placeholder_rule_never_passes():
+    from slopepack.grading import wall_report
+
+    fx = load("wall_plane.json")
+    surface = surface_of(fx, grid_of(fx))
+    line = [tuple(p) for p in fx["wall_line"]]
+    rep = wall_report(surface, line, _terraces_at(fx, 1.0), _rule("placeholder"))
+    assert rep.status == "unknown" and "placeholder" in rep.reason
+
+
+def test_terrace_wall_edges_become_derived_walls():
+    from slopepack.grading import terrace_walls
+
+    fx = load("wall_plane.json")
+    spec = _terraces_at(fx, 1.0)[0]
+    walls = terrace_walls(spec)
+    assert [w.id for w in walls] == ["t1:e0", "t1:e1", "t1:e2", "t1:e3"]
+    assert walls[0].line == [(-4, 0), (4, 0)]
+    batter = TerraceSpec(id="t1", ring=spec.ring, level_m=1.0, edges="bwbw")
+    assert [w.id for w in terrace_walls(batter)] == ["t1:e1", "t1:e3"]
