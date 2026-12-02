@@ -57,6 +57,11 @@ class MultiPolygon(Request):
     coordinates: Annotated[list[list[Line]], Field(min_length=1, max_length=50)]
 
 
+class PointGeometry(Request):
+    type: Literal["Point"]
+    coordinates: Point
+
+
 class LineString(Request):
     type: Literal["LineString"]
     coordinates: Line
@@ -166,33 +171,135 @@ class DraftV1(_DraftBody):
     version: Literal[1] = 1
 
 
-class Draft(_DraftBody):
-    version: Literal[2] = 2
+class _DraftV2Body(_DraftBody):
     objects: list[DraftObject] = Field(default_factory=list, max_length=100)
+
+    def _id_problems(self) -> list[str]:
+        ids = [*(f.id for f in self.features), *(o.id for o in self.objects)]
+        problems = []
+        if len(set(ids)) != len(ids):
+            problems.append("Each feature and object needs a unique ID.")
+        if any(f.option is not None and f.option not in self.options for f in self.features):
+            problems.append("Each design feature must belong to an alternative in this draft.")
+        if any(o.option not in self.options for o in self.objects):
+            problems.append("Each object must belong to an alternative in this draft.")
+        return problems
+
+
+class DraftV2(_DraftV2Body):
+    """The version 2 draft (ADR 0023). Kept so version 2 files migrate and so version 3 files are
+    refused loudly by code that only knows version 2."""
+
+    version: Literal[2] = 2
+
+    @model_validator(mode="after")
+    def unique_ids(self) -> "DraftV2":
+        if problems := self._id_problems():
+            raise ValueError(problems[0])
+        return self
+
+
+class Stamp(Request):
+    """A grading primitive (spec 5). Only the terrace exists in M1; its one param is `level_m`."""
+
+    id: Identifier
+    kind: Literal["terrace"]
+    option: Slot
+    geometry_projected: Polygon
+    params: dict[str, dict]
+    status: Literal["designed"] = "designed"
+    provenance: design_objects.ObjectProvenance
+
+    @model_validator(mode="after")
+    def validate_stamp(self) -> "Stamp":
+        entry = self.params.get("level_m")
+        if set(self.params) != {"level_m"}:
+            raise ValueError("A terrace stamp has exactly one param, `level_m`.")
+        if (
+            not isinstance(entry, dict)
+            or set(entry) != {"value", "source"}
+            or entry["source"] not in design_objects.SOURCES
+            or isinstance(entry["value"], bool)
+            or not isinstance(entry["value"], (int, float))
+            or not -1000 < entry["value"] < 10_000
+        ):
+            raise ValueError("A terrace stamp `level_m` must be {value, source} with a number.")
+        _coordinates_are_projected(self.geometry_projected.coordinates)
+        return self
+
+
+class Plant(Request):
+    """One plant: a species at a point, optionally in a planting bed (ADR 0029 D2)."""
+
+    id: Identifier
+    option: Slot
+    species: Annotated[str, Field(min_length=1, max_length=80)]
+    geometry_projected: PointGeometry
+    bed_id: Identifier | None = None
+    params: dict[str, dict] = Field(default_factory=dict)
+    status: Literal["designed"] = "designed"
+    provenance: design_objects.ObjectProvenance
+
+    @model_validator(mode="after")
+    def validate_plant(self) -> "Plant":
+        _coordinates_are_projected([[self.geometry_projected.coordinates]])
+        return self
+
+
+class Paint(Request):
+    """Reference to the paint raster: its hash, its classes and its cell size."""
+
+    raster_sha256: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+    classes: Annotated[
+        list[Annotated[str, Field(pattern=r"^[a-z_]{1,40}$")]], Field(min_length=1, max_length=32)
+    ]
+    cell_m: Literal[0.1] = 0.1
+
+
+class Draft(_DraftV2Body):
+    version: Literal[3] = 3
+    stamps: list[Stamp] = Field(default_factory=list, max_length=100)
+    plants: list[Plant] = Field(default_factory=list, max_length=2000)
+    paint: Paint | None = None
+    tombstones: list[Identifier] = Field(default_factory=list, max_length=5000)
 
     @model_validator(mode="after")
     def unique_ids(self) -> "Draft":
-        ids = [*(f.id for f in self.features), *(o.id for o in self.objects)]
-        if len(set(ids)) != len(ids):
-            raise ValueError("Each feature and object needs a unique ID.")
-        if any(f.option is not None and f.option not in self.options for f in self.features):
-            raise ValueError("Each design feature must belong to an alternative in this draft.")
-        if any(o.option not in self.options for o in self.objects):
-            raise ValueError("Each object must belong to an alternative in this draft.")
+        problems = self._id_problems()
+        live = [
+            *(f.id for f in self.features),
+            *(o.id for o in self.objects),
+            *(s.id for s in self.stamps),
+            *(p.id for p in self.plants),
+        ]
+        if len(set(live)) != len(live):
+            problems = problems or ["Each feature, object, stamp and plant needs a unique ID."]
+        if any(s.option not in self.options for s in self.stamps):
+            problems.append("Each stamp must belong to an alternative in this draft.")
+        if any(p.option not in self.options for p in self.plants):
+            problems.append("Each plant must belong to an alternative in this draft.")
+        beds = {o.id for o in self.objects if o.kind == "planting"}
+        if any(p.bed_id is not None and p.bed_id not in beds for p in self.plants):
+            problems.append("A plant's bed must be a planting bed in this draft.")
+        if len(set(self.tombstones)) != len(self.tombstones) or set(self.tombstones) & set(live):
+            problems.append("A removed ID stays removed: it is listed once and never in use.")
+        if problems:
+            raise ValueError(problems[0])
         return self
 
 
 def read_draft(raw: dict) -> Draft:
-    """A stored or received draft as version 2. Version 1 is migrated; other versions refused."""
+    """A stored or received draft as version 3. Versions 1 and 2 are migrated; others refused."""
     version = raw.get("version")
     if version == 1:
         DraftV1.model_validate(raw)
-        return Draft.model_validate(migrate_draft_dict(raw))
-    if version != 2:
+    elif version == 2:
+        DraftV2.model_validate(raw)
+    elif version != 3:
         raise StudioError(
-            "draft_version", f"This draft is version {version}; Studio reads 1 and 2."
+            "draft_version", f"This draft is version {version}; Studio reads 1, 2 and 3."
         )
-    return Draft.model_validate(raw)
+    return Draft.model_validate(migrate_draft_dict(raw))
 
 
 def options_signature(lot: LotPaths) -> str | None:

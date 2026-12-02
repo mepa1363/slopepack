@@ -1,0 +1,224 @@
+{
+  "version": 2,
+  "units": "m",
+  "crs": "EPSG:2955",
+  "vertical_datum": "CGVD2013",
+  "options": {
+    "A": "Patio",
+    "B": "Spare"
+  },
+  "features": [
+    {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "terrace",
+      "option": "A",
+      "material": "patio",
+      "level_m": 1000.7,
+      "geometry_projected": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              705002.0,
+              5659022.0
+            ],
+            [
+              705012.0,
+              5659022.0
+            ],
+            [
+              705012.0,
+              5659030.0
+            ],
+            [
+              705002.0,
+              5659030.0
+            ],
+            [
+              705002.0,
+              5659022.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cccccccccccccccccccccccccccccccc",
+      "kind": "wall",
+      "option": "A",
+      "material": "block",
+      "level_m": null,
+      "geometry_projected": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            705012.0,
+            5659022.0
+          ],
+          [
+            705012.0,
+            5659030.0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "kind": "keep",
+      "option": null,
+      "material": "house",
+      "level_m": null,
+      "geometry_projected": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              705020.0,
+              5659022.0
+            ],
+            [
+              705030.0,
+              5659022.0
+            ],
+            [
+              705030.0,
+              5659030.0
+            ],
+            [
+              705020.0,
+              5659030.0
+            ],
+            [
+              705020.0,
+              5659022.0
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "objects": [
+    {
+      "id": "dddddddddddddddddddddddddddddddd",
+      "kind": "deck",
+      "option": "A",
+      "heading_deg": 0.0,
+      "geometry_projected": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              705023.2,
+              5659022.6
+            ],
+            [
+              705023.2,
+              5659027.4
+            ],
+            [
+              705026.8,
+              5659027.4
+            ],
+            [
+              705026.8,
+              5659022.6
+            ],
+            [
+              705023.2,
+              5659022.6
+            ]
+          ]
+        ]
+      },
+      "params": {
+        "length_m": {
+          "value": 4.8,
+          "source": "default"
+        },
+        "width_m": {
+          "value": 3.6,
+          "source": "default"
+        },
+        "top_m_above_ground": {
+          "value": 0.6,
+          "source": "default"
+        },
+        "rail": {
+          "value": true,
+          "source": "default"
+        },
+        "rail_height_m": {
+          "value": 0.9,
+          "source": "default"
+        }
+      },
+      "status": "designed",
+      "provenance": {
+        "source": "studio",
+        "method": "fixture",
+        "acquired": "2026-12-01",
+        "status": "designed",
+        "sigma_v_m": 0.1
+      }
+    },
+    {
+      "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "kind": "planting",
+      "option": "A",
+      "heading_deg": 0.0,
+      "geometry_projected": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              705039.4,
+              5659023.5
+            ],
+            [
+              705039.4,
+              5659026.5
+            ],
+            [
+              705040.6,
+              5659026.5
+            ],
+            [
+              705040.6,
+              5659023.5
+            ],
+            [
+              705039.4,
+              5659023.5
+            ]
+          ]
+        ]
+      },
+      "params": {
+        "length_m": {
+          "value": 3.0,
+          "source": "default"
+        },
+        "width_m": {
+          "value": 1.2,
+          "source": "default"
+        },
+        "species_class": {
+          "value": "shrub",
+          "source": "default"
+        },
+        "mature_height_m": {
+          "value": 1.0,
+          "source": "default"
+        }
+      },
+      "status": "designed",
+      "provenance": {
+        "source": "studio",
+        "method": "fixture",
+        "acquired": "2026-12-01",
+        "status": "designed",
+        "sigma_v_m": 0.1
+      }
+    }
+  ]
+}
