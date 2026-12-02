@@ -18,7 +18,7 @@ import { createRenderer, rendererChoice, type RenderAdapter } from "../yard/rend
 import { createRecovery } from "./recovery";
 import { LAPTOP_DPR, PHONE_DPR, TIERS, chooseTier, createDprController } from "../yard/render/tiers";
 import { buildGpuTerrain } from "../yard/render/terrain";
-import { aimLight, localToUtc, sunDirection, toThreeDirection } from "../yard/render/sun";
+import { LOW_SUN_DEG, aimLight, localToUtc, sunDirection, toThreeDirection } from "../yard/render/sun";
 import { utm11nToLatLon } from "../yard/render/utm";
 import { createTimeBar } from "../yard/hud/timebar";
 import * as copy from "../yard/hud/copy";
@@ -140,6 +140,7 @@ export async function renderScene(
   // M2-05: the sun for the lot's own latitude and longitude, from the pack origin (EPSG:2955), with one
   // shadow map fitted to the parcel. Another coordinate system means no sun, said in words, never a guess.
   const sunLight = built.scene.children.find((c): c is THREE.DirectionalLight => c instanceof THREE.DirectionalLight);
+  const SUN_INTENSITY = sunLight?.intensity ?? 1.4;
   const sunOk = pack.origin.crs === "EPSG:2955" && sunLight !== undefined;
   let timeBar: ReturnType<typeof createTimeBar> | null = null;
   let applyInitialSun: () => void = () => {};
@@ -149,13 +150,22 @@ export async function renderScene(
     parcel.expandByVector(new THREE.Vector3(0, 8, 0)); // room for things that stand on the ground
     adapter.renderer.shadowMap.enabled = true;
     gpuTerrain.mesh.receiveShadow = true;
-    built.scene.traverse(o => { if (o instanceof THREE.Mesh && o !== gpuTerrain.mesh) { o.castShadow = true; o.receiveShadow = true; } });
+    // Solid lit things cast shadows (house, objects); translucent overlays, handles and markers do not.
+    built.scene.traverse(o => {
+      if (!(o instanceof THREE.Mesh) || o === gpuTerrain.mesh) return;
+      const solid = o.material instanceof THREE.MeshLambertMaterial && !o.material.transparent;
+      o.castShadow = solid;
+      o.receiveShadow = solid;
+    });
     const setSun = (isoDate: string, minutes: number) => {
       const when = localToUtc(isoDate, Math.floor(minutes / 60), minutes % 60);
       const direction = sunDirection(when, place.latitude, place.longitude);
       canvas.dataset.sunAltitude = direction.altitudeDeg.toFixed(1);
-      sunLight!.visible = direction.altitudeDeg > 0; // below the horizon there is no direct light
-      if (direction.altitudeDeg > 0) aimLight(sunLight!, parcel, toThreeDirection(direction), TIERS[tier].shadowMap);
+      // Intensity, not `visible`: a changed light count recompiles every material (a hitch on phones).
+      const up = direction.altitudeDeg > 0;
+      sunLight!.intensity = up ? SUN_INTENSITY : 0;
+      if (up) aimLight(sunLight!, parcel, toThreeDirection(direction), TIERS[tier].shadowMap);
+      timeBar?.setNote(!up ? copy.sunBelowHorizon : direction.altitudeDeg < LOW_SUN_DEG ? copy.sunLow : "");
       render();
     };
     timeBar = createTimeBar(setSun);
@@ -262,6 +272,7 @@ export async function renderScene(
       const stale = adapter;
       adapter = fresh;
       canvas.dataset.backend = fresh.backend;
+      if (sunOk) fresh.renderer.shadowMap.enabled = true; // a recovered renderer keeps its shadows
       watch(fresh);
       void perf?.rebind(fresh.renderer);
       void stale.dispose({ releaseContext: false });

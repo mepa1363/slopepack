@@ -11,9 +11,12 @@ export const YARD_TIME_ZONE = "America/Edmonton";
 /**
  * Stated uncertainty of suncalc's direction against the NOAA reference (src/slopepack/sun.py): measured
  * at 0.21 degrees (altitude, September equinox) over the three study dates; tests/yard/sun.test.ts
- * fails if it grows. Within 0.1 degrees at the solstice. Shown wherever a shadow length is a number.
+ * fails if it grows. Within 0.1 degrees at the solstice. Geometric altitude: refraction lifts the real sun by
+ * about 0.16 degrees at 5 degrees and 0.5 at the horizon, so below `LOW_SUN_DEG` the sigma does not hold and
+ * the time bar says so instead of showing shadow lengths as certain.
  */
 export const SUN_SIGMA_DEG = 0.25;
+export const LOW_SUN_DEG = 10;
 
 export interface SunDirection {
   altitudeDeg: number;
@@ -113,6 +116,10 @@ export function aimLight(light: THREE.DirectionalLight, box: THREE.Box3, towardS
   camera.near = Math.max(0.01, f.near - 0.5); camera.far = f.far + 0.5;
   camera.updateProjectionMatrix();
   light.shadow.mapSize.set(mapSize, mapSize);
+  // Bias scaled to one shadow texel (frustum width over map size): walls and roofs both cast and receive.
+  const texel = (f.right - f.left) / mapSize;
+  light.shadow.bias = -0.0005;
+  light.shadow.normalBias = 1.5 * texel;
   light.castShadow = true;
   return f;
 }

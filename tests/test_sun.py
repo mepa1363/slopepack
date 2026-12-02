@@ -79,3 +79,15 @@ def test_the_utm_fixture_matches_pyproj() -> None:
         lon, lat = transformer.transform(row["e"], row["n"])
         assert lat == pytest.approx(row["lat"], abs=1e-9)
         assert lon == pytest.approx(row["lon"], abs=1e-9)
+
+
+def test_declination_and_equation_of_time_match_meeus_example_25a() -> None:
+    """Meeus, Astronomical Algorithms, example 25.a: 1992 October 13, 0h: declination -7.78507
+    deg and equation of time 13 min 42.6 s (13.710 min). An independent published value."""
+    import math
+
+    from slopepack.sun import _sun_terms
+
+    declination, eqtime = _sun_terms(2448908.5)
+    assert math.degrees(declination) == pytest.approx(-7.78507, abs=0.001)
+    assert eqtime == pytest.approx(13.710, abs=0.01)
