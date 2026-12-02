@@ -1,0 +1,80 @@
+// Run with: node --test tests/yard/stamps.test.ts
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { rasterizeStamps, type TerraceSpec } from "../../src/yard/kernel/stamps.ts";
+import { cellCentre, type Grid } from "../../src/yard/kernel/raster.ts";
+
+const FIX = new URL("../../../tests/fixtures/yard/grading/", import.meta.url);
+const load = (name: string) => JSON.parse(readFileSync(new URL(name, FIX), "utf8"));
+
+function planeOf(fx: any, g: Grid): Float64Array {
+  const z = new Float64Array(g.nx * g.ny);
+  for (let r = 0; r < g.ny; r++)
+    for (let c = 0; c < g.nx; c++) {
+      const [x, y] = cellCentre(g, r, c);
+      z[r * g.nx + c] = fx.plane.a * x + fx.plane.b * y + fx.plane.c;
+    }
+  return z;
+}
+
+const specsOf = (fx: any): TerraceSpec[] =>
+  fx.stamps.map((s: any) => ({ id: s.id, ring: s.ring, level_m: s.level_m, role: s.role }));
+
+function probe(g: Grid, z: ArrayLike<number>, x: number, y: number): number {
+  const col = Math.round((x - g.x0) / g.cell - 0.5);
+  const row = Math.round((g.yTop - y) / g.cell - 0.5);
+  return z[row * g.nx + col];
+}
+
+test("terrace: inside cells are exactly the level, outside cells unchanged (shared fixture)", () => {
+  const fx = load("terrace_plane.json");
+  const g: Grid = fx.grid;
+  const existing = planeOf(fx, g);
+  const specs = specsOf(fx);
+  const out = rasterizeStamps(existing, g, specs);
+  let inside = 0;
+  for (let i = 0; i < existing.length; i++) {
+    if (out.owner[i] === 0) {
+      inside++;
+      assert.equal(out.design[i], fx.expected.level_m);
+      assert.equal(out.role[i], 1);
+    } else {
+      assert.equal(out.design[i], existing[i]);
+      assert.equal(out.role[i], 0);
+    }
+  }
+  assert.equal(inside, fx.expected.inside_cells);
+});
+
+test("concept goes last; designed overlaps follow document order (shared fixture)", () => {
+  const fx = load("overlap_order.json");
+  const g: Grid = fx.grid;
+  const out = rasterizeStamps(planeOf(fx, g), g, specsOf(fx));
+  const count = (a: ArrayLike<number>, v: number) => Array.from(a).filter((x) => x === v).length;
+  for (const [k, n] of Object.entries(fx.expected.owner_counts)) assert.equal(count(out.owner, Number(k)), n);
+  assert.equal(count(out.role, 2), fx.expected.role_counts.concept);
+  assert.equal(count(out.role, 1), fx.expected.role_counts.designed);
+  for (const p of fx.expected.probes) {
+    assert.equal(probe(g, out.design, p.x, p.y), p.design);
+    assert.equal(probe(g, out.owner, p.x, p.y), p.owner);
+    assert.equal(probe(g, out.role, p.x, p.y), p.role);
+  }
+});
+
+test("a Float32 existing raster does not round the level: design is float64", () => {
+  const fx = load("terrace_plane.json");
+  const g: Grid = fx.grid;
+  const specs = specsOf(fx).map((s: TerraceSpec) => ({ ...s, level_m: 1050.123456 }));
+  const out = rasterizeStamps(Float32Array.from(planeOf(fx, g)), g, specs);
+  assert.ok(out.design instanceof Float64Array);
+  const i = out.owner.findIndex((v) => v === 0);
+  assert.equal(out.design[i], 1050.123456);
+});
+
+test("bad stamps are refused", () => {
+  const g: Grid = { x0: 0, yTop: 10, cell: 1, nx: 10, ny: 10 };
+  const z = new Float64Array(100);
+  assert.throws(() => rasterizeStamps(z, g, [{ id: "t", ring: [[0, 0], [1, 1]], level_m: 1, role: "designed" }]));
+  assert.throws(() => rasterizeStamps(z, g, [{ id: "t", ring: [[0, 0], [4, 0], [4, 4]], level_m: NaN, role: "designed" }]));
+});
