@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shape a terrace</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9EFE6}
+a{color:#2F5D45}a:hover{color:#23352B}
+button,input,select{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #346F9E;outline-offset:2px}
+[data-on="1"]{background:#23352B !important;color:#F8FAF4 !important}
+.verb:hover .badge{background:#F7E3BC}
+input[type=range]{accent-color:#2F5D45}
+@keyframes settle{from{opacity:.45}to{opacity:1}}
+.checked{animation:settle .35s ease-out}
+@media (prefers-reduced-motion:reduce){.checked{animation:none}}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;font-size:15px;line-height:1.45;color:#23352B;background:#E9EFE6">
+
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px 24px;border-bottom:1.5px solid #23352B;background:#F8FAF4">
+  <div style="display:flex;align-items:center;gap:10px">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#23352B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h5v-3h5v-3h5v-3h5"/><path d="M15 7c0-2 1.5-3.5 3.5-3.5 0 2-1.5 3.5-3.5 3.5z" fill="#97C173"/></svg>
+    <span style="font-family:'Young Serif',Georgia,serif;font-size:23px">slopepack</span>
+  </div>
+  <div style="display:flex;flex-direction:column;min-width:200px">
+    <span style="font-weight:700">My backyard</span>
+    <span style="font-size:13px;color:#4B5D52">20 × 32 m lot, falls 3.1 m toward the lane</span>
+  </div>
+  <nav aria-label="Design options" style="display:flex;align-items:flex-end;gap:6px;align-self:stretch;margin:-14px 0">
+    <a href="Main.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:10px 16px 14px;background:#E3A13A;color:#23352B;text-decoration:none;border:1.5px solid #23352B;border-top:none;border-radius:0 0 14px 14px;min-height:44px"><span style="font-family:'Young Serif',Georgia,serif;font-size:20px;line-height:1">A</span><span style="font-size:12px">One wide terrace</span></a>
+    <a href="Compare.dc.html" style="display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;padding:8px 16px 12px;background:#F8FAF4;color:#23352B;text-decoration:none;border:1.5px solid #23352B;border-top:none;border-radius:0 0 14px 14px;min-height:44px"><span style="font-family:'Young Serif',Georgia,serif;font-size:20px;line-height:1">B</span><span style="font-size:12px">Two terraces</span></a>
+    <button type="button" style="padding:8px 14px 12px;background:transparent;border:1.5px dashed #586770;border-top:none;border-radius:0 0 14px 14px;min-height:44px;cursor:pointer">New option</button>
+  </nav>
+  <div style="flex:1"></div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button type="button" onClick="{{ undo }}" aria-label="Undo" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #23352B;background:#F8FAF4;cursor:pointer;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button type="button" aria-label="Redo" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #23352B;background:#F8FAF4;cursor:pointer;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <button type="button" style="min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid #23352B;background:#2F5D45;color:#F8FAF4;font-weight:700;cursor:pointer">Export for a contractor</button>
+  </div>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px;padding:20px 24px;flex:1;align-items:flex-start">
+
+  <nav aria-label="Tools" style="display:flex;flex-direction:column;gap:10px;flex:0 0 76px">
+    <a class="verb" href="Main.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#23352B;font-weight:700;font-size:13px"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#E3A13A;border:1.5px solid #23352B;box-shadow:0 0 0 4px #E9EFE6,0 0 0 5.5px #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h5v-4h5v-4h5V7h3"/></svg></span>Shape</a>
+    <a class="verb" href="Build.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#23352B;font-size:13px"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F8FAF4;border:1.5px solid #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></span>Build</a>
+    <a class="verb" href="Build.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#23352B;font-size:13px"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F8FAF4;border:1.5px solid #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6-7-6 0 4 3 6 7 6z"/><path d="M12 13c0-4 3-7 7-7 0 4-3 7-7 7z"/></svg></span>Plant</a>
+    <button type="button" class="verb" style="display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;padding:0;font-size:13px;cursor:pointer"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F8FAF4;border:1.5px solid #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l6 6-8 8H6v-6z"/><path d="M3 21l3-3"/></svg></span>Paint</button>
+    <button type="button" class="verb" style="display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;padding:0;font-size:13px;cursor:pointer"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F8FAF4;border:1.5px solid #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg></span>Light</button>
+    <a class="verb" href="Compare.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#23352B;font-size:13px"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F8FAF4;border:1.5px solid #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h7v14H3zM14 5h7v14h-7z"/></svg></span>Compare</a>
+  </nav>
+
+  <main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:14px">
+    <section aria-label="Your yard in 3D" style="position:relative;background:#D5E8E6;border:1.5px solid #23352B;border-radius:24px;overflow:hidden">
+      <div style="position:absolute;top:14px;left:14px;right:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;z-index:2">
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <label style="display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;background:#F8FAF4;border:1.5px solid #23352B;border-radius:20px;cursor:pointer"><input type="checkbox" checked="{{ heat }}" onChange="{{ toggleHeat }}"> Show how steep</label>
+          <label style="display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;background:#F8FAF4;border:1.5px solid #23352B;border-radius:20px;cursor:pointer"><input type="checkbox" checked="{{ cfOn }}" onChange="{{ toggleCf }}"> Show dig and fill</label>
+        </div>
+        <div role="group" aria-label="Camera" style="display:flex;background:#F8FAF4;border:1.5px solid #23352B;border-radius:20px;overflow:hidden">
+          <button type="button" data-on="{{ cam.orbit }}" onClick="{{ camOrbit }}" style="min-height:40px;padding:0 14px;border:none;background:transparent;cursor:pointer">Look around</button>
+          <button type="button" data-on="{{ cam.plan }}" onClick="{{ camPlan }}" style="min-height:40px;padding:0 14px;border:none;border-left:1.5px solid #23352B;background:transparent;cursor:pointer">From above</button>
+          <button type="button" data-on="{{ cam.walk }}" onClick="{{ camWalk }}" style="min-height:40px;padding:0 14px;border:none;border-left:1.5px solid #23352B;background:transparent;cursor:pointer">Walk</button>
+        </div>
+      </div>
+
+      <svg viewBox="40 90 600 560" role="img" aria-label="Your backyard as a small model. A level lawn terrace is cut across the middle of the slope, held by a low wall on each side." style="display:block;width:100%;height:clamp(340px,50vw,640px)">
+        <defs>
+          <filter id="wob"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.2"/></filter>
+          <pattern id="hCut" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#EBD7C2"/><line x1="0" y1="0" x2="0" y2="7" stroke="#8A5A36" stroke-width="1.6"/></pattern>
+          <pattern id="hFill" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="7" height="7" fill="#D3E4F1"/><line x1="0" y1="0" x2="0" y2="7" stroke="#346F9E" stroke-width="1.6"/></pattern>
+        </defs>
+        <g aria-hidden="true">
+          <path d="M92 168c6-22 40-26 52-10 10-16 44-14 48 8 18 0 22 22 6 26H98c-18-2-20-22-6-24z" fill="#F8FAF4" opacity=".85"/>
+          <path d="M470 132c5-18 33-21 43-8 8-13 36-11 40 7 15 0 18 18 5 21h-84c-15-2-16-18-4-20z" fill="#F8FAF4" opacity=".85"/>
+          <circle cx="{{ sunX }}" cy="{{ sunY }}" r="17" fill="#F2C35B" stroke="#23352B" stroke-width="1.5"/>
+        </g>
+        <g filter="url(#wob)" stroke="#23352B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+          <path d="{{ g.side }}" fill="#C29470"/>
+          <path d="{{ g.sideTop }}" fill="#86603F"/>
+          <path d="{{ g.front }}" fill="#A97C58"/>
+          <path d="{{ g.frontTop }}" fill="#7A573C"/>
+          <path d="{{ g.c0 }}" fill="{{ fills.c0 }}"/>
+          <path d="{{ g.c1 }}" fill="{{ fills.c1 }}"/>
+          <path d="{{ g.c2 }}" fill="{{ fills.c2 }}"/>
+          <path d="{{ g.c3 }}" fill="{{ fills.c3 }}"/>
+          <path d="{{ g.walls }}" fill="#D8CFC0"/>
+          <path d="{{ shadows }}" fill="#23352B" fill-opacity=".16" stroke="none"/>
+          <path d="{{ house.left }}" fill="#E8D9C2"/>
+          <path d="{{ house.front }}" fill="#F3E8D6"/>
+          <path d="{{ house.dark }}" fill="#4F6B7A"/>
+          <path d="{{ house.roof }}" fill="#6F8594"/>
+          <path d="{{ trunks }}" fill="none" stroke="#6B4A33" stroke-width="3.5"/>
+          <path d="{{ hedge }}" fill="#5E8C4A"/>
+          <path d="{{ canopy }}" fill="#6E9E50"/>
+          <path d="{{ canopyHi }}" fill="#8DB86B"/>
+        </g>
+        <g aria-hidden="true" opacity="{{ cfOpacity }}">
+          <path d="{{ cf.cut }}" fill="url(#hCut)" stroke="#8A5A36" stroke-width="1.4" stroke-dasharray="4 3"/>
+          <path d="{{ cf.fill }}" fill="url(#hFill)" stroke="#346F9E" stroke-width="1.4"/>
+          <path d="{{ cf.exl }}" fill="none" stroke="#23352B" stroke-width="1.4" stroke-dasharray="2 4"/>
+          <text x="{{ cf.cutX }}" y="{{ cf.cutY }}" text-anchor="end" font-size="13" font-weight="700" fill="#6B4026">dug out</text>
+          <text x="{{ cf.fillX }}" y="{{ cf.fillY }}" text-anchor="end" font-size="13" font-weight="700" fill="#1F4A6E">filled in</text>
+        </g>
+      </svg>
+
+      <div role="group" aria-label="Terrace height handle" style="position:absolute;left:{{ handleL }}%;top:{{ handleT }}%;transform:translate(-50%,-50%);z-index:2;display:flex;flex-direction:column;align-items:center;background:#E3A13A;border:1.5px solid #23352B;border-radius:22px;box-shadow:2px 2px 0 #23352B">
+        <button type="button" onClick="{{ raise }}" aria-label="Raise the terrace 10 cm" style="width:44px;height:36px;border:none;background:transparent;cursor:pointer;display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#23352B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button type="button" onClick="{{ lower }}" aria-label="Lower the terrace 10 cm" style="width:44px;height:36px;border:none;border-top:1.5px solid #23352B;background:transparent;cursor:pointer;display:grid;place-items:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#23352B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      </div>
+
+      <div style="position:absolute;left:{{ chipL }}%;top:{{ chipT }}%;transform:translate(-50%,-120%);z-index:2;background:#F8FAF4;border:1.5px solid #23352B;border-radius:14px;padding:8px 12px;box-shadow:3px 3px 0 #23352B;min-width:196px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><strong>Lawn terrace</strong><span style="font-size:12px;color:#4B5D52">{{ chipState }}</span></div>
+        <div style="display:flex;gap:14px;font-size:14px;font-variant-numeric:tabular-nums"><span>Dig {{ cutTxt }} m³</span><span>Fill {{ fillTxt }} m³</span></div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:14px"><span style="display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:{{ wallDot }};color:#F8FAF4;font-size:12px;font-weight:700" aria-hidden="true">{{ wallGlyph }}</span>Walls up to {{ tallTxt }} m</div>
+      </div>
+
+      <sc-if value="{{ heat }}" hint-placeholder-val="{{ false }}">
+        <div style="position:absolute;left:14px;bottom:78px;z-index:2;background:#F8FAF4;border:1.5px solid #23352B;border-radius:14px;padding:10px 12px;display:grid;gap:4px;font-size:13px">
+          <strong style="font-size:14px">How steep</strong>
+          <span style="display:flex;gap:8px;align-items:center"><span style="width:16px;height:12px;background:#B9DB9A;border:1px solid #23352B;border-radius:3px"></span>Flat, under 5%</span>
+          <span style="display:flex;gap:8px;align-items:center"><span style="width:16px;height:12px;background:#F1D98A;border:1px solid #23352B;border-radius:3px"></span>Gentle, 5 to 10%</span>
+          <span style="display:flex;gap:8px;align-items:center"><span style="width:16px;height:12px;background:#EDA65A;border:1px solid #23352B;border-radius:3px"></span>Steep, 10 to 20%</span>
+          <span style="display:flex;gap:8px;align-items:center"><span style="width:16px;height:12px;background:#D9705A;border:1px solid #23352B;border-radius:3px"></span>Very steep, over 20%</span>
+        </div>
+      </sc-if>
+
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;padding:12px 18px;border-top:1.5px solid #23352B;background:#F8FAF4">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#23352B" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="#F2C35B"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>
+        <label for="hour" style="font-weight:700">Sun at {{ hourTxt }}</label>
+        <input id="hour" type="range" min="6" max="21" step="0.5" value="{{ hour }}" onChange="{{ onHour }}" style="flex:1 1 220px">
+        <label for="month" style="display:flex;align-items:center;gap:8px">on
+          <select id="month" value="{{ month }}" onChange="{{ onMonth }}" style="min-height:40px;padding:0 10px;border:1.5px solid #23352B;border-radius:12px;background:#F8FAF4">
+            <option value="jun">21 June</option><option value="sep">21 September</option><option value="dec">21 December</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section aria-label="Shape tools" style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 14px;background:#F8FAF4;border:1.5px solid #23352B;border-radius:18px">
+      <strong style="margin-right:6px">Shape the ground</strong>
+      <button type="button" data-on="1" style="min-height:44px;padding:0 16px;border:1.5px solid #23352B;border-radius:22px;background:#F8FAF4;cursor:pointer">Level terrace</button>
+      <button type="button" style="min-height:44px;padding:0 16px;border:1.5px solid #23352B;border-radius:22px;background:#F8FAF4;cursor:pointer">Retaining wall</button>
+      <button type="button" style="min-height:44px;padding:0 16px;border:1.5px solid #23352B;border-radius:22px;background:#F8FAF4;cursor:pointer">Steps</button>
+      <button type="button" style="min-height:44px;padding:0 16px;border:1.5px solid #23352B;border-radius:22px;background:#F8FAF4;cursor:pointer">Path</button>
+      <button type="button" style="min-height:44px;padding:0 16px;border:1.5px solid #23352B;border-radius:22px;background:#F8FAF4;cursor:pointer">Mound or swale</button>
+      <button type="button" style="min-height:44px;padding:0 16px;border:1.5px dashed #586770;border-radius:22px;background:transparent;cursor:pointer">Rough sketch (idea only)</button>
+      <div style="flex:1"></div>
+      <span style="font-size:13px;color:#4B5D52">{{ histTxt }}</span>
+    </section>
+  </main>
+
+  <aside aria-label="Selected: lawn terrace" style="flex:1 1 300px;max-width:380px;display:flex;flex-direction:column;gap:14px;background:#F8FAF4;border:1.5px solid #23352B;border-radius:22px;padding:20px">
+    <div>
+      <h1 style="margin:0;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:28px;line-height:1.15">Lawn terrace</h1>
+      <p style="margin:6px 0 0;color:#4B5D52">A level strip of lawn cut into the steep middle of the yard, held by a low wall on each side.</p>
+    </div>
+    <div style="display:grid;gap:8px">
+      <label for="lvl" style="display:flex;justify-content:space-between;font-weight:700"><span>Height</span><span style="font-variant-numeric:tabular-nums">{{ levelTxt }} m</span></label>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button type="button" onClick="{{ lower }}" aria-label="Lower 10 cm" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #23352B;background:#F8FAF4;font-size:20px;cursor:pointer">−</button>
+        <input id="lvl" type="range" min="0.9" max="2.1" step="0.1" value="{{ L }}" onChange="{{ onRange }}" style="flex:1">
+        <button type="button" onClick="{{ raise }}" aria-label="Raise 10 cm" style="width:44px;height:44px;border-radius:50%;border:1.5px solid #23352B;background:#F8FAF4;font-size:20px;cursor:pointer">+</button>
+      </div>
+      <span style="font-size:13px;color:#4B5D52">Above the lowest corner of the lot. Drag the gold handle in the yard, or use these.</span>
+    </div>
+
+    <div class="{{ settleClass }}" style="display:grid;gap:0;border:1.5px solid #23352B;border-radius:16px;overflow:hidden">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 14px;border-bottom:1px solid #C9D3C6">
+        <span>Soil dug out</span><span style="text-align:right"><strong style="font-variant-numeric:tabular-nums">{{ cutTxt }} m³</strong><br><span style="font-size:12px;color:#4B5D52">likely {{ cutRange }}</span></span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 14px;border-bottom:1px solid #C9D3C6">
+        <span>Soil filled in</span><span style="text-align:right"><strong style="font-variant-numeric:tabular-nums">{{ fillTxt }} m³</strong><br><span style="font-size:12px;color:#4B5D52">likely {{ fillRange }}</span></span>
+      </div>
+      <div style="padding:10px 14px;border-bottom:1px solid #C9D3C6;font-size:14px">{{ balance }}</div>
+      <div style="display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid #C9D3C6"><span>Lower wall</span><strong style="font-variant-numeric:tabular-nums">{{ loTxt }}</strong></div>
+      <div style="display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid #C9D3C6"><span>Upper wall</span><strong style="font-variant-numeric:tabular-nums">{{ hiTxt }}</strong></div>
+      <div style="display:flex;justify-content:space-between;gap:10px;padding:10px 14px"><span>Lawn slope</span><strong>Level, was 20%</strong></div>
+    </div>
+
+    <div style="display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:{{ ruleBg }};border:1.5px solid #23352B">
+      <span style="flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;background:{{ wallDot }};color:#F8FAF4;font-weight:700" aria-hidden="true">{{ wallGlyph }}</span>
+      <span style="font-size:14px">{{ ruleTxt }}</span>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      <span style="font-size:12px;padding:3px 10px;border-radius:10px;background:#D3E4F1;color:#1F4A6E">Ground: measured</span>
+      <span style="font-size:12px;padding:3px 10px;border-radius:10px;background:#F7E3BC;color:#6B4A12">Terrace: your design</span>
+      <span style="font-size:12px;padding:3px 10px;border-radius:10px;border:1px dashed #586770;color:#3E4C44">Permit height: not confirmed</span>
+    </div>
+    <p style="margin:0;font-size:13px;color:#4B5D52">Ground from the City of Calgary 2023 survey, accurate to about 15 cm. The 1.2 m permit height is the City’s usual figure and has not been confirmed for this lot.</p>
+  </aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+function P(x,y,z){return [400+(x-y)*10.392,590-(x+y)*6-z*18];}
+function f(n){return n.toFixed(1);}
+function pt(p){var q=P(p[0],p[1],p[2]);return f(q[0])+' '+f(q[1]);}
+function poly(a){return 'M'+a.map(pt).join('L')+'Z';}
+function pline(a){return 'M'+a.map(pt).join('L');}
+function blob(x,y,z,rx,ry,dx,dy){var q=P(x,y,z),cx=q[0]+(dx||0),cy=q[1]+(dy||0);return 'M'+f(cx-rx)+' '+f(cy)+'a'+f(rx)+' '+f(ry)+' 0 1 0 '+f(2*rx)+' 0a'+f(rx)+' '+f(ry)+' 0 1 0 '+f(-2*rx)+' 0Z';}
+function ex(y){return y<=6?0.05*y:y<=18?0.3+0.2*(y-6):y<=24?2.7+0.06*(y-18):3.06;}
+function segs(ts){var ys=[0,6,18,24,32];ts.forEach(function(t){ys.push(t.y0,t.y1);});var u=ys.filter(function(v,i){return ys.indexOf(v)===i;}).sort(function(a,b){return a-b;});var out=[];for(var i=0;i<u.length-1;i++){var a=u[i],b=u[i+1];var t=ts.filter(function(t){return a>=t.y0&&b<=t.y1;})[0];out.push(t?{a:a,b:b,za:t.L,zb:t.L,pad:1,s:0}:{a:a,b:b,za:ex(a),zb:ex(b),pad:0,s:Math.round((ex(b)-ex(a))/(b-a)*100)});}return out;}
+function ground(ts,heat){var sg=segs(ts),c=['','','',''];sg.forEach(function(g){var k=heat?(g.s<=5?0:g.s<10?1:g.s<=20?2:3):(g.pad?0:g.s>=15?2:1);c[k]+=poly([[0,g.a,g.za],[20,g.a,g.za],[20,g.b,g.zb],[0,g.b,g.zb]]);});var walls='';for(var i=0;i<sg.length-1;i++){var lo=sg[i].zb,hi=sg[i+1].za,y=sg[i].b;if(hi-lo>0.01)walls+=poly([[0,y,lo],[20,y,lo],[20,y,hi],[0,y,hi]]);}var pr=[];sg.forEach(function(g){pr.push([0,g.a,g.za],[0,g.b,g.zb]);});var rev=pr.slice().reverse().map(function(p){return [0,p[1],p[2]-0.45];});return {c0:c[0],c1:c[1],c2:c[2],c3:c[3],walls:walls,side:poly([[0,0,-2.2]].concat(pr,[[0,32,-2.2]])),sideTop:poly(pr.concat(rev)),front:poly([[0,0,0],[20,0,0],[20,0,-2.2],[0,0,-2.2]]),frontTop:poly([[0,0,0],[20,0,0],[20,0,-0.45],[0,0,-0.45]])};}
+function cutfill(ts){var cut='',fill='',exl='',cv=0,fv=0;ts.forEach(function(t){var ys=[];for(var k=0;k<=24;k++)ys.push(t.y0+(t.y1-t.y0)*k/24);var r=ys.slice().reverse();cut+=poly(ys.map(function(y){return [0,y,Math.max(ex(y),t.L)];}).concat(r.map(function(y){return [0,y,t.L];})));fill+=poly(ys.map(function(y){return [0,y,t.L];}).concat(r.map(function(y){return [0,y,Math.min(ex(y),t.L)];})));exl+=pline(ys.map(function(y){return [0,y,ex(y)];}));for(var y=t.y0+0.025;y<t.y1;y+=0.05){var d=ex(y)-t.L;if(d>0)cv+=d*0.05*20;else fv-=d*0.05*20;}});return {cut:cut,fill:fill,exl:exl,cv:cv,fv:fv};}
+function house(){var x0=3,x1=15,y0=25,y1=31,z=3.06,h=3,ym=28,r=5.5;return {front:poly([[x0,y0,z],[x1,y0,z],[x1,y0,z+h],[x0,y0,z+h]]),left:poly([[x0,y0,z],[x0,y1,z],[x0,y1,z+h],[x0,ym,z+r],[x0,y0,z+h]]),roof:poly([[x0-0.4,y0-0.5,z+h-0.25],[x1+0.4,y0-0.5,z+h-0.25],[x1+0.4,ym,z+r],[x0-0.4,ym,z+r]]),dark:poly([[8.2,y0,z],[9.4,y0,z],[9.4,y0,z+2.1],[8.2,y0,z+2.1]])+poly([[4.4,y0,z+1],[6.6,y0,z+1],[6.6,y0,z+2.2],[4.4,y0,z+2.2]])+poly([[11,y0,z+1],[13.4,y0,z+1],[13.4,y0,z+2.2],[11,y0,z+2.2]])+poly([[x0,27,z+1],[x0,29,z+1],[x0,29,z+2.2],[x0,27,z+2.2]])};}
+var TREES=[{x:18,y:27,w:6,h:9},{x:1.8,y:21,w:4,h:5},{x:16.5,y:2.5,w:4.5,h:5.5},{x:3,y:3.5,w:5,h:6}];
+class Component extends DCLogic {
+  state = {L:1.5,heat:false,cfOn:true,hour:16,month:'jun',hist:[1.5],checking:false,cam:'orbit'};
+  setL(v){v=Math.round(Math.min(2.1,Math.max(0.9,v))*10)/10;if(v===this.state.L)return;var self=this;this.setState({L:v,hist:this.state.hist.concat([v]),checking:true});clearTimeout(this.tm);this.tm=setTimeout(function(){self.setState({checking:false});},700);}
+  componentWillUnmount(){clearTimeout(this.tm);}
+  renderVals(){
+    var s=this.state,self=this,L=s.L,ts=[{y0:9,y1:15,L:L}];
+    var g=ground(ts,s.heat),cf=cutfill(ts),hs=house();
+    var t=(s.hour-6)/15,sl={jun:1,sep:1.5,dec:2.3}[s.month],sx=(0.5-t)*12*sl;
+    var sh='',tr='',cn='',hi='';
+    TREES.forEach(function(e){var z=ex(e.y),r=e.w/2*10.5;sh+=blob(e.x,e.y,z,r*Math.min(1.6,sl),r*0.4,sx*e.h*0.7,4);tr+=pline([[e.x,e.y,z],[e.x,e.y,z+e.h*0.6]]);cn+=blob(e.x,e.y,z+e.h*0.72,r,r*0.9)+blob(e.x,e.y,z+e.h*0.72,r*0.6,r*0.55,-r*0.45,-r*0.5);hi+=blob(e.x,e.y,z+e.h*0.72,r*0.45,r*0.4,r*0.3,-r*0.25);});
+    var hd='';for(var x=1.2;x<19.5;x+=1.6)hd+=blob(x,8.4,ex(8.4)+0.35,9,7.5);
+    var lo=L-0.9,up=2.1-L,tall=Math.max(lo,up),ok=tall<=1.0001,pre=s.checking?'~':'';
+    var cv=cf.cv,fv=cf.fv,diff=cv-fv;
+    var q=P(10,12,L),hq=P(17,9,L),cq=P(0,13.6,(L+2.1)/2+0.25),fq=P(0,10.4,(0.9+L)/2-0.1);
+    var hr=Math.floor(s.hour),mn=s.hour%1?'30':'00';
+    var fmt=function(v){return (v*0.88).toFixed(1)+' to '+(v*1.12).toFixed(1)+' m³';};
+    return {
+      L:L,heat:s.heat,cfOn:s.cfOn,hour:s.hour,month:s.month,
+      g:g,house:hs,shadows:sh,trunks:tr,canopy:cn,canopyHi:hi,hedge:hd,
+      fills:s.heat?{c0:'#B9DB9A',c1:'#F1D98A',c2:'#EDA65A',c3:'#D9705A'}:{c0:'#AED487',c1:'#97C173',c2:'#83AD63',c3:'#83AD63'},
+      cf:{cut:cf.cut,fill:cf.fill,exl:cf.exl,cutX:f(cq[0]-10),cutY:f(cq[1]),fillX:f(fq[0]-10),fillY:f(fq[1])},
+      sunX:f(70+t*540),sunY:f(150-Math.sin(t*Math.PI)*55),
+      chipL:f((q[0]-40)/600*100),chipT:f((q[1]-90)/560*100),
+      handleL:f((hq[0]-40)/600*100),handleT:f((hq[1]-90)/560*100),cfOpacity:s.cfOn?'1':'0',
+      chipState:s.checking?'checking…':'checked',settleClass:s.checking?'':'checked',
+      cutTxt:pre+cv.toFixed(1),fillTxt:pre+fv.toFixed(1),cutRange:fmt(cv),fillRange:fmt(fv),
+      balance:Math.abs(diff)<0.5?'Balanced: the soil you dig out fills the low side, so nothing is trucked away.':diff>0?'About '+diff.toFixed(1)+' m³ of extra soil to truck away.':'About '+(-diff).toFixed(1)+' m³ of soil to bring in.',
+      loTxt:lo<0.05?'Not needed':pre+lo.toFixed(2)+' m',hiTxt:up<0.05?'Not needed':pre+up.toFixed(2)+' m',tallTxt:pre+tall.toFixed(1),
+      wallDot:ok?'#2F7A4A':'#9A5B0E',wallGlyph:ok?'✓':'!',ruleBg:ok?'#E2EFE0':'#F7E3BC',
+      ruleTxt:ok?'Both walls are under the 1.2 m height where Calgary usually asks for a permit.':'A wall reaches 1.2 m, where Calgary usually asks for a permit and an engineer’s design.',
+      levelTxt:pre+L.toFixed(2),hourTxt:hr+':'+mn,
+      histTxt:(s.hist.length-1)+' changes, undo any time',
+      cam:{orbit:s.cam==='orbit'?'1':'0',plan:s.cam==='plan'?'1':'0',walk:s.cam==='walk'?'1':'0'},
+      camOrbit:function(){self.setState({cam:'orbit'});},camPlan:function(){self.setState({cam:'plan'});},camWalk:function(){self.setState({cam:'walk'});},
+      toggleHeat:function(){self.setState({heat:!self.state.heat});},toggleCf:function(){self.setState({cfOn:!self.state.cfOn});},
+      onHour:function(e){self.setState({hour:parseFloat(e.target.value)});},onMonth:function(e){self.setState({month:e.target.value});},
+      onRange:function(e){self.setL(parseFloat(e.target.value));},raise:function(){self.setL(self.state.L+0.1);},lower:function(){self.setL(self.state.L-0.1);},
+      undo:function(){var h=self.state.hist;if(h.length<2)return;var n=h.slice(0,-1);self.setState({hist:n,L:n[n.length-1]});}
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compare and make it real</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#E9EFE6}
+a{color:#2F5D45}a:hover{color:#23352B}
+button{font:inherit;color:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid #346F9E;outline-offset:2px}
+[data-on="1"]{background:#23352B !important;color:#F8FAF4 !important}
+.verb:hover .badge{background:#F7E3BC}
+@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.reveal{animation:reveal .9s ease-out}
+@media (prefers-reduced-motion:reduce){.reveal{animation:none}}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;flex-direction:column;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;font-size:15px;line-height:1.45;color:#23352B;background:#E9EFE6">
+
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px 24px;border-bottom:1.5px solid #23352B;background:#F8FAF4">
+  <div style="display:flex;align-items:center;gap:10px">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#23352B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 19h5v-3h5v-3h5v-3h5"/><path d="M15 7c0-2 1.5-3.5 3.5-3.5 0 2-1.5 3.5-3.5 3.5z" fill="#97C173"/></svg>
+    <span style="font-family:'Young Serif',Georgia,serif;font-size:23px">slopepack</span>
+  </div>
+  <div style="display:flex;flex-direction:column;min-width:200px">
+    <span style="font-weight:700">My backyard</span>
+    <span style="font-size:13px;color:#4B5D52">20 × 32 m lot, falls 3.1 m toward the lane</span>
+  </div>
+  <div style="flex:1"></div>
+  <button type="button" style="min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid #23352B;background:#2F5D45;color:#F8FAF4;font-weight:700;cursor:pointer">Export for a contractor</button>
+</header>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px;padding:20px 24px;flex:1;align-items:flex-start">
+  <nav aria-label="Tools" style="display:flex;flex-direction:column;gap:10px;flex:0 0 76px">
+    <a class="verb" href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#23352B;font-size:13px"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F8FAF4;border:1.5px solid #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h5v-4h5v-4h5V7h3"/></svg></span>Shape</a>
+    <a class="verb" href="Build.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#23352B;font-size:13px"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F8FAF4;border:1.5px solid #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg></span>Build</a>
+    <a class="verb" href="Build.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#23352B;font-size:13px"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F8FAF4;border:1.5px solid #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6-7-6 0 4 3 6 7 6z"/><path d="M12 13c0-4 3-7 7-7 0 4-3 7-7 7z"/></svg></span>Plant</a>
+    <button type="button" class="verb" style="display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;padding:0;font-size:13px;cursor:pointer"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F8FAF4;border:1.5px solid #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l6 6-8 8H6v-6z"/><path d="M3 21l3-3"/></svg></span>Paint</button>
+    <a class="verb" href="Main.dc.html" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#23352B;font-size:13px"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#F8FAF4;border:1.5px solid #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg></span>Light</a>
+    <a class="verb" href="Compare.dc.html" aria-current="page" style="display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;color:#23352B;font-weight:700;font-size:13px"><span class="badge" style="width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:#E3A13A;border:1.5px solid #23352B;box-shadow:0 0 0 4px #E9EFE6,0 0 0 5.5px #23352B"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h7v14H3zM14 5h7v14h-7z"/></svg></span>Compare</a>
+  </nav>
+
+  <main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:18px">
+    <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px">
+      <h1 style="margin:0;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:32px">Two ways to tame the slope</h1>
+      <span style="color:#4B5D52">Both cameras move together. Every number is checked by slopepack.</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:18px">
+      <sc-for list="{{ opts }}" as="o" hint-placeholder-count="2">
+        <article style="background:#D5E8E6;border:{{ o.border }};border-radius:24px;overflow:hidden;display:flex;flex-direction:column">
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;background:#F8FAF4;border-bottom:1.5px solid #23352B">
+            <span style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:{{ o.badge }};border:1.5px solid #23352B;font-family:'Young Serif',Georgia,serif;font-size:20px">{{ o.id }}</span>
+            <div style="display:flex;flex-direction:column"><strong style="font-size:17px">{{ o.title }}</strong><span style="font-size:13px;color:#4B5D52">{{ o.sub }}</span></div>
+          </div>
+          <svg viewBox="40 90 600 560" role="img" aria-label="{{ o.alt }}" style="display:block;width:100%;height:clamp(300px,32vw,470px)">
+            <g filter="url(#wob3)" stroke="#23352B" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+              <path d="{{ o.s.side }}" fill="#C29470"/>
+              <path d="{{ o.s.sideTop }}" fill="#86603F"/>
+              <path d="{{ o.s.front }}" fill="#A97C58"/>
+              <path d="{{ o.s.frontTop }}" fill="#7A573C"/>
+              <path d="{{ o.s.lawnPad }}" fill="#AED487"/>
+              <path d="{{ o.s.paved }}" fill="#DCCDB4"/>
+              <path d="{{ o.s.lawn }}" fill="#97C173"/>
+              <path d="{{ o.s.steep }}" fill="#83AD63"/>
+              <path d="{{ o.s.walls }}" fill="#D8CFC0"/>
+              <path d="{{ o.s.tread }}" fill="#E4DCCF"/>
+              <path d="{{ o.s.riser }}" fill="#C9BFB0"/>
+              <path d="{{ o.s.stairSide }}" fill="#B9AE9E"/>
+              <path d="{{ o.s.house.left }}" fill="#E8D9C2"/>
+              <path d="{{ o.s.house.front }}" fill="#F3E8D6"/>
+              <path d="{{ o.s.house.dark }}" fill="#4F6B7A"/>
+              <path d="{{ o.s.house.roof }}" fill="#6F8594"/>
+              <path d="{{ o.s.woodSide }}" fill="#9C6A44"/>
+              <path d="{{ o.s.woodTop }}" fill="#C9935F"/>
+              <path d="{{ o.s.box }}" fill="#B98A62"/>
+              <path d="{{ o.s.frame }}" fill="none" stroke="#6B4A33" stroke-width="3"/>
+              <path d="{{ o.s.trunks }}" fill="none" stroke="#6B4A33" stroke-width="3.5"/>
+              <path d="{{ o.s.hedge }}" fill="#5E8C4A"/>
+              <path d="{{ o.s.canopy }}" fill="#6E9E50"/>
+            </g>
+          </svg>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#F8FAF4;border-top:1.5px solid #23352B">
+            <span style="font-size:14px">{{ o.pickNote }}</span>
+            <button type="button" data-on="{{ o.chosen }}" onClick="{{ o.pick }}" style="min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid #23352B;background:#F8FAF4;font-weight:700;cursor:pointer">{{ o.pickLabel }}</button>
+          </div>
+        </article>
+      </sc-for>
+    </div>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wob3"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter><filter id="wob4"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></svg>
+
+    <div style="display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start">
+      <section aria-label="Side by side numbers" style="flex:1 1 480px;background:#F8FAF4;border:1.5px solid #23352B;border-radius:22px;overflow:hidden">
+        <h2 style="margin:0;padding:16px 18px;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:22px;border-bottom:1.5px solid #23352B">Side by side</h2>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:14px">
+            <thead><tr style="text-align:left"><th scope="col" style="padding:10px 18px;font-weight:400;color:#4B5D52"></th><th scope="col" style="padding:10px 12px">A  One wide terrace</th><th scope="col" style="padding:10px 18px 10px 12px">B  Two terraces</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ rows }}" as="r" hint-placeholder-count="7">
+                <tr style="border-top:1px solid #C9D3C6"><th scope="row" style="text-align:left;padding:10px 18px;font-weight:400">{{ r.k }}</th><td style="padding:10px 12px;font-variant-numeric:tabular-nums">{{ r.a }}</td><td style="padding:10px 18px 10px 12px;font-variant-numeric:tabular-nums">{{ r.b }}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin:0;padding:12px 18px;border-top:1px solid #C9D3C6;font-size:13px;color:#4B5D52">Soil amounts are likely within 12% either way, from the accuracy of the City survey. “Not confirmed” means a City rule we have not checked for your lot yet.</p>
+      </section>
+
+      <section aria-label="Make it real" style="flex:1 1 560px;background:#F8FAF4;border:1.5px solid #23352B;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
+          <div>
+            <h2 style="margin:0;font-family:'Young Serif',Georgia,serif;font-weight:400;font-size:22px">Make it real</h2>
+            <span style="font-size:14px;color:#4B5D52">A painted picture of an option, seen from the bottom of the yard.</span>
+          </div>
+          <div role="group" aria-label="Option to paint" style="display:flex;border:1.5px solid #23352B;border-radius:20px;overflow:hidden">
+            <button type="button" data-on="{{ forA }}" onClick="{{ pickA }}" style="min-height:44px;padding:0 16px;border:none;background:#F8FAF4;cursor:pointer">Option A</button>
+            <button type="button" data-on="{{ forB }}" onClick="{{ pickB }}" style="min-height:44px;padding:0 16px;border:none;border-left:1.5px solid #23352B;background:#F8FAF4;cursor:pointer">Option B</button>
+          </div>
+        </div>
+
+        <sc-if value="{{ isIdle }}" hint-placeholder-val="{{ true }}">
+          <div style="display:grid;place-items:center;gap:12px;min-height:300px;border:1.5px dashed #586770;border-radius:18px;padding:24px;text-align:center">
+            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#23352B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.6"/></svg>
+            <p style="margin:0;max-width:40ch">See option {{ which }} as a finished garden. It is a picture for ideas, not a plan to build from.</p>
+            <button type="button" onClick="{{ ask }}" style="min-height:48px;padding:0 22px;border-radius:24px;border:1.5px solid #23352B;background:#E3A13A;font-weight:700;cursor:pointer;box-shadow:3px 3px 0 #23352B">Make it real</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isConfirm }}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid;gap:12px;min-height:300px;align-content:center;border:1.5px solid #23352B;border-radius:18px;padding:24px;background:#F7E3BC">
+            <strong style="font-size:17px">Send option {{ which }} to the picture service?</strong>
+            <p style="margin:0;max-width:56ch">We send a plain drawing of the shapes and their depths. Your address, your lot’s survey and your photos stay on this computer.</p>
+            <p style="margin:0;font-size:14px">This uses 1 of your 20 pictures this month.</p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <button type="button" onClick="{{ make }}" style="min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid #23352B;background:#2F5D45;color:#F8FAF4;font-weight:700;cursor:pointer">Make the picture</button>
+              <button type="button" onClick="{{ reset }}" style="min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid #23352B;background:#F8FAF4;cursor:pointer">Not now</button>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isMaking }}" hint-placeholder-val="{{ false }}">
+          <div style="display:grid;place-items:center;min-height:300px;border:1.5px dashed #586770;border-radius:18px" role="status">
+            <p style="margin:0;font-size:17px">Painting option {{ which }}…</p>
+          </div>
+        </sc-if>
+        <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+          <figure style="margin:0;display:grid;gap:10px">
+            <div class="reveal" style="position:relative;border:1.5px solid #23352B;border-radius:18px;overflow:hidden;background:#CFE4E8">
+              <svg viewBox="0 0 640 380" role="img" aria-label="{{ pic.alt }}" style="display:block;width:100%;height:auto">
+                <g filter="url(#wob4)" stroke="#23352B" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M60 70c8-24 50-28 64-10 12-18 54-16 60 8 22 0 26 26 8 30H66c-22-2-24-26-6-28z" fill="#F8FAF4" stroke="none" opacity=".9"/>
+                  <path d="M440 50c6-20 40-24 52-8 10-15 44-13 49 7 18 0 21 21 6 25h-101c-18-2-19-21-6-24z" fill="#F8FAF4" stroke="none" opacity=".9"/>
+                  <path d="M0 150h640v230H0z" fill="#97C173"/>
+                  <path d="M210 150V96h220v54z" fill="#F3E8D6"/>
+                  <path d="M196 98l124-52 124 52z" fill="#6F8594"/>
+                  <path d="M300 150v-36h28v36zM236 110h40v24h-40zM354 110h44v24h-44z" fill="#4F6B7A"/>
+                  <path d="{{ pic.bands }}" fill="#AED487"/>
+                  <path d="{{ pic.paved }}" fill="#DCCDB4"/>
+                  <path d="{{ pic.walls }}" fill="#D8CFC0"/>
+                  <path d="{{ pic.joints }}" fill="none" stroke-width="1"/>
+                  <path d="{{ pic.wood }}" fill="#C9935F"/>
+                  <path d="{{ pic.frame }}" fill="none" stroke="#6B4A33" stroke-width="5"/>
+                  <path d="{{ pic.steps }}" fill="#E4DCCF"/>
+                  <path d="M40 380V250M600 380V240" fill="none" stroke="#6B4A33" stroke-width="7"/>
+                  <path d="M-10 250c0-50 30-80 60-80s56 30 56 74c0 30-24 40-58 40S-10 280-10 250zM560 236c0-46 30-76 58-76s52 28 52 70c0 28-22 40-54 40s-56-10-56-34z" fill="#6E9E50"/>
+                  <path d="{{ pic.hedge }}" fill="#5E8C4A"/>
+                  <path d="{{ pic.flowers }}" fill="#C9A3D6" stroke-width="1"/>
+                </g>
+              </svg>
+              <span style="position:absolute;right:12px;bottom:12px;padding:5px 12px;border-radius:12px;background:#23352B;color:#F8FAF4;font-size:13px;font-weight:700">AI impression, not to scale</span>
+            </div>
+            <figcaption style="font-size:13px;color:#4B5D52">Mockup stand-in: in the app this picture comes from the image service, painted over option {{ which }}’s real shapes and depths. Nothing in it changes your numbers.</figcaption>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <button type="button" style="min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid #23352B;background:#2F5D45;color:#F8FAF4;font-weight:700;cursor:pointer">Save to option {{ which }}</button>
+              <button type="button" onClick="{{ ask }}" style="min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid #23352B;background:#F8FAF4;cursor:pointer">Try another picture</button>
+            </div>
+          </figure>
+        </sc-if>
+      </section>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+function P(x,y,z){return [400+(x-y)*10.392,590-(x+y)*6-z*18];}
+function f(n){return n.toFixed(1);}
+function pt(p){var q=P(p[0],p[1],p[2]);return f(q[0])+' '+f(q[1]);}
+function poly(a){return 'M'+a.map(pt).join('L')+'Z';}
+function pline(a){return 'M'+a.map(pt).join('L');}
+function blob(x,y,z,rx,ry,dx,dy){var q=P(x,y,z),cx=q[0]+(dx||0),cy=q[1]+(dy||0);return 'M'+f(cx-rx)+' '+f(cy)+'a'+f(rx)+' '+f(ry)+' 0 1 0 '+f(2*rx)+' 0a'+f(rx)+' '+f(ry)+' 0 1 0 '+f(-2*rx)+' 0Z';}
+function ex(y){return y<=6?0.05*y:y<=18?0.3+0.2*(y-6):y<=24?2.7+0.06*(y-18):3.06;}
+function segs(ts){var ys=[0,6,18,24,32];ts.forEach(function(t){ys.push(t.y0,t.y1);});var u=ys.filter(function(v,i){return ys.indexOf(v)===i;}).sort(function(a,b){return a-b;});var out=[];for(var i=0;i<u.length-1;i++){var a=u[i],b=u[i+1];var t=ts.filter(function(t){return a>=t.y0&&b<=t.y1;})[0];out.push(t?{a:a,b:b,za:t.L,zb:t.L,pad:1,paved:t.paved,s:0}:{a:a,b:b,za:ex(a),zb:ex(b),pad:0,s:Math.round((ex(b)-ex(a))/(b-a)*100)});}return out;}
+function stairs(x0,x1,yT,yB,zT,zB,n){var t=(yT-yB)/n,r=(zT-zB)/n,tr='',ri='',sd=[[x0,yT,zT]];for(var k=1;k<=n;k++){var ya=yT-(k-1)*t,yb=yT-k*t,z=zT-k*r;ri+=poly([[x0,ya,z],[x1,ya,z],[x1,ya,z+r],[x0,ya,z+r]]);if(k<n)tr+=poly([[x0,yb,z],[x1,yb,z],[x1,ya,z],[x0,ya,z]]);sd.push([x0,ya,z],[x0,yb,z]);}sd.push([x0,yT,zB]);return {tread:tr,riser:ri,side:poly(sd)};}
+function box(x0,x1,y0,y1,z0,h){return poly([[x0,y0,z0+h],[x1,y0,z0+h],[x1,y1,z0+h],[x0,y1,z0+h]])+poly([[x0,y0,z0],[x1,y0,z0],[x1,y0,z0+h],[x0,y0,z0+h]])+poly([[x0,y0,z0],[x0,y1,z0],[x0,y1,z0+h],[x0,y0,z0+h]]);}
+function house(){var x0=3,x1=15,y0=25,y1=31,z=3.06,h=3,ym=28,r=5.5;return {front:poly([[x0,y0,z],[x1,y0,z],[x1,y0,z+h],[x0,y0,z+h]]),left:poly([[x0,y0,z],[x0,y1,z],[x0,y1,z+h],[x0,ym,z+r],[x0,y0,z+h]]),roof:poly([[x0-0.4,y0-0.5,z+h-0.25],[x1+0.4,y0-0.5,z+h-0.25],[x1+0.4,ym,z+r],[x0-0.4,ym,z+r]]),dark:poly([[8.2,y0,z],[9.4,y0,z],[9.4,y0,z+2.1],[8.2,y0,z+2.1]])+poly([[4.4,y0,z+1],[6.6,y0,z+1],[6.6,y0,z+2.2],[4.4,y0,z+2.2]])+poly([[11,y0,z+1],[13.4,y0,z+1],[13.4,y0,z+2.2],[11,y0,z+2.2]])};}
+function scene(ts,o){
+  var sg=segs(ts),c={lawnPad:'',paved:'',lawn:'',steep:''},walls='',pr=[],wallList=[];
+  sg.forEach(function(g){var k=g.pad?(g.paved?'paved':'lawnPad'):g.s>=15?'steep':'lawn';c[k]+=poly([[0,g.a,g.za],[20,g.a,g.za],[20,g.b,g.zb],[0,g.b,g.zb]]);pr.push([0,g.a,g.za],[0,g.b,g.zb]);});
+  for(var i=0;i<sg.length-1;i++){var lo=sg[i].zb,hi=sg[i+1].za,y=sg[i].b;if(hi-lo>0.01){walls+=poly([[0,y,lo],[20,y,lo],[20,y,hi],[0,y,hi]]);wallList.push(hi-lo);}}
+  var rev=pr.slice().reverse().map(function(p){return [0,p[1],p[2]-0.45];});
+  var tread='',riser='',sside='';o.stairs.forEach(function(a){var s=stairs.apply(null,a);tread+=s.tread;riser+=s.riser;sside+=s.side;});
+  var tr='',cn='',hd='';[{x:18,y:27,w:6,h:9},{x:1.8,y:21,w:4,h:5},{x:16.5,y:2.5,w:4.5,h:5.5},{x:3,y:3.5,w:5,h:6}].forEach(function(e){var z=ex(e.y),r=e.w/2*10.5;tr+=pline([[e.x,e.y,z],[e.x,e.y,z+e.h*0.6]]);cn+=blob(e.x,e.y,z+e.h*0.72,r,r*0.9)+blob(e.x,e.y,z+e.h*0.72,r*0.6,r*0.55,-r*0.45,-r*0.5);});
+  o.hedge.forEach(function(h){for(var x=1.2;x<19.5;x+=1.6){if(x>8.4&&x<11.2)continue;hd+=blob(x,h[0],h[1],10,8.3);}});
+  var cv=0,fv=0;ts.forEach(function(t){for(var y=t.y0+0.025;y<t.y1;y+=0.05){var d=ex(y)-t.L;if(d>0)cv+=d*0.05*20;else fv-=d*0.05*20;}});
+  return {side:poly([[0,0,-2.2]].concat(pr,[[0,32,-2.2]])),sideTop:poly(pr.concat(rev)),front:poly([[0,0,0],[20,0,0],[20,0,-2.2],[0,0,-2.2]]),frontTop:poly([[0,0,0],[20,0,0],[20,0,-0.45],[0,0,-0.45]]),
+    lawnPad:c.lawnPad,paved:c.paved,lawn:c.lawn,steep:c.steep,walls:walls,tread:tread,riser:riser,stairSide:sside,house:house(),
+    woodSide:o.woodSide||'',woodTop:o.woodTop||'',box:o.box||'',frame:o.frame||'',trunks:tr,canopy:cn,hedge:hd,cv:cv,fv:fv,walls_n:wallList.length,wall_max:Math.max.apply(null,wallList)};
+}
+function pergola(L){var d='';[[12,10],[17,10],[12,14],[17,14]].forEach(function(p){d+=pline([[p[0],p[1],L],[p[0],p[1],L+2.6]]);});d+=poly([[11.6,10,L+2.6],[17.4,10,L+2.6],[17.4,14,L+2.6],[11.6,14,L+2.6]]);for(var x=12.4;x<17;x+=0.8)d+=pline([[x,9.7,L+2.75],[x,14.3,L+2.75]]);return d;}
+var A=scene([{y0:9,y1:15,L:1.5}],{stairs:[[9,10.6,9,7.2,1.5,ex(7.2),6]],hedge:[[8.4,ex(8.4)+0.5]],woodSide:poly([[5,19,ex(19)],[13,19,ex(19)],[13,19,3.4],[5,19,3.4]])+poly([[5,19,ex(19)],[5,25,3.06],[5,25,3.4],[5,19,3.4]]),woodTop:poly([[5,19,3.4],[13,19,3.4],[13,25,3.4],[5,25,3.4]]),frame:pergola(1.5)});
+var B=scene([{y0:7,y1:11,L:0.9},{y0:13,y1:17,L:2.1,paved:1}],{stairs:[[9,10.6,13,11,2.1,0.9,7],[9,10.6,7,5.6,0.9,ex(5.6),4]],hedge:[[6.4,ex(6.4)+0.5]],box:box(2.5,6,7.6,10.4,0.9,0.6)});
+function eye(id){
+  if(id==='A')return {alt:'Painted view of option A from the bottom of the yard: a deck by the house, a stone wall, a wide level lawn with a pergola, a hedge and steps down to the lower lawn.',
+    bands:'M0 196h640v74H0z',paved:'',walls:'M0 182h640v14H0zM0 270h640v30H0z',joints:'M40 182v14M120 182v14M200 182v14M440 182v14M520 182v14M600 182v14M0 285h640M60 270v15M150 270v15M240 270v15M400 270v15M490 270v15M580 270v15M100 285v15M200 285v15M440 285v15M540 285v15',
+    wood:'M190 150h260v14H190z',frame:'M430 268v-58M560 268v-58M420 212h150M440 204v14M470 204v14M500 204v14M530 204v14M560 204v14',steps:'M284 300h72v-8h-72zM290 292h60v-8h-60zM296 284h48v-8h-48zM300 276h40v-6h-40z',
+    hedge:'M0 300c0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0zM364 300c0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0 0-14 22-14 22 0z',
+    flowers:'M30 292a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM96 288a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM180 293a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM400 290a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM470 294a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM560 289a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z'};
+  return {alt:'Painted view of option B from the bottom of the yard: a paved patio by the house, two low stone walls, a lawn terrace with a raised vegetable bed, and two flights of steps.',
+    bands:'M0 236h640v56H0z',paved:'M0 156h640v44H0z',walls:'M0 200h640v12H0zM0 224h640v12H0zM0 292h640v16H0z',joints:'M0 168h640M0 182h640M80 156v44M180 156v44M280 156v44M380 156v44M480 156v44M580 156v44M60 200v12M200 200v12M440 200v12M580 200v12M100 224v12M260 224v12M400 224v12M540 224v12M40 292v16M180 292v16M460 292v16M600 292v16',
+    wood:'M60 262h130v26H60z',frame:'',steps:'M288 236h64v-6h-64zM292 230h56v-6h-56zM296 224h48v-6h-48zM300 218h40v-6h-40zM282 308h76v-6h-76zM288 302h64v-6h-64zM294 296h52v-6h-52z',
+    hedge:'M0 308c0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0zM360 308c0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0 0-12 20-12 20 0z',
+    flowers:'M76 256a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM110 254a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM150 257a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM420 300a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM520 298a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z'};
+}
+class Component extends DCLogic {
+  state = {chosen:'',which:'A',step:'idle'};
+  componentWillUnmount(){clearTimeout(this.tm);}
+  renderVals(){
+    var s=this.state,self=this;
+    function opt(id,sc,title,sub,alt){var on=s.chosen===id;return {id:id,s:sc,title:title,sub:sub,alt:alt,chosen:on?'1':'0',badge:on?'#E3A13A':'#F8FAF4',border:on?'3px solid #23352B':'1.5px solid #23352B',pickLabel:on?'Chosen':'Choose '+id,pickNote:on?'This is the one you will send to a contractor.':'Soil balanced, nothing trucked away.',pick:function(){self.setState({chosen:id});}};}
+    var r1=function(v){return v.toFixed(1)+' m³';};
+    return {
+      opts:[opt('A',A,'One wide terrace','Deck by the house, pergola on the lawn','Option A model: one wide level lawn across the middle with a wall each side, steps down, a deck and a pergola.'),
+            opt('B',B,'Two terraces','Patio by the house, vegetable bed below','Option B model: two narrower level terraces with four low walls, two flights of steps and a raised bed.')],
+      rows:[{k:'Soil dug out',a:r1(A.cv),b:r1(B.cv)},{k:'Soil filled in',a:r1(A.fv),b:r1(B.fv)},{k:'Retaining walls',a:A.walls_n+' walls, 40 m, up to '+A.wall_max.toFixed(1)+' m',b:B.walls_n+' walls, 80 m, up to '+B.wall_max.toFixed(1)+' m'},{k:'Wall face to build',a:'24 m²',b:'32 m²'},{k:'Level space',a:'120 m² lawn, 48 m² deck',b:'80 m² lawn, 80 m² patio'},{k:'Steps',a:'1 flight of 6',b:'2 flights, 4 and 7'},{k:'Checks',a:'3 pass, 2 not confirmed',b:'5 pass, 1 not confirmed'}],
+      which:s.which,forA:s.which==='A'?'1':'0',forB:s.which==='B'?'1':'0',
+      pickA:function(){self.setState({which:'A',step:'idle'});},pickB:function(){self.setState({which:'B',step:'idle'});},
+      isIdle:s.step==='idle',isConfirm:s.step==='confirm',isMaking:s.step==='making',isDone:s.step==='done',
+      pic:eye(s.which),
+      ask:function(){self.setState({step:'confirm'});},reset:function(){self.setState({step:'idle'});},
+      make:function(){self.setState({step:'making'});clearTimeout(self.tm);self.tm=setTimeout(function(){self.setState({step:'done'});},1600);}
+    };
+  }
+}
+</script>
+</body>
+</html>
