@@ -16,7 +16,9 @@ import { el } from "./ui";
 import { createLoop } from "../yard/render/loop";
 import { createRenderer, rendererChoice, type RenderAdapter } from "../yard/render/adapter";
 import { createRecovery } from "./recovery";
-import { LAPTOP_DPR, PHONE_DPR, chooseTier, createDprController } from "../yard/render/tiers";
+import { LAPTOP_DPR, PHONE_DPR, TIERS, chooseTier, createDprController } from "../yard/render/tiers";
+import { buildGpuTerrain } from "../yard/render/terrain";
+import type { GroundMirror, pickGround as PickGround } from "../yard/interact/raycast";
 import { upgradeLegacy } from "../yard/render/legacy";
 import { Sprite } from "three/webgpu";
 
@@ -109,6 +111,19 @@ export async function renderScene(
   const phone = matchMedia("(pointer: coarse)").matches && Math.min(innerWidth, innerHeight) < 600;
   const tier = chooseTier({ backend: adapter.backend, deviceMemory: (navigator as { deviceMemory?: number }).deviceMemory,
     microBenchMs: undefined, phone });
+  // M2-01: the terrain is a height-texture grid (capped by tier); the old CPU-displaced mesh only
+  // supplied the scene's centre and radius.
+  const gpuTerrain = buildGpuTerrain(site.terrain, TIERS[tier].terrainCells);
+  gpuTerrain.mesh.visible = built.groups.terrain.visible;
+  built.scene.remove(built.terrain);
+  built.terrain.geometry.dispose();
+  (built.terrain.material as THREE.Material).dispose();
+  built.terrain = built.groups.terrain = gpuTerrain.mesh;
+  built.scene.add(gpuTerrain.mesh);
+  // Picking uses a CPU mirror with a BVH, in its own lazy chunk (three-mesh-bvh). Until it arrives
+  // (about one frame) a pointer finds no ground, which every caller already treats as a miss.
+  let mirror: { ground: GroundMirror; pick: typeof PickGround } | null = null;
+  void import("../yard/interact/raycast").then(m => { if (!disposed) mirror = { ground: m.buildGroundMirror(site.terrain), pick: m.pickGround }; });
   const dprRange = phone ? PHONE_DPR : LAPTOP_DPR;
   // Never above the display's own ratio: more is supersampling nobody asked for.
   const dprMax = Math.max(dprRange.min, Math.min(devicePixelRatio, dprRange.max));
@@ -241,8 +256,9 @@ export async function renderScene(
     return ray;
   };
   const terrainAt = (e: MouseEvent): Point | null => {
-    const hit = rayAt(e).intersectObject(built.terrain)[0];
-    return hit ? [hit.point.x, -hit.point.z] : null;
+    const ray = rayAt(e).ray;
+    const hit = mirror?.pick(mirror.ground, ray.origin, ray.direction);
+    return hit ? [hit.x, hit.y] : null;
   };
   /** The object or rotate handle under the pointer, if any. */
   const objectAt = (e: MouseEvent): { id: string; handle: boolean } | null => {
@@ -374,6 +390,8 @@ export async function renderScene(
   });
   return { fit: () => position(false), north: () => position(true), dispose: () => {
     disposed = true;
+    mirror?.ground.geometry.dispose();
+    gpuTerrain.dispose();
     window.removeEventListener("keydown", escape);
     clearGhost();
     canvas.removeEventListener("webglcontextrestored", onContextRestored);

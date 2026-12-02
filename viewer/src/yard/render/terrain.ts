@@ -1,0 +1,86 @@
+// GPU terrain (spec §8.2, M2-01): a flat grid whose heights come from a float texture, read in the
+// vertex stage with textureLoad (no filtering: float32 filtering is optional on WebGPU). The grid is
+// capped per tier, so a big lot is a decimated triangulation of real samples (every vertex IS a
+// source cell, never an interpolated one). Numbers never come from this mesh: they come from the
+// full-resolution Terrain, and picking uses the CPU mirror in interact/raycast.ts.
+import * as THREE from "three";
+import { MeshLambertNodeMaterial } from "three/webgpu";
+import { attribute, ivec2, positionLocal, textureLoad, vec3 } from "three/tsl";
+import type { Terrain } from "../../pack.ts";
+import { slopeColor } from "../../scene.ts";
+import { planTerrainGrid } from "./terrain-grid.ts";
+
+export interface GpuTerrain {
+  mesh: THREE.Mesh;
+  /** Grid vertices per side actually drawn. */
+  grid: { nx: number; ny: number };
+  /** Replace every height (M3 live grading). Same size as the source grid. */
+  setHeights(z: Float32Array): void;
+  dispose(): void;
+}
+
+export function buildGpuTerrain(t: Terrain, capPerSide: number): GpuTerrain {
+  const plan = planTerrainGrid(t.width, t.height, capPerSide);
+  const { nx, ny, cols, rows } = plan;
+  const finite = (k: number): boolean => Number.isFinite(t.z[k]!) && t.status[k]! > 0;
+
+  const position = new Float32Array(nx * ny * 3), texel = new Float32Array(nx * ny * 2), color = new Float32Array(nx * ny * 3);
+  const flat = new Float32Array(nx * ny * 3); // positions with real heights, for the normals only
+  let lo = Infinity, hi = -Infinity;
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nx; i++) {
+      const v = j * nx + i, c = cols[i]!, r = rows[j]!, k = r * t.width + c;
+      const east = t.x0 + c * t.cell, north = t.y0 - r * t.cell;
+      const h = Number.isFinite(t.z[k]!) ? t.z[k]! : 0;
+      position.set([east, 0, -north], v * 3);
+      flat.set([east, h, -north], v * 3);
+      texel.set([c, r], v * 2);
+      let [cr, cg, cb] = slopeColor(t.slope[k]!);
+      if (t.deriveStatus[k] === 2) {
+        // inferred: wash out toward grey so it cannot be read as measured terrain (as scene.ts does)
+        const g = (cr + cg + cb) / 3;
+        [cr, cg, cb] = [0.5 * cr + 0.5 * g, 0.5 * cg + 0.5 * g, 0.5 * cb + 0.5 * g + 0.08];
+      }
+      color.set([cr, cg, cb], v * 3);
+      if (finite(k)) { lo = Math.min(lo, h); hi = Math.max(hi, h); }
+    }
+  }
+  const index: number[] = [];
+  for (let j = 0; j < ny - 1; j++) {
+    for (let i = 0; i < nx - 1; i++) {
+      const a = j * nx + i, b = a + 1, d = a + nx, e = d + 1;
+      const src = (v: number): number => rows[Math.floor(v / nx)]! * t.width + cols[v % nx]!;
+      if (finite(src(a)) && finite(src(b)) && finite(src(d)) && finite(src(e))) index.push(a, d, b, b, d, e);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(flat, 3));
+  geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(index), 1));
+  geometry.computeVertexNormals(); // from the real heights; the displaced positions below are flat
+  geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(color, 3));
+  geometry.setAttribute("texel", new THREE.BufferAttribute(texel, 2));
+  if (!Number.isFinite(lo)) { lo = 0; hi = 0; }
+  // The displaced mesh is taller than its flat positions: tell the culler where it really is.
+  geometry.boundingBox = new THREE.Box3(
+    new THREE.Vector3(t.x0, lo, -t.y0), new THREE.Vector3(t.x0 + (t.width - 1) * t.cell, hi, -(t.y0 - (t.height - 1) * t.cell)));
+  geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
+
+  const heights = new THREE.DataTexture(new Float32Array(t.width * t.height), t.width, t.height, THREE.RedFormat, THREE.FloatType);
+  heights.minFilter = heights.magFilter = THREE.NearestFilter;
+  const setHeights = (z: Float32Array): void => {
+    if (z.length !== t.width * t.height) throw new Error("setHeights: the height array does not match the terrain size");
+    const data = heights.image.data as Float32Array;
+    for (let k = 0; k < z.length; k++) data[k] = Number.isFinite(z[k]!) ? z[k]! : 0;
+    heights.needsUpdate = true;
+  };
+  setHeights(t.z);
+
+  const material = new MeshLambertNodeMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const height = textureLoad(heights, ivec2(attribute("texel", "vec2"))).r;
+  material.positionNode = vec3(positionLocal.x, height, positionLocal.z);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.raycast = () => {}; // the undisplaced grid is flat: picking uses the CPU mirror
+  mesh.name = "terrain";
+  return { mesh, grid: { nx, ny }, setHeights, dispose: () => { geometry.dispose(); material.dispose(); heights.dispose(); } };
+}
