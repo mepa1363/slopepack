@@ -71,3 +71,17 @@ def test_a_plant_stored_without_a_bed_id_key_does_not_break_removing_an_object()
     doc["plants"] = [{k: v for k, v in doc["plants"][0].items() if k != "bed_id"}]
     after = apply(doc, {**BASIC["steps"][2]["op"], "id": doc["objects"][0]["id"]})
     assert after["objects"] == [] and doc["objects"][0]["id"] in after["tombstones"]
+
+
+def test_moving_an_item_clears_its_ground_sigma() -> None:
+    doc = BASIC["steps"][-1]["expected"]
+    stamp = doc["stamps"][0]
+    doc = {
+        **doc,
+        "stamps": [{**stamp, "provenance": {**stamp["provenance"], "sigma_v_m": 0.2}}],
+    }
+    op = {
+        "op": "update", "op_id": "00000000000000000000000000000072", "origin": "hand",
+        "at": "2026-12-03", "id": stamp["id"], "geometry_projected": stamp["geometry_projected"],
+    }  # fmt: skip
+    assert apply(doc, op)["stamps"][0]["provenance"]["sigma_v_m"] is None

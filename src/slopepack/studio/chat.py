@@ -425,8 +425,7 @@ def compile_resolved(
             heading = new_heading
         if old["kind"] == design_objects.FENCE:
             heading = design_objects.line_heading_deg(geometry)
-        if len(method) <= NOTE_MAX:
-            fields["note"] = method  # the change is made today; the method text stays
+        fields["note"] = _note(method)  # the change is made today; the method text goes with it
         leaf("update", id=old["id"], **fields)
         live[old["id"]] = {
             **old, "geometry_projected": _json(geometry), "heading_deg": heading,

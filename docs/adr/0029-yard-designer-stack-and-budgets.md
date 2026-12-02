@@ -190,6 +190,7 @@ Each unfreeze edits `tests/test_frozen_boundary.py` in the same PR and cites thi
   (was 200), and an `update` that carries a `note` sets `provenance.method` and `acquired` (Python
   and TypeScript, one new parity step).
 - Known difference from P4: an op carries no ground sigma, so an added object's
-  `provenance.sigma_v_m` is null. The checks sample the ground themselves. The parity test
+  `provenance.sigma_v_m` is null, and an `update` that changes `geometry_projected` sets it to null
+  (P4 re-sampled it; keeping the old value would be false precision on a new place). The checks sample the ground themselves. The parity test
   (`tests/studio/test_chat_p4_goldens.py`) sets sigma and `tombstones` aside; everything else, and
   every reply sentence, is identical to the P4 goldens.
