@@ -17,9 +17,9 @@ from slopepack.canonical import canonical_json
 
 CELL_M = 0.1
 CLASSES = ("lawn", "mulch", "gravel", "pavers", "flagstone", "soil")
-MAX_EVALUATIONS = (
-    4_000_000  # cell centres tested per stroke (all segments); bigger strokes are refused
-)
+MAX_EVALUATIONS = 1_000_000  # cell centres tested per stroke, all segments; bigger is refused
+MAX_RUNS = 200_000  # runs in one raster
+MAX_COORD_M = 10_000_000.0  # stroke points lie in 0..1e7 (EPSG:2955 northings reach 1e7)
 
 Cells = dict[tuple[int, int], int]  # (i, j) -> class index
 
@@ -92,6 +92,8 @@ def paint_stroke(
         raise PaintRefused(
             f"`{paint_class}` is not a paint class; use one of {', '.join(CLASSES)}."
         )
+    if not all(0.0 <= float(v) <= MAX_COORD_M for p in points for v in p[:2]):
+        raise PaintRefused("Stroke points must be EPSG:2955 metres (0 to 10,000,000).")
     cells = decode(paint["runs"]) if paint else {}
     marked: set[tuple[int, int]] = set()
     pts = [(float(p[0]), float(p[1])) for p in points]
@@ -105,6 +107,8 @@ def paint_stroke(
     if not cells:
         return None
     runs = encode(cells)
+    if len(runs) > MAX_RUNS:
+        raise PaintRefused("The paint is too detailed to store. Paint in broader strokes.")
     return {
         "raster_sha256": raster_sha256(runs),
         "classes": classes_present(cells),

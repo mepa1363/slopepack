@@ -389,6 +389,11 @@ def _set_option(doc: dict, op: dict) -> None:
 def _apply_leaf(doc: dict, op: dict) -> None:
     kind = op["op"]
     if kind == "paint":
+        if op["origin"] == "chat":
+            raise _refuse(
+                "ungrounded_number",
+                "Chat cannot paint yet: a stroke's numbers have no grounding rule.",
+            )
         stroke = op["stroke"]
         try:
             doc["paint"] = _paint.paint_stroke(

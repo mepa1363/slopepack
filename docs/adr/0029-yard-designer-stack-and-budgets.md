@@ -227,9 +227,13 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
 - A stroke marks cells whose centre is within `radius_m` of its polyline; later strokes overwrite;
   there is no eraser yet. A stroke that marks no cell leaves `paint` null. Python and TypeScript use
   the same operation order (no hypot, no fused multiply-add); `paint.json` holds the bytes.
-- Limits: at most 4,000,000 cell centres tested per stroke (a refusal, code `invalid`), runs capped at
-  200,000 in the Draft model.
+- Limits (a refusal, code `invalid`, in both languages): at most 1,000,000 cell centres tested per
+  stroke, at most 200,000 runs, stroke points in 0 to 10,000,000 m. A chat-origin `paint` op is refused
+  (`ungrounded_number`) until a grounding rule for strokes exists.
+- Provenance: the paint layer has no provenance record of its own yet. It is a `designed` layer by
+  construction (every cell comes from a user stroke, none from measurement) and never edits the
+  measured ground; a provenance record per stroke is an open decision.
 - Open for the owner: `paint` is one raster for the whole draft, not per option (spec §4.1 has one
   `paint`; options are tags on items, D10). Painting in option B shows in A, and copying an option
   does not copy paint. A per-option layer needs `option` on the `paint` op and a schema change.
-  Stroke points are not bounds-checked as EPSG:2955 (the plan's test paints at the origin).
+  Stroke points are range-checked to 0..1e7 only, not to the lot (the plan's test paints at the origin).

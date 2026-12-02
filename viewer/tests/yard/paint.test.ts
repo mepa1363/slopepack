@@ -88,3 +88,9 @@ test("many short segments over the total budget are refused", () => {
   const points = Array.from({ length: 600 }, (_, i) => [i * 0.5, 0]);
   assert.equal(refusalCode(() => applyOp(empty, stroke(points, 20) as never)), "invalid");
 });
+
+test("far points and a chat-origin stroke are refused like Python", () => {
+  assert.equal(refusalCode(() => applyOp(empty, stroke([[1e17, 0]], 1) as never)), "invalid");
+  assert.equal(refusalCode(() => applyOp(empty, stroke([[-1, 0]], 1) as never)), "invalid");
+  assert.equal(refusalCode(() => applyOp(empty, { ...stroke([[0, 0]], 1), origin: "chat" } as never)), "ungrounded_number");
+});

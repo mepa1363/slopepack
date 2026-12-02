@@ -8,7 +8,11 @@ export const CELL_M = 0.1;
 export const CLASSES = ["lawn", "mulch", "gravel", "pavers", "flagstone", "soil"] as const;
 export type PaintClass = (typeof CLASSES)[number];
 /** Cell centres tested per stroke (all segments together); a bigger stroke is refused. */
-export const MAX_EVALUATIONS = 4_000_000;
+export const MAX_EVALUATIONS = 1_000_000;
+/** Runs in one raster. */
+export const MAX_RUNS = 200_000;
+/** Stroke points lie in 0..1e7 (EPSG:2955 northings reach 1e7). */
+export const MAX_COORD_M = 10_000_000;
 
 /** [row j, first column i, length, class index] */
 export type Run = [number, number, number, number];
@@ -78,6 +82,7 @@ function segmentCells(a: [number, number], b: [number, number], r: number, into:
 export function paintStroke(paint: Paint | null, points: number[][], radiusM: number, paintClass: string): Paint | null {
   const index = (CLASSES as readonly string[]).indexOf(paintClass);
   if (index < 0) throw new PaintRefused(`\`${paintClass}\` is not a paint class; use one of ${CLASSES.join(", ")}.`);
+  if (!points.every((p) => p.slice(0, 2).every((v) => v >= 0 && v <= MAX_COORD_M))) throw new PaintRefused("Stroke points must be EPSG:2955 metres (0 to 10,000,000).");
   const cells = paint ? decode(paint.runs) : new Map<string, number>();
   const marked = new Set<string>();
   const pts = points.map((p) => [p[0], p[1]] as [number, number]);
@@ -87,5 +92,6 @@ export function paintStroke(paint: Paint | null, points: number[][], radiusM: nu
   for (const k of marked) cells.set(k, index);
   if (cells.size === 0) return null;
   const runs = encode(cells);
+  if (runs.length > MAX_RUNS) throw new PaintRefused("The paint is too detailed to store. Paint in broader strokes.");
   return { raster_sha256: rasterSha256(runs), classes: classesPresent(cells), cell_m: CELL_M, runs };
 }

@@ -241,6 +241,7 @@ function setOption(doc: Json, op: Json): void {
 }
 
 function paintOp(doc: Json, op: Json): void {
+  if (op.origin === "chat") throw refuse("ungrounded_number", "Chat cannot paint yet: a stroke's numbers have no grounding rule.");
   const stroke = op.stroke;
   try {
     doc.paint = paintStroke(doc.paint, stroke.points, stroke.radius_m, stroke.paint_class);

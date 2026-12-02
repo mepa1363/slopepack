@@ -125,3 +125,15 @@ def test_many_short_segments_over_the_total_budget_are_refused() -> None:
     with pytest.raises(OpRefused) as refused:
         apply(EMPTY, _stroke(points, 20.0))
     assert refused.value.code == "invalid"
+
+
+def test_far_points_chat_origin_and_too_many_runs_are_refused() -> None:
+    chat = {**_stroke([[0, 0]], 1.0), "origin": "chat"}
+    for op, code in (
+        (_stroke([[1e17, 0]], 1.0), "invalid"),
+        (_stroke([[-1.0, 0]], 1.0), "invalid"),
+        (chat, "ungrounded_number"),
+    ):
+        with pytest.raises(OpRefused) as refused:
+            apply(EMPTY, op)
+        assert refused.value.code == code

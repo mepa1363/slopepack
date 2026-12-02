@@ -101,6 +101,8 @@ def test_stamps_plants_paint_and_tombstones_validate() -> None:
         "repeated class": {"paint": {**paint, "classes": ["lawn", "lawn"]}},
         "class not in runs": {"paint": {**paint, "classes": ["lawn", "pavers", "soil"]}},
         "hash of other runs": {"paint": {**paint, "raster_sha256": "f" * 64}},
+        "huge run": {"paint": {**paint, "runs": [[0, 0, 10**10, 0]]}},
+        "float run": {"paint": {**paint, "runs": [[0.0, 0, 3, 0], [1, 0, 2, 3]]}},
         "unsorted runs": {"paint": {**paint, "runs": runs[::-1]}},
         "stamp option": {"stamps": [{**stamp, "option": "C"}]},
         "plant option": {"plants": [{**plant, "option": "C"}]},

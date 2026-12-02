@@ -260,7 +260,7 @@ Draft v3
 ├─ stamps[]          grading primitives (§5)                       status: designed
 ├─ objects[]         structures (§6.2)                               status: designed
 ├─ plants[]          species instances (§6.3)                        status: designed
-├─ paint             splat-map reference: {raster_sha256, classes[], cell_m}
+├─ paint             class raster: {raster_sha256, classes[], cell_m, runs[]} (§6.5)
 ├─ options           { A: <name>, B: <name>, C: <name> }   (tags on items, ADR 0029 D10)
 ├─ tombstones[]      ids that were removed and are never reused (ADR 0029 D15)
 └─ provenance[]      shared records, referenced by id
