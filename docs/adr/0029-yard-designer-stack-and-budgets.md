@@ -142,7 +142,7 @@ words) stays in `editops.py`/`grounding.py`, and the M1-07 compile step is where
 
 | # | Decision | Why |
 | --- | --- | --- |
-| D16 | **Proposed, needs the owner's OK:** `three-mesh-bvh` and `camera-controls` load as lazy chunks (`yard-interact`) right after the first terrain frame, not in the initial set as spec §10 says. `suncalc` (about 3 kB) stays initial. | The first-frame set is 280,153 B of the 308,000 B budget (D8), so 27.8 kB is left. `three-mesh-bvh` is about 64 kB gzip before tree-shaking and `camera-controls` about 12 kB, so loading them initially breaks D8. The camera and picking wait about one frame. The alternative is raising D8. Nothing imports either package yet (M2-00), so nothing depends on the answer until M2-01. |
+| D16 | **Proposed, needs the owner's OK (M2-01 follows it; reverting means moving one dynamic import):** `three-mesh-bvh` and `camera-controls` load as lazy chunks (natural code-splitting from a dynamic import; a manual `yard-interact` group was tried and pulled three's core into a statically imported chunk, so it was removed) right after the first terrain frame, not in the initial set as spec §10 says. `suncalc` (about 3 kB) stays initial. | The first-frame set is 280,153 B of the 308,000 B budget (D8), so 27.8 kB is left. `three-mesh-bvh` measured 15.0 kB gzip tree-shaken in its own chunk (M2-01; the 64 kB figure is the untreeshaken file) and `camera-controls` is about 12 kB, so both would fit, but only about 1 kB of headroom would remain for M2-05 to M2-11. Picking waits about one frame (M2-01 builds the mirror after the first frame); cameras follow the same rule in M2-04. The alternative is loading them initially, which fits today but leaves little headroom. M2-01 imports `three-mesh-bvh` (lazy); `camera-controls` arrives in M2-04. |
 
 ## Unfreezing schedule (ADR 0021 boundary)
 
@@ -217,3 +217,10 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
   (P4 re-sampled it; keeping the old value would be false precision on a new place). The checks sample the ground themselves. The parity test
   (`tests/studio/test_chat_p4_goldens.py`) sets sigma and `tombstones` aside; everything else, and
   every reply sentence, is identical to the P4 goldens.
+
+### M2-01 notes
+
+- The terrain grid is capped per tier and every vertex is a real source cell. When it is decimated (low tier: 128 per side), a quad is drawn only if every source cell in its span has data. The inferred wash-out is decided per sampled cell, so a one- or two-cell inferred strip can show as measured on a decimated tier (open; only the low tier is affected for lots under 25 m).
+- Markers and draped lines are placed with the full-resolution heights (plus 0.12 to 0.2 m); on a decimated tier of a rough lot they can sink under the drawn grid. Numbers are unaffected: they come from the full-resolution Terrain, never from the mesh or the mirror.
+- `setHeights` updates the height texture only. M3 must also refresh normals, bounds and the no-data index.
+- Deferred: the HRDEM context skirt (a data-pipeline change: `steps/dem.py`, `package.py`, `packschema.py`; owner question on whether it shows in Orbit) and a WebGPU pixel check (headless has no usable WebGPU).
