@@ -9,7 +9,8 @@ export interface StepLayout {
 }
 
 export function stepLayout(rise_m: number, maxRiser_m: number, tread_m: number, landingEveryN = 0): StepLayout {
-  if (!(maxRiser_m > 0) || !(tread_m > 0) || landingEveryN < 0) throw new Error("max_riser_m and tread_m must be above 0");
+  if (![rise_m, maxRiser_m, tread_m].every(Number.isFinite)) throw new Error("rise_m, max_riser_m and tread_m must be finite numbers");
+  if (!(maxRiser_m > 0) || !(tread_m > 0) || landingEveryN < 0) throw new Error("max_riser_m and tread_m must be above 0 and landing_every_n 0 or more");
   const dh = Math.abs(rise_m);
   const risers = dh > 1e-9 ? Math.ceil(dh / maxRiser_m - 1e-9) : 0;
   const treads = Math.max(risers - 1, 0);

@@ -393,6 +393,22 @@ def test_steps_stamp_rise_comes_from_the_design_raster_ends():
     rep = steps_report(z, grid, spec, _rule("placeholder", 0.17))
     assert abs(rep.rise_m - 1.02) < 1e-9 and rep.layout.risers == 6
     assert rep.status == "unknown" and rep.rule_status == "placeholder"
+    assert rep.indicative == "pass" and "rules.steps.max_riser_m" in rep.prov
+    concept = StepsSpec(id="s", line=spec.line, max_riser_m=0.17, tread_m=0.30, role="concept")
+    assert steps_report(z, grid, concept, _rule("default", 0.17)).status == "unknown"
+    off_grid = StepsSpec(id="s", line=[(0.0, 6.0), (0.0, 500.0)], max_riser_m=0.17, tread_m=0.30)
+    r = steps_report(z, grid, off_grid, _rule("default", 0.17))
+    assert r.status == "unknown" and r.rise_m is None and "no design height" in r.reason
+
+
+def test_nan_rise_is_refused_not_zero_risers():
+    import pytest
+
+    from slopepack.grading import step_layout
+
+    for bad in ((float("nan"), 0.17, 0.3), (1.0, float("nan"), 0.3), (1.0, 0.17, float("nan"))):
+        with pytest.raises(ValueError):
+            step_layout(*bad)
 
 
 def test_step_layout_matches_the_shared_fixture():

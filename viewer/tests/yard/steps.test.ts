@@ -20,4 +20,6 @@ test("step layout matches the shared fixture (1.02 m rise: 6 risers of 0.170, 5 
 test("bad inputs are refused", () => {
   assert.throws(() => stepLayout(1, 0, 0.3));
   assert.throws(() => stepLayout(1, 0.17, 0));
+  assert.throws(() => stepLayout(NaN, 0.17, 0.3));
+  assert.throws(() => stepLayout(1, NaN, 0.3));
 });

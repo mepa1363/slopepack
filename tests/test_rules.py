@@ -175,3 +175,9 @@ def test_a_rules_file_from_before_the_object_rules_still_loads(tmp_path) -> None
 
     flat = load_rules(_write(tmp_path, drop)).flat()
     assert not any(name in flat for name in OBJECT_PLACEHOLDERS)
+
+
+def test_the_steps_rule_is_a_placeholder_with_a_source_and_no_confirmation() -> None:
+    rule = load_rules(BUNDLED).flat()["steps.max_riser_m"]
+    assert rule.status == "placeholder" and rule.source.startswith("PLACEHOLDER")
+    assert rule.confirmed_by is None and rule.citation is None

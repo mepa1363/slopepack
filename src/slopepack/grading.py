@@ -309,8 +309,10 @@ def step_layout(
     rise_m: float, max_riser_m: float, tread_m: float, landing_every_n: int = 0
 ) -> StepLayout:
     """Equal risers no taller than `max_riser_m` that cover `rise_m` (spec 5.1)."""
+    if not all(map(math.isfinite, (rise_m, max_riser_m, tread_m))):
+        raise ValueError("rise_m, max_riser_m and tread_m must be finite numbers")
     if max_riser_m <= 0 or tread_m <= 0 or landing_every_n < 0:
-        raise ValueError("max_riser_m and tread_m must be above 0")
+        raise ValueError("max_riser_m and tread_m must be above 0 and landing_every_n 0 or more")
     dh = abs(rise_m)
     risers = math.ceil(dh / max_riser_m - 1e-9) if dh > 1e-9 else 0
     riser = dh / risers if risers else 0.0
@@ -328,26 +330,47 @@ def steps_status(layout: StepLayout, rule: RuleValue) -> Literal["pass", "fail",
 
 @dataclass(frozen=True)
 class StepsReport:
-    rise_m: float
-    layout: StepLayout
+    rise_m: float | None  # None when an end has no design height
+    layout: StepLayout | None
     status: Literal["pass", "fail", "unknown"]
     rule_status: str
     reason: str
+    # for a placeholder rule: what the status would be if the working value were right
+    indicative: Literal["pass", "fail", "unknown"] | None
+    prov: list[str]
 
 
 def steps_report(design: np.ndarray, grid: Grid, spec: StepsSpec, rule: RuleValue) -> StepsReport:
-    """Rise between the two ends of the line on the design raster, laid out in equal risers."""
+    """Rise between the two ends of the line on the design raster, laid out in equal risers.
+
+    The rise is read from the design heights as given: the ends are designed levels, so no
+    sigma is added (an end on untouched ground carries the DEM sigma, which this does not
+    widen; see docs/verification/yard-m3.md). Concept steps feed no check.
+    """
+    prov = ["rules.steps.max_riser_m", rule.source, "options"]
+    if spec.role == "concept":
+        return StepsReport(
+            None, None, "unknown", rule.status, "concept: excluded from checks", None, prov
+        )
     (ax, ay), (bx, by) = spec.line[0], spec.line[-1]
     za = sample_bilinear(design, grid.transform, ax, ay)
     zb = sample_bilinear(design, grid.transform, bx, by)
     if not (math.isfinite(za) and math.isfinite(zb)):
-        raise ValueError(f"no design height at an end of {spec.id}")
+        return StepsReport(
+            None, None, "unknown", rule.status,
+            "no design height at an end of the steps", None, prov,
+        )  # fmt: skip
     rise = abs(zb - za)
     layout = step_layout(rise, spec.max_riser_m, spec.tread_m, spec.landing_every_n)
-    status = steps_status(layout, rule)
-    why = {
-        "unknown": "the riser rule is a placeholder; not confirmed",
-        "pass": f"riser {layout.riser_m:.3f} m is within {rule.value:g} m",
-        "fail": f"riser {layout.riser_m:.3f} m is above {rule.value:g} m",
-    }[status]
-    return StepsReport(rise, layout, status, rule.status, why)
+    status = steps_status(layout, RuleValue(value=rule.value, status="default", source=rule.source))
+    if rule.status == "placeholder":
+        return StepsReport(
+            rise, layout, "unknown", rule.status,
+            "the riser rule is a placeholder; not confirmed", status, prov,
+        )  # fmt: skip
+    why = (
+        f"riser {layout.riser_m:.3f} m is within {rule.value:g} m"
+        if status == "pass"
+        else f"riser {layout.riser_m:.3f} m is above {rule.value:g} m"
+    )
+    return StepsReport(rise, layout, status, rule.status, why, None, prov)
