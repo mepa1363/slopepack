@@ -32,8 +32,11 @@ The full design is in [YARD_DESIGNER_SPEC.md](../YARD_DESIGNER_SPEC.md).
    `tests/viewer/test_bundle_size.py`. Replace them with gzip budgets: an initial budget
    (provisional ≤ 300 kB, locked at measured + 10 % in M0) and per-lazy-chunk budgets
    (≤ 200 kB). A budget is raised only by editing this ADR.
-   M0-02 (three r187) raised the old raw three.js ceiling from 540,000 B to 592,000 B (measured
-   591,287 B) as a temporary step; M0-03 deletes it.
+   M0-02 (three r187, 591,287 B raw) raised the old ceiling to 592,000 B for one step; M0-03
+   deleted it. The initial set is the Studio entry plus its static imports (Vite manifest). It
+   measured 184 kB gzip at M0-03 (entry 39.7 kB, three 144.5 kB), so the 300 kB provisional
+   budget has wide headroom until M0-05 locks it at measured + 10 %. The lazy budget is
+   `viewer/bundle-budget.json`, checked by `tests/viewer/test_bundle_budget.py`.
 4. **Assets.** Lift "no GLTF / no downloaded assets" (ADR 0021, ADR 0023) for **CC0**
    assets only, through the `gltf-transform` Meshopt + KTX2 pipeline with a licence and
    hash manifest. Structures (deck, wall, steps, fence, pergola, path, terrace) stay
