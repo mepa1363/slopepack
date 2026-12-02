@@ -135,8 +135,8 @@ footprint in the same op" (`length_m`, `width_m` and `diameter_m` change only to
 `geometry_projected`). The chat grounding check in `validate` only requires that `text` is present
 (and refuses `src: "user"` from chat). The full ADR 0025 rule (the number appears in the user's
 words) stays in `editops.py`/`grounding.py`, and the M1-07 compile step is where it is enforced.
-`engine` and `text` sources are stored as `user-set` params. A paint stroke is refused
-`not_implemented` until M5.
+`engine` and `text` sources are stored as `user-set` params. A paint stroke was refused
+`not_implemented` until M5-03 (see below).
 
 ## Unfreezing schedule (ADR 0021 boundary)
 
@@ -211,3 +211,25 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
   (P4 re-sampled it; keeping the old value would be false precision on a new place). The checks sample the ground themselves. The parity test
   (`tests/studio/test_chat_p4_goldens.py`) sets sigma and `tombstones` aside; everything else, and
   every reply sentence, is identical to the P4 goldens.
+
+### M5-03 notes: the paint raster (spec deviation, owner to confirm)
+
+- Spec §4.1 and §6.5 describe `paint` as a reference to a PNG with a sidecar. Apply must be a pure
+  function of the document and the op, in both languages, so the document now carries the raster:
+  `paint = {raster_sha256, classes, cell_m: 0.1, runs}`. `runs` are sorted, merged
+  `[row j, first column i, length, class index]` rows of a sparse lattice; `raster_sha256` is the
+  SHA-256 of `canonical_json(runs)`; `classes` lists the classes that still have cells, in the fixed
+  order `lawn, mulch, gravel, pavers, flagstone, soil`. A PNG is an export of the runs, not the truth.
+- The lattice is global: cell (i, j) covers [i h, (i+1) h) in EPSG:2955 metres, h = 0.10 m, centre
+  ((i + 0.5) h, (j + 0.5) h). Assumption to check against the terrain grid: it lines up with a
+  terrain whose origin is a multiple of 0.10 m. The 1.0 m disk test counts cells in integers
+  ((2i+1)² + (2j+1)² ≤ 400, 316 cells, no ties because the sum is 2 mod 8).
+- A stroke marks cells whose centre is within `radius_m` of its polyline; later strokes overwrite;
+  there is no eraser yet. A stroke that marks no cell leaves `paint` null. Python and TypeScript use
+  the same operation order (no hypot, no fused multiply-add); `paint.json` holds the bytes.
+- Limits: at most 4,000,000 cell centres tested per stroke (a refusal, code `invalid`), runs capped at
+  200,000 in the Draft model.
+- Open for the owner: `paint` is one raster for the whole draft, not per option (spec §4.1 has one
+  `paint`; options are tags on items, D10). Painting in option B shows in A, and copying an option
+  does not copy paint. A per-option layer needs `option` on the `paint` op and a schema change.
+  Stroke points are not bounds-checked as EPSG:2955 (the plan's test paints at the origin).

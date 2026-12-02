@@ -431,8 +431,7 @@ wall height within 5 mm. The CI parity suite runs both implementations on
 
 ### 6.5 Paint
 
-The paint layer is a class raster at 0.10 m, aligned to the terrain grid, stored as a
-PNG with a sidecar and a hash. Classes are `lawn, mulch, gravel, pavers, flagstone, soil`.
+The paint layer is a class raster at 0.10 m on a global EPSG:2955 lattice, stored in the draft as sorted runs with their SHA-256 (ADR 0029, M5-03 notes; a PNG is an export of the runs, not the truth). Classes are `lawn, mulch, gravel, pavers, flagstone, soil`.
 Brush strokes are ops, and the raster is derived from them. The render path uses a splat
 map with a TSL blend and triplanar sampling on cells steeper than 20 %. Near-field blade
 grass grows only on `lawn` cells within the grass radius (§8.3). Paint affects drainage

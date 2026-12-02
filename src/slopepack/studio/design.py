@@ -12,6 +12,7 @@ from shapely.geometry import mapping, shape
 
 from slopepack import design_ops, gdalcli
 from slopepack import objects as design_objects
+from slopepack import paint as _paint
 from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
 from slopepack.options import Options, OptionsError, load_options, refuse_unsaved_edits
 from slopepack.project import LotPaths, ProjectConfig, fingerprint, hash_files
@@ -251,16 +252,30 @@ PaintClass = Literal["lawn", "mulch", "gravel", "pavers", "flagstone", "soil"]
 
 
 class Paint(Request):
-    """Reference to the paint raster: its hash, its classes and its cell size."""
+    """The paint raster: sorted runs `[j, i0, n, class_index]` of 0.10 m cells on the global
+    EPSG:2955 lattice (`slopepack.paint`), the hash of their canonical JSON and the classes in use.
+    """
 
     raster_sha256: Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
     classes: Annotated[list[PaintClass], Field(min_length=1, max_length=6)]
     cell_m: Literal[0.1] = 0.1
+    runs: Annotated[list[list[int]], Field(min_length=1, max_length=200_000)]
 
     @model_validator(mode="after")
-    def unique_classes(self) -> "Paint":
+    def consistent(self) -> "Paint":
         if len(set(self.classes)) != len(self.classes):
             raise ValueError("Each paint class is listed once.")
+        if any(len(r) != 4 or r[2] < 1 or not 0 <= r[3] < len(_paint.CLASSES) for r in self.runs):
+            raise ValueError("A paint run is [row, first column, length, class index].")
+        used = _paint.classes_present(_paint.decode(self.runs))
+        if self.classes != used:
+            raise ValueError(
+                "`classes` must list the classes that have cells, in the standard order."
+            )
+        if _paint.encode(_paint.decode(self.runs)) != self.runs:
+            raise ValueError("Paint runs must be sorted, merged and not overlapping.")
+        if self.raster_sha256 != _paint.raster_sha256(self.runs):
+            raise ValueError("`raster_sha256` does not match the paint runs.")
         return self
 
 
