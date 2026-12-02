@@ -11,7 +11,11 @@ CI = ROOT / ".github" / "workflows" / "ci.yml"
 
 def _listed() -> set[str]:
     script = json.loads((VIEWER / "package.json").read_text())["scripts"]["test"]
-    return set(re.findall(r"tests/\S+\.test\.ts", script))
+    listed: set[str] = set()
+    for pattern in re.findall(r"tests/\S+\.test\.ts", script):
+        # `*` is expanded by node itself; a pattern with no `*` is a single file
+        listed |= {p.relative_to(VIEWER).as_posix() for p in VIEWER.glob(pattern)}
+    return listed
 
 
 def test_every_node_test_file_is_in_the_npm_test_script():
