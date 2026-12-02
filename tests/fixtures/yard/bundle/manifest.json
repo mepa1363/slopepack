@@ -1,0 +1,44 @@
+{
+  "_vendor.js": {
+    "file": "assets/vendor.js",
+    "name": "vendor",
+    "imports": [
+      "_shared.js"
+    ]
+  },
+  "app.html": {
+    "file": "assets/app.js",
+    "name": "app",
+    "src": "app.html",
+    "isEntry": true,
+    "imports": [
+      "_vendor.js"
+    ],
+    "dynamicImports": [
+      "src/small.ts",
+      "src/big.ts"
+    ]
+  },
+  "src/small.ts": {
+    "file": "assets/small.js",
+    "name": "small",
+    "src": "src/small.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vendor.js"
+    ]
+  },
+  "src/big.ts": {
+    "file": "assets/big.js",
+    "name": "big",
+    "src": "src/big.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_vendor.js"
+    ]
+  },
+  "_shared.js": {
+    "file": "assets/shared.js",
+    "name": "shared"
+  }
+}
