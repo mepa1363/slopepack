@@ -22,8 +22,9 @@ from shapely.ops import unary_union
 
 from slopepack import objects as obj
 from slopepack.checkschema import ObjectCheck, ObjectRuleCheck, Quantity
-from slopepack.design import Surface
+from slopepack.design import Surface, _coverage, cut_fill
 from slopepack.objects import DesignObject
+from slopepack.options import Terrace
 from slopepack.provenance import Provenance, Status
 from slopepack.rules_model import RuleValue
 from slopepack.terrain import sample_bilinear
@@ -360,6 +361,108 @@ def _soil(o: DesignObject, key: str) -> Quantity:
     )  # fmt: skip
 
 
+def _pad_values(o: DesignObject, ground: Ground, key: str) -> dict[str, Quantity]:
+    """Level, cut and fill of the implicit pad under a fire pit, shed pad or play area.
+
+    The level is the coverage-weighted mean of the ground cells under the pad, so cut equals fill:
+    a balanced pad. That choice is a default, not a design rule (confirm with a contractor).
+    """
+    geom = obj.pad_geometry(o)
+    surface = ground.surface
+    prov = [key, *DEM_KEYS]
+    what = "balanced pad level: coverage-weighted mean ground under the pad (a default)"
+    rows, cols, frac = _coverage(surface, geom)  # type: ignore[arg-type]
+    h, w = surface.z.shape
+    ok = (rows >= 0) & (rows < h) & (cols >= 0) & (cols < w)
+    zs = np.full(rows.size, np.nan)
+    zs[ok] = surface.z[rows[ok], cols[ok]]
+    if not np.isfinite(zs).all() or ground.sigma is None:
+        why = "ground under the pad is missing or outside the terrain, so there is no pad level"
+        return {
+            "pad_level_m": _quantity(None, "m", what, prov, reason=why),
+            "pad_cut_m3": _quantity(None, "m3", "cut from the pad level", prov, reason=why),
+            "pad_fill_m3": _quantity(None, "m3", "fill to the pad level", prov, reason=why),
+        }
+    level = float((frac * zs).sum() / frac.sum())
+    inferred = ground.n_inferred > 0
+    vol = cut_fill(surface, Terrace(o.id, o.fid, o.option, level, "pad", geom), None)  # type: ignore[arg-type]
+    status = "inferred" if inferred else "designed"
+    out = {"pad_level_m": _z_quantity(level, what, prov, ground.sigma, inferred, "no ground")}
+    for name, v, sig, rng, unit in (
+        ("pad_cut_m3", vol.cut, vol.sigma_cut, vol.cut_range, "cut down to the pad level"),
+        ("pad_fill_m3", vol.fill, vol.sigma_fill, vol.fill_range, "fill up to the pad level"),
+    ):  # fmt: skip
+        out[name] = _quantity(
+            v,
+            "m3",
+            f"{unit} (engine cut/fill, 2 sigma range)",
+            prov,
+            sigma=sig,
+            status=status,
+            low=rng[0] if rng else None,
+            high=rng[1] if rng else None,
+            reason=vol.reason,
+        )
+    return out
+
+
+def _planter_soil(o: DesignObject, ground: Ground, key: str) -> Quantity:
+    """Soil to fill the planter to its top: the top is the highest ground under it plus height."""
+    prov = [key, *DEM_KEYS]
+    method = "fill from the ground up to the planter top (highest ground under it + height_m)"
+    if ground.n_missing or ground.sigma is None:
+        return _quantity(None, "m3", method, prov, reason="no ground data under the planter")
+    top = max(s.z for s in ground.known) + float(o.params["height_m"]["value"])
+    vol = cut_fill(ground.surface, Terrace(o.id, o.fid, o.option, top, "pad", o.geometry), None)
+    return _quantity(
+        vol.fill, "m3", method, prov, sigma=vol.sigma_fill,
+        status="inferred" if ground.n_inferred else "designed",
+        low=vol.fill_range[0] if vol.fill_range else None,
+        high=vol.fill_range[1] if vol.fill_range else None, reason=vol.reason,
+    )  # fmt: skip
+
+
+def _fence_values(o: DesignObject, ground: Ground, key: str) -> dict:
+    """Panel tops and the greatest height above ground of a fence that has `follow` set."""
+    prov = [key, *DEM_KEYS]
+    follow = o.params["follow"]["value"]
+    height = float(o.params["height_m"]["value"])
+    panel_m = float(o.params.get("panel_m", {}).get("value", obj.FENCE_PANEL_M))
+    method = f"{follow} fence, {panel_m:g} m panels: height_m above the ground at the post"
+    if follow == "rake":
+        return {
+            "max_height_above_ground_m": _quantity(
+                height, "m", "rake fence follows the ground: height_m everywhere", prov, sigma=0.0
+            )
+        }
+    tops, worst, sigma = [], 0.0, ground.sigma
+    for a, b in obj.fence_panels(o.geometry.length, panel_m):
+        pa, pb = (o.geometry.interpolate(d) for d in (a, b))
+        za, zb = (sample_point(ground.surface, p.x, p.y) for p in (pa, pb))
+        if not (math.isfinite(za.z) and math.isfinite(zb.z)) or sigma is None:
+            why = "no ground data at a fence post, so panel tops are unknown"
+            return {
+                "panel_tops_m": None,
+                "max_height_above_ground_m": _quantity(None, "m", method, prov, reason=why),
+            }
+        top = max(za.z, zb.z) + height  # level top: the uphill post sets it
+        tops.append(
+            _quantity(top, "m", "level top of a panel: ground at its uphill post + height_m",
+                      prov, sigma=sigma, status="designed")
+        )  # fmt: skip
+        worst = max(worst, top - min(za.z, zb.z))
+    return {
+        "panel_tops_m": tops,
+        "max_height_above_ground_m": _quantity(
+            worst,
+            "m",
+            method + "; highest over the downhill post",
+            prov,
+            sigma=math.hypot(sigma, sigma),
+        ),
+    }
+
+
 def _site_sigma_h(site: dict, name: str) -> float | None:
     value = site.get("provenance", {}).get(name, {}).get("sigma_h_m")
     return float(value) if value is not None else None
@@ -509,6 +612,8 @@ def _rule_checks(
     rules: dict[str, RuleValue],
     key: str,
     site: dict,
+    fence_height: float | None = None,
+    fence_sigma: float | None = None,
 ) -> list[ObjectRuleCheck]:
     out: list[ObjectRuleCheck] = []
     geom = o.geometry
@@ -531,6 +636,26 @@ def _rule_checks(
         out.append(_rule_check(
             "pergola_max_height", "pergola.max_height_m", rules, height, at_least=False,
             sigma=0.0, base=[key], why_unknown="", says=f"The pergola is {height:.2f} m high",
+        ))  # fmt: skip
+    elif o.kind == "fence" and "follow" in o.params:
+        # the placeholder rule: unknown with an indicative result
+        out.append(_rule_check(
+            "fence_max_height", "fence.max_height_m", rules, fence_height, at_least=False,
+            sigma=fence_sigma, base=[key, *DEM_KEYS],
+            why_unknown="The ground under the fence is unknown, so its height is not known.",
+            says=f"The fence stands up to {fence_height or 0.0:.2f} m above the ground",
+        ))  # fmt: skip
+    elif o.kind == "shed_pad":
+        area = geom.area
+        out.append(_rule_check(
+            "shed_pad_max_area", "shed_pad.max_area_m2", rules, area, at_least=False, sigma=0.0,
+            base=[key], why_unknown="", says=f"The shed pad is {area:.2f} m2",
+        ))  # fmt: skip
+        line = parcel.boundary.distance(geom) if parcel.covers(geom) else 0.0
+        out.append(_rule_check(
+            "shed_pad_min_setback", "shed_pad.min_setback_m", rules, line, at_least=True,
+            sigma=_site_sigma_h(site, "parcel"), base=[key, "parcel"], why_unknown="",
+            says=f"The shed pad is {line:.2f} m from the lot line",
         ))  # fmt: skip
     elif o.kind == "fire_pit":
         to_house = None if roofs is None or roofs.is_empty else geom.distance(roofs)
@@ -574,6 +699,8 @@ def check_objects(
     dem_prov = {k: prov[k] for k in DEM_KEYS}
     out: list[ObjectCheck] = []
     for o in objs:
+        if o.kind in obj.DECORATIVE_KINDS:
+            continue  # props get no checks and no quantities (spec section 11)
         key = f"object.{o.id}"
         ground = sample_ground(surface, o.geometry)
         prov[key] = _object_provenance(o, ground, dem_prov)
@@ -589,15 +716,40 @@ def check_objects(
         ]
         if o.kind == "deck":
             checks.append(_deck_above_ground(values["clearance_min_m"], key))  # type: ignore[arg-type]
-        checks.extend(_rule_checks(o, parcel, roofs, fences, rules, key, site))
+        extra: dict = {}
+        if o.kind == obj.FENCE and "follow" in o.params:
+            extra = _fence_values(o, ground, key)
+        if o.kind in obj.PAD_KINDS:
+            extra = _pad_values(o, ground, key)
+        height = extra.get("max_height_above_ground_m")
+        checks.extend(
+            _rule_checks(
+                o,
+                parcel,
+                roofs,
+                fences,
+                rules,
+                key,
+                site,
+                height.value if height else None,
+                (height.sigma or 0.0) if height else None,
+            )  # fmt: skip
+        )
         out.append(
             ObjectCheck(
                 id=o.id,
                 kind=o.kind,
                 footprint_area_m2=None if is_line else size,
                 length_m=size if is_line else None,
-                soil_to_add_m3=_soil(o, key) if o.kind == "planting" else None,
+                soil_to_add_m3=(
+                    _soil(o, key)
+                    if o.kind == "planting"
+                    else _planter_soil(o, ground, key)
+                    if o.kind == "planter"
+                    else None
+                ),
                 checks=checks,
+                **extra,
                 **values,  # type: ignore[arg-type]
             )
         )

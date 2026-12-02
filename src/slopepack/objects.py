@@ -18,8 +18,14 @@ from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 
-KINDS = ("deck", "pergola", "fire_pit", "planting", "fence")
-Kind = Literal["deck", "pergola", "fire_pit", "planting", "fence"]
+CHAT_KINDS = ("deck", "pergola", "fire_pit", "planting", "fence")  # what chat edits (M6 extends)
+ChatKind = Literal["deck", "pergola", "fire_pit", "planting", "fence"]
+KINDS = (*CHAT_KINDS, "planter", "bench", "shed_pad", "play_area")
+Kind = Literal[
+    "deck", "pergola", "fire_pit", "planting", "fence", "planter", "bench", "shed_pad", "play_area"
+]
+DECORATIVE_KINDS = ("bench",)  # no checks and no quantities (spec §11)
+PAD_KINDS = ("fire_pit", "shed_pad", "play_area")  # sit on an implicit balanced pad (spec §6.2)
 SOURCES = ("user-set", "default")
 FENCE = "fence"
 
@@ -43,6 +49,13 @@ PLANTING_BED_DEPTH_M = (
 )
 PLANTING_BED_DEPTH_TOLERANCE_M = 0.05  # assumed spread of the depth, for the low/high range
 FENCE_HEIGHT_M = 1.8
+FENCE_PANEL_M = 2.4  # default panel length; a default, confirm with a contractor
+FENCE_FOLLOW = ("step", "rake")
+FIRE_PIT_PAD_MARGIN_M = 0.3  # the implicit pad reaches this far past the pit; a default
+PLANTER_LENGTH_M, PLANTER_WIDTH_M, PLANTER_HEIGHT_M = 2.0, 1.0, 0.4
+BENCH_LENGTH_M, BENCH_WIDTH_M, BENCH_HEIGHT_M = 1.5, 0.5, 0.45
+SHED_PAD_LENGTH_M, SHED_PAD_WIDTH_M = 3.0, 2.0
+PLAY_AREA_LENGTH_M, PLAY_AREA_WIDTH_M = 4.0, 3.0
 FENCE_DEFAULT_LENGTH_M = 3.0  # when a fence is placed by a click, not a drag
 # Bounds, so a request cannot ask for work on a continent-sized object (nothing is sampled first).
 OBJECT_MAX_VALUE_M = 100.0  # any numeric param
@@ -73,6 +86,19 @@ _PARAMS: dict[str, dict[str, Any]] = {
         "mature_height_m": PLANTING_MATURE_HEIGHT_M,
     },
     "fence": {"height_m": FENCE_HEIGHT_M},
+    "planter": {
+        "length_m": PLANTER_LENGTH_M,
+        "width_m": PLANTER_WIDTH_M,
+        "height_m": PLANTER_HEIGHT_M,
+    },
+    "bench": {"length_m": BENCH_LENGTH_M, "width_m": BENCH_WIDTH_M, "height_m": BENCH_HEIGHT_M},
+    "shed_pad": {"length_m": SHED_PAD_LENGTH_M, "width_m": SHED_PAD_WIDTH_M},
+    "play_area": {"length_m": PLAY_AREA_LENGTH_M, "width_m": PLAY_AREA_WIDTH_M},
+}
+# Optional params: may be missing, and default_params never writes them, so drafts and goldens
+# from before M4 stay byte-identical. A choice param holds one of the listed texts.
+_OPTIONAL_PARAMS: dict[str, dict[str, Any]] = {
+    "fence": {"follow": FENCE_FOLLOW, "panel_m": FENCE_PANEL_M},
 }
 
 
@@ -110,12 +136,14 @@ def params_problems(kind: str, params: dict[str, Any]) -> list[str]:
     """Why ``params`` is not a valid set for ``kind``; empty when it is."""
     problems: list[str] = []
     expected = _PARAMS[kind]
+    optional = _OPTIONAL_PARAMS.get(kind, {})
     for name in params:
-        if name not in expected:
+        if name not in expected and name not in optional:
             problems.append(f"`{name}` is not a {kind} param")
-    for name, default in expected.items():
+    for name, default in {**expected, **optional}.items():
         if name not in params:
-            problems.append(f"{kind} param `{name}` is missing")
+            if name not in optional:
+                problems.append(f"{kind} param `{name}` is missing")
             continue
         entry = params[name]
         if not isinstance(entry, dict) or set(entry) != {"value", "source"}:
@@ -124,7 +152,10 @@ def params_problems(kind: str, params: dict[str, Any]) -> list[str]:
         if entry["source"] not in SOURCES:
             problems.append(f"{kind} param `{name}` source must be user-set or default")
         value = entry["value"]
-        if isinstance(default, bool):
+        if isinstance(default, tuple):
+            if value not in default:
+                problems.append(f"{kind} param `{name}` must be one of {', '.join(default)}")
+        elif isinstance(default, bool):
             if not isinstance(value, bool):
                 problems.append(f"{kind} param `{name}` must be true or false")
         elif isinstance(default, str):
@@ -139,6 +170,27 @@ def params_problems(kind: str, params: dict[str, Any]) -> list[str]:
         elif value > OBJECT_MAX_VALUE_M:
             problems.append(f"{kind} param `{name}` must be at most {OBJECT_MAX_VALUE_M:g}")
     return problems
+
+
+def fence_panels(length_m: float, panel_m: float) -> list[tuple[float, float]]:
+    """(start, end) chainage of each panel along a fence: whole panels, then a short last one."""
+    out: list[tuple[float, float]] = []
+    start = 0.0
+    while length_m - start > 1e-9:
+        end = min(start + panel_m, length_m)
+        out.append((start, end))
+        start = end
+    return out
+
+
+def pad_geometry(o: "DesignObject") -> BaseGeometry | None:
+    """The implicit pad of an object, or None. A fire pit's pad is its circle plus a margin
+    (a default); a shed pad and a play area are their own footprint."""
+    if o.kind == "fire_pit":
+        return o.geometry.buffer(FIRE_PIT_PAD_MARGIN_M, quad_segs=CIRCLE_SEGMENTS // 4)
+    if o.kind in PAD_KINDS:
+        return o.geometry
+    return None
 
 
 def normal_heading(deg: float) -> float:
