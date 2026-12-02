@@ -65,6 +65,20 @@ class TerraceSpec:
 
 
 @dataclass(frozen=True)
+class PathSpec:
+    """A path ribbon along a centreline. Draped by default (heights untouched); with `regrade`
+    every ribbon cell takes the ground height at its foot on the centreline (cross slope 0)."""
+
+    id: str
+    line: list[Point]
+    width_m: float
+    max_cross_slope_pct: float = 2.0  # the stamp's own target, not a City rule
+    max_long_slope_pct: float | None = None
+    regrade: bool = False
+    role: Role = "designed"
+
+
+@dataclass(frozen=True)
 class Rasterized:
     design: np.ndarray  # float64 (ny, nx): the designed surface
     role: np.ndarray  # uint8: 0 inherited, 1 designed, 2 concept
@@ -137,12 +151,57 @@ def _batter(
     return use & np.isfinite(existing) & (shaped != existing), shaped
 
 
-def rasterize_stamps(existing: np.ndarray, grid: Grid, specs: list[TerraceSpec]) -> Rasterized:
+def _check_path(spec: PathSpec) -> None:
+    if len(spec.line) < 2 or not (math.isfinite(spec.width_m) and spec.width_m > 0):
+        raise ValueError(f"path {spec.id} needs 2+ points and a width above 0")
+
+
+def _foot_and_distance(
+    x: np.ndarray, y: np.ndarray, line: list[Point]
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Nearest point on the polyline for every cell: (foot x, foot y, distance)."""
+    best = np.full(x.shape, np.inf)
+    fx = np.zeros(x.shape)
+    fy = np.zeros(x.shape)
+    for a, b in zip(line[:-1], line[1:], strict=True):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        len2 = dx * dx + dy * dy
+        t = (
+            np.zeros(x.shape)
+            if len2 == 0
+            else np.clip(((x - a[0]) * dx + (y - a[1]) * dy) / len2, 0.0, 1.0)
+        )
+        px, py = a[0] + t * dx, a[1] + t * dy
+        d = np.hypot(x - px, y - py)
+        closer = d < best
+        best = np.where(closer, d, best)
+        fx = np.where(closer, px, fx)
+        fy = np.where(closer, py, fy)
+    return fx, fy, best
+
+
+def _regrade_ribbon(
+    existing: np.ndarray, grid: Grid, x: np.ndarray, y: np.ndarray, spec: PathSpec
+) -> tuple[np.ndarray, np.ndarray]:
+    fx, fy, dist = _foot_and_distance(x, y, spec.line)
+    ribbon = dist <= spec.width_m / 2
+    heights = np.full(existing.shape, np.nan)
+    for r, c in zip(*np.nonzero(ribbon), strict=True):
+        heights[r, c] = sample_bilinear(existing, grid.transform, fx[r, c], fy[r, c])
+    ribbon &= np.isfinite(heights)  # no ground data under the foot: the cell stays inherited
+    return ribbon, heights
+
+
+def rasterize_stamps(
+    existing: np.ndarray, grid: Grid, specs: list[TerraceSpec | PathSpec]
+) -> Rasterized:
     """Apply terrace stamps to `existing`. Cells outside every pad keep their existing height."""
     if existing.shape != (grid.ny, grid.nx):
         raise ValueError(f"existing is {existing.shape}, grid is {(grid.ny, grid.nx)}")
     for spec in specs:
-        if len(spec.ring) < 3 or not math.isfinite(spec.level_m):
+        if isinstance(spec, PathSpec):
+            _check_path(spec)
+        elif len(spec.ring) < 3 or not math.isfinite(spec.level_m):
             raise ValueError(f"stamp {spec.id} needs a ring of 3+ points and a finite level_m")
     design = np.array(existing, dtype=np.float64, copy=True)
     role = np.zeros(existing.shape, dtype=np.uint8)
@@ -154,6 +213,13 @@ def rasterize_stamps(existing: np.ndarray, grid: Grid, specs: list[TerraceSpec])
     order = sorted(range(len(specs)), key=lambda i: specs[i].role == "concept")
     for index in order:
         spec = specs[index]
+        if isinstance(spec, PathSpec):
+            if spec.regrade:
+                ribbon, heights = _regrade_ribbon(existing, grid, x, y, spec)
+                design[ribbon] = heights[ribbon]
+                role[ribbon] = ROLE_CONCEPT if spec.role == "concept" else ROLE_DESIGNED
+                owner[ribbon] = index
+            continue
         pad = points_in_ring(x, y, spec.ring)
         daylight, shaped = _batter(existing, x, y, spec, pad)
         mark = ROLE_CONCEPT if spec.role == "concept" else ROLE_DESIGNED
@@ -374,3 +440,91 @@ def steps_report(design: np.ndarray, grid: Grid, spec: StepsSpec, rule: RuleValu
         else f"riser {layout.riser_m:.3f} m is above {rule.value:g} m"
     )
     return StepsReport(rise, layout, status, rule.status, why, None, prov)
+
+
+# --- path slopes (M3-08) -------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PathSlopes:
+    long_pct_max: float | None
+    long_pct_mean: float | None
+    cross_pct_max: float | None
+    cross_pct_mean: float | None
+    over_target: bool | None  # None when nothing could be measured
+    over_stretches: list[tuple[float, float]]  # chainage ranges above max_long_slope_pct
+    unknown: int  # samples with no data under them
+
+
+def _polyline_length(line: list[Point]) -> float:
+    return sum(
+        math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(line[:-1], line[1:], strict=True)
+    )
+
+
+def _along(line: list[Point], s: float) -> Point:
+    rest = max(s, 0.0)
+    for a, b in zip(line[:-1], line[1:], strict=True):
+        seg = math.hypot(b[0] - a[0], b[1] - a[1])
+        if rest <= seg or (a, b) == (line[-2], line[-1]):
+            t = 0.0 if seg == 0 else min(rest / seg, 1.0)
+            return (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
+        rest -= seg
+    return line[0]
+
+
+def path_slopes(design: np.ndarray, grid: Grid, spec: PathSpec, step: float = 0.25) -> PathSlopes:
+    """Long and cross slope (percent) of a path on a design raster, sampled every `step` m.
+
+    Long slope is the height change along the centreline between samples; cross slope is the
+    height difference across the ribbon at a sample divided by the distance spanned. Samples
+    without data are counted in `unknown`, never read as flat.
+    """
+    _check_path(spec)
+    length = _polyline_length(spec.line)
+    n = max(1, math.ceil(length / step - 1e-9))
+    chain = [min(k * step, length) for k in range(n)] + [length]
+    tf = grid.transform
+    # sample one cell inside each edge so a regraded ribbon is read on its own cells, not blended
+    # with the ground beyond it; the slope divides by the distance actually spanned
+    half = spec.width_m / 2
+    off = half - grid.cell if half - grid.cell >= grid.cell / 2 else half
+    zs: list[float] = []
+    cross: list[float] = []
+    unknown = 0
+    for s in chain:
+        p = _along(spec.line, s)
+        a, b = _along(spec.line, max(s - 0.01, 0.0)), _along(spec.line, min(s + 0.01, length))
+        norm = math.hypot(b[0] - a[0], b[1] - a[1])
+        zc = sample_bilinear(design, tf, *p)
+        if norm < 1e-9:
+            zl = zr = math.nan
+        else:
+            nx, ny = -(b[1] - a[1]) / norm, (b[0] - a[0]) / norm
+            zl = sample_bilinear(design, tf, p[0] + off * nx, p[1] + off * ny)
+            zr = sample_bilinear(design, tf, p[0] - off * nx, p[1] - off * ny)
+        zs.append(zc)
+        if math.isfinite(zl) and math.isfinite(zr):
+            cross.append(abs(zl - zr) / (2 * off) * 100.0)
+        else:
+            unknown += 1
+    longs: list[float] = []
+    stretches: list[tuple[float, float]] = []
+    for k in range(1, len(chain)):
+        ds = chain[k] - chain[k - 1]
+        if ds <= 1e-9 or not (math.isfinite(zs[k]) and math.isfinite(zs[k - 1])):
+            continue
+        slope = abs(zs[k] - zs[k - 1]) / ds * 100.0
+        longs.append(slope)
+        if spec.max_long_slope_pct is not None and slope > spec.max_long_slope_pct + 1e-9:
+            if stretches and abs(stretches[-1][1] - chain[k - 1]) < 1e-9:
+                stretches[-1] = (stretches[-1][0], chain[k])
+            else:
+                stretches.append((chain[k - 1], chain[k]))
+    if not cross or not longs:
+        return PathSlopes(None, None, None, None, None, [], unknown + (0 if cross else 1))
+    over = max(cross) > spec.max_cross_slope_pct + 1e-9 or bool(stretches)
+    return PathSlopes(
+        max(longs), sum(longs) / len(longs), max(cross), sum(cross) / len(cross),
+        over, stretches, unknown,
+    )  # fmt: skip
