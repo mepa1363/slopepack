@@ -11,6 +11,7 @@ TESTS = [
     "tests/yard/schema.test.ts",
     "tests/yard/parity.test.ts",
     "tests/yard/history.test.ts",
+    "tests/yard/sync.test.ts",
 ]
 
 
