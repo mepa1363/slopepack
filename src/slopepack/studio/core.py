@@ -55,10 +55,13 @@ def write_json(path: Path, value: Any) -> None:
 
 
 def migrate_draft_dict(raw: dict) -> dict:
-    """A stored draft as the current version (ADR 0023): version 1 gains `objects: []` and
-    nothing else changes. Any other version is returned as it is, for the caller to refuse."""
+    """A stored draft as the current version (ADR 0023, ADR 0029): version 1 gains `objects: []`,
+    then version 2 gains `stamps`, `plants`, `paint` and `tombstones`, all empty. Nothing else
+    changes. Any other version is returned as it is, for the caller to refuse."""
     if raw.get("version") == 1:
-        return {**raw, "version": 2, "objects": []}
+        raw = {**raw, "version": 2, "objects": []}
+    if raw.get("version") == 2:
+        raw = {**raw, "version": 3, "stamps": [], "plants": [], "paint": None, "tombstones": []}
     return raw
 
 

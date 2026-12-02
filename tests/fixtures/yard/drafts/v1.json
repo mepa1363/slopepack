@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "units": "m",
+  "crs": "EPSG:2955",
+  "vertical_datum": "CGVD2013",
+  "options": {
+    "A": "Patio",
+    "B": "Spare"
+  },
+  "features": [
+    {
+      "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "kind": "terrace",
+      "option": "A",
+      "material": "patio",
+      "level_m": 1000.7,
+      "geometry_projected": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              705002.0,
+              5659022.0
+            ],
+            [
+              705012.0,
+              5659022.0
+            ],
+            [
+              705012.0,
+              5659030.0
+            ],
+            [
+              705002.0,
+              5659030.0
+            ],
+            [
+              705002.0,
+              5659022.0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "id": "cccccccccccccccccccccccccccccccc",
+      "kind": "wall",
+      "option": "A",
+      "material": "block",
+      "level_m": null,
+      "geometry_projected": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            705012.0,
+            5659022.0
+          ],
+          [
+            705012.0,
+            5659030.0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "kind": "keep",
+      "option": null,
+      "material": "house",
+      "level_m": null,
+      "geometry_projected": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              705020.0,
+              5659022.0
+            ],
+            [
+              705030.0,
+              5659022.0
+            ],
+            [
+              705030.0,
+              5659030.0
+            ],
+            [
+              705020.0,
+              5659030.0
+            ],
+            [
+              705020.0,
+              5659022.0
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -42,12 +42,13 @@ def deck_object(oid: str = "d" * 32, option: str = "A") -> dict:
 
 def test_a_version_1_draft_opens_as_version_2_with_no_objects_and_nothing_else_changed() -> None:
     migrated = migrate_draft_dict(V1)
-    assert migrated["version"] == 2 and migrated["objects"] == []
-    assert {k: v for k, v in migrated.items() if k not in ("version", "objects")} == {
+    assert migrated["version"] == 3 and migrated["objects"] == []  # v1 -> v2 -> v3 (ADR 0029)
+    added = ("version", "objects", "stamps", "plants", "paint", "tombstones")
+    assert {k: v for k, v in migrated.items() if k not in added} == {
         k: v for k, v in V1.items() if k != "version"
     }
     draft = design.read_draft(V1)
-    assert draft.version == 2 and draft.objects == []
+    assert draft.version == 3 and draft.objects == []
     assert [f.model_dump(mode="json") for f in draft.features] == [
         design.Feature.model_validate(f).model_dump(mode="json") for f in V1["features"]
     ]
@@ -67,8 +68,8 @@ def test_version_2_code_refuses_a_page_that_still_sends_version_1() -> None:
 
 
 def test_an_unknown_draft_version_is_refused() -> None:
-    with pytest.raises(StudioError, match="version 3"):
-        design.read_draft({**V1, "version": 3})
+    with pytest.raises(StudioError, match="version 4"):
+        design.read_draft({**V1, "version": 4})
 
 
 def test_stored_state_is_migrated_on_read_including_the_history(city_lot) -> None:
@@ -77,14 +78,14 @@ def test_stored_state_is_migrated_on_read_including_the_history(city_lot) -> Non
     engine.save_state(lot, {"revision": 3, "draft": V1, "undo": [V1], "redo": [V1]})
     current = engine.state(lot)
     for draft in (current["draft"], current["undo"][0], current["redo"][0]):
-        assert draft["version"] == 2 and draft["objects"] == []
+        assert draft["version"] == 3 and draft["objects"] == []
     assert (
         json.loads((studio_dir(lot) / "state.json").read_text())["draft"]["version"] == 1
     )  # file untouched
 
 
 def test_objects_need_their_option_a_unique_id_and_a_matching_geometry() -> None:
-    ok = {**V1, "version": 2, "objects": [deck_object()]}
+    ok = {**V1, "version": 3, "objects": [deck_object()]}
     assert design.Draft.model_validate(ok).objects[0].provenance.sigma_v_m == 0.1
     with pytest.raises(ValidationError, match="alternative"):
         design.Draft.model_validate({**ok, "objects": [deck_object(option="B")]})
@@ -101,7 +102,7 @@ def test_objects_need_their_option_a_unique_id_and_a_matching_geometry() -> None
 
 
 def test_objects_are_written_to_the_options_file_and_read_back(tmp_path) -> None:
-    draft = design.Draft.model_validate({**V1, "version": 2, "objects": [deck_object()]})
+    draft = design.Draft.model_validate({**V1, "version": 3, "objects": [deck_object()]})
     path = tmp_path / "options.gpkg"
     loaded, mapping_ = design.write_options(path, draft)
     (deck,) = loaded.objects
@@ -117,22 +118,22 @@ def test_objects_are_written_to_the_options_file_and_read_back(tmp_path) -> None
 
 def test_a_design_of_only_objects_is_written_a_design_of_nothing_is_not(tmp_path) -> None:
     only = design.Draft.model_validate(
-        {"version": 2, "options": {"A": "Deck"}, "objects": [deck_object()]}
+        {"version": 3, "options": {"A": "Deck"}, "objects": [deck_object()]}
     )
     loaded, _ = design.write_options(tmp_path / "options.gpkg", only)
     assert loaded.terraces == [] and len(loaded.objects) == 1
     with pytest.raises(StudioError, match="terrace or an object"):
-        design.write_options(tmp_path / "empty.gpkg", design.Draft.model_validate({"version": 2}))
+        design.write_options(tmp_path / "empty.gpkg", design.Draft.model_validate({"version": 3}))
 
 
 def test_importing_options_brings_the_objects_back_as_a_version_2_draft(lot) -> None:
     from slopepack.studio.core import Projects
 
-    draft = design.Draft.model_validate({**V1, "version": 2, "objects": [deck_object()]})
+    draft = design.Draft.model_validate({**V1, "version": 3, "objects": [deck_object()]})
     design.write_options(lot.root / "options.gpkg", draft)
     Projects(lot.root.parent).record(lot)
     imported, _ = design.imported_options(lot)
-    assert imported.version == 2
+    assert imported.version == 3
     (deck,) = imported.objects
     assert deck.id == "d" * 32 and shape(
         deck.geometry_projected.model_dump(mode="json")
