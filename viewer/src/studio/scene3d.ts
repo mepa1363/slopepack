@@ -13,20 +13,22 @@ import { buildOptionGroups, buildScene, toThree } from "../scene";
 import type { Site, Slot } from "./types";
 import type { Visibility, Layer } from "./spatial";
 import { el } from "./ui";
+import { createLoop } from "../yard/render/loop";
+import { createRenderer, rendererChoice, type RenderAdapter } from "../yard/render/adapter";
+import { upgradeLegacy } from "../yard/render/legacy";
+import { Sprite } from "three/webgpu";
 
 const SCENE_BACKGROUND = 0xe7ebe3;
 
-export function renderScene(
+export async function renderScene(
   container: HTMLElement, site: Site, pack: Pack, slot: Slot | null, visibility: Visibility,
   marker: Point | undefined, onPick: (point: Point) => void, savedCamera?: number[],
   onCamera?: (camera: number[]) => void, objectScene?: ObjectScene,
-): { fit: () => void; dispose: () => void; north: () => void } {
+): Promise<{ fit: () => void; dispose: () => void; north: () => void }> {
   const canvas = el("canvas", "three-map");
   canvas.setAttribute("aria-label", "Interactive 3D terrain. Use Plan for numeric and pointer editing.");
   container.append(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  renderer.setClearColor(SCENE_BACKGROUND);
+  const rendererOptions = { choice: rendererChoice(location.search), clearColor: SCENE_BACKGROUND };
   const built = buildScene(pack, site.terrain);
   const groups = buildOptionGroups(pack, (o, x, y) => designHeightAt(pack, site.terrain, o, x, y));
   for (const [key, group] of groups) {
@@ -93,34 +95,42 @@ export function renderScene(
       massingLabels.push({ label, node });
     }
   }
+  upgradeLegacy(built.scene);
+  // Created last, so an error while building the scene cannot leak a GPU context.
+  let adapter: RenderAdapter = await createRenderer(canvas, rendererOptions);
+  canvas.dataset.backend = adapter.backend;
   container.append(labelLayer, noteList);
   const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
   const controls = new OrbitControls(camera, canvas);
   const compass = el("div", "north-indicator", "↑ N");
   container.append(compass);
-  let frame = 0, disposed = false, lost = false;
-  const render = () => {
-    if (frame || disposed || lost) return;
-    frame = requestAnimationFrame(() => {
-      frame = 0;
-      if (!canvas.clientWidth || !canvas.clientHeight) return;
-      camera.aspect = canvas.clientWidth / canvas.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-      renderer.render(built.scene, camera);
-      const a = built.center.clone().project(camera);
-      const b = built.center.clone().add(new THREE.Vector3(0, 0, -10)).project(camera);
-      const angle = Math.atan2((b.x - a.x) * canvas.clientWidth, (b.y - a.y) * canvas.clientHeight);
-      compass.style.transform = `rotate(${angle}rad)`;
-      for (const { label, node } of massingLabels) {
-        const p = label.anchor.clone().project(camera);
-        const visible = p.z > -1 && p.z < 1;
-        node.hidden = !visible;
-        if (visible) node.style.transform =
-          `translate(${(p.x + 1) / 2 * canvas.clientWidth}px, ${(1 - p.y) / 2 * canvas.clientHeight}px) translate(-50%, -100%)`;
-      }
-    });
+  let disposed = false, lost = false, drawn = 0, sizedW = 0, sizedH = 0, sizedBy: RenderAdapter | null = null;
+  const drawFrame = () => {
+    if (disposed || lost) return;
+    if (!canvas.clientWidth || !canvas.clientHeight) return;
+    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+    camera.updateProjectionMatrix();
+    // Resizing rebuilds the GPU targets, so only when the size or the adapter changed.
+    if (sizedBy !== adapter || sizedW !== canvas.clientWidth || sizedH !== canvas.clientHeight) {
+      adapter.setSize(canvas.clientWidth, canvas.clientHeight);
+      sizedBy = adapter; sizedW = canvas.clientWidth; sizedH = canvas.clientHeight;
+    }
+    adapter.render(built.scene, camera);
+    canvas.dataset.frames = String(++drawn);
+    const a = built.center.clone().project(camera);
+    const b = built.center.clone().add(new THREE.Vector3(0, 0, -10)).project(camera);
+    const angle = Math.atan2((b.x - a.x) * canvas.clientWidth, (b.y - a.y) * canvas.clientHeight);
+    compass.style.transform = `rotate(${angle}rad)`;
+    for (const { label, node } of massingLabels) {
+      const p = label.anchor.clone().project(camera);
+      const visible = p.z > -1 && p.z < 1;
+      node.hidden = !visible;
+      if (visible) node.style.transform =
+        `translate(${(p.x + 1) / 2 * canvas.clientWidth}px, ${(1 - p.y) / 2 * canvas.clientHeight}px) translate(-50%, -100%)`;
+    }
   };
+  const loop = createLoop(drawFrame);
+  const render = () => loop.invalidate();
   const position = (north: boolean) => {
     controls.target.copy(built.center);
     camera.position.copy(built.center).addScaledVector(
@@ -150,24 +160,36 @@ export function renderScene(
   if (marker) placeMarker(marker);
   const failure = el("p", "webgl-failure", "3D context was lost. Switch to Plan while it recovers.");
   failure.setAttribute("role", "alert");
-  // Disposing this scene calls forceContextLoss, which fires webglcontextlost on the old canvas
+  // Disposing this scene releases the GL context, which fires webglcontextlost on the old canvas
   // after a newer scene may already be mounted in the same container. A disposed scene must not
   // raise the banner: the listeners come off in dispose, and a late event is ignored.
-  const onContextLost = (event: Event) => {
-    event.preventDefault();
-    if (disposed) return;
+  const watch = (a: RenderAdapter) => a.onLost(() => {
+    if (disposed || a !== adapter) return;
     lost = true;
     container.append(failure);
-  };
-  const onContextRestored = () => {
+  });
+  watch(adapter);
+  // WebGPURenderer never recovers a lost device, so a restored context gets a fresh adapter.
+  const onContextRestored = async () => {
     if (disposed) return;
+    const stale = adapter;
+    let fresh: RenderAdapter;
+    try {
+      // The canvas already holds a WebGL 2 context, so a WebGL scene must stay on WebGL.
+      fresh = await createRenderer(canvas, { ...rendererOptions, choice: stale.backend === "webgl2" ? "webgl" : "auto" });
+    } catch (error) {
+      console.error("3D renderer could not be recreated", error);
+      return;
+    }
+    if (disposed) { await fresh.dispose({ releaseContext: false }); return; }
+    adapter = fresh;
+    canvas.dataset.backend = fresh.backend;
+    watch(fresh);
+    void stale.dispose({ releaseContext: false });
     lost = false;
     failure.remove();
-    // three.js rebuilds its renderer state on restore, which resets the clear colour to black.
-    renderer.setClearColor(SCENE_BACKGROUND);
     render();
   };
-  canvas.addEventListener("webglcontextlost", onContextLost);
   canvas.addEventListener("webglcontextrestored", onContextRestored);
   let down: Point = [0, 0];
   const rayAt = (e: MouseEvent) => {
@@ -313,18 +335,21 @@ export function renderScene(
     disposed = true;
     window.removeEventListener("keydown", escape);
     clearGhost();
-    canvas.removeEventListener("webglcontextlost", onContextLost);
     canvas.removeEventListener("webglcontextrestored", onContextRestored);
     failure.remove();
-    cancelAnimationFrame(frame);
+    labelLayer.remove();
+    noteList.remove();
+    compass.remove();
+    canvas.remove();
+    loop.dispose();
     observer.disconnect();
     controls.dispose();
     built.scene.traverse(object => {
+      if (object instanceof Sprite) { (object.material as THREE.Material).dispose(); return; } // its geometry is shared
       if (!(object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points)) return;
       object.geometry.dispose();
       for (const material of Array.isArray(object.material) ? object.material : [object.material]) material.dispose();
     });
-    renderer.dispose();
-    renderer.forceContextLoss();
+    void adapter.dispose();
   } };
 }

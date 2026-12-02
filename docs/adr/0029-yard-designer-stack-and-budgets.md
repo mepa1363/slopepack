@@ -60,6 +60,17 @@ The full design is in [YARD_DESIGNER_SPEC.md](../YARD_DESIGNER_SPEC.md).
    the visual reference. Fonts (Young Serif, Atkinson Hyperlegible; both SIL OFL) are
    self-hosted as woff2 assets with their licences, so Studio makes no font network calls.
 
+### M0-04 renderer wiring (recorded measurements)
+
+Studio's 3D scene now renders through `yard/render/adapter.ts` (`WebGPURenderer`, WebGL 2
+fallback, `?renderer=webgl` to force it). `three.webgpu.js` and `three.tsl.js` sit in a lazy
+`three-webgpu` chunk (166.6 kB gzip, under the 200 kB lazy budget); `three.core.js` and
+`three.module.js` stay in the initial set, which measured 101.4 kB gzip. Everything the first 3D
+frame needs (initial set + `scene3d` + `three-webgpu`) is about 278 kB gzip. M0-05 decides which
+of these two figures the 300 kB budget locks. Only Studio's scene moved: the packaged viewer and
+the golden renderer (`spatial-renderer.ts`) stay on `WebGLRenderer` and GLSL for now, because they
+depend on `readPixels`, local clip planes and `ShaderMaterial`.
+
 ## Answers to the open questions (straightforward defaults)
 
 | Question | Decision |

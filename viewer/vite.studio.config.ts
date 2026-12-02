@@ -11,7 +11,13 @@ export default defineConfig({
         codeSplitting: {
           // three ships as one chunk (~591 kB minified at r187, core plus module, tree-shaken) so it cannot be split
           // further; the gzip budgets are checked from the manifest by tests/viewer/test_bundle_budget.py. Keeping it in its own chunk leaves app code small and cacheable.
-          groups: [{ name: "three", test: /node_modules[\\/]three[\\/]/ }],
+          // three.webgpu.js and three.tsl.js (WebGPURenderer, node materials) load only with the 3D
+          // scene, so they get their own lazy chunk and stay out of the initial set.
+          groups: [
+            { name: "three", test: /node_modules[\\/]three[\\/]build[\\/]three\.(core|module)\.js$/, priority: 3 },
+            { name: "three-webgpu", test: /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl)\.js$/, priority: 2 },
+            { name: "three", test: /node_modules[\\/]three[\\/]/, priority: 1 },
+          ],
         },
       },
     },

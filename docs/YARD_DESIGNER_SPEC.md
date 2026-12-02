@@ -215,7 +215,7 @@ viewer/src/yard/
   doc/        document.ts  ops.ts (generated types)  apply.ts  history.ts  branches.ts  preview.ts
   kernel/     raster.ts  stamps.ts  cutfill.ts  slope.ts  flow.ts  sunhours.ts  protocol.ts
   worker/     kernel.worker.ts  solids.worker.ts (manifold, lazy)
-  render/     adapter.ts  loop.ts  tiers.ts  terrain.ts  materials/registry.ts  materials/stylized.ts
+  render/     adapter.ts  loop.ts  legacy.ts (temporary, removed in M2-03)  tiers.ts  terrain.ts  materials/registry.ts  materials/stylized.ts
               materials/realistic.ts  vegetation.ts  grass.ts  sun.ts  post.ts  labels.ts
   scene/      compile.ts  builders/{deck,pergola,fence,firepit,planter,bench,wall,steps,path,terrace}.ts
   interact/   camera.ts  raycast.ts  snap.ts  ghost.ts  handles.ts  freehand.ts  gestures.ts

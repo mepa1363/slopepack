@@ -170,26 +170,13 @@ export function fenceGeometry(coords: Point[], height: number, ground: Ground): 
   return geometry;
 }
 
-/** Translucent, with diagonal stripes cut out in world space, so it cannot be read as measured. */
+/** Translucent, tagged `hatch`: the scene cuts diagonal stripes out in world space (legacy.ts), so it cannot be read as measured. */
 export function inferredMaterial(color: number, opacity = 0.6): THREE.MeshLambertMaterial {
   const material = new THREE.MeshLambertMaterial({
     color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false,
   });
-  material.onBeforeCompile = shader => {
-    shader.vertexShader = shader.vertexShader
-      .replace("void main() {", "varying vec3 vHatch;\nvoid main() {")
-      .replace("#include <begin_vertex>", `#include <begin_vertex>
-        vec4 hatchPosition = vec4(transformed, 1.0);
-        #ifdef USE_INSTANCING
-          hatchPosition = instanceMatrix * hatchPosition;
-        #endif
-        vHatch = (modelMatrix * hatchPosition).xyz;`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace("void main() {", "varying vec3 vHatch;\nvoid main() {")
-      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
-        if (fract((vHatch.x + vHatch.y + vHatch.z) * 1.6) > 0.62) discard;`);
-  };
-  material.customProgramCacheKey = () => "slopepack-hatch";
+  // The stripes are cut in render/legacy.ts for WebGPURenderer, which ignores onBeforeCompile.
+  material.userData.hatch = true;
   return material;
 }
 

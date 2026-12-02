@@ -55,7 +55,7 @@ class Viewport {
   marker: Point | undefined;
   points: Point[] = [];
   sectionLine: Point[] = [];
-  scene?: ReturnType<typeof import("./scene3d").renderScene>;
+  scene?: Awaited<ReturnType<typeof import("./scene3d").renderScene>>;
   /** Placed objects, and the place, select, move and turn handlers for the 3D view (Design only). */
   objectScene?: ObjectScene;
   overlay?: ReturnType<typeof renderPlan>["overlay"];
@@ -162,10 +162,12 @@ class Viewport {
     try {
       const { renderScene } = await import("./scene3d");
       if (generation !== this.generation) return;
-      this.scene = renderScene(this.canvas, this.ctx.site, this.pack,
+      const scene = await renderScene(this.canvas, this.ctx.site, this.pack,
         this.kind === "site" ? null : this.ctx.slot, this.visibility,
         this.marker, point => this.onPick(point, 0),
         store<number[]>(this.prefs + "-camera", []), camera => remember(this.prefs + "-camera", camera), this.objectScene);
+      if (generation !== this.generation) { scene.dispose(); return; }
+      this.scene = scene;
     } catch (error) {
       console.error("3D scene failed", error);
       if (generation === this.generation) unavailable();

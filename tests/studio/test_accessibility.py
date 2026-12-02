@@ -134,11 +134,11 @@ def test_text_pairs_meet_wcag_aa(label, fg, bg):
 # --- browser checks ----------------------------------------------------------------------------
 
 
-def _built_site(runtime, server_context):
+def _built_site(runtime, server_context, query=""):
     """Open Studio on the synthetic parcel and build its site model (pointer set-up only)."""
     page = runtime.chromium.launch().new_page(viewport={"width": 1440, "height": 900})
     page.set_default_timeout(20_000)
-    page.goto(f"{server_context.origin}/#session={server_context.session}")
+    page.goto(f"{server_context.origin}/{query}#session={server_context.session}")
     page.get_by_role("button", name="New project").click()
     page.get_by_text("Name this project (optional)").click()
     page.get_by_label("Project name").fill("Accessible lot")
@@ -152,7 +152,7 @@ def _built_site(runtime, server_context):
 
 
 @pytest.fixture
-def studio(tmp_path, monkeypatch):
+def studio(tmp_path, monkeypatch, request):
     if not (DIST / "studio.html").exists():
         import os
 
@@ -164,7 +164,7 @@ def studio(tmp_path, monkeypatch):
     with rasterio.open(tile, "r+") as raster:
         raster.write(raster.read(1) * 0 + 1000.0, 1)
     with _serve(tmp_path / "lots", monkeypatch, tile) as server, sync_playwright() as runtime:
-        page = _built_site(runtime, server)
+        page = _built_site(runtime, server, getattr(request, "param", ""))
         yield page, server, tmp_path
         page.context.browser.close()
 
@@ -304,9 +304,10 @@ def test_no_horizontal_scroll_at_1024_and_one_next_step(studio):
     expect(page.locator("[data-next-step]")).to_have_text("Start a design")
 
 
+@pytest.mark.parametrize("studio", ["?renderer=webgl"], indirect=True)
 def test_webgl_context_loss_shows_text_fallback_and_recovers(studio):
     page, _server, _tmp = studio
-    canvas = page.locator("canvas.three-map")
+    canvas = page.locator("canvas.three-map[data-frames]")  # the renderer exists and has drawn
     expect(canvas).to_be_visible()
     page.evaluate(
         """() => {
@@ -323,3 +324,18 @@ def test_webgl_context_loss_shows_text_fallback_and_recovers(studio):
     expect(failure).to_have_count(0)
     page.get_by_role("button", name="Plan", exact=True).click()
     expect(page.locator(".plan-map")).to_be_visible()
+
+
+@pytest.mark.parametrize("studio", ["?renderer=webgl", ""], indirect=True, ids=["webgl", "auto"])
+def test_scene_renders_through_the_adapter_on_each_backend(studio, request):
+    page, _server, _tmp = studio
+    canvas = page.locator("canvas.three-map[data-backend]")
+    expect(canvas).to_be_visible()
+    expect(canvas).to_have_attribute(
+        "data-frames", re.compile(r"^[1-9][0-9]*$")
+    )  # a frame was drawn
+    backend = canvas.get_attribute("data-backend")
+    if request.node.callspec.id == "webgl":
+        assert backend == "webgl2"
+    else:
+        assert backend in {"webgpu", "webgl2"}
