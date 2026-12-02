@@ -1,0 +1,75 @@
+/* Yard Designer tokens (UI guide §2). Components use these, never raw values. */
+:root {
+  --ink: #23352B;
+  --ink-muted: #4B5D52;
+  --page: #E9EFE6;
+  --card: #F8FAF4;
+  --sky: #D5E8E6;
+  --rule: #C9D3C6;
+  --gold: #E3A13A;
+  --gold-light: #F7E3BC;
+  --gold-deep: #B86E00;
+  --pine: #2F5D45;
+  --lake: #346F9E;
+  --lake-light: #D3E4F1;
+  --pass: #2F7A4A;
+  --warn: #9A5B0E;
+  --fail: #A9412C;
+  --unknown: #586770;
+
+  --line: 1.5px solid var(--ink);
+  --radius-viewport: 24px;
+  --radius-panel: 20px;
+  --radius-chip: 14px;
+  --radius-pill: 22px;
+  --lift: 3px 3px 0 var(--ink);
+  --ring-active: 0 0 0 4px var(--page), 0 0 0 5.5px var(--ink);
+
+  /* Young Serif and Atkinson Hyperlegible (OFL) are self-hosted once the owner approves the download (M2-10 notes). */
+  --font-display: "Young Serif", Georgia, serif;
+  --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
+}
+
+.yard-shell { font: 400 15px/1.45 var(--font-body); color: var(--ink); background: var(--page); font-variant-numeric: tabular-nums; }
+.yard-shell *:focus-visible { outline: 3px solid var(--lake); outline-offset: 2px; }
+/* :where keeps the reset at zero specificity so component rules (export, verb) win. */
+:where(.yard-shell) button { font: inherit; color: inherit; min-width: 44px; min-height: 44px; }
+
+.yard-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px 0; position: relative; }
+.yard-wordmark { font: 400 23px/1 var(--font-display); }
+.yard-title { display: flex; flex-direction: column; gap: 2px; }
+.yard-fact { font-size: 13px; color: var(--ink-muted); }
+.yard-header .spacer { flex: 1; }
+.yard-round { width: 44px; height: 44px; border-radius: 50%; border: var(--line); background: var(--card); }
+.yard-export { border: var(--line); border-radius: var(--radius-pill); background: var(--pine); color: var(--card); padding: 0 18px; }
+
+.yard-options { display: flex; gap: 6px; align-items: flex-end; align-self: flex-end; }
+.yard-options a, .yard-options button {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; text-decoration: none; color: var(--ink);
+  background: var(--card); border: var(--line); border-radius: 0 0 14px 14px;
+}
+.yard-options [aria-current="page"] { background: var(--gold); min-height: 48px; }
+.yard-options .new { border-style: dashed; border-color: var(--unknown); }
+.yard-options .letter { font: 400 20px/1 var(--font-display); }
+
+.yard-body { display: flex; flex-wrap: wrap; gap: 20px; padding: 20px 24px; }
+.yard-rail { display: flex; flex-direction: column; gap: 14px; width: 76px; flex: none; }
+.yard-verb { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; font-size: 12px; }
+.yard-verb .badge { width: 56px; height: 56px; border-radius: 50%; border: var(--line); background: var(--card); display: grid; place-items: center; }
+.yard-verb:hover .badge { background: var(--gold-light); }
+.yard-verb[aria-pressed="true"] { font-weight: 700; }
+.yard-verb[aria-pressed="true"] .badge { background: var(--gold); box-shadow: var(--ring-active); }
+.yard-stage { flex: 999 1 560px; min-width: 0; }
+.yard-viewport { height: clamp(340px, 50vw, 640px); border: var(--line); border-radius: var(--radius-viewport); background: var(--sky); }
+
+@media (max-width: 899px) {
+  .yard-header { padding: 10px 12px 0; }
+  .yard-options { flex-wrap: wrap; }
+  .yard-body { padding: 12px 12px 180px; }
+  .yard-rail {
+    position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: 160px; box-sizing: border-box; padding: 8px 12px;
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 4px; background: var(--page); border-top: var(--line);
+  }
+  .yard-verb .badge { width: 48px; height: 48px; }
+  .yard-viewport { height: min(60vh, 520px); }
+}
