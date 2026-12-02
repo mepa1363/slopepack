@@ -154,7 +154,7 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
 
 ## Tests that would catch a wrong assumption
 
-- `viewer/tests/yard/recovery.test.ts` (via `tests/viewer/test_context_recovery.py`): the recovery
+- `viewer/tests/yard/recovery.test.ts` (via `tests/viewer/test_yard_render.py`): the recovery
   logic with a fake adapter factory; `tests/viewer/test_webgpu_loss.py` on a usable WebGPU only.
 - `tests/viewer/test_bundle_budget.py`: gzip sizes per chunk against the table above.
 - `tests/yard/test_parity.py` and `viewer/tests/yard/parity.test.ts` both run every

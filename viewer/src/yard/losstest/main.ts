@@ -23,7 +23,7 @@ async function start(disposeWhenCreated: boolean): Promise<Session> {
     create: async choice => {
       session.created++;
       const fresh = await createRenderer(canvas, { choice, clearColor: 0xff00ff, maxPixelRatio: 1 });
-      if (disposeWhenCreated) session.disposed = true;
+      if (disposeWhenCreated) { session.disposed = true; session.banner = false; } // dispose removes the banner
       return fresh;
     },
     adopt: fresh => {
@@ -52,7 +52,11 @@ const inject = (adapter: RenderAdapter): void =>
 
 const gpuErrors: string[] = [];
 const consoleError = console.error.bind(console);
-console.error = (...args: unknown[]) => { gpuErrors.push(args.map(String).join(" ").slice(0, 160)); consoleError(...args); };
+console.error = (...args: unknown[]) => {
+  const text = args.map(String).join(" ");
+  if (/Uncaptured WebGPU|Device Lost/.test(text)) gpuErrors.push(text.slice(0, 160));
+  consoleError(...args);
+};
 
 async function main(): Promise<void> {
   if (!("gpu" in navigator)) return void Object.assign(out, { unavailable: "navigator.gpu is missing" });

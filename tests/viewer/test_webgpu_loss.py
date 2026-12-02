@@ -14,6 +14,7 @@ real driver or GPU reset (no such loss can be produced here), and WebGPU on a ph
 
 import functools
 import http.server
+import os
 import threading
 from pathlib import Path
 
@@ -24,7 +25,12 @@ DIST = Path(__file__).resolve().parents[2] / "viewer" / "losstest-dist"
 ARGS = ["--enable-unsafe-webgpu"]
 
 if not (DIST / "losstest.html").exists():
-    pytest.fail("viewer/losstest-dist is not built (cd viewer && npm run build:losstest)")
+    if os.environ.get("CI"):
+        raise RuntimeError("CI must build the viewer (npm run build) before the WebGPU loss test")
+    pytest.skip(
+        "viewer/losstest-dist not built (cd viewer && npm run build:losstest)",
+        allow_module_level=True,
+    )
 
 sync_api = pytest.importorskip("playwright.sync_api")
 
@@ -35,25 +41,35 @@ def _unavailable(reason: str) -> None:
 
 @pytest.fixture
 def page():
-    handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(DIST))
-    handler.log_message = lambda *args: None
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *args) -> None:
+            pass
+
+    handler = functools.partial(Quiet, directory=str(DIST))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    with sync_api.sync_playwright() as p:
-        browser = p.chromium.launch(args=ARGS)
-        page = browser.new_page()
-        page.goto(f"http://127.0.0.1:{server.server_port}/losstest.html")
-        page.wait_for_function(
-            "window.__loss && (window.__loss.ready || window.__loss.error"
-            " || window.__loss.unavailable)"
-        )
-        state = page.evaluate("window.__loss")
-        if state.get("unavailable"):
-            _unavailable(f"no usable WebGPU in this Chromium with {ARGS}: {state['unavailable']}")
-        assert state.get("error") is None, state
-        yield page
-        browser.close()
-    server.shutdown()
+    try:
+        with sync_api.sync_playwright() as p:
+            browser = p.chromium.launch(args=ARGS)
+            try:
+                page = browser.new_page()
+                page.goto(f"http://127.0.0.1:{server.server_port}/losstest.html")
+                page.wait_for_function(
+                    "window.__loss && (window.__loss.ready || window.__loss.error"
+                    " || window.__loss.unavailable)"
+                )
+                state = page.evaluate("window.__loss")
+                if state.get("unavailable"):
+                    _unavailable(
+                        f"no usable WebGPU in this Chromium with {ARGS}: {state['unavailable']}"
+                    )
+                assert state.get("error") is None, state
+                yield page
+            finally:
+                browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_the_page_starts_on_webgpu(page) -> None:
