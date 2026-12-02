@@ -19,7 +19,7 @@ Seven PRs, stacked, none merged: M1-01 #158, M1-02 #159, M1-03 #160, M1-04 #161,
 - TS tests: 147 on the M1-06 branch (13 are sync tests), 134 on the M1-07 branch; Python/TS parity fixtures (`tests/fixtures/yard/ops`) agree byte for byte.
 - Chat: 7 applying fixtures; reply text and objects equal the P4 goldens apart from `provenance.sigma_v_m`. ADR 0025 `test_chat.py` passes unedited.
 - Studio, yard, option-summary and docs suites on the M1-05 branch: 256 passed (17.5 min).
-- Full suite on the M1-07 branch: SUITE_RESULT
+- Full suite on the M1-07 branch (strict, 45 min): 1309 passed, 2 skipped, 3 failed, 4 errors. The 4 errors were `test_render_three` needing `npm run build:spatial` (an environment step; passes after it). The 3 failures were mine and are fixed on the branch that caused each: `slopepack.canonical` and `design_ops*` unclassified in the frozen-boundary test (M1-03), the word "met" in the oplog docstring (M1-05), and the key scan hitting the new chat golden folders (M1-07). Those tests and the chat suites were re-run and pass; the whole suite was not re-run after the fixes.
 
 ## Behaviour changes to know
 
