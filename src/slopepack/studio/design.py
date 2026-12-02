@@ -764,7 +764,7 @@ def _log_view(lot: LotPaths, current: dict) -> tuple[dict, list[dict], dict]:
     )
     count = current.get("oplog_count")
     if count is not None and current.get("oplog_head") == oplog.digest(draft):
-        ops = oplog.read_log(lot, count)
+        ops = oplog.read_log(lot, count, current.get("oplog_sha"))
         if ops is not None:
             return current["oplog_base"], ops, draft
     return draft, [], draft
@@ -779,7 +779,7 @@ def design_state(lot: LotPaths) -> dict:
         "log": ops,
         "cursor": len(ops),
         "draft": draft,
-        "checks": _checks_status(current),
+        "checks": {"status": checks(lot)["status"]},
     }
 
 
@@ -800,6 +800,7 @@ def post_ops(
     ops apply or none do. `base_cursor` first drops the ops after it (undo, redo). An op whose
     `op_id` is already in the log is skipped. The caller holds the lot writer lock."""
     current = require_revision(lot, expected)
+    assert_options_source(lot, current)
     base, ops, draft = _log_view(lot, current)
     cursor = len(ops) if base_cursor is None else base_cursor
     if cursor > len(ops):
@@ -816,6 +817,9 @@ def post_ops(
                     "origin", f"This endpoint accepts only {', '.join(origins)} ops.", status=422
                 )
             if op["op_id"] in seen:
+                same = next((o for o in [*kept, *added] if o["op_id"] == op["op_id"]), None)
+                if same is not None and oplog.dumps(same) != oplog.dumps(op):
+                    raise StudioError("id_reused", "That op_id was used for a different op.")
                 skipped.append(op["op_id"])
                 continue
             doc = design_ops.apply(doc, op)
@@ -827,12 +831,16 @@ def post_ops(
     if not added and cursor == len(ops):
         return _post_result(current, revision, len(ops), skipped)
     log = [*kept, *added]
-    oplog.write_log(lot, log)
+    sha = oplog.write_log(lot, log)
     updated = {
         **current,
         "revision": revision + 1,
         "draft": doc,
+        "redo": [],  # a new edit clears the older Studio redo
+        "protected_keeps": accepted_keeps(lot, current),
+        "source_options_sha": options_signature(lot),
         "oplog_count": len(log),
+        "oplog_sha": sha,
         "oplog_base": base,
         "oplog_head": oplog.digest(doc),
     }

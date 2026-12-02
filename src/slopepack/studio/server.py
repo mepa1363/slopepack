@@ -730,7 +730,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         except StudioError as err:
             self._json(
-                {"code": err.code, "message": str(err), "retryable": err.retryable, **err.extra},
+                {**err.extra, "code": err.code, "message": str(err), "retryable": err.retryable},
                 err.status,
             )
         except KeyError:

@@ -131,28 +131,51 @@ def test_refused_ops_a_repeated_op_id_and_other_origins(library) -> None:
         assert again.json()["skipped"] == [oid(1)]
 
 
-def test_a_legacy_writer_resets_the_log_and_a_half_written_line_is_ignored(library) -> None:
+def test_a_file_that_is_not_the_committed_one_is_not_trusted(library) -> None:
     root, pid = library
     with studio(root) as client:
         post(client, pid, [create_a(1)], 0)
         post(client, pid, [add_stamp(2)], 1)
+        post(client, pid, [add_stamp(3)], 2)
     lot = Projects(root).get(pid)
     log = studio_dir(lot) / "design" / "oplog.jsonl"
-    log.write_text(log.read_text() + '{"op": "half')  # a crash after the append, before the commit
+    committed = log.read_text()
+    # a crash after an undo-and-append wrote the file but before the state: [a, d, e]
+    lines = committed.splitlines()
+    log.write_text("\n".join([lines[0], json.dumps(add_stamp(8)), json.dumps(add_stamp(9))]) + "\n")
     with studio(root) as client:
         design = client.get(f"/api/v1/projects/{pid}/design").json()
-        assert design["cursor"] == 2
-        assert post(client, pid, [add_stamp(3)], 2).status_code == 200
-        assert len(log.read_text().splitlines()) == 3
+        assert design["cursor"] == 0 and design["log"] == []  # restarted from the stored draft
+        assert len(design["draft"]["stamps"]) == 2 and design["base"] == design["draft"]
+        assert post(client, pid, [add_stamp(4)], 3).json()["cursor"] == 1
+
+
+def test_a_legacy_writer_resets_the_log_and_redo_is_a_re_post(library) -> None:
+    root, pid = library
+    with studio(root) as client:
+        post(client, pid, [create_a(1)], 0)
+        post(client, pid, [add_stamp(2)], 1)
+        post(client, pid, [], 2, base_cursor=1)  # undo the stamp
+        redo = post(client, pid, [add_stamp(2)], 3)  # redo: the dropped op posted again
+        assert (
+            redo.status_code == 200 and redo.json()["cursor"] == 2 and redo.json()["skipped"] == []
+        )
+        assert (
+            post(client, pid, [{**add_stamp(2), "id": oid(0x99)}], 4).status_code == 422
+        )  # id_reused
+        assert client.get(f"/api/v1/projects/{pid}/design").json()["checks"]["status"] == "missing"
+    lot = Projects(root).get(pid)
     current = engine.state(lot)  # what PUT /draft, /objects and /options do: replace the draft
-    engine.save_state(
-        lot, {**current, "revision": 4, "draft": {**current["draft"], "options": {"A": "Renamed"}}}
-    )
+    renamed = {**current["draft"], "options": {"A": "Renamed"}}
+    engine.save_state(lot, {**current, "revision": 5, "draft": renamed})
     with studio(root) as client:
         design = client.get(f"/api/v1/projects/{pid}/design").json()
         assert design["cursor"] == 0 and design["log"] == []
-        assert design["base"]["options"] == {"A": "Renamed"} and design["revision"] == 4
-        assert post(client, pid, [add_stamp(5)], 4).json()["cursor"] == 1
+        assert design["base"]["options"] == {"A": "Renamed"} and design["revision"] == 5
+        again = post(client, pid, [add_stamp(5)], 5)
+        assert again.status_code == 200 and again.json()["cursor"] == 1
+        listing = client.get("/api/v1/projects").json()
+        assert not any(key.startswith("oplog_") for key in listing[0])
 
 
 def test_the_stored_state_records_the_log_commit_point(library) -> None:
