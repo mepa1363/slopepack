@@ -1,0 +1,33 @@
+{
+  "id": "msg_fixture",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-sonnet-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_fixture",
+      "name": "edit_ops",
+      "input": {
+        "ops": [
+          {
+            "op": "resize_object",
+            "ref": "deck-1",
+            "change": {
+              "param": "width_m",
+              "by": {
+                "value": -2,
+                "unit": "ft"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0
+  }
+}

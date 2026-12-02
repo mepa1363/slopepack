@@ -1,6 +1,6 @@
 # 0025. LLM edits only through checked operations
 
-Status: accepted (owner decision, 2026-11-30). The provider is NOT chosen.
+Status: accepted (owner decision, 2026-11-30). Provider chosen 2026-11-30: Anthropic Sonnet through the `anthropic` Python SDK. Built in homeowner P4.
 
 ## Context
 
@@ -31,15 +31,41 @@ numbers. CLAUDE.md requires every number to be traceable.
 - **The engine checks the result.** An applied operation runs through the same validators
   and checks as a hand edit. The result carries `designed` status and the same
   pass, fail or unknown.
-- **Recorded fixtures.** Tests use recorded prompts and responses under
-  `tests/fixtures/`. Unit tests never touch the network.
-- **Data sent to the provider (stated here, shown to the user before first use):** the
-  user's message; the list of object kinds and parameters allowed; a table of engine
-  facts (house footprint size, lot width and depth, available option slots). Not sent: the
-  address, parcel ID, coordinates, terrain, scans, photos, or other lots.
-- **Provider not chosen.** No SDK, no dependency, no key, no network call exists. Choosing
-  one is an open decision in `docs/HOMEOWNER_PLAN.md`. A key will come only from an
-  environment variable.
+- **Recorded fixtures.** Tests use fixtures under `tests/fixtures/chat/` in the shape of a Messages
+  API response, returned by a fake provider. Unit tests never touch the network or need a key. The
+  fixtures are hand-written to the response shape, not recorded from the live service.
+- **Choices made in P4 (owner to confirm).** One chat message is all or nothing: if any operation
+  is refused, nothing is applied. A number with no unit is refused (`unit_missing`); feet plus
+  inches together (`6 ft 4 in`) is refused (`compound_unit`); a hedged or ranged number ("about
+  seven or eight") is refused. Resizing a fence's length is refused (a fence has no length
+  parameter; ADR 0023); a hand-drawn shape cannot be resized by name (`not_parametric`). A
+  rule question about a placeholder rule gets "I do not have that rule" with status `unknown`. The
+  operations "change kind" and "set option" are not built; option changes use the option
+  endpoints. "North" means grid north of EPSG:2955. An engine fact (house or lot size) is accepted only when the message points at it (house or lot, width or depth). **Known risks, not blocked:** the model chooses which grounded number goes to which parameter and the sign of a relative change ("2 m wider" returned as -2 is applied as -2, and the reply shows it); one written number can fill several parameters ("a 4 m deck" can become 4 by 4). The reply always states the result, and one undo reverses it. The provider call runs while the lot's write lock is held (30 s timeout, one retry), so other edits to the lot wait or report busy meanwhile.
+- **Data sent to the provider (shown to the user, with a consent box, before first use):** exactly
+  one request body, built by `build_payload` in `src/slopepack/studio/chat.py`, with these parts:
+  the system prompt (fixed text); one tool definition (the JSON schema of the closed operations);
+  and one user message holding the user's message, the allowed object kinds and their resizable
+  parameter names, a facts table, the active option slot, and the refs and kinds of the objects in
+  that option (for example `deck-1`, `deck`). The facts table is: lot width and depth and house
+  width and depth, each rounded to 0.1 m, and the free option slots. **Not sent:** the address,
+  parcel ID or roll number, project name or id, coordinates (not even in the facts), terrain,
+  scans, photos, other lots, other options, earlier messages, or any file path. A test asserts the
+  exact set of keys and that none of the listed private values appears in the body.
+- **Provider and model (owner decision, 2026-11-30).** Anthropic, through the `anthropic` Python SDK
+  (a new dependency, approved by the owner and recorded here), model id `claude-sonnet-5-5`, one
+  request with forced tool use (`tool_choice` is the `edit_ops` tool). The model's own text is never
+  shown: every sentence the homeowner reads is built by the engine from the engine's values.
+- **Key handling.** The key is read from the `ANTHROPIC_API_KEY` environment variable only: not
+  from `.env`, not from a file, not from the browser. It is never logged, never in an error or job
+  message (errors carry the HTTP status or the exception class name, never the request or the
+  client), never stored in the lot folder, and never in the repository or tests (a test scans the
+  source, tests, fixtures and docs). The SDK is imported only when a real client is built, and the
+  client is built inside the job. With no key, chat reports itself off and nothing else changes.
+- **Consent.** The panel shows what is sent and what is not, and the server refuses a chat request
+  unless the homeowner ticked "Send my message to Anthropic to read it" (`chat_consent`).
+- **Chat log.** The user's messages and the engine's replies are kept locally in
+  `.studio/chat.json` (last 50). They are not part of any delivered pack.
 - **AI-restyled images** (if ever added) are labelled illustrative and never feed a check.
   Image providers stay frozen (ADR 0021).
 

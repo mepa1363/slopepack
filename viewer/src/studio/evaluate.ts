@@ -2,6 +2,7 @@ import type { ChecksDoc, Quantity } from "../pack";
 import { quantityText } from "../probe";
 import type { Workspace, WorkspaceContext } from "./context";
 import { latestDelivery } from "./flow";
+import { optionCards } from "./option-cards.ts";
 import type { Delivery, Slot } from "./types";
 import { action, chip, el, engineChip, field, formAction, input, request, select, showError, statusChip, toggle } from "./ui";
 
@@ -35,6 +36,7 @@ export function compareWorkspace(ctx: WorkspaceContext): Workspace {
     ctx.option(slot);
     ctx.open("Design", feature);
   };
+  node.append(optionCards(ctx, data));
   node.append(el("div", comparison.status === "current" ? "info-callout" : "warning",
     comparison.status === "current" ? statusChip("current", comparison.revision)
       : statusChip("stale", comparison.revision),

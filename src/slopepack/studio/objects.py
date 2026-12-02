@@ -40,7 +40,7 @@ from slopepack.studio.engine import (
 NO_OPTION = "Choose or add an option first: objects belong to an option."
 
 
-def _provenance(kind: str, geometry, surface, today: date) -> dict:
+def _provenance(kind: str, geometry, surface, today: date, method: str | None = None) -> dict:
     sigma = sample_ground(surface, geometry).sigma
     dims = (
         "a line from the dragged points or the default length"
@@ -49,7 +49,8 @@ def _provenance(kind: str, geometry, surface, today: date) -> dict:
     )
     return {
         "source": "studio",
-        "method": f"Placed on the terrain by clicking in Studio. Footprint from {dims}; no "
+        "method": method
+        or f"Placed on the terrain by clicking in Studio. Footprint from {dims}; no "
         "dimension was typed or measured. sigma_v_m is the vertical sigma of the ground under it.",
         "acquired": today.isoformat(),
         "status": "designed",
@@ -70,7 +71,15 @@ def _require_near_terrain(geometry, surface) -> None:
 
 
 def _object_dict(
-    object_id: str, kind: str, option: str, geometry, heading: float, params: dict, surface, today
+    object_id: str,
+    kind: str,
+    option: str,
+    geometry,
+    heading: float,
+    params: dict,
+    surface,
+    today,
+    method: str | None = None,
 ) -> dict:
     return {
         "id": object_id,
@@ -80,7 +89,7 @@ def _object_dict(
         "heading_deg": heading,
         "params": params,
         "status": "designed",
-        "provenance": _provenance(kind, geometry, surface, today),
+        "provenance": _provenance(kind, geometry, surface, today, method),
     }
 
 
@@ -220,8 +229,9 @@ def update_object(
         if old.kind == design_objects.FENCE:
             heading = design_objects.line_heading_deg(geometry)
         moved = _object_dict(
-            old.id, old.kind, old.option, geometry, heading, old.params, surface, day
-        )
+            old.id, old.kind, old.option, geometry, heading, old.params, surface, day,
+            old.provenance.method,
+        )  # fmt: skip
         objs = [moved if o.id == object_id else o.model_dump(mode="json") for o in draft.objects]
         return Draft.model_validate({**draft.model_dump(mode="json"), "objects": objs})
 
@@ -237,4 +247,16 @@ def remove_object(lot: LotPaths, job: Job, expected: int, object_id: str) -> dic
     return _edit(lot, job, expected, change, action="delete")
 
 
-__all__ = ["Slot", "add_object", "remove_object", "update_object"]
+def edit_objects(
+    lot: LotPaths,
+    job: Job,
+    expected: int,
+    change: Callable[[Draft, object], Draft],
+    *,
+    action: str,
+) -> dict:
+    """Apply any draft change (several objects, an option) with the checks, in one transaction."""
+    return _edit(lot, job, expected, change, action=action)
+
+
+__all__ = ["Slot", "add_object", "edit_objects", "remove_object", "update_object"]

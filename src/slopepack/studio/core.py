@@ -279,6 +279,8 @@ JobType = Literal[
     "eave",
     "trees",
     "objects",
+    "options",
+    "chat",
 ]
 JobTask = Callable[["Job"], dict]
 

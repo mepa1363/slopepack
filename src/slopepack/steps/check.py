@@ -40,6 +40,7 @@ from slopepack.design import (
     wall_heights,
 )
 from slopepack.object_checks import check_objects
+from slopepack.option_summary import summarise
 from slopepack.options import Options, load_options, refuse_unsaved_edits
 from slopepack.project import Lock, LotPaths, ProjectConfig, atomic_write, fingerprint, hash_files
 from slopepack.provenance import Provenance, RasterProvenance
@@ -49,7 +50,7 @@ from slopepack.spatial_integrity import grading_issues
 from slopepack.steps.fuse import surface_inputs
 
 STEP = "check"
-STEP_VERSION = 6
+STEP_VERSION = 7
 LEVEL_MARGIN_M = 3.0  # a design level this far outside the DEM's heights is probably relative
 NOT_CHECKED = [
     "property-line setbacks",
@@ -338,6 +339,31 @@ def check(
         takeoff_q = _takeoff_total(takeoffs, walls)
         dr_rules = _dr_rules(flat)
         dr = drainage(surface, footprints, terraces, options.keep, dr_rules)
+        option_objects = [o for o in options.objects if o.option == opt]
+        object_checks = check_objects(option_objects, surface, site, flat, prov)
+        if "parcel" not in prov:
+            prov["parcel"] = Provenance.model_validate(site["provenance"]["parcel"])
+        drainage_model = _with_objects(
+            _drainage_model(dr, set(prov), "foundation_drainage.foundation_offset_m" in flat),
+            has_objects=bool(option_objects),
+        )
+        summary = summarise(
+            terraces=[(t.surface, effective_geometry(t, keep_all)) for t in terraces],
+            objects=option_objects,
+            parcel=shape(site["parcel"]["geometry"]),
+            roofs=unary_union(footprints) if footprints else None,
+            fill=fill_q,
+            object_checks=object_checks,
+            conflicts=conflicts,
+            findings=publication_findings,
+            drainage=drainage_model if terraces else None,
+            area_prov=[
+                "options",
+                "parcel",
+                *(f"object.{o.id}" for o in option_objects if o.kind in ("deck", "pergola")),
+                *(["footprints"] if "footprints" in prov else []),
+            ],
+        )
         result_options.append(
             OptionChecks(
                 option=opt,  # type: ignore[arg-type]
@@ -353,16 +379,10 @@ def check(
                 walls=wall_checks,
                 conflicts=conflicts,
                 publication_findings=publication_findings,
-                drainage=_with_objects(
-                    _drainage_model(
-                        dr, set(prov), "foundation_drainage.foundation_offset_m" in flat
-                    ),
-                    has_objects=any(o.option == opt for o in options.objects),
-                ),
+                drainage=drainage_model,
                 takeoff=takeoff_q,
-                objects=check_objects(
-                    [o for o in options.objects if o.option == opt], surface, site, flat, prov
-                ),
+                objects=object_checks,
+                summary=summary,
             )
         )
         options_json.append(
