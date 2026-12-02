@@ -1,0 +1,343 @@
+{
+ "source": "slopepack.sun (NOAA algorithm, geometric altitude)",
+ "latitude": 51.0447,
+ "longitude": -114.0719,
+ "rows": [
+  {
+   "date": "2026-06-21",
+   "local_hour": 6,
+   "utc": "2026-06-21T12:00:00Z",
+   "altitude_deg": 4.005,
+   "azimuth_deg": 56.7973
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 7,
+   "utc": "2026-06-21T13:00:00Z",
+   "altitude_deg": 12.3454,
+   "azimuth_deg": 67.857
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 8,
+   "utc": "2026-06-21T14:00:00Z",
+   "altitude_deg": 21.3627,
+   "azimuth_deg": 78.7244
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 9,
+   "utc": "2026-06-21T15:00:00Z",
+   "altitude_deg": 30.7301,
+   "azimuth_deg": 89.959
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 10,
+   "utc": "2026-06-21T16:00:00Z",
+   "altitude_deg": 40.089,
+   "azimuth_deg": 102.3683
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 11,
+   "utc": "2026-06-21T17:00:00Z",
+   "altitude_deg": 48.9519,
+   "azimuth_deg": 117.1981
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 12,
+   "utc": "2026-06-21T18:00:00Z",
+   "altitude_deg": 56.5154,
+   "azimuth_deg": 136.3121
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 13,
+   "utc": "2026-06-21T19:00:00Z",
+   "altitude_deg": 61.4213,
+   "azimuth_deg": 161.4577
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 14,
+   "utc": "2026-06-21T20:00:00Z",
+   "altitude_deg": 62.0715,
+   "azimuth_deg": 190.7302
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 15,
+   "utc": "2026-06-21T21:00:00Z",
+   "altitude_deg": 58.188,
+   "azimuth_deg": 217.4576
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 16,
+   "utc": "2026-06-21T22:00:00Z",
+   "altitude_deg": 51.1884,
+   "azimuth_deg": 238.1053
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 17,
+   "utc": "2026-06-21T23:00:00Z",
+   "altitude_deg": 42.5804,
+   "azimuth_deg": 253.8936
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 18,
+   "utc": "2026-06-22T00:00:00Z",
+   "altitude_deg": 33.2993,
+   "azimuth_deg": 266.8149
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 19,
+   "utc": "2026-06-22T01:00:00Z",
+   "altitude_deg": 23.8954,
+   "azimuth_deg": 278.2755
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 20,
+   "utc": "2026-06-22T02:00:00Z",
+   "altitude_deg": 14.7498,
+   "azimuth_deg": 289.1795
+  },
+  {
+   "date": "2026-06-21",
+   "local_hour": 21,
+   "utc": "2026-06-22T03:00:00Z",
+   "altitude_deg": 6.1916,
+   "azimuth_deg": 300.141
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 6,
+   "utc": "2026-09-21T12:00:00Z",
+   "altitude_deg": -13.3595,
+   "azimuth_deg": 71.9129
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 7,
+   "utc": "2026-09-21T13:00:00Z",
+   "altitude_deg": -4.1633,
+   "azimuth_deg": 83.9212
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 8,
+   "utc": "2026-09-21T14:00:00Z",
+   "altitude_deg": 5.2407,
+   "azimuth_deg": 95.6248
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 9,
+   "utc": "2026-09-21T15:00:00Z",
+   "altitude_deg": 14.4517,
+   "azimuth_deg": 107.6593
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 10,
+   "utc": "2026-09-21T16:00:00Z",
+   "altitude_deg": 23.0336,
+   "azimuth_deg": 120.6739
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 11,
+   "utc": "2026-09-21T17:00:00Z",
+   "altitude_deg": 30.4498,
+   "azimuth_deg": 135.304
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 12,
+   "utc": "2026-09-21T18:00:00Z",
+   "altitude_deg": 36.0301,
+   "azimuth_deg": 151.9881
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 13,
+   "utc": "2026-09-21T19:00:00Z",
+   "altitude_deg": 39.049,
+   "azimuth_deg": 170.5585
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 14,
+   "utc": "2026-09-21T20:00:00Z",
+   "altitude_deg": 38.9944,
+   "azimuth_deg": 189.9065
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 15,
+   "utc": "2026-09-21T21:00:00Z",
+   "altitude_deg": 35.8752,
+   "azimuth_deg": 208.4246
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 16,
+   "utc": "2026-09-21T22:00:00Z",
+   "altitude_deg": 30.2153,
+   "azimuth_deg": 225.0335
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 17,
+   "utc": "2026-09-21T23:00:00Z",
+   "altitude_deg": 22.7406,
+   "azimuth_deg": 239.5926
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 18,
+   "utc": "2026-09-22T00:00:00Z",
+   "altitude_deg": 14.1162,
+   "azimuth_deg": 252.552
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 19,
+   "utc": "2026-09-22T01:00:00Z",
+   "altitude_deg": 4.8732,
+   "azimuth_deg": 264.5491
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 20,
+   "utc": "2026-09-22T02:00:00Z",
+   "altitude_deg": -4.5559,
+   "azimuth_deg": 276.2325
+  },
+  {
+   "date": "2026-09-21",
+   "local_hour": 21,
+   "utc": "2026-09-22T03:00:00Z",
+   "altitude_deg": -13.7725,
+   "azimuth_deg": 288.2389
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 6,
+   "utc": "2026-12-21T13:00:00Z",
+   "altitude_deg": -23.2987,
+   "azimuth_deg": 98.984
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 7,
+   "utc": "2026-12-21T14:00:00Z",
+   "altitude_deg": -14.183,
+   "azimuth_deg": 109.8735
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 8,
+   "utc": "2026-12-21T15:00:00Z",
+   "altitude_deg": -5.6753,
+   "azimuth_deg": 120.8531
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 9,
+   "utc": "2026-12-21T16:00:00Z",
+   "altitude_deg": 1.8857,
+   "azimuth_deg": 132.354
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 10,
+   "utc": "2026-12-21T17:00:00Z",
+   "altitude_deg": 8.1288,
+   "azimuth_deg": 144.6599
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 11,
+   "utc": "2026-12-21T18:00:00Z",
+   "altitude_deg": 12.662,
+   "azimuth_deg": 157.864
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 12,
+   "utc": "2026-12-21T19:00:00Z",
+   "altitude_deg": 15.1297,
+   "azimuth_deg": 171.8033
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 13,
+   "utc": "2026-12-21T20:00:00Z",
+   "altitude_deg": 15.306,
+   "azimuth_deg": 186.0558
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 14,
+   "utc": "2026-12-21T21:00:00Z",
+   "altitude_deg": 13.1735,
+   "azimuth_deg": 200.0746
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 15,
+   "utc": "2026-12-21T22:00:00Z",
+   "altitude_deg": 8.9309,
+   "azimuth_deg": 213.4069
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 16,
+   "utc": "2026-12-21T23:00:00Z",
+   "altitude_deg": 2.9204,
+   "azimuth_deg": 225.8478
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 17,
+   "utc": "2026-12-22T00:00:00Z",
+   "altitude_deg": -4.4667,
+   "azimuth_deg": 237.4557
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 18,
+   "utc": "2026-12-22T01:00:00Z",
+   "altitude_deg": -12.8541,
+   "azimuth_deg": 248.4897
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 19,
+   "utc": "2026-12-22T02:00:00Z",
+   "altitude_deg": -21.8989,
+   "azimuth_deg": 259.3593
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 20,
+   "utc": "2026-12-22T03:00:00Z",
+   "altitude_deg": -31.2744,
+   "azimuth_deg": 270.6345
+  },
+  {
+   "date": "2026-12-21",
+   "local_hour": 21,
+   "utc": "2026-12-22T04:00:00Z",
+   "altitude_deg": -40.6181,
+   "azimuth_deg": 283.1417
+  }
+ ]
+}
