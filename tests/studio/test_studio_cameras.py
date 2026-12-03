@@ -6,10 +6,37 @@ Plan: the terrain's bounding box fits the canvas with a 5 % margin, north up, co
 import json
 
 import pytest
-from playwright.sync_api import expect
-from tests.studio.test_accessibility import studio  # noqa: F401  (the shared synthetic-lot fixture)
+from playwright.sync_api import expect, sync_playwright
+from tests.conftest import make_ramp_cog
+from tests.studio.test_accessibility import DIST, _built_site, _serve, studio  # noqa: F401
 
 pytestmark = pytest.mark.viewer
+
+
+@pytest.fixture
+def studio_ramp(tmp_path, monkeypatch):
+    """The synthetic lot with its sloped ground kept (the shared fixture flattens it)."""
+    if not (DIST / "studio.html").exists():
+        pytest.skip("Run npm run build in viewer/ to test Studio.")
+    tile = tmp_path / "synthetic-hrdem.tif"
+    make_ramp_cog(tile)
+    with _serve(tmp_path / "lots", monkeypatch, tile) as server, sync_playwright() as runtime:
+        page = _built_site(runtime, server, "")
+        yield page
+        page.context.browser.close()
+
+
+def _ready(page):
+    """The canvas with the lazy camera rig loaded (before then the switch is inert)."""
+    canvas = page.locator("canvas.three-map[data-frames]")
+    expect(canvas).to_have_attribute("data-camera-rig", "ready", timeout=30_000)
+    return canvas
+
+
+def _settled(page):
+    page.wait_for_function(
+        "() => document.querySelector('canvas.three-map').dataset.cameraSettled === 'true'"
+    )
 
 
 def _expected_corners(box, width, height, margin=0.05):
@@ -27,8 +54,7 @@ def _expected_corners(box, width, height, margin=0.05):
 
 def test_the_switch_offers_three_cameras_and_orbit_is_the_default(studio):  # noqa: F811
     page, _server, _tmp = studio
-    canvas = page.locator("canvas.three-map[data-frames]")
-    expect(canvas).to_have_attribute("data-camera", "orbit", timeout=20_000)
+    canvas = _ready(page)
     group = page.get_by_role("group", name="Camera")
     for name in ("Look around", "From above", "Walk"):
         expect(group.get_by_role("button", name=name)).to_be_visible()
@@ -39,8 +65,7 @@ def test_the_switch_offers_three_cameras_and_orbit_is_the_default(studio):  # no
 
 def test_from_above_fits_the_terrain_box_with_a_five_percent_margin_north_up(studio):  # noqa: F811
     page, _server, _tmp = studio
-    canvas = page.locator("canvas.three-map[data-frames]")
-    expect(canvas).to_have_attribute("data-camera", "orbit", timeout=20_000)
+    canvas = _ready(page)
     page.get_by_role("group", name="Camera").get_by_role("button", name="From above").click()
     expect(canvas).to_have_attribute("data-camera", "plan")
     # The 400 ms transition ends with the exact frame: wait for the corners to settle.
@@ -60,8 +85,7 @@ def test_from_above_fits_the_terrain_box_with_a_five_percent_margin_north_up(stu
 
 def test_walk_puts_the_eye_one_point_six_metres_above_the_ground(studio):  # noqa: F811
     page, _server, _tmp = studio
-    canvas = page.locator("canvas.three-map[data-frames]")
-    expect(canvas).to_have_attribute("data-camera", "orbit", timeout=20_000)
+    canvas = _ready(page)
     page.get_by_role("group", name="Camera").get_by_role("button", name="Walk").click()
     expect(canvas).to_have_attribute("data-camera", "walk")
     page.wait_for_function(
@@ -73,8 +97,7 @@ def test_walk_puts_the_eye_one_point_six_metres_above_the_ground(studio):  # noq
 
 def test_a_pointer_drag_orbits_the_camera(studio):  # noqa: F811
     page, _server, _tmp = studio
-    canvas = page.locator("canvas.three-map[data-frames]")
-    expect(canvas).to_have_attribute("data-camera", "orbit", timeout=20_000)
+    canvas = _ready(page)
     before = canvas.get_attribute("data-camera-pose")
     box = canvas.bounding_box()
     page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
@@ -84,3 +107,42 @@ def test_a_pointer_drag_orbits_the_camera(studio):  # noqa: F811
     page.wait_for_function(
         "(b) => document.querySelector('canvas.three-map').dataset.cameraPose !== b", arg=before
     )
+
+
+def test_walk_keeps_the_eye_at_one_point_six_over_a_sloped_ground_at_one_and_two_times(
+    studio_ramp,
+):
+    page = studio_ramp
+    canvas = _ready(page)
+    page.get_by_role("group", name="Camera").get_by_role("button", name="Walk").click()
+    expect(canvas).to_have_attribute("data-camera", "walk")
+    _settled(page)
+    y1 = float(canvas.get_attribute("data-camera-pose").split(",")[1])
+    assert abs(float(canvas.get_attribute("data-eye-above-ground")) - 1.6) <= 0.01
+    page.locator(".exaggeration-select").select_option("2")
+    page.wait_for_function(
+        "() => document.querySelector('canvas.three-map').dataset.exaggeration === '2'"
+    )
+    page.wait_for_timeout(300)
+    assert abs(float(canvas.get_attribute("data-eye-above-ground")) - 1.6) <= 0.01
+    y2 = float(canvas.get_attribute("data-camera-pose").split(",")[1])
+    # drawn ground doubles, the 1.6 m does not: y2 - 1.6 == 2 * (y1 - 1.6)
+    assert abs((y2 - 1.6) - 2 * (y1 - 1.6)) <= 0.02, (y1, y2)
+
+
+def test_w_walks_north_and_the_eye_follows_the_ground(studio_ramp):
+    page = studio_ramp
+    canvas = _ready(page)
+    page.get_by_role("group", name="Camera").get_by_role("button", name="Walk").click()
+    _settled(page)
+    before = [float(v) for v in canvas.get_attribute("data-camera-pose").split(",")]
+    page.mouse.move(
+        *(lambda b: (b["x"] + b["width"] / 2, b["y"] + b["height"] / 2))(canvas.bounding_box())
+    )
+    page.keyboard.down("w")
+    page.wait_for_timeout(1000)
+    page.keyboard.up("w")
+    page.wait_for_timeout(300)
+    after = [float(v) for v in canvas.get_attribute("data-camera-pose").split(",")]
+    assert after[2] < before[2] - 0.5, (before, after)  # z = -north: it moved north
+    assert abs(float(canvas.get_attribute("data-eye-above-ground")) - 1.6) <= 0.05

@@ -33,6 +33,7 @@ const SCENE_BACKGROUND = 0xe7ebe3;
 
 // The exaggeration choice survives a scene rebuild (layer toggles, placing objects), like the camera.
 let rememberedExaggeration = 1;
+let rememberedCamera: CameraMode = "orbit";
 
 export async function renderScene(
   container: HTMLElement, site: Site, pack: Pack, slot: Slot | null, visibility: Visibility,
@@ -233,6 +234,7 @@ export async function renderScene(
     const k = factor / before;
     if (k !== 1) {
       if (rig && cameraMode === "orbit") { const q = rig.pose(); q[1]! *= k; q[4]! *= k; void rig.setPose(q); }
+      else if (rig && cameraMode === "walk") void rig.reground().then(() => { camera = rig!.camera; writeEye(); render(); });
       else if (!rig) { camera.position.y *= k; manual.target.y *= k; }
     }
     render();
@@ -277,6 +279,7 @@ export async function renderScene(
     if (rig) {
       if (rig.update(dt / 1000)) render(); // still settling: another frame
       camera = rig.camera;
+      if (cameraMode === "walk" && canvas.dataset.cameraSettled === "true") writeEye(); // the eye follows re-drawn ground
     }
     if (camera instanceof THREE.PerspectiveCamera) {
       camera.aspect = canvas.clientWidth / canvas.clientHeight;
@@ -333,25 +336,26 @@ export async function renderScene(
   const box = { minX: t.x0, maxX: t.x0 + (t.width - 1) * t.cell, minZ: -t.y0, maxZ: -(t.y0 - (t.height - 1) * t.cell) };
   canvas.dataset.planBox = JSON.stringify(box);
   const drawnGround = (x: number, z: number): number => relativeHeightAt(site.terrain, x, -z) * exaggeration;
-  const settle = (mode: CameraMode) => {
-    canvas.dataset.cameraSettled = "false";
-    window.setTimeout(() => {
-      if (disposed) return;
-      canvas.dataset.cameraSettled = "true";
-      if (mode === "walk") {
-        const g = drawnGround(camera.position.x, camera.position.z);
-        canvas.dataset.eyeAboveGround = ((camera.position.y - g) / exaggeration).toFixed(3);
-      }
-      render();
-    }, 500);
-  };
+  // Eye above the drawn ground in drawn metres: the walker stands 1.6 above what is on screen.
+  function writeEye(): void {
+    const g = drawnGround(camera.position.x, camera.position.z);
+    canvas.dataset.eyeAboveGround = (camera.position.y - g).toFixed(3);
+  }
+  let switchId = 0;
   const switchCamera = (mode: CameraMode, animate = true) => {
     if (!rig) return;
-    cameraMode = mode;
+    const id = ++switchId; // only the latest switch may report "settled"
+    cameraMode = rememberedCamera = mode; // kept across a scene rebuild, as the exaggeration is
     canvas.dataset.camera = mode;
+    canvas.dataset.cameraSettled = "false";
     for (const b of cameraButtons) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
-    void rig.setMode(mode, animate).then(() => { camera = rig!.camera; render(); });
-    settle(mode);
+    void rig.setMode(mode, animate).then(() => {
+      if (disposed || id !== switchId) return;
+      camera = rig!.camera;
+      canvas.dataset.cameraSettled = "true";
+      if (mode === "walk") writeEye(); else delete canvas.dataset.eyeAboveGround;
+      render();
+    });
     render();
   };
   const cameraButtons: HTMLButtonElement[] = [];
@@ -362,6 +366,7 @@ export async function renderScene(
     const b = el("button", "", label) as HTMLButtonElement;
     b.type = "button";
     b.dataset.mode = mode;
+    b.disabled = true; // until the rig has loaded: a click before then would be dropped
     b.setAttribute("aria-pressed", String(mode === "orbit"));
     b.addEventListener("click", () => switchCamera(mode));
     cameraButtons.push(b);
@@ -378,8 +383,10 @@ export async function renderScene(
     void rig.setPose(initialPose.slice(0, 6));
     camera = rig.camera;
     canvas.dataset.cameraRig = "ready";
+    for (const b of cameraButtons) b.disabled = false;
+    if (rememberedCamera !== "orbit") switchCamera(rememberedCamera, false);
     render();
-  }).catch(error => { console.error("camera controls are unavailable", error); canvas.dataset.cameraRig = "failed"; });
+  }).catch(error => { console.error("camera controls are unavailable", error); canvas.dataset.cameraRig = "failed"; cameraGroup.hidden = true; });
   const observer = new ResizeObserver(render);
   observer.observe(container);
   const placeMarker = (p: Point) => {

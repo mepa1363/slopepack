@@ -32,12 +32,13 @@ export class CameraRig {
   private readonly keys = new Set<string>();
   private walkAt = new Vector3();
   private heading = 0;
+  private lastGround = 0; // the walker never guesses a height: off the terrain it keeps the last real one
   private readonly onKey = (down: boolean) => (e: KeyboardEvent) => {
     const k = e.key.toLowerCase();
     if (!down) return void this.keys.delete(k);
     const t = e.target as HTMLElement | null;
     const editing = !!t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName));
-    if (this.mode === "walk" && !editing && !e.metaKey && !e.ctrlKey && !e.altKey && "wasd".includes(k) && k.length === 1) this.keys.add(k);
+    if (this.mode === "walk" && !editing && !e.metaKey && !e.ctrlKey && !e.altKey && "wasd".includes(k) && k.length === 1) { this.keys.add(k); this.o.onChange?.(); } // an on-demand loop must draw to walk
   };
   private readonly clearKeys = (): void => this.keys.clear();
   private readonly kd = this.onKey(true);
@@ -82,6 +83,8 @@ export class CameraRig {
       void this.controls.setLookAt(...pos.toArray(), ...look.toArray(), false);
       void this.controls.zoomTo(1, false);
     };
+    this.controls.mouseButtons.left = CameraControls.ACTION.ROTATE;
+    this.controls.touches.one = CameraControls.ACTION.TOUCH_ROTATE;
     this.controls.dollySpeed = 1; this.controls.truckSpeed = 2; this.controls.azimuthRotateSpeed = 1; this.controls.polarRotateSpeed = 1;
     this.controls.minDistance = 0.01; this.controls.maxDistance = Infinity;
     this.controls.smoothTime = animate ? TRANSITION_MS / 1000 / 4 : 0; // smoothTime ≈ a quarter of the settle time
@@ -97,6 +100,8 @@ export class CameraRig {
       swap(ortho);
       this.controls.minPolarAngle = this.controls.maxPolarAngle = 0; // straight down, no tilt
       this.controls.azimuthRotateSpeed = this.controls.polarRotateSpeed = 0; // Plan pans and zooms only
+      this.controls.mouseButtons.left = CameraControls.ACTION.TRUCK; // a map: one finger or the left button pans
+      this.controls.touches.one = CameraControls.ACTION.TOUCH_TRUCK;
       await this.controls.setLookAt(cx, 200, cz + 1e-3, cx, 0, cz, false); // a hair south of the target: the screen's up is north
     } else {
       swap(this.perspective);
@@ -115,7 +120,8 @@ export class CameraRig {
 
   private async placeWalker(animate: boolean): Promise<void> {
     const g = this.o.groundAt(this.walkAt.x, this.walkAt.z);
-    const eye = walkEye(this.walkAt.x, this.walkAt.z, Number.isFinite(g) ? g : 0);
+    if (Number.isFinite(g)) this.lastGround = g;
+    const eye = walkEye(this.walkAt.x, this.walkAt.z, this.lastGround);
     const ahead = new Vector3(Math.sin(this.heading), 0, Math.cos(this.heading)).multiplyScalar(1e-3);
     await this.controls.setLookAt(...eye.toArray(), ...eye.clone().add(ahead).toArray(), animate);
   }
@@ -133,8 +139,12 @@ export class CameraRig {
       if (this.keys.has("a")) this.walkAt.addScaledVector(right, -step);
       void this.placeWalker(false);
     }
-    return this.controls.update(dt);
+    const moved = this.controls.update(dt);
+    return moved || (this.mode === "walk" && this.keys.size > 0); // keep drawing while a key is held
   }
+
+  /** Walk only: put the eye back 1.6 m above the (possibly re-drawn) ground. */
+  reground(): Promise<void> { return this.mode === "walk" ? this.placeWalker(false) : Promise.resolve(); }
 
   /** For tests: simulate a rotate gesture, and hold a key (null releases all). */
   rotate(azimuth: number, polar: number): Promise<void> { return this.controls.rotate(azimuth, polar, false); }
