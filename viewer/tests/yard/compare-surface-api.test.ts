@@ -30,7 +30,7 @@ test("propose posts the exact body, polls the job and returns its result", async
     "/api/v1/projects/abc/chat": [{ id: "J", state: "queued" }],
     "/api/v1/jobs/J": [{ id: "J", state: "queued" }, { id: "J", state: "succeeded", result }],
   });
-  assert.deepEqual(await api.propose(7, "make the deck 2 feet wider", "A"), result);
+  assert.deepEqual(await api.propose(7, "make the deck 2 feet wider", "A", true), result);
   assert.equal(calls[0]!.init?.method, "POST");
   assert.equal(calls[0]!.init?.body, '{"expected_revision":7,"message":"make the deck 2 feet wider","option":"A","acknowledged":true,"propose":true}');
   assert.equal(calls.filter((c) => c.url === "/api/v1/jobs/J").length, 2);
@@ -41,7 +41,7 @@ test("a failed job comes back as a problem with the server's message", async () 
     "/api/v1/projects/abc/chat": [{ id: "J", state: "queued" }],
     "/api/v1/jobs/J": [{ id: "J", state: "failed", error: { message: "Chat is off." } }],
   });
-  assert.deepEqual(await api.propose(1, "x", "A"), { problem: "Chat is off." });
+  assert.deepEqual(await api.propose(1, "x", "A", true), { problem: "Chat is off." });
 });
 
 test("the active project id comes from storage; bad data gives null", () => {

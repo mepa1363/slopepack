@@ -1,6 +1,7 @@
 // The compare surface's engine calls (SURF-compare): checks, chat status, the design revision and a
 // chat proposal. The key stays on the server; the browser never sees it. `fetchImpl` and `sleep` are injected.
 import type { ChecksDoc } from "../../../../pack.ts";
+import * as copy from "../../../hud/copy.ts";
 import type { Proposal } from "../../../hud/chat-model.ts";
 
 export interface FetchInit { method?: string; headers?: Record<string, string>; body?: string }
@@ -27,7 +28,7 @@ export function projectApi(o: ApiOptions) {
     });
     if (!reply.ok) {
       const body = await reply.json().catch(() => ({}));
-      throw new Error(String(body?.message ?? body?.code ?? `request failed (${reply.status})`));
+      throw new Error(typeof body?.message === "string" ? body.message : copy.chatFailed);
     }
     return reply.json();
   };
@@ -36,18 +37,18 @@ export function projectApi(o: ApiOptions) {
     chatStatus: (): Promise<ChatStatus> => call(`${base}/chat`),
     async revision(): Promise<number> { return (await call(`${base}/design`)).revision as number; },
     /** Ask the server to compile `message` into a chat batch. Nothing is published until Accept. */
-    async propose(revision: number, message: string, option: string): Promise<ProposeResult> {
+    async propose(revision: number, message: string, option: string, acknowledged: boolean): Promise<ProposeResult> {
       let job = await call(`${base}/chat`, {
         method: "POST",
-        body: JSON.stringify({ expected_revision: revision, message, option, acknowledged: true, propose: true }),
+        body: JSON.stringify({ expected_revision: revision, message, option, acknowledged, propose: true }),
       });
       for (let i = 0; i < POLL_LIMIT; i++) {
         if (job.state === "succeeded") return job.result as ProposeResult;
-        if (["failed", "cancelled", "interrupted"].includes(job.state)) return { problem: String(job.error?.message ?? job.state) };
+        if (["failed", "cancelled", "interrupted"].includes(job.state)) return { problem: typeof job.error?.message === "string" ? job.error.message : copy.chatFailed };
         await sleep(POLL_MS);
         job = await call(`/api/v1/jobs/${encodeURIComponent(job.id)}`);
       }
-      return { problem: "timeout" };
+      return { problem: copy.chatTimedOut };
     },
   };
 }

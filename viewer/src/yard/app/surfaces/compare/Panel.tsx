@@ -32,23 +32,37 @@ export function Panel(props: { ctx: AppContext }) {
   const bump = (): void => { setTick((n) => n + 1); };
   onCleanup(store.subscribe(bump));
   onCleanup(st.subscribe(bump));
-  onCleanup(() => st.leave());
+  let disposed = false; // a reply that arrives after the panel is gone must not bring the ghost back
+  onCleanup(() => { disposed = true; st.leave(); });
 
   const tabs = () => { tick(); return ribbonTabs(store.state.doc, null); };
   const [leftPick, setLeft] = createSignal<string | null>(null);
   const [rightPick, setRight] = createSignal<string | null>(null);
   const left = () => leftPick() ?? tabs()[0]?.letter ?? null;
   const right = () => rightPick() ?? tabs()[1]?.letter ?? null;
-  const slots = () => [left(), right()].flatMap((letter) => {
-    const tab = tabs().find((t) => t.letter === letter);
-    return tab ? [{ letter: tab.letter as string, name: tab.name }] : [];
-  });
+  // Same letters and names give the same array, so the cards (and their cameras) are not rebuilt on every change.
+  let lastSlots: { letter: string; name: string }[] = [];
+  const slots = () => {
+    const next = [left(), right()].flatMap((letter) => {
+      const tab = tabs().find((t) => t.letter === letter);
+      return tab ? [{ letter: tab.letter as string, name: tab.name }] : [];
+    });
+    const same = next.length === lastSlots.length && next.every((n, i) => n.letter === lastSlots[i]!.letter && n.name === lastSlots[i]!.name);
+    if (!same) lastSlots = next;
+    return lastSlots;
+  };
 
   // Engine numbers (checks.json): loaded once, and again after an accepted change.
   const [checks, setChecks] = createSignal<ChecksReply | null>(null);
   const [checksFailed, setChecksFailed] = createSignal(false);
+  let checksSeq = 0;
   const loadChecks = (): void => {
-    api.checks().then((reply) => { setChecks(reply); setChecksFailed(false); }, () => setChecksFailed(true));
+    const mine = ++checksSeq; // an older reply never replaces a newer one
+    api.checks().then((reply) => {
+      if (mine !== checksSeq || disposed) return;
+      setChecks(reply);
+      setChecksFailed(false);
+    }, () => { if (mine === checksSeq && !disposed) setChecksFailed(true); });
   };
   loadChecks();
   const rows = () => {
@@ -70,9 +84,12 @@ export function Panel(props: { ctx: AppContext }) {
     for (const s of slots()) for (const ring of planRings(doc, s.letter, origin)) for (const [x, y] of ring) far = Math.max(far, Math.abs(x), Math.abs(y));
     return { position: [0, Math.max(8, far * 1.3), 0], target: [0, 0, 0] };
   };
-  const stops = new Map<string, () => void>();
+  const stops = new Map<HTMLElement, () => void>();
   const mountView = (letter: string, el: HTMLElement): void => {
-    stops.get(letter)?.();
+    // A card that left the page (its option changed) releases its listeners and its camera link.
+    queueMicrotask(() => {
+      for (const [old, stop] of stops) if (!old.isConnected) { stop(); stops.delete(old); }
+    });
     const svg = document.createElementNS(SVG, "svg");
     const path = document.createElementNS(SVG, "path");
     svg.append(path);
@@ -109,7 +126,7 @@ export function Panel(props: { ctx: AppContext }) {
     el.addEventListener("pointerup", onUp);
     el.addEventListener("pointercancel", onUp);
     el.addEventListener("wheel", onWheel, { passive: false });
-    stops.set(letter, () => {
+    stops.set(el, () => {
       unlink(); unsub();
       el.removeEventListener("pointerdown", onDown);
       el.removeEventListener("pointermove", onMove);
@@ -131,32 +148,38 @@ export function Panel(props: { ctx: AppContext }) {
   };
   const [working, setWorking] = createSignal(false);
   const [problem, setProblem] = createSignal<string | null>(null);
-  const send = async (message: string): Promise<void> => {
+  const send = async (message: string, acknowledged: boolean): Promise<void> => {
     const option = left();
-    if (option === null) return;
+    if (option === null || working()) return;
+    st.clearProblem();
     setProblem(null);
     setWorking(true);
     try {
       store.sync.flush();
       await store.sync.whenIdle();
       const revision = await api.revision();
-      const result = await api.propose(revision, message, option);
+      const result = await api.propose(revision, message, option, acknowledged);
+      if (disposed) return;
       if ("outcome" in result && result.outcome === "proposed") st.propose(result as Proposal);
       else setProblem("problem" in result ? result.problem : result.text);
     } catch (error) {
-      setProblem((error as Error).message);
+      if (!disposed) setProblem((error as Error).message);
     } finally {
-      setWorking(false);
+      if (!disposed) setWorking(false);
     }
   };
-  const accept = (): void => { st.accept(); store.sync.whenIdle().then(loadChecks, () => {}); };
+  const accept = (): void => { st.accept(); store.sync.whenIdle().then(loadChecks, () => { setChecksFailed(true); }); };
 
   // History.
   const [scrub, setScrub] = createSignal<number | null>(null);
   const dots = () => { tick(); return timeline(store.sync.history); };
   const cursor = () => { tick(); return scrub() ?? store.sync.history.cursor; };
 
-  const pickOption = (which: "left" | "right", letter: string): void => { if (which === "left") setLeft(letter); else setRight(letter); };
+  const pickOption = (which: "left" | "right", letter: string): void => {
+    // The two views never show the same option: choosing the other view's option swaps them.
+    const [a, b] = [left(), right()];
+    if (which === "left") { if (letter === b) setRight(a); setLeft(letter); } else { if (letter === a) setLeft(b); setRight(letter); }
+  };
   return (
     <div class="yard-compare-surface">
       <Show when={slots().length >= 2} fallback={<p class="muted small">{copy.compareNeedTwo}</p>}>
@@ -179,7 +202,7 @@ export function Panel(props: { ctx: AppContext }) {
       <ChatPanel visible={visibility().visible} reason={visibility().reason} hasOption={left() !== null}
         proposal={(tick(), st.pending())} ghost={(tick(), st.ghost())} problem={st.problem() ?? problem() ?? (working() ? copy.chatWorking : null)}
         disclosure={visibility().disclosure}
-        onSend={(message) => { void send(message); }} onAccept={accept} onReject={() => st.reject()} />
+        onSend={(message, acknowledged) => { void send(message, acknowledged); }} onAccept={accept} onReject={() => st.reject()} />
     </div>
   );
 }

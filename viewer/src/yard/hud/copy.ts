@@ -234,4 +234,6 @@ export const compareLeft = "First option";
 export const compareRight = "Second option";
 export const compareChecksFailed = "The check numbers could not be loaded.";
 export const chatWorking = "Working on your change";
+export const chatTimedOut = "The change took too long to work out. Try again.";
+export const chatFailed = "The change could not be worked out. Nothing was changed.";
 export const chatChecking = "Checking whether chat is available";

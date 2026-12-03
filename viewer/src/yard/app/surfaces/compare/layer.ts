@@ -1,6 +1,7 @@
-// The compare scene layer (SURF-compare): gold outlines for the pending chat change (the ghost) and
-// for the document the history scrubber is showing. Redrawn only when one of them changes.
+// The compare scene layer (SURF-compare): a gold outline for the pending chat change (the ghost) and a blue
+// one for the document the history scrubber is showing. Redrawn only when one of them changes.
 import { BufferAttribute, BufferGeometry, Group, LineBasicMaterial, LineSegments } from "three/webgpu";
+import type { Doc } from "../../../doc/document.ts";
 import type { AppContext, SceneHost } from "../../surface.ts";
 import { stateFor } from "./compare-state.ts";
 import { ghostSegments, outlineSegments, planOrigin } from "./plan.ts";
@@ -16,6 +17,7 @@ export function mountCompareLayer(host: SceneHost, ctx: AppContext): () => void 
   const { store } = ctx;
   const st = stateFor(store);
   let drawn = false;
+  let seen: { doc: Doc; ghost: unknown; preview: Doc | null } | null = null;
   const clear = (): void => {
     for (const child of [...layer.children]) {
       const line = child as LineSegments;
@@ -33,6 +35,9 @@ export function mountCompareLayer(host: SceneHost, ctx: AppContext): () => void 
   const redraw = (): void => {
     const ghost = st.ghost();
     const preview = st.preview();
+    const doc = store.state.doc;
+    if (seen && seen.doc === doc && seen.ghost === ghost && seen.preview === preview) return;
+    seen = { doc, ghost, preview };
     if (!drawn && ghost === null && preview === null) return;
     clear();
     const origin = planOrigin(store.state.doc);

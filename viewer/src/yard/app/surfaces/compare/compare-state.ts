@@ -15,6 +15,7 @@ export interface CompareState {
   preview(): Doc | null;
   problem(): string | null;
   propose(p: Proposal): void;
+  clearProblem(): void;
   accept(): void;
   reject(): void;
   previewAt(k: number): void;
@@ -33,16 +34,21 @@ export function stateFor(store: Store): CompareState {
   const listeners = new Set<() => void>();
   let preview: Doc | null = null;
   let problem: string | null = null;
+  let cached: { doc: Doc; pending: Proposal | null; ghost: Ghost | null } | null = null;
   const notify = (): void => { for (const l of [...listeners]) l(); };
   const state: CompareState = {
     link: new CameraLink(),
     session,
     pending: () => session.pending,
     ghost() {
-      const g = session.ghost(store.state.doc);
+      const doc = store.state.doc, pending = session.pending;
+      if (cached && cached.doc === doc && cached.pending === pending) return cached.ghost;
+      const g = session.ghost(doc);
       if (g === null && session.lastProblem !== null) problem = session.lastProblem;
+      cached = { doc, pending: session.pending, ghost: g };
       return g;
     },
+    clearProblem() { problem = null; session.lastProblem = null; },
     preview: () => preview,
     problem: () => problem ?? session.lastProblem,
     propose(p) { problem = null; session.propose(p); notify(); },
@@ -50,18 +56,17 @@ export function stateFor(store: Store): CompareState {
       try {
         session.accept({ dispatch: (op) => store.dispatch(op) });
         problem = null;
-        store.sync.flush();
       } catch {
-        problem = session.lastProblem;
+        problem = session.lastProblem; // the batch no longer fits: the session set the reason
       }
+      if (problem === null) store.sync.flush();
       notify();
     },
-    reject() { session.reject(); notify(); },
+    reject() { session.reject(); problem = null; session.lastProblem = null; notify(); },
     previewAt(k) { preview = scrubDoc(store.sync.history, k); notify(); },
     commit(k) {
       commitScrub(store.sync.history, store.sync, k);
       preview = null;
-      store.refresh();
       notify();
     },
     leave() { session.reject(); preview = null; notify(); },
