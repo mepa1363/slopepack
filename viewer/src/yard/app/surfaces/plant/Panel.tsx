@@ -92,7 +92,7 @@ export function Panel(props: { ctx: AppContext }) {
       <Show when={sunNote()}><p class="note">{sunNote()}</p></Show>
       <Show when={chip()} keyed>
         {(c) => (
-          <div class="sun-fit-chip" title={`${SUN_HOURS_PROVENANCE.source}. ${SUN_HOURS_PROVENANCE.method}`}>
+          <div class="sun-fit-chip" title={copy.sunProvenanceTitle(SUN_HOURS_PROVENANCE.source, SUN_HOURS_PROVENANCE.method)}>
             <span class={`badge badge-${c.badge.style}`} aria-hidden="true">{c.badge.letter}</span>
             <span aria-hidden="true">{c.glyph}</span>
             <span>{copy.plantSunChip(c.name)}: {c.text}</span>

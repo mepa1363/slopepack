@@ -255,3 +255,4 @@ export const preciseOpen = "Exact numbers";
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const monthName = (i: number | string): string => MONTH_NAMES[(((Number(i) || 0) % 12) + 12) % 12];
 export const sunHoursRange = (low: string, high: string): string => `${low} to ${high} hours of sun`;
+export const sunProvenanceTitle = (source: string, method: string): string => `${source}. ${method}`;
