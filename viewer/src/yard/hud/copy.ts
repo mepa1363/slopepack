@@ -86,6 +86,56 @@ export const redo = "Redo";
 export const exportForContractor = "Export for a contractor";
 export const wordmark = "slopepack";
 
+// Growth ribbon (M4-09, UI guide §5.10)
+export const growthTitle = "See the plants";
+export const growthNow = "Now";
+export const growthYears = (years: number): string => `In ${years} years`;
+export const growthMonthLabel = "Month";
+export const growthNote = "Trees we measured stay as they are. Only the plants you add grow.";
+// Drawing review (M5-01). The engine writes the headline, the corrections and the flags: they are shown as written.
+export const drawReview = "Your drawing";
+export const drawChanges = "What the clean-up did";
+export const drawChoice = "Shape to use";
+export const drawUseCleaned = "Use cleaned shape";
+export const drawKeepStroke = "Keep my stroke";
+export const drawNoChanges = "The clean-up changed nothing.";
+export const drawKind = (kind: string): string =>
+  ({ deck: "deck", pergola: "pergola", fire_pit: "fire pit", planting: "planting bed", fence: "fence" })[kind] ?? kind.replaceAll("_", " ");
+/** `kinds` is the engine's allowed list, already turned into words by the caller ("deck, pergola or fence"). */
+export const drawCanBe = (kinds: string): string => `This can be a ${kinds}.`;
+
+// Sun hours and plant fit (M4-10). The hours are a model of the sun with crowns drawn opaque, so they are `inferred`.
+export const sunHoursTitle = "Hours of direct sun";
+export const sunHoursMethod = "Estimated from the sun's path on the chosen day in 15-minute steps. The ground, the house and the tree crowns block the sun; crowns are treated as solid, so leafy trees cast a little less shade than shown. Where the sun's path leaves the mapped area, we show a range.";
+export const sunFitPass = (hours: string, need: string): string => `About ${hours} of sun a day here, which suits a plant that wants ${need}. This is an estimate, not a guarantee.`;
+export const sunFitWarning = (hours: string, need: string): string => `About ${hours} of sun a day here, which does not suit a plant that wants ${need}. This is an estimate, not a guarantee.`;
+export const sunFitUnknown = "Not known: the sun at this spot is not certain enough to say.";
+export const sunNeedFull = "full sun";
+export const sunNeedPart = "part sun";
+export const sunNeedShade = "shade";
+// Photo overlay (M7-03, ADR 0026): the design drawn over the homeowner photo is an illustration
+export const photoIllustrative = "Illustrative";
+export const photoNoMatch = "The photo does not match the model well enough to draw the design over it.";
+
+// Chat (M6-04, UI guide §5.17)
+export const chatTitle = "Describe a change";
+export const chatOff = "Chat is off here.";
+export const chatStale = "That change no longer fits your design, so it was not applied. Ask again.";
+export const chatAccept = "Accept";
+export const chatReject = "Reject";
+export const chatGhostNote = "Shown as a ghost. Nothing changes until you accept.";
+export const chatNotChecked = "Not checked yet. Accept it, then run the checks.";
+export const chatSend = "Send";
+export const chatConsent = "Send my message to Anthropic to read it";
+export const chatPlaceholder = "Describe a change";
+export const chatChooseOption = "Choose an option first.";
+export const chatPending = (added: number, changed: number, removed: number): string =>
+  `This adds ${added}, changes ${changed} and removes ${removed}.`;
+// Height exaggeration (UI guide §3.4): the corner tag while it is on, and the view-menu control.
+export const heightsTag = (factor: number): string | null => (factor === 1 ? null : `heights × ${factor}`);
+export const exaggerationLabel = "Make slopes easier to see";
+
+
 // Precise panel (M4-05, UI guide §5.13)
 export const preciseTitle = "Precise";
 export const preciseEngineNotKnown = "the engine has not answered yet";
@@ -134,6 +184,7 @@ export const optionDeleted = (letter: string): string => `Option ${letter} delet
 export const optionUndoDelete = "Undo";
 export const optionCopyName = (name: string): string => Array.from(`${name} copy`).slice(0, 256).join("");
 export const optionNeedsName = "An option needs a name.";
+export const chatWhatIsSent = "What is sent";
 
 // Catalogue drawer (M4-01, UI guide §5.4)
 export const catalogueLabel = (verb: string): string => `${verb}: choose something to place`;

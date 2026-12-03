@@ -1,9 +1,7 @@
 """Version 1 of the read-only portable scene and camera contract (ADR 0015)."""
 
-from math import radians, tan
 from typing import Annotated, Literal
 
-import numpy as np
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -13,12 +11,16 @@ from pydantic import (
     model_validator,
 )
 
+from slopepack.camera import Camera as Camera
+from slopepack.camera import Orthographic as Orthographic
+from slopepack.camera import Perspective as Perspective
+from slopepack.camera import Point3 as Point3
+from slopepack.camera import StableID as StableID
+from slopepack.camera import project_to_pixel as project_to_pixel
 from slopepack.packschema import Origin
 from slopepack.provenance import Provenance, Status
 
-Point3 = tuple[float, float, float]
 Digest = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
-StableID = Annotated[str, Field(pattern=r"^[A-Za-z0-9_.-]+:[A-Za-z0-9_.:-]+$")]
 Description = Annotated[str, StringConstraints(min_length=1, strip_whitespace=True)]
 
 
@@ -147,55 +149,6 @@ class DesignRevision(_Contract):
         return self
 
 
-class Perspective(_Contract):
-    type: Literal["perspective"]
-    vertical_fov_deg: float = Field(gt=0, lt=180)
-
-
-class Orthographic(_Contract):
-    type: Literal["orthographic"]
-    vertical_span_m: float = Field(gt=0)
-
-
-def _direction(vector: np.ndarray) -> np.ndarray:
-    norm = np.linalg.norm(vector)
-    if not np.isfinite(norm) or norm == 0:
-        raise ValueError("camera eye-to-target and up vectors must have finite nonzero length")
-    return vector / norm
-
-
-class Camera(_Contract):
-    id: StableID
-    eye: Point3
-    target: Point3
-    up: Point3
-    near_m: float = Field(gt=0)
-    far_m: float = Field(gt=0)
-    width_px: int = Field(gt=0, strict=True)
-    height_px: int = Field(gt=0, strict=True)
-    projection: Perspective | Orthographic = Field(discriminator="type")
-
-    @model_validator(mode="after")
-    def _validate_pose(self) -> "Camera":
-        if self.near_m >= self.far_m:
-            raise ValueError("camera near plane must precede far plane")
-        self.basis()
-        return self
-
-    def basis(self) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        """Return right, corrected up and forward unit vectors in ENU."""
-        forward = _direction(np.subtract(self.target, self.eye, dtype=np.float64))
-        right = np.cross(forward, _direction(np.asarray(self.up, dtype=np.float64)))
-        if np.linalg.norm(right) < 1e-8:
-            raise ValueError("camera aim and up vectors are collinear or nearly collinear")
-        right = _direction(right)
-        return right, np.cross(right, forward), forward
-
-    @property
-    def aspect(self) -> float:
-        return self.width_px / self.height_px
-
-
 class SceneManifest(_Contract):
     version: Literal[1]
     origin: Origin
@@ -265,23 +218,3 @@ def to_three(point: Point3) -> Point3:
 def three_to_local(point: Point3) -> Point3:
     x, y, z = point
     return x, -z, y
-
-
-def project_to_pixel(point: Point3, camera: Camera) -> Point3 | None:
-    """Return continuous column, row and axial depth; None beyond the clipping planes."""
-    right, up, forward = camera.basis()
-    offset = np.subtract(point, camera.eye, dtype=np.float64)
-    depth = float(offset @ forward)
-    if not camera.near_m <= depth <= camera.far_m:
-        return None
-    projection = camera.projection
-    if isinstance(projection, Perspective):
-        half_height = depth * tan(radians(projection.vertical_fov_deg) / 2)
-    else:
-        half_height = projection.vertical_span_m / 2
-    pixels_per_m = camera.height_px / (2 * half_height)
-    return (
-        camera.width_px / 2 + float(offset @ right) * pixels_per_m,
-        camera.height_px / 2 - float(offset @ up) * pixels_per_m,
-        depth,
-    )
