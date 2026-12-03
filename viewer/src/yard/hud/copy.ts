@@ -225,3 +225,13 @@ export const appNoProject = "Open a project in Studio first, then come back to t
 export const appVerbComingSoon = "This part of the yard is not ready yet.";
 export const appLoadFailed = "The design could not be loaded.";
 export const lightPanelPlaceholder = "Light settings arrive here.";
+
+// Compare surface (SURF-compare): the verb panel that holds Compare, History and Chat.
+export const compareChecksMissing = "These options have not been checked yet.";
+export const compareChecksStale = "The design changed after these numbers were worked out. Run the checks again for new numbers.";
+export const compareNeedTwo = "Add a second option to compare.";
+export const compareLeft = "First option";
+export const compareRight = "Second option";
+export const compareChecksFailed = "The check numbers could not be loaded.";
+export const chatWorking = "Working on your change";
+export const chatChecking = "Checking whether chat is available";

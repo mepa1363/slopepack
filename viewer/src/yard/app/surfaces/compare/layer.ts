@@ -1,0 +1,53 @@
+// The compare scene layer (SURF-compare): gold outlines for the pending chat change (the ghost) and
+// for the document the history scrubber is showing. Redrawn only when one of them changes.
+import { BufferAttribute, BufferGeometry, Group, LineBasicMaterial, LineSegments } from "three/webgpu";
+import type { AppContext, SceneHost } from "../../surface.ts";
+import { stateFor } from "./compare-state.ts";
+import { ghostSegments, outlineSegments, planOrigin } from "./plan.ts";
+
+const LIFT = 0.05;
+const GHOST = 0xd9a520;
+const PREVIEW = 0x4a6f8a;
+
+export function mountCompareLayer(host: SceneHost, ctx: AppContext): () => void {
+  const layer = new Group();
+  layer.name = "yard-layer-compare";
+  host.root.add(layer);
+  const { store } = ctx;
+  const st = stateFor(store);
+  let drawn = false;
+  const clear = (): void => {
+    for (const child of [...layer.children]) {
+      const line = child as LineSegments;
+      line.geometry.dispose();
+      (line.material as LineBasicMaterial).dispose();
+      layer.remove(line);
+    }
+  };
+  const add = (positions: Float32Array, color: number): void => {
+    if (positions.length === 0) return;
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new BufferAttribute(positions, 3));
+    layer.add(new LineSegments(geometry, new LineBasicMaterial({ color })));
+  };
+  const redraw = (): void => {
+    const ghost = st.ghost();
+    const preview = st.preview();
+    if (!drawn && ghost === null && preview === null) return;
+    clear();
+    const origin = planOrigin(store.state.doc);
+    if (preview) {
+      const all = new Set([...preview.features, ...preview.objects, ...preview.stamps, ...preview.plants].map((i) => i.id));
+      add(outlineSegments(preview, all, origin, LIFT), PREVIEW);
+    }
+    if (ghost) add(ghostSegments(ghost, origin, LIFT * 2), GHOST);
+    drawn = layer.children.length > 0;
+    host.invalidate();
+  };
+  const offs = [store.subscribe(redraw), st.subscribe(redraw)];
+  return () => {
+    for (const off of offs) off();
+    clear();
+    host.root.remove(layer);
+  };
+}
