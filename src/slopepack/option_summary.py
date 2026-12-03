@@ -6,6 +6,9 @@ Pure and exact. The definitions below are definitions, not rules, and are stated
   to end (low with low, high with high): the worst case, not a statistical sum.
 - **Usable area** is the area of lawn and patio terraces plus deck and pergola footprints,
   counted once where they overlap, inside the parcel and outside the house.
+- **Wall length** is the sum of the option's wall lengths. **Tallest wall** is the engine's own
+  maximum-height quantity of the tallest wall, unchanged; if any wall's height is unknown it is
+  unknown with that reason. With no walls both are 0 (nothing is built, so nothing is unknown).
 - **Counts** tally every object check, conflict and publication finding, plus drainage when the
   option has terraces. A wall's permit flag is a screening flag and is not counted.
 """
@@ -23,6 +26,7 @@ from slopepack.checkschema import (
     OptionSummary,
     PublicationFinding,
     Quantity,
+    WallCheck,
 )
 from slopepack.objects import DesignObject
 
@@ -55,6 +59,34 @@ def soil_to_add(fill: Quantity, object_checks: Sequence[ObjectCheck]) -> Quantit
     return Quantity(
         value=value, low=low, high=high, unit="m3", status=status, prov=prov, method=method
     )
+
+
+def wall_totals(walls: Sequence[WallCheck], prov: list[str]) -> tuple[Quantity, Quantity]:
+    """Total wall length and the tallest wall's height, from the walls' own quantities."""
+    if not walls:
+        none = "no walls in this option"
+        zero = dict(value=0.0, status="designed", prov=prov, method=none)
+        return Quantity(unit="m", **zero), Quantity(unit="m", **zero)
+    keys = list(dict.fromkeys(k for w in walls for k in (*w.length_m.prov, *w.max_height_m.prov)))
+    length = Quantity(
+        value=sum(w.length_m.value or 0.0 for w in walls),
+        unit="m",
+        status="designed",
+        prov=keys,
+        method="sum of the drawn wall lengths",
+    )
+    heights = [w.max_height_m for w in walls]
+    unknown = [h for h in heights if h.value is None]
+    if unknown:
+        return length, Quantity(
+            value=None,
+            unit="m",
+            status="unknown",
+            prov=keys,
+            method="height of the tallest wall",
+            reason="; ".join(dict.fromkeys(h.reason or "no data" for h in unknown)),
+        )
+    return length, max(heights, key=lambda h: h.value or 0.0)
 
 
 def usable_area(
@@ -130,9 +162,13 @@ def summarise(
     findings: Sequence[PublicationFinding],
     drainage: Drainage | None,
     area_prov: list[str],
+    walls: Sequence[WallCheck] = (),
 ) -> OptionSummary:
+    wall_length, wall_max_height = wall_totals(walls, area_prov[:1])
     return OptionSummary(
         soil_to_add_m3=soil_to_add(fill, object_checks),
         usable_area_m2=usable_area(terraces, objects, parcel, roofs, area_prov),
         checks=counts(object_checks, conflicts, findings, drainage, area_prov[:1]),
+        wall_length_m=wall_length,
+        wall_max_height_m=wall_max_height,
     )
