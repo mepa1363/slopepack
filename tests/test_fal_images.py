@@ -98,3 +98,66 @@ def test_invalid_or_excessive_billing_header_fails_closed(bundle, header, code):
         provider = FalImageProvider(http, "fake-secret", NANO, allow_live_nano=True)
         with pytest.raises(ProviderError, match=code):
             provider.generate(case, Event())
+
+
+def _flux_request(depth_png: bytes, prompt: str = "a garden", seed: int | None = 7):
+    import hashlib
+
+    from slopepack.image_experiments import Artifact, Control, ImageRequest
+
+    art = Artifact(Control.reference_depth, hashlib.sha256(depth_png).hexdigest(), depth_png)
+    return ImageRequest(
+        "r" * 64, "s" * 64, "c" * 64, (1024, 768), (1024, 768), (art,), prompt, seed
+    )
+
+
+def test_flux_depth_sends_one_inline_depth_image_and_costs_its_fixed_price(tmp_path):
+    import numpy as np
+
+    from slopepack import png
+    from slopepack.fal_images import FLUX_DEPTH
+
+    depth = png.encode(np.full((768, 1024), 90, dtype=np.uint8))
+    output = fixtures.png(110, 1024, 768)
+    case = _flux_request(depth)
+    seen = []
+
+    def transport(req):
+        seen.append(json.loads(req.content))
+        assert str(req.url) == "https://fal.run/" + FLUX_DEPTH
+        return httpx.Response(
+            200,
+            headers={"x-fal-billable-units": "1"},
+            json={"images": [{"url": PNG_URI + base64.b64encode(output).decode()}]},
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(transport)) as http:
+        provider = FalImageProvider(http, "fake-secret", FLUX_DEPTH, allow_live_nano=True)
+        experiment = ImageExperiment(tmp_path / "fal", Budget(100_000))
+        consent = Consent.for_request(case, provider.capabilities)
+        assert experiment.run(case, provider, consent=consent).content == output
+        assert experiment.budget.spent == 50_000
+    (body,) = seen
+    assert body == {
+        "prompt": "a garden",
+        "control_image_url": PNG_URI + base64.b64encode(depth).decode(),
+        "image_size": {"width": 1024, "height": 768},
+        "num_images": 1,
+        "output_format": "png",
+        "sync_mode": True,
+        "safety_tolerance": "2",
+        "seed": 7,
+    }
+
+
+def test_flux_depth_refuses_a_colour_depth_image():
+    import numpy as np
+
+    from slopepack import png
+    from slopepack.fal_images import FLUX_DEPTH
+
+    case = _flux_request(png.encode(np.zeros((768, 1024, 3), dtype=np.uint8)))
+    with httpx.Client() as http:
+        provider = FalImageProvider(http, "fake-secret", FLUX_DEPTH, allow_live_nano=True)
+        with pytest.raises(ValueError, match="grayscale"):
+            provider.validate_request(case)
