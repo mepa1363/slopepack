@@ -27,7 +27,12 @@ formats it.
 - Options can be created, copied, renamed and deleted only through the engine endpoints
   (`POST /options`, `PUT /options/<A|B|C>`, `DELETE /options/<A|B|C>`), so the checks and the
   summary are recomputed and published with the change. At most three options exist.
-- `STEP_VERSION` of the check step is 7. The parcel is cited in `provenance` for the usable area.
+- **Wall totals (M6-02, Compare).** `wall_length_m` is the sum of the option's wall lengths and
+  `wall_max_height_m` is the engine's own maximum-height quantity of the tallest wall, unchanged; if
+  any wall's height is unknown it is unknown with that reason. With no walls both are 0. Wall face
+  area and steps are not computed by the engine yet, so Compare shows them as unknown with that
+  reason (spec §7.1 names them; they are not guessed or computed in the viewer).
+- `STEP_VERSION` of the check step is 8 (7 before the wall totals). The parcel is cited in `provenance` for the usable area.
 
 ## Consequences
 
