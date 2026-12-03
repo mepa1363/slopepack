@@ -85,10 +85,11 @@ def test_a_proposal_is_refused_once_the_design_has_changed(lot_at_2) -> None:
     lot = lot_at_2
     add_deck(lot)
     batch = propose(lot)["batch"]
-    hand = {"op": "update", "op_id": "e" * 32, "origin": "hand", "at": "2026-12-02",
-            "id": "c" * 32, "values": {"top_m_above_ground": {"v": 1.0, "src": "user"}}}  # fmt: skip
-    deck_id = objects_of(lot)[0]["id"]
-    hand["id"] = deck_id
+    hand = {
+        "op": "update", "op_id": "e" * 32, "origin": "hand", "at": "2026-12-02",
+        "id": objects_of(lot)[0]["id"],
+        "values": {"top_m_above_ground": {"v": 1.0, "src": "user"}},
+    }  # fmt: skip
     out = design.post_ops(lot, 3, [hand])
     with pytest.raises(StudioError) as err:
         design.post_ops(lot, out["revision"], [batch], issued=oplog.issued(lot))
