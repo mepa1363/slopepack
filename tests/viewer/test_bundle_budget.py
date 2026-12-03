@@ -95,6 +95,24 @@ def test_budget_file_follows_adr_0029() -> None:
     assert BUDGET.initial_gzip_bytes == 308_000
     assert BUDGET.lazy_gzip_bytes == 200_000
     assert BUDGET.first_frame_entry == "src/studio/scene3d.ts"
+    # M3-06: measured 208,680 B gzip for manifold.wasm, locked at + 10 %.
+    assert BUDGET.wasm_gzip_bytes == 230_000
+
+
+def test_the_manifold_wasm_is_one_lazy_file_inside_its_budget() -> None:
+    dist = Path(__file__).resolve().parents[2] / "viewer" / "yardtest-dist"
+    if not dist.is_dir():
+        if os.environ.get("CI"):
+            raise RuntimeError("CI must build the viewer before the bundle budget test")
+        pytest.skip("viewer/yardtest-dist not built (cd viewer && npm run build:yardtest)")
+    wasm = sorted((dist / "assets").glob("manifold*.wasm"))
+    assert len(wasm) == 1, f"expected exactly one manifold wasm, found {wasm}"
+    assert BUDGET.wasm_gzip_bytes is not None
+    size = len(gzip.compress(wasm[0].read_bytes(), 9))
+    assert size <= BUDGET.wasm_gzip_bytes, f"manifold.wasm is {size} B gzip"
+    # it is fetched by the lazy manifold chunk only: no entry or first chunk names it
+    html = (dist / "yardtest.html").read_text()
+    assert "manifold" not in html
 
 
 def test_studio_build_is_inside_its_budgets() -> None:
@@ -122,6 +140,13 @@ def test_studio_build_is_inside_its_budgets() -> None:
         if Path(f).name.startswith(("three-post", "yard-interact", "instanced-mesh", "raycast"))
     )
     assert pulled == [], f"lazy-only chunks are in the first-frame set: {pulled}"
+    # M9: the KTX2 loader (realistic textures, sky) is lazy; no first-frame chunk may hold it.
+    in_first_frame = [
+        f for f in sorted(first_frame) if "THREE.KTX2Loader" in (STUDIO / f).read_text()
+    ]
+    assert in_first_frame == [], f"the KTX2 loader is in the first-frame set: {in_first_frame}"
+    for entry in ("src/yard/render/materials/realistic.ts", "src/yard/render/sky.ts"):
+        assert manifest[entry].get("isDynamicEntry"), f"{entry} must be a dynamic entry"
     # The picking module is a dynamic entry and nothing static reaches its chunk or its imports.
     raycast = manifest.get("src/yard/interact/raycast.ts")
     if raycast is not None:

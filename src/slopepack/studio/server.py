@@ -1,5 +1,7 @@
 """Same-origin HTTP service for locally launched Studio."""
 
+import base64
+import binascii
 import errno
 import hmac
 import json
@@ -21,10 +23,23 @@ from uuid import uuid4
 from pydantic import Field, StringConstraints, ValidationError, model_validator
 
 from slopepack import objects as design_objects
+from slopepack.image_experiments import ImageProvider
 from slopepack.options import OptionsError
 from slopepack.pack_structures import MAX_EAVE_M, MIN_EAVE_M
+from slopepack.scene_contract import Camera
 from slopepack.sources import llm
-from slopepack.studio import capture, chat, delivery, design, engine, options_edit
+from slopepack.studio import (
+    capture,
+    chat,
+    delivery,
+    design,
+    engine,
+    make_real,
+    oplog,
+    options_edit,
+    photos,
+    starter_offer,
+)
 from slopepack.studio import drawing as studio_drawing
 from slopepack.studio import objects as studio_objects
 from slopepack.studio.core import (
@@ -45,6 +60,7 @@ DIST = Path(__file__).resolve().parents[3] / "viewer" / "studio-dist"
 UUID_PATH = r"[a-f0-9]{32}"
 HEX32 = UUID_PATH
 JSON_LIMIT = 2_000_000
+PASSES_LIMIT = 16_000_000  # four base64 passes at 1024 by 768
 PREVIEW_FILES = {"index.html", "pack.json", "terrain.bin", "terrain.bin.gz"}
 Revision = Annotated[int, Field(strict=True, ge=0)]
 
@@ -212,6 +228,31 @@ class ChatRequest(RevisionRequest):
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
     option: design.Slot
     acknowledged: bool = False
+    propose: bool = False  # return the edit as a pending diff; publish nothing
+
+
+class PassObject(Request):
+    code: Annotated[int, Field(strict=True, ge=1, le=10_000)]
+    id: Identifier
+    kind: design_objects.Kind
+
+
+class MakeRealPrepareRequest(RevisionRequest):
+    """The passes the browser rendered from the current camera, each base64 encoded."""
+
+    option: design.Slot
+    sample: Annotated[int, Field(strict=True, ge=0, le=99)] = 0
+    camera: Camera
+    rgb_png: str
+    clay_png: str
+    depth_f32: str
+    ids_u32: str
+    objects: list[PassObject] = Field(max_length=500)
+
+
+class MakeRealRunRequest(RevisionRequest):
+    request_sha256: Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
+    acknowledged: bool = False
 
 
 Stroke = Annotated[list[tuple[Easting, Northing]], Field(min_length=3, max_length=2000)]
@@ -229,6 +270,25 @@ class DrawnObjectRequest(DrawingPreviewRequest):
     """Make the drawn shape an object of this kind. The server cleans the raw stroke itself."""
 
     kind: design_objects.Kind
+
+
+Height = Annotated[float, Field(ge=-1000, le=10_000)]
+
+
+class PosePair(Request):
+    """An image point (pixels, in the displayed photo) and the model point it shows (EPSG:2955,
+    CGVD2013 height)."""
+
+    u: Annotated[float, Field(ge=0, le=100_000)]
+    v: Annotated[float, Field(ge=0, le=100_000)]
+    point: tuple[Easting, Northing, Height]
+
+
+class PhotoPoseRequest(Request):
+    """Match a stored photo to the model and draw this option over it."""
+
+    option: design.Slot
+    pairs: list[PosePair] = Field(max_length=50)
 
 
 class DeliveryRequest(RevisionRequest):
@@ -256,9 +316,11 @@ class StudioServer(ThreadingHTTPServer):
         port: int,
         dist: Path = DIST,
         provider: Callable[[], llm.ChatProvider] = llm.AnthropicProvider,
+        image_provider: Callable[[], ImageProvider] = make_real.default_provider,
     ):
         super().__init__(("127.0.0.1", port), Handler)
         self.chat_provider = provider  # built inside the job, so a missing key is a job error
+        self.image_provider = image_provider  # the same: no key means no provider, no call
         self.projects = Projects(root)
         self.jobs = Jobs(self.projects)
         self.session = secrets.token_urlsafe(32)
@@ -315,10 +377,10 @@ class Handler(BaseHTTPRequestHandler):
             raise StudioError("size", f"The request exceeds the {limit:,} byte limit.", status=413)
         return length
 
-    def _body(self, model: type[Request]):
+    def _body(self, model: type[Request], limit: int = JSON_LIMIT):
         if self.headers.get_content_type() != "application/json":
             raise StudioError("content_type", "Send an application/json request.", status=400)
-        return model.model_validate_json(self.rfile.read(self._size(JSON_LIMIT)))
+        return model.model_validate_json(self.rfile.read(self._size(limit)))
 
     def _authorized(self) -> None:
         session = self.headers.get("X-Studio-Session", "").encode()
@@ -389,7 +451,18 @@ class Handler(BaseHTTPRequestHandler):
         elif tail == "/design/ops" and method == "POST":
             req = self._body(DesignOpsRequest)
             with lot_writer(lot.root):
-                self._json(design.post_ops(lot, req.expected_revision, req.ops, req.base_cursor))
+                self._json(
+                    design.post_ops(
+                        lot,
+                        req.expected_revision,
+                        req.ops,
+                        req.base_cursor,
+                        origins=("hand", "template"),
+                        issued=oplog.issued(lot),
+                    )
+                )
+        elif re.fullmatch(r"/starters/[ABC]", tail) and method == "GET":
+            self._json(starter_offer.offer(lot, tail.rsplit("/", 1)[1]))
         elif tail == "/validate-design" and method == "POST":
             req = self._body(CheckRequest)
             self._start(
@@ -408,6 +481,23 @@ class Handler(BaseHTTPRequestHandler):
             name = self.headers.get("X-Studio-File-Name", "")
             size = self._size(capture.MAX_UPLOAD)
             self._json(capture.store_upload(lot, role, name, size, self.rfile), HTTPStatus.CREATED)
+        elif tail == "/photos" and method == "POST":
+            if self.headers.get_content_type() != "image/jpeg":
+                raise StudioError("content_type", "Send an image/jpeg request.", status=400)
+            size = self._size(photos.MAX_PHOTO)
+            if size == 0:
+                raise StudioError("size", "The photo is empty.", status=400)
+            self._json(photos.store_photo(lot, self.rfile.read(size)), HTTPStatus.CREATED)
+        elif method == "GET" and (
+            match := re.fullmatch(rf"/photos/({photos.PHOTO_ID})\.jpg", tail)
+        ):
+            self._file(photos.photo_path(lot, match[1]))
+        elif method == "POST" and (
+            match := re.fullmatch(rf"/photos/({photos.PHOTO_ID})/pose", tail)
+        ):
+            req = self._body(PhotoPoseRequest)
+            pairs = [p.model_dump() for p in req.pairs]
+            self._json(photos.pose(lot, match[1], req.option, pairs))
         elif tail == "/surfaces/mask" and method == "GET":
             self._json(capture.surface_mask(lot))
         elif tail == "/surfaces" and method == "GET":
@@ -533,9 +623,53 @@ class Handler(BaseHTTPRequestHandler):
                     message=req.message,
                     option=req.option,
                     acknowledged=req.acknowledged,
+                    propose=req.propose,
                     provider=self.server.chat_provider,
                 ),
             )
+        elif tail == "/make-real" and method == "GET":
+            self._json(make_real.status(lot))
+        elif tail == "/make-real/prepare" and method == "POST":
+            req = self._body(MakeRealPrepareRequest, PASSES_LIMIT)
+            try:
+                passes = {
+                    "rgb": base64.b64decode(req.rgb_png, validate=True),
+                    "clay": base64.b64decode(req.clay_png, validate=True),
+                    "depth": base64.b64decode(req.depth_f32, validate=True),
+                    "ids": base64.b64decode(req.ids_u32, validate=True),
+                }
+            except (binascii.Error, ValueError):
+                raise StudioError("make_real_input", "A pass is not valid base64.") from None
+            self._json(
+                make_real.prepare(
+                    lot,
+                    req.expected_revision,
+                    option=req.option,
+                    camera=req.camera.model_dump(mode="json"),
+                    passes=passes,
+                    objects=[item.model_dump() for item in req.objects],
+                    sample=req.sample,
+                )
+            )
+        elif tail == "/make-real/run" and method == "POST":
+            req = self._body(MakeRealRunRequest)
+            self._start(
+                lot,
+                "make_real",
+                partial(
+                    make_real.run,
+                    lot,
+                    expected=req.expected_revision,
+                    request_sha256=req.request_sha256,
+                    acknowledged=req.acknowledged,
+                    provider=self.server.image_provider,
+                ),
+            )
+        elif tail.startswith("/make-real/images/") and method == "GET":
+            match = re.fullmatch(r"/make-real/images/([a-f0-9]{64})\.png", tail)
+            if not match:
+                raise KeyError(tail)
+            self._file(folder / "make_real" / "images" / f"{match[1]}.png")
         elif tail == "/options" and method == "POST":
             req = self._body(OptionCreateRequest)
             self._start(
@@ -776,8 +910,9 @@ def make_server(
     port: int = 0,
     dist: Path = DIST,
     provider: Callable[[], llm.ChatProvider] = llm.AnthropicProvider,
+    image_provider: Callable[[], ImageProvider] = make_real.default_provider,
 ) -> StudioServer:
-    return StudioServer(root, port, dist, provider)
+    return StudioServer(root, port, dist, provider, image_provider)
 
 
 def launch(root: Path, port: int, open_browser: bool) -> None:

@@ -12,7 +12,7 @@ inside the slopepack package and follows them transitively. It does not detect
 `importlib.import_module` or `__import__`; `src/` uses neither today.
 
 Moving a module between the lists is a deliberate act: edit the list in the same change as the
-code and name ADR 0021.
+code and name ADR 0021 (or ADR 0029 for the M7 image stack).
 """
 
 import ast
@@ -22,7 +22,7 @@ import pytest
 
 SRC = Path(__file__).resolve().parent.parent / "src"
 
-# Frozen R&D modules (docs/MVP.md "Frozen"): image providers, Blender and path-trace renderers,
+# Frozen R&D modules (docs/MVP.md "Frozen"): Blender and path-trace renderers,
 # identity review, and the experimental scene command. Not guarded here, because it lives outside
 # `src/slopepack`: the private-deck replay adapter (research/rd-v3/canvas/private_replay.py).
 # `scan-workspace` is a CLI function (cli.py, steps/package.py), not a module, so an import test
@@ -30,12 +30,8 @@ SRC = Path(__file__).resolve().parent.parent / "src"
 FROZEN = frozenset(
     {
         "slopepack.blender_scene",
-        "slopepack.fal_images",
-        "slopepack.image_experiments",
-        "slopepack.image_providers",
         "slopepack.object_identity",
         "slopepack.render_blender",
-        "slopepack.render_controls",
         "slopepack.render_three",
         "slopepack.scene_glb",
         "slopepack.steps.scene",
@@ -45,10 +41,15 @@ FROZEN = frozenset(
 # Modules that look like R&D but are on the MVP path today, so they are not frozen. The test
 # asserts each one is reachable from a Studio module or pipeline step. scene_contract holds the
 # shared local-frame types (and today the Camera); scene_geometry and spatial_integrity are
-# imported by check and Studio design. ADR 0021: Camera and project_to_pixel move to a new
-# `slopepack.camera` that scene_contract re-exports (P5); add it here when it exists.
+# imported by check and Studio design. ADR 0021: Camera and project_to_pixel moved to
+# `slopepack.camera`, which scene_contract re-exports and Studio's photo overlay uses (M7-03).
 ALLOWED_UNFROZEN = frozenset(
     {
+        "slopepack.camera",
+        "slopepack.fal_images",
+        "slopepack.image_experiments",
+        "slopepack.image_providers",
+        "slopepack.render_controls",
         "slopepack.scene_contract",
         "slopepack.scene_geometry",
         "slopepack.spatial_integrity",
@@ -78,7 +79,6 @@ OTHER = frozenset(
 KNOWN_CLI_REACHES = frozenset(
     {
         "slopepack.object_identity",
-        "slopepack.render_controls",
         "slopepack.scene_glb",
         "slopepack.steps.scene",
     }

@@ -139,7 +139,7 @@ Read this section before any code change.
   Releasing commits it as one EditOp.
 - **R-GF2 Feedback within 100 ms** (p95, §9). The ghost moves on the next frame. Heavy work
   goes to a Worker, so the UI never waits on it.
-- **R-GF3 Juice.** A 150 ms ease-out pop on placement and a short "grow-in" for plants.
+- **R-GF3 Juice.** A 180 ms ease-out pop on placement (UI guide §8) and a short "grow-in" for plants.
   Grading shows a soft dust puff and the ground eases to its new level over 250 ms. Each
   verb has one short sound, and a mute toggle is persisted. Idle wind sways plants.
   Everything respects `prefers-reduced-motion`.
@@ -475,14 +475,18 @@ the chat schema only when their checks exist.
 
 ### 7.5 Make it real (photoreal impression)
 
-- The offline renderer (`render_three.py`, ADR 0016/0018) renders the depth, object-ID
-  and clay passes from the current camera.
+- The browser will render the depth, object-ID, clay and colour passes from the current camera
+  (M7-02: `render_three.py` stays frozen, because it needs Playwright and a scene manifest that
+  Studio does not build). The server stores them with `render_controls.save_controls`, the same
+  canonical pass format, and hashes each one.
 - An image adapter sends the passes and a per-region prompt built from the object kinds
   and materials. The default is fal FLUX depth control. The existing OpenAI and Gemini
   adapters are alternatives.
 - The result is always watermarked **"AI impression — not to scale"**. It is stored with
   its inputs' hashes, it never feeds a number, and it costs at most one call per click,
-  with a per-project budget shown before the call.
+  with a per-project budget shown before the call. The record binds the camera, the design
+  revision and every pass by sha256, and its role is `illustrative`. A request that the budget
+  cannot pay is refused before any network use.
 
 ---
 
@@ -585,6 +589,7 @@ plant LOD bias and terrain resolution.
   --texture-compress ktx2 --texture-size 1024` (2048 for the laptop tier). It writes
   `assets/manifest.json` with path, sha256, bytes, triangle count, licence, source URL and
   tier.
+- Standalone textures and the sky (no glTF around them) are compressed with the KTX-Software `ktx` CLI, a build-time system tool (ADR 0029, M9-01 notes); gltf-transform covers models.
 - A CI test fails if any asset lacks a licence entry, or if its hash or bytes do not
   match the manifest. ADR 0015 asset hashing applies.
 - Loading is lazy per catalogue category, when the drawer first opens.
@@ -635,8 +640,8 @@ Excluded for now: React/R3F, Threlte, `solid-three`, pmndrs `postprocessing`, tr
 - Every chip value shows a status badge: `M` measured, `C` user-confirmed, `I` inferred,
   `D` designed, `~` preview, `?` unknown, plus a hover or long-press with its provenance.
 - Volumes always show value and low–high. Heights show ± sigma.
-- Decorative props, concept-brush ground and AI impressions carry the `decorative` or
-  `concept` role and are excluded from checks and quantities. The export marks them.
+- Decorative props, concept-brush ground and AI impressions (role `illustrative`, ADR 0026,
+  0027) carry the `decorative`, `concept` or `illustrative` role and are excluded from checks and quantities. Exports leave AI impressions out.
 - Float32 lives only in the renderer and the kernel previews. Op values, the document and
   the server use doubles. Kernel inputs are relative to the pack origin, so float32 error
   stays below 1 mm over a 200 m extent. A test asserts this.

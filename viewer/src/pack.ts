@@ -65,7 +65,11 @@ export interface ObjectCheck {
 }
 export interface CheckCounts { passed: Quantity; failed: Quantity; unknown: Quantity; placeholder: Quantity }
 /** What a homeowner compares, computed by the engine (ADR 0028). */
-export interface OptionSummary { soil_to_add_m3: Quantity; usable_area_m2: Quantity; checks: CheckCounts }
+export interface OptionSummary {
+  soil_to_add_m3: Quantity; usable_area_m2: Quantity; checks: CheckCounts;
+  /** Added by check step version 8; absent in older packs. */
+  wall_length_m?: Quantity | null; wall_max_height_m?: Quantity | null;
+}
 export interface OptionCheck {
   option: string;
   cut_m3: Quantity;
@@ -128,6 +132,22 @@ export interface AlignmentScan {
   rms_limit_m: number;
 }
 
+/** The scan placed by the 4-parameter fit (ADR 0012): x, y, z, heading only, no scale or tilt. */
+export interface FittedScan {
+  sha256: string;
+  points: [number, number, number][];
+  frame: "pack-local";
+  status: "measured";
+  source: string;
+  acquired: string;
+  sigma_v_m: number;
+  sigma_h_m: number | null;
+  parameters: { x: number; y: number; z: number; heading_deg: number };
+  registration_rms_m: number;
+  independent_accuracy_status: "pass" | "unknown";
+  method: string;
+}
+
 export interface Pack {
   version: 1;
   origin: { e: number; n: number; h: number; crs: string; vdatum: string; method: string };
@@ -145,6 +165,7 @@ export interface Pack {
   provenance: Record<string, Record<string, Prov>>;
   class_buffers: Record<string, ClassBuffer>;
   alignment_scan?: AlignmentScan | null;
+  fitted_scan?: FittedScan | null;
   observations?: { project: string; acquisition: string; attribution: string; paired_cells: number;
     missing_cells: number; negative_cells: number };
   exploration?: ExplorationLayout | null;

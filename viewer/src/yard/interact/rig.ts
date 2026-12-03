@@ -1,7 +1,9 @@
-// Orbit / Plan / Walk cameras on camera-controls (spec §8.5). Import this module lazily, if the
-// owner accepts ADR 0029 D16 (still proposed)
-// (`await import("./rig.ts")`): camera-controls stays out of the first-frame chunk (ADR 0029 D16).
-import * as THREE from "three";
+// Orbit / Plan / Walk cameras on camera-controls (spec §8.5). Import this module lazily
+// (`await import("./rig.ts")`): camera-controls stays out of the first-frame chunk (ADR 0029 D16, accepted).
+// Named imports only: `import * as THREE` (or destructuring it) keeps the whole library in the shared chunk.
+import {
+  Box3, Matrix4, OrthographicCamera, PerspectiveCamera, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4,
+} from "three";
 import CameraControls from "camera-controls";
 import { MAX_POLAR, MIN_POLAR, orbitStart, planCamera, planFrame, TRANSITION_MS, walkEye, type Box2 } from "./frames.ts";
 
@@ -10,7 +12,6 @@ export type CameraMode = "orbit" | "plan" | "walk";
 let installed = false;
 function install(): void {
   if (installed) return;
-  const { Vector2, Vector3, Vector4, Quaternion, Matrix4, Spherical, Box3, Sphere, Raycaster } = THREE;
   CameraControls.install({ THREE: { Vector2, Vector3, Vector4, Quaternion, Matrix4, Spherical, Box3, Sphere, Raycaster } });
   installed = true;
 }
@@ -25,18 +26,19 @@ export interface RigOptions {
 
 export class CameraRig {
   mode: CameraMode = "orbit";
-  camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
-  private readonly perspective = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
+  camera: PerspectiveCamera | OrthographicCamera;
+  private readonly perspective = new PerspectiveCamera(42, 1, 0.1, 5000);
   private controls: CameraControls;
   private readonly keys = new Set<string>();
-  private walkAt = new THREE.Vector3();
+  private walkAt = new Vector3();
   private heading = 0;
+  private lastGround = 0; // the walker never guesses a height: off the terrain it keeps the last real one
   private readonly onKey = (down: boolean) => (e: KeyboardEvent) => {
     const k = e.key.toLowerCase();
     if (!down) return void this.keys.delete(k);
     const t = e.target as HTMLElement | null;
     const editing = !!t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName));
-    if (this.mode === "walk" && !editing && !e.metaKey && !e.ctrlKey && !e.altKey && "wasd".includes(k) && k.length === 1) this.keys.add(k);
+    if (this.mode === "walk" && !editing && !e.metaKey && !e.ctrlKey && !e.altKey && "wasd".includes(k) && k.length === 1) { this.keys.add(k); this.o.onChange?.(); } // an on-demand loop must draw to walk
   };
   private readonly clearKeys = (): void => this.keys.clear();
   private readonly kd = this.onKey(true);
@@ -49,6 +51,8 @@ export class CameraRig {
     this.controls.minPolarAngle = MIN_POLAR;
     this.controls.maxPolarAngle = MAX_POLAR;
     this.controls.addEventListener("update", () => o.onChange?.());
+    // Input arrived: an on-demand loop must draw a frame (and call update) to apply it.
+    for (const type of ["controlstart", "control", "controlend"] as const) this.controls.addEventListener(type, () => o.onChange?.());
     addEventListener("keydown", this.kd);
     addEventListener("keyup", this.ku);
     addEventListener("blur", this.clearKeys);
@@ -72,13 +76,15 @@ export class CameraRig {
     this.mode = mode;
     this.keys.clear();
     // The up-space changes with the camera swap: re-store the pose before moving on.
-    const pos = this.camera.position.clone(), look = this.controls.getTarget(new THREE.Vector3());
-    const swap = (camera: THREE.PerspectiveCamera | THREE.OrthographicCamera): void => {
+    const pos = this.camera.position.clone(), look = this.controls.getTarget(new Vector3());
+    const swap = (camera: PerspectiveCamera | OrthographicCamera): void => {
       this.camera = camera;
       this.controls.camera = camera;
       void this.controls.setLookAt(...pos.toArray(), ...look.toArray(), false);
       void this.controls.zoomTo(1, false);
     };
+    this.controls.mouseButtons.left = CameraControls.ACTION.ROTATE;
+    this.controls.touches.one = CameraControls.ACTION.TOUCH_ROTATE;
     this.controls.dollySpeed = 1; this.controls.truckSpeed = 2; this.controls.azimuthRotateSpeed = 1; this.controls.polarRotateSpeed = 1;
     this.controls.minDistance = 0.01; this.controls.maxDistance = Infinity;
     this.controls.smoothTime = animate ? TRANSITION_MS / 1000 / 4 : 0; // smoothTime ≈ a quarter of the settle time
@@ -94,7 +100,9 @@ export class CameraRig {
       swap(ortho);
       this.controls.minPolarAngle = this.controls.maxPolarAngle = 0; // straight down, no tilt
       this.controls.azimuthRotateSpeed = this.controls.polarRotateSpeed = 0; // Plan pans and zooms only
-      await this.controls.setLookAt(cx, 200, cz - 1e-3, cx, 0, cz, false);
+      this.controls.mouseButtons.left = CameraControls.ACTION.TRUCK; // a map: one finger or the left button pans
+      this.controls.touches.one = CameraControls.ACTION.TOUCH_TRUCK;
+      await this.controls.setLookAt(cx, 200, cz + 1e-3, cx, 0, cz, false); // a hair south of the target: the screen's up is north
     } else {
       swap(this.perspective);
       this.controls.minPolarAngle = 0;
@@ -112,8 +120,9 @@ export class CameraRig {
 
   private async placeWalker(animate: boolean): Promise<void> {
     const g = this.o.groundAt(this.walkAt.x, this.walkAt.z);
-    const eye = walkEye(this.walkAt.x, this.walkAt.z, Number.isFinite(g) ? g : 0);
-    const ahead = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading)).multiplyScalar(1e-3);
+    if (Number.isFinite(g)) this.lastGround = g;
+    const eye = walkEye(this.walkAt.x, this.walkAt.z, this.lastGround);
+    const ahead = new Vector3(Math.sin(this.heading), 0, Math.cos(this.heading)).multiplyScalar(1e-3);
     await this.controls.setLookAt(...eye.toArray(), ...eye.clone().add(ahead).toArray(), animate);
   }
 
@@ -122,22 +131,41 @@ export class CameraRig {
     if (this.mode === "walk" && this.keys.size) {
       this.heading = this.controls.azimuthAngle + Math.PI; // the eye sits behind the 1 mm look-ahead
       const step = 1.4 * Math.min(dt, 0.1); // walking pace, m/s
-      const fwd = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
-      const right = new THREE.Vector3(-fwd.z, 0, fwd.x); // facing north (-z), right is east (+x)
+      const fwd = new Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
+      const right = new Vector3(-fwd.z, 0, fwd.x); // facing north (-z), right is east (+x)
       if (this.keys.has("w")) this.walkAt.addScaledVector(fwd, step);
       if (this.keys.has("s")) this.walkAt.addScaledVector(fwd, -step);
       if (this.keys.has("d")) this.walkAt.addScaledVector(right, step);
       if (this.keys.has("a")) this.walkAt.addScaledVector(right, -step);
       void this.placeWalker(false);
     }
-    return this.controls.update(dt);
+    const moved = this.controls.update(dt);
+    return moved || (this.mode === "walk" && this.keys.size > 0); // keep drawing while a key is held
   }
+
+  /** Walk only: put the eye back 1.6 m above the (possibly re-drawn) ground. */
+  reground(): Promise<void> { return this.mode === "walk" ? this.placeWalker(false) : Promise.resolve(); }
 
   /** For tests: simulate a rotate gesture, and hold a key (null releases all). */
   rotate(azimuth: number, polar: number): Promise<void> { return this.controls.rotate(azimuth, polar, false); }
   press(key: string | null): void { if (key && this.mode === "walk") this.keys.add(key); else this.keys.clear(); }
 
   polar(): number { return this.controls.polarAngle; }
+
+  /** Pointer and touch input on or off (a drag on an object must not also orbit). */
+  get enabled(): boolean { return this.controls.enabled; }
+  set enabled(on: boolean) { this.controls.enabled = on; }
+
+  /** Orbit pose as [x, y, z, targetX, targetY, targetZ] (three.js axes), for saving and restoring. */
+  pose(): number[] {
+    const t = this.controls.getTarget(new Vector3());
+    return [...this.camera.position.toArray(), ...t.toArray()];
+  }
+
+  setPose(pose: number[], animate = false): Promise<void> {
+    if (pose.length !== 6) throw new Error("a camera pose has six numbers");
+    return this.controls.setLookAt(pose[0]!, pose[1]!, pose[2]!, pose[3]!, pose[4]!, pose[5]!, animate);
+  }
 
   dispose(): void {
     removeEventListener("keydown", this.kd);

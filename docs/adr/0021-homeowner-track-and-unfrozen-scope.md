@@ -20,6 +20,12 @@ The freeze lifts now, for the homeowner track only, and only for these items:
   frozen `render_controls` imports it. In P5, extract `Camera` and `project_to_pixel` into a new
   `slopepack.camera`. `scene_contract` re-exports them, so the frozen modules do not change.
   "New code imports from `camera`" is a review rule. The boundary test does not enforce it.
+  **Done in M7-03 (P5).** `Camera`, `Perspective`, `Orthographic`, `Point3`, `StableID` and
+  `project_to_pixel` moved to `slopepack.camera`, which imports nothing from `scene_contract`.
+  `scene_contract` re-exports them as the same objects (`scene_contract.Camera is camera.Camera`),
+  so the frozen modules did not change. `slopepack.camera` is in ALLOWED_UNFROZEN in
+  `tests/test_frozen_boundary.py`: Studio reaches it through the photo overlay
+  (`studio/photos.py`, ADR 0026), which also reaches the new `exif` and `photo_pose` modules.
 - **Deck clearance.** Port the logic of ADR 0014 (deck height above ground, clearance at
   the far end) from the viewer to Python checks, so the engine owns the number.
 - **Ink interaction.** Re-implement the rd-v3 native-surface ink interaction in Studio. Do
@@ -30,7 +36,7 @@ The freeze lifts now, for the homeowner track only, and only for these items:
   its checks (ADR 0025). Both issues also touch frozen `object_identity` and issue #97; that
   part stays frozen and out of this track. Re-scope the issues before P2 starts.
 
-These stay frozen: image providers and `fal_images`, Blender and path-trace rendering,
+These stay frozen (image providers, `fal_images`, `image_experiments` and `render_controls` unfreeze in M7, ADR 0029): Blender and path-trace rendering,
 `object_identity`, private replay, and `scan-workspace`. `scan-workspace` applies a free
 uniform scale, which measured work does not allow (CLAUDE.md: scans solve exactly four
 parameters).
