@@ -122,7 +122,7 @@
     },
     "AddOp": {
       "title": "AddOp",
-      "description": "Add a stamp, an object or a plant. It must carry its kind and geometry.",
+      "description": "Add a stamp, an object, a plant or a concept-brush stroke. It must carry its kind and geometry.",
       "type": "object",
       "additionalProperties": false,
       "required": ["op", "op_id", "origin", "at", "target", "id", "kind", "option", "geometry_projected", "values"],
@@ -132,7 +132,7 @@
         "origin": { "$ref": "#/$defs/Origin" },
         "at": { "$ref": "#/$defs/Day" },
         "note": { "$ref": "#/$defs/Note" },
-        "target": { "type": "string", "enum": ["stamp", "object", "plant"] },
+        "target": { "type": "string", "enum": ["stamp", "object", "plant", "brush"] },
         "id": { "$ref": "#/$defs/Id" },
         "kind": { "type": "string", "pattern": "^[a-z_]{1,40}$" },
         "option": { "$ref": "#/$defs/Slot" },

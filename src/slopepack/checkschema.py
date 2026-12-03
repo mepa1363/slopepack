@@ -63,6 +63,18 @@ class TerraceCheck(_M):
     area_m2: Quantity
 
 
+class StampCheck(_M):
+    """A Shape stamp or concept-brush stroke as checked (M3-11a). A concept stamp feeds no check."""
+
+    id: str
+    kind: str
+    role: Literal["designed", "concept"]
+    level_m: Quantity | None = None  # terrace pads only
+    area_m2: Quantity | None = None  # the pad, before any batter
+    daylit: bool | None = None  # False: the batter ran to the grid edge without reaching ground
+    reason: str | None = None
+
+
 class WallCheck(_M):
     id: str
     type: str
@@ -203,6 +215,8 @@ class OptionChecks(_M):
     takeoff: Takeoff
     objects: list[ObjectCheck] = Field(default_factory=list)
     summary: OptionSummary | None = None
+    stamps: list[StampCheck] = Field(default_factory=list)  # M3-11a; empty for older files
+    concept_area_m2: Quantity | None = None  # ground reshaped by concept brushes, never checked
 
 
 class ChecksDoc(_M):

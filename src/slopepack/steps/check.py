@@ -11,7 +11,7 @@ from typing import Any
 
 import numpy as np
 import rasterio
-from shapely.geometry import mapping, shape
+from shapely.geometry import LineString, mapping, shape
 from shapely.ops import unary_union
 
 from slopepack import design
@@ -23,6 +23,7 @@ from slopepack.checkschema import (
     OptionChecks,
     PublicationFinding,
     Quantity,
+    StampCheck,
     Takeoff,
     TerraceCheck,
     WallCheck,
@@ -40,9 +41,25 @@ from slopepack.design import (
     takeoff,
     wall_heights,
 )
+from slopepack.grading import (
+    ROLE_CONCEPT,
+    TerraceSpec,
+    cut_fill_design,
+    grid_of,
+    rasterize_stamps,
+    specs_from_stamps,
+    terrace_walls,
+)
 from slopepack.object_checks import check_objects
 from slopepack.option_summary import summarise
-from slopepack.options import Options, load_options, refuse_unsaved_edits
+from slopepack.options import (
+    Options,
+    Terrace,
+    Wall,
+    load_options,
+    refuse_unsaved_edits,
+    stamp_terraces,
+)
 from slopepack.project import Lock, LotPaths, ProjectConfig, atomic_write, fingerprint, hash_files
 from slopepack.provenance import Provenance, RasterProvenance
 from slopepack.raster import NODATA
@@ -51,7 +68,7 @@ from slopepack.spatial_integrity import grading_issues
 from slopepack.steps.fuse import surface_inputs
 
 STEP = "check"
-STEP_VERSION = 8
+STEP_VERSION = 9
 LEVEL_MARGIN_M = 3.0  # a design level this far outside the DEM's heights is probably relative
 NOT_CHECKED = [
     "property-line setbacks",
@@ -113,9 +130,25 @@ def _surface(lot: LotPaths, fused: bool = False) -> tuple[Surface, dict[str, Pro
     return Surface(z, mask, transform, sigmas), {"dem.measured": meas, "dem.inferred": inf}
 
 
-def _volume_quantities(parts: list[VolumeResult], which: str) -> tuple[Quantity, Quantity]:
+STAMP_METHOD = (
+    "bank volume on the DEM grid, stamps rasterised onto the cells (a cell is in a stamp by its "
+    "centre, so edges can be one cell off); no swell or compaction factor"
+)
+SURFACE_NOT_CHOSEN = "surface not chosen yet; counted as level usable ground (ADR 0028)"
+WALL_TYPE_NOT_CHOSEN = "wall type not chosen yet; the takeoff costs the walls as block"
+STAMPS_NOT_IN_DRAINAGE = (
+    "Grading stamps reshape the ground; the drainage model reads only the existing ground and "
+    "drawn terraces, so stamps are not in it."
+)
+
+
+def _volume_quantities(
+    parts: list[VolumeResult], which: str, method: str | None = None
+) -> tuple[Quantity, Quantity]:
     """Option total of cut or fill. Terrace bands add linearly: the systematic offset is shared."""
-    method = "bank volume on the DEM grid, terrace minus keep areas; no swell or compaction factor"
+    method = method or (
+        "bank volume on the DEM grid, terrace minus keep areas; no swell or compaction factor"
+    )
     unknown = [p for p in parts if getattr(p, which) is None]
     if unknown:
         why = "; ".join(p.reason or "no data" for p in unknown)
@@ -126,8 +159,9 @@ def _volume_quantities(parts: list[VolumeResult], which: str) -> tuple[Quantity,
     sigma = sum(getattr(p, f"sigma_{which}") for p in parts)
     area = sum(getattr(p, f"{which}_area") for p in parts)
     status = "inferred" if sum(p.inferred_area for p in parts) > 0 else "designed"
+    note = next((p.reason for p in parts if p.reason), None)  # e.g. concept ground left out
     return (
-        _q(value, "m3", status, method, low=lo, high=hi, sigma=sigma),
+        _q(value, "m3", status, method, low=lo, high=hi, sigma=sigma, reason=note),
         _q(area, "m2", status, "area where the design surface differs from the ground"),
     )
 
@@ -210,14 +244,32 @@ def check(
     result_options: list[OptionChecks] = []
     options_json: list[dict[str, Any]] = []
     walls_json: dict[str, list[dict[str, Any]]] = {}
-    for opt in sorted({t.option for t in options.terraces} | {o.option for o in options.objects}):
+    option_names = (
+        {t.option for t in options.terraces}
+        | {o.option for o in options.objects}
+        | {s.option for s in options.stamps}
+    )
+    for opt in sorted(option_names):
         terraces = [t for t in options.terraces if t.option == opt]
         walls = [w for w in options.walls if w.option == opt]
-        parts = [cut_fill(surface, t, keep_all) for t in terraces]
-        cut_q, cut_area = _volume_quantities(parts, "cut")
-        fill_q, fill_area = _volume_quantities(parts, "fill")
+        stamps = [s for s in options.stamps if s.option == opt]
+        stamp_checks: list[StampCheck] = []
+        concept_q: Quantity | None = None
+        method: str | None = None
+        if stamps:  # loading refuses an option with drawn terraces or walls and stamps
+            terraces, walls, parts, stamp_checks, concept_q = _stamp_option(surface, opt, stamps)
+            method = STAMP_METHOD
+            keep_opt = (
+                None  # a stamp regrades what is under it: keep areas are findings, not cut-outs
+            )
+        else:
+            keep_opt = keep_all
+            parts = [cut_fill(surface, t, keep_all) for t in terraces]
+        cut_q, cut_area = _volume_quantities(parts, "cut", method)
+        fill_q, fill_area = _volume_quantities(parts, "fill", method)
         changed = sum(p.changed_area for p in parts)
         inferred = sum(p.inferred_area for p in parts)
+        no_volume = next((p for p in parts if stamps and p.cut is None), None)  # not a false 0
         terrace_checks = [
             TerraceCheck(
                 id=t.id,
@@ -226,7 +278,7 @@ def check(
                     t.level_m, "m", "designed", "level_m from options.gpkg (CGVD2013)", ["options"]
                 ),
                 area_m2=_q(
-                    effective_geometry(t, keep_all).area,
+                    effective_geometry(t, keep_opt).area,
                     "m2",
                     "designed",
                     "polygon area minus keep areas",
@@ -280,7 +332,7 @@ def check(
             )
         permit_rule = flat["retaining_wall.permit_height_m"]
         combine_rule = flat["retaining_wall.combine_within_m"]
-        wres = [wall_heights(surface, w, terraces, keep_all, permit_rule.value) for w in walls]
+        wres = [wall_heights(surface, w, terraces, keep_opt, permit_rule.value) for w in walls]
         comb = combine_walls(walls, wres, combine_rule.value, permit_rule.value)
         tk_rules = TakeoffRulesIn(
             flat["takeoff.block_course_m"].value,
@@ -339,7 +391,7 @@ def check(
             walls_json.setdefault(opt, []).append(options_json_wall)
         takeoff_q = _takeoff_total(takeoffs, walls)
         dr_rules = _dr_rules(flat)
-        dr = drainage(surface, footprints, terraces, options.keep, dr_rules)
+        dr = drainage(surface, footprints, [] if stamps else terraces, options.keep, dr_rules)
         option_objects = [
             o
             for o in options.objects
@@ -352,8 +404,10 @@ def check(
             _drainage_model(dr, set(prov), "foundation_drainage.foundation_offset_m" in flat),
             has_objects=bool(option_objects),
         )
+        if stamps:
+            drainage_model = _with_stamps(drainage_model)
         summary = summarise(
-            terraces=[(t.surface, effective_geometry(t, keep_all)) for t in terraces],
+            terraces=[(t.surface, effective_geometry(t, keep_opt)) for t in terraces],
             objects=option_objects,
             parcel=shape(site["parcel"]["geometry"]),
             roofs=unary_union(footprints) if footprints else None,
@@ -377,10 +431,18 @@ def check(
                 cut_m3=cut_q,
                 fill_m3=fill_q,
                 changed_area_m2=_q(
-                    changed, "m2", "designed", "area of the terraces that is reshaped"
+                    None if no_volume else changed,
+                    "m2",
+                    "designed",
+                    "area of the terraces that is reshaped",
+                    reason=no_volume.reason if no_volume else None,
                 ),
                 inferred_area_m2=_q(
-                    inferred, "m2", "inferred", "reshaped area under a roofline (inferred ground)"
+                    None if no_volume else inferred,
+                    "m2",
+                    "inferred",
+                    "reshaped area under a roofline (inferred ground)",
+                    reason=no_volume.reason if no_volume else None,
                 ),
                 walls=wall_checks,
                 conflicts=conflicts,
@@ -389,6 +451,8 @@ def check(
                 takeoff=takeoff_q,
                 objects=object_checks,
                 summary=summary,
+                stamps=stamp_checks,
+                concept_area_m2=concept_q,
             )
         )
         options_json.append(
@@ -400,7 +464,7 @@ def check(
                         "id": t.id,
                         "level_m": t.level_m,
                         "surface": t.surface,
-                        "geometry": mapping(effective_geometry(t, keep_all)),
+                        "geometry": mapping(effective_geometry(t, keep_opt)),
                     }
                     for t in terraces
                 ],
@@ -445,6 +509,104 @@ OBJECTS_NOT_IN_DRAINAGE = (
 )
 
 
+def _with_stamps(model: Drainage) -> Drainage:
+    """Stamps change the ground the drainage model reads, so it cannot say pass or fail."""
+    return model.model_copy(
+        update={
+            "status": "unknown",
+            "reason": STAMPS_NOT_IN_DRAINAGE,
+            "indicative": None,
+            "min_fall_pct": None,
+        }
+    )
+
+
+def _off_grid(specs: list[Any], grid: Any) -> bool:
+    """True when a pad reaches past the DEM grid: its volume would be a partial total."""
+    x1, y0 = grid.x0 + grid.nx * grid.cell, grid.y_top - grid.ny * grid.cell
+    return any(
+        not (grid.x0 <= x <= x1 and y0 <= y <= grid.y_top)
+        for spec in specs
+        if isinstance(spec, TerraceSpec)
+        for x, y in spec.ring
+    )
+
+
+def _stamp_option(
+    surface: Surface, opt: str, stamps: list[Any]
+) -> tuple[list[Terrace], list[Wall], list[VolumeResult], list[StampCheck], Quantity | None]:
+    """The terraces, derived walls, cut/fill, per-stamp checks and concept area of an option that
+    uses Shape stamps. Volumes come from the designed stamps only (pads and batters); concept
+    brushes feed no check, so the ground they reshape is reported on its own as `concept_area_m2`
+    and a reason says that those cells are not in the numbers."""
+    grid = grid_of(surface.transform, surface.z.shape)
+    specs = specs_from_stamps(stamps, opt)
+    designed = [spec for spec in specs if spec.role == "designed"]
+    full = rasterize_stamps(surface.z, grid, specs)
+    raster = rasterize_stamps(surface.z, grid, designed)
+    concept_cells = int((full.role == ROLE_CONCEPT).sum())
+    if _off_grid(designed, grid):
+        result = VolumeResult(
+            None, None, None, None, None, None, 0.0, 0.0, 0.0,
+            reason="a stamp reaches past the DEM, so its volume is not known",
+        )  # fmt: skip
+    else:
+        result = cut_fill_design(surface, raster.design, raster.role, raster.daylit)
+        if concept_cells and result.reason is None:  # volumes are real but leave concept out
+            result.reason = (
+                f"concept: {concept_cells} cells are concept ground and excluded from checks"
+            )
+    daylit = {spec.id: raster.daylit[i] for i, spec in enumerate(designed)}
+    terraces = stamp_terraces(stamps, opt)
+    by_id = {t.id: t for t in terraces}
+    walls: list[Wall] = []
+    checks: list[StampCheck] = []
+    for spec in specs:
+        if not isinstance(spec, TerraceSpec):
+            checks.append(
+                StampCheck(
+                    id=spec.id,
+                    kind="concept_brush",
+                    role="concept",
+                    reason="concept: excluded from checks",
+                )  # fmt: skip
+            )
+            continue
+        terrace = by_id[spec.id]
+        walls += [
+            Wall(w.id, terrace.fid, opt, "block", LineString(w.line), terrace.studio_id)
+            for w in terrace_walls(spec)
+        ]
+        checks.append(
+            StampCheck(
+                id=spec.id,
+                kind="terrace",
+                role="designed",
+                level_m=_q(
+                    spec.level_m, "m", "designed", "level_m of the stamp (CGVD2013)", ["options"]
+                ),
+                area_m2=_q(
+                    terrace.geometry.area, "m2", "designed", "area of the pad, before any batter",
+                    ["options"],
+                ),
+                daylit=daylit[spec.id],
+                reason=f"{SURFACE_NOT_CHOSEN}; {WALL_TYPE_NOT_CHOSEN}",
+            )
+        )  # fmt: skip
+    concept_q = (
+        _q(
+            concept_cells * grid.cell**2,
+            "m2",
+            "designed",
+            "ground reshaped by concept brushes; excluded from every check",
+            ["options"],
+        )
+        if concept_cells
+        else None
+    )
+    return terraces, walls, [result], checks, concept_q
+
+
 def _with_objects(model: Drainage, *, has_objects: bool) -> Drainage:
     """The drainage model knows terraces and keep areas only. For an option with objects a fail
     stands (objects cannot cure it) and anything else is `unknown`, saying why."""
@@ -479,9 +641,13 @@ def _sanity_check_levels(options: Options, surface: Surface) -> None:
     if z.size == 0:
         raise ValueError("the DEM has no valid cells; rerun `slopepack clip`")
     lo, hi = float(z.min()) - LEVEL_MARGIN_M, float(z.max()) + LEVEL_MARGIN_M
-    bad = [t for t in options.terraces if not (lo <= t.level_m <= hi)]
+    levels = [(t.id, t.level_m) for t in options.terraces]
+    levels += [
+        (s.id, float(s.params["level_m"]["value"])) for s in options.stamps if s.kind == "terrace"
+    ]
+    bad = [(name, level) for name, level in levels if not (lo <= level <= hi)]
     if bad:
-        names = ", ".join(f"{t.id} ({t.level_m:g} m)" for t in bad)
+        names = ", ".join(f"{name} ({level:g} m)" for name, level in bad)
         raise ValueError(
             f"design level(s) {names} are far outside the ground heights "
             f"{lo + LEVEL_MARGIN_M:.1f} to {hi - LEVEL_MARGIN_M:.1f} m. "

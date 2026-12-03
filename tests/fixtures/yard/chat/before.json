@@ -1,19 +1,80 @@
 {
- "version": 3, "units": "m", "crs": "EPSG:2955", "vertical_datum": "CGVD2013",
- "options": { "A": "Deck" },
+ "version": 3,
+ "units": "m",
+ "crs": "EPSG:2955",
+ "vertical_datum": "CGVD2013",
+ "options": {
+  "A": "Deck"
+ },
  "features": [],
  "objects": [
   {
-   "id": "dddddddddddddddddddddddddddddddd", "kind": "deck", "option": "A", "heading_deg": 0,
-   "geometry_projected": { "type": "Polygon", "coordinates": [[[705022.8952, 5659027.6], [705022.8952, 5659032.4], [705027.1048, 5659032.4], [705027.1048, 5659027.6], [705022.8952, 5659027.6]]] },
+   "id": "dddddddddddddddddddddddddddddddd",
+   "kind": "deck",
+   "option": "A",
+   "heading_deg": 0,
+   "geometry_projected": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       705022.8952,
+       5659027.6
+      ],
+      [
+       705022.8952,
+       5659032.4
+      ],
+      [
+       705027.1048,
+       5659032.4
+      ],
+      [
+       705027.1048,
+       5659027.6
+      ],
+      [
+       705022.8952,
+       5659027.6
+      ]
+     ]
+    ]
+   },
    "params": {
-    "length_m": { "value": 4.8, "source": "default" }, "width_m": { "value": 3.6, "source": "default" },
-    "top_m_above_ground": { "value": 0.6, "source": "default" }, "rail": { "value": true, "source": "default" },
-    "rail_height_m": { "value": 0.9, "source": "default" }
+    "length_m": {
+     "value": 4.8,
+     "source": "default"
+    },
+    "width_m": {
+     "value": 3.6,
+     "source": "default"
+    },
+    "top_m_above_ground": {
+     "value": 0.6,
+     "source": "default"
+    },
+    "rail": {
+     "value": true,
+     "source": "default"
+    },
+    "rail_height_m": {
+     "value": 0.9,
+     "source": "default"
+    }
    },
    "status": "designed",
-   "provenance": { "source": "studio", "method": "test", "acquired": "2026-12-01", "status": "designed", "sigma_v_m": null }
+   "provenance": {
+    "source": "studio",
+    "method": "test",
+    "acquired": "2026-12-01",
+    "status": "designed",
+    "sigma_v_m": null
+   }
   }
  ],
- "stamps": [], "plants": [], "paint": null, "tombstones": []
+ "stamps": [],
+ "plants": [],
+ "paint": null,
+ "tombstones": [],
+ "brushes": []
 }

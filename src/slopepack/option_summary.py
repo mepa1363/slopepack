@@ -30,7 +30,7 @@ from slopepack.checkschema import (
 )
 from slopepack.objects import DesignObject
 
-USABLE_TERRACE_SURFACES = ("lawn", "patio")
+USABLE_TERRACE_SURFACES = ("lawn", "patio", "unset")  # unset: a stamp pad, surface not chosen
 USABLE_OBJECT_KINDS = ("deck", "pergola")
 
 
@@ -122,8 +122,9 @@ def usable_area(
         status="designed",
         prov=prov,
         method=(
-            "lawn and patio terraces plus deck and pergola footprints, counted once, inside the "
-            "parcel and outside the house (ADR 0028)"
+            "lawn and patio terraces (and stamp pads whose surface is not chosen yet) plus deck "
+            "and pergola footprints, counted once, inside the parcel and outside the house "
+            "(ADR 0028)"
         ),
     )
 

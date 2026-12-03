@@ -32,7 +32,8 @@ formats it.
   any wall's height is unknown it is unknown with that reason. With no walls both are 0. Wall face
   area and steps are not computed by the engine yet, so Compare shows them as unknown with that
   reason (spec §7.1 names them; they are not guessed or computed in the viewer).
-- `STEP_VERSION` of the check step is 8 (7 before the wall totals). The parcel is cited in `provenance` for the usable area.
+- **Stamps (M3-11a, owner decision 2026-12-03).** A Shape stamp's pad is level ground and counts in usable area, labelled "surface not chosen yet" on its check; without it Compare would show an option with a big new terrace as having less usable area. Once paint lands (M5), cells painted as mulch or bare soil are left out. Soil to add comes from the whole rasterised design (pads, batters, then concept brushes, whose cells are excluded and reported as `concept_area_m2`).
+- `STEP_VERSION` of the check step is 9 (8 before the stamps; 7 before the wall totals). The parcel is cited in `provenance` for the usable area.
 
 ## Consequences
 

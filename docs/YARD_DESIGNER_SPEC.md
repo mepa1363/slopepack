@@ -248,7 +248,7 @@ extended. The plan's baseline table maps each one to the task that moves it.
 
 Draft v2 (ADR 0023, built in P2) already has `objects`. v3 adds the rest, and `version`
 changes from `2` to `3`. A v2 draft migrates with its objects unchanged and `stamps: []`,
-`paint: null`, `plants: []`. A v1 draft goes through the existing v1 → v2 migration first.
+`paint: null`, `plants: []`, `brushes: []`. A v3 draft stored before M3-11a gains `brushes: []` and, once, the default `edges` and `batter_ratio` of each terrace stamp. A v1 draft goes through the existing v1 → v2 migration first.
 P2 `planting` objects stay objects: they are planting beds (an area with soil, counted in
 ADR 0028's soil to add). `plants` holds individual plants with a species, and a plant may
 name the bed it sits in with `bed_id` (ADR 0029 D2).
@@ -258,6 +258,7 @@ Draft v3
 ├─ version: 3, units: "m", crs: "EPSG:2955", vertical_datum: "CGVD2013"
 ├─ features[]        (v1: terrace | wall | keep; unchanged)
 ├─ stamps[]          grading primitives (§5)                       status: designed
+├─ brushes[]         concept-brush strokes, one per entry (§5.1)    status: designed
 ├─ objects[]         structures (§6.2)                               status: designed
 ├─ plants[]          species instances (§6.3)                        status: designed
 ├─ paint             class raster: {raster_sha256, classes[], cell_m, runs[]} (§6.5)
@@ -299,7 +300,7 @@ compiled into design ops after validation. Hand edits, chat edits and template g
 
 | op | Targets | Notes |
 | --- | --- | --- |
-| `add` | stamp, object, plant | Must carry kind and geometry. Defaults are labelled `default`. |
+| `add` | stamp, brush, object, plant | Must carry kind and geometry. Defaults are labelled `default` and written into the item. A terrace update that changes the outline's edge count must carry `edges` in the same op. |
 | `update` | any id | Partial values. Relative deltas use `delta_*` and are summed by the engine (ADR 0025). |
 | `remove` | any id | Leaves a tombstone so undo restores the same id. |
 | `paint` | paint raster | Brush stroke: polyline, radius, class. Stored as a stroke so it can be replayed. |
@@ -340,18 +341,23 @@ Slopes are the reason this product exists. Homeowners do not push vertices. They
 
 | Stamp | Parameters (defaults are `default`, user edits are `user`) | Effect on the design raster |
 | --- | --- | --- |
-| `terrace` (pad) | polygon, `level_m` (absolute CGVD2013) or `level_from: "uphill_edge" \| "downhill_edge" \| "mean"`, `edge: "batter" \| "wall"` per edge, `batter_ratio` (H:V, default 3:1) | Cells inside → level. Outside, a batter daylights to existing ground. Wall edges make a vertical step and create a `wall` object. |
+| `terrace` (pad) | polygon (one closed ring, at most 80 edges), `level_m` (absolute CGVD2013), `edges`: a text with one letter per outline edge (`w` retaining wall, `b` batter; default all `w`), `batter_ratio` (H:V, default 3:1, above 0 and at most 100) | Cells inside → level. Outside, a batter daylights to existing ground. Wall edges make a vertical step and create a `wall` object. Defaults are written into the stamp when the op is applied, labelled `default`; they are never filled in on read. |
 | `wall` | polyline, `top_m`, `face: "left" \| "right"`, `material` | Retained side at top. Splits cells. Produces a solid via manifold. |
 | `steps` | path polyline (start → end), `riser_m` 0.17, `tread_m` 0.30, `width_m` 1.2, `landing_every_n` 12 | Generated from the elevation change along the path. Riser count = ceil(Δh / max_riser). Landings are inserted. |
 | `path` | polyline, `width_m` 1.0, `max_cross_slope_pct` 2, `max_long_slope_pct` (none), `regrade: bool` | Drapes on the ground. If `regrade`, it cuts or fills a ribbon to the limits and reports where it can't. |
 | `berm` / `swale` | polyline, `height_m` (± for swale), `width_m` | Sweeps a cosine profile along the line. |
-| `concept_brush` | strokes, `raise \| lower \| smooth`, radius, strength | Labelled `concept`. Feeds no check, and the truth chips say so. |
+| `concept_brush` | one stroke per entry, in the draft's own `brushes` list: a line (at most 500 points), `mode` `raise \| lower`, `radius_m` (above 0, at most 20), `strength_m` (above 0, at most 5) | Labelled `concept`. Feeds no check, and the truth chips say so. `smooth` is deferred: the op is refused as `not_implemented` and the UI does not offer it. |
 
 **Built differently (M3).** Draft v3 accepts only a `terrace` stamp with `level_m`; the other stamps exist in the engine (`grading.py`) and the kernel (`kernel/stamps.ts`) but cannot yet be saved in the document (follow-up M3-11a, issue #297). As built: `level_from` and a `wall` stamp with `top_m`/`face` do not exist (wall edges of a terrace are derived); a terrace's edges are one `edges` string; a swale is a `berm` with negative `height_m`; the steps parameter is `max_riser_m` (no default; 0.17 is the placeholder rule `steps.max_riser_m`); `regrade` flattens the ribbon (cross slope 0) and reports stretches over the long-slope limit, it does not cut or fill to it; concept is a stamp `role`, and `concept_brush` is proposed, not built (`docs/verification/yard-m3.md`).
 
 The step and path defaults are **geometry defaults, not rule claims**. Their rule
 checks (`steps.max_riser_m` and others) are added to `calgary.yaml` as `placeholder`,
 so they return `unknown` until confirmed (ADR 0023 pattern).
+
+Limits (ADR 0029, M3-11a): a draft holds at most 100 `stamps`, and at most 300 `brushes` with
+50,000 points in all. Brushes have their own list because a stroke is a picture, not an
+engineered shape, and one stroke per entry keeps undo clean. A terrace outline with more than 80
+edges is refused ("Simplify the outline") because `edges` cannot name more than 80 edges.
 
 ### 5.2 Order of application
 
