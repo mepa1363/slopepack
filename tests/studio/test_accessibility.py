@@ -341,4 +341,3 @@ def test_scene_renders_through_the_adapter_on_each_backend(studio, request):
         assert backend == "webgl2"
     else:
         assert backend in {"webgpu", "webgl2"}
-
