@@ -248,7 +248,7 @@ extended. The plan's baseline table maps each one to the task that moves it.
 
 Draft v2 (ADR 0023, built in P2) already has `objects`. v3 adds the rest, and `version`
 changes from `2` to `3`. A v2 draft migrates with its objects unchanged and `stamps: []`,
-`paint: null`, `plants: []`. A v1 draft goes through the existing v1 → v2 migration first.
+`paint: null`, `plants: []`, `brushes: []`. A v3 draft stored before M3-11a gains `brushes: []` and, once, the default `edges` and `batter_ratio` of each terrace stamp. A v1 draft goes through the existing v1 → v2 migration first.
 P2 `planting` objects stay objects: they are planting beds (an area with soil, counted in
 ADR 0028's soil to add). `plants` holds individual plants with a species, and a plant may
 name the bed it sits in with `bed_id` (ADR 0029 D2).
@@ -258,6 +258,7 @@ Draft v3
 ├─ version: 3, units: "m", crs: "EPSG:2955", vertical_datum: "CGVD2013"
 ├─ features[]        (v1: terrace | wall | keep; unchanged)
 ├─ stamps[]          grading primitives (§5)                       status: designed
+├─ brushes[]         concept-brush strokes, one per entry (§5.1)    status: designed
 ├─ objects[]         structures (§6.2)                               status: designed
 ├─ plants[]          species instances (§6.3)                        status: designed
 ├─ paint             class raster: {raster_sha256, classes[], cell_m, runs[]} (§6.5)
@@ -299,7 +300,7 @@ compiled into design ops after validation. Hand edits, chat edits and template g
 
 | op | Targets | Notes |
 | --- | --- | --- |
-| `add` | stamp, object, plant | Must carry kind and geometry. Defaults are labelled `default`. |
+| `add` | stamp, brush, object, plant | Must carry kind and geometry. Defaults are labelled `default` and written into the item. A terrace update that changes the outline's edge count must carry `edges` in the same op. |
 | `update` | any id | Partial values. Relative deltas use `delta_*` and are summed by the engine (ADR 0025). |
 | `remove` | any id | Leaves a tombstone so undo restores the same id. |
 | `paint` | paint raster | Brush stroke: polyline, radius, class. Stored as a stroke so it can be replayed. |

@@ -16,6 +16,8 @@ TERRACE = "terrace"
 BRUSH = "concept_brush"
 
 MAX_EDGES = 80  # terrace outline edges; also the length of `edges` (the schema's text limit)
+MAX_STORED_EDGES = 499  # a patio drawn before M3-11a may have up to 499 edges; it is kept as it is
+MAX_STAMPS = 100
 DEFAULT_BATTER_RATIO = 3.0  # H:V
 MAX_BATTER_RATIO = 100.0
 EDGE_LETTERS = "wb"  # w = retaining wall, b = batter (gentle slope)
@@ -41,8 +43,9 @@ def _number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
-def value_problem(kind: str, name: str, value: Any) -> str | None:
-    """Why `value` is not allowed for param `name` of `kind`, or None. Range and type only."""
+def value_problem(kind: str, name: str, value: Any, strict: bool = True) -> str | None:
+    """Why `value` is not allowed for param `name` of `kind`, or None. Range and type only.
+    `strict` is the limit for new work; a stored terrace may keep up to 499 edges."""
     if kind == TERRACE:
         if name == "level_m":
             ok = _number(value) and LEVEL_MIN < value < LEVEL_MAX
@@ -50,7 +53,7 @@ def value_problem(kind: str, name: str, value: Any) -> str | None:
         if name == "edges":
             ok = (
                 isinstance(value, str)
-                and 1 <= len(value) <= MAX_EDGES
+                and 1 <= len(value) <= (MAX_EDGES if strict else MAX_STORED_EDGES)
                 and all(c in EDGE_LETTERS for c in value)
             )
             return None if ok else "`edges` is one letter per edge: w (wall) or b (batter)."
@@ -68,22 +71,23 @@ def edge_count(ring: Sequence[Any]) -> int:
     return len(ring) - 1
 
 
-def outline_problems(geometry: dict) -> list[str]:
-    """Problems with a terrace outline alone: one closed ring of at most 80 edges."""
+def outline_problems(geometry: dict, strict: bool = True) -> list[str]:
+    """Problems with a terrace outline alone: one closed ring of at most 80 edges (499 when
+    stored by an older version and left as it is)."""
     rings = geometry["coordinates"]
     if len(rings) != 1:
         return ["A terrace outline is one ring without holes."]
     ring = rings[0]
-    if list(ring[0]) != list(ring[-1]):
+    if len(ring) < 4 or list(ring[0]) != list(ring[-1]):
         return ["A terrace outline must be a closed ring."]
-    if edge_count(ring) > MAX_EDGES:
+    if edge_count(ring) > (MAX_EDGES if strict else MAX_STORED_EDGES):
         return [SIMPLIFY]
     return []
 
 
-def terrace_problems(params: dict[str, dict], geometry: dict) -> list[str]:
+def terrace_problems(params: dict[str, dict], geometry: dict, strict: bool = True) -> list[str]:
     """Problems with a terrace stamp: the outline, then one `edges` letter for each edge."""
-    if problems := outline_problems(geometry):
+    if problems := outline_problems(geometry, strict):
         return problems
     edges = params.get("edges", {}).get("value")
     if isinstance(edges, str) and len(edges) != edge_count(geometry["coordinates"][0]):
@@ -92,7 +96,8 @@ def terrace_problems(params: dict[str, dict], geometry: dict) -> list[str]:
 
 
 def params_problems(kind: str, params: dict[str, dict], geometry: dict) -> list[str]:
-    """Every problem with a stored stamp or brush: names, `{value, source}` form, ranges."""
+    """Every problem with a stored stamp or brush: names, `{value, source}` form, ranges. The
+    stored form is lenient about outline size (see MAX_STORED_EDGES); ops are strict."""
     table = PARAMS[kind]
     problems: list[str] = []
     required = ("level_m", "edges", "batter_ratio") if kind == TERRACE else tuple(table)
@@ -105,14 +110,14 @@ def params_problems(kind: str, params: dict[str, dict], geometry: dict) -> list[
             or entry["source"] not in SOURCES
         ):
             problems.append(f"`{name}` must be {{value, source}}.")
-        elif message := value_problem(kind, name, entry["value"]):
+        elif message := value_problem(kind, name, entry["value"], strict=False):
             problems.append(message)
     if problems:
         return problems
     if kind == TERRACE:
-        return terrace_problems(params, geometry)
-    if len(geometry["coordinates"]) > MAX_BRUSH_POINTS:
-        return [f"A brush stroke has at most {MAX_BRUSH_POINTS} points."]
+        return terrace_problems(params, geometry, strict=False)
+    if not 2 <= len(geometry["coordinates"]) <= MAX_BRUSH_POINTS:
+        return [f"A brush stroke has 2 to {MAX_BRUSH_POINTS} points."]
     return []
 
 

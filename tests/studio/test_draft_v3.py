@@ -206,3 +206,17 @@ def test_a_stored_v2_state_with_history_opens_as_v3(city_lot) -> None:
     current = engine.state(lot)
     for draft in (current["draft"], current["undo"][0], current["redo"][0]):
         assert draft["version"] == 3 and draft["tombstones"] == []
+
+
+def test_a_patio_with_more_than_80_edges_stays_readable_after_migration() -> None:
+    ring = [[705000.0 + k, 5659000.0 + (k % 2)] for k in range(100)] + [[705000.0, 5659000.0]]
+    old = {
+        "id": "1" * 32, "kind": "terrace", "option": "A",
+        "geometry_projected": {"type": "Polygon", "coordinates": [ring]},
+        "params": {"level_m": {"value": 1091.9, "source": "user-set"}}, "status": "designed",
+        "provenance": {"source": "studio", "method": "t", "acquired": "2026-12-02",
+                       "status": "designed", "sigma_v_m": None},
+    }  # fmt: skip
+    raw = {**V2, "version": 3, "stamps": [old], "plants": [], "paint": None, "tombstones": []}
+    draft = design.read_draft(raw)  # no error: the old outline is kept as it is
+    assert draft.stamps[0].params["edges"]["value"] == "w" * 100

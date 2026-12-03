@@ -14,6 +14,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
 from slopepack.project import LotPaths, ProjectConfig, atomic_write
+from slopepack.stamps import DEFAULT_BATTER_RATIO, DEFAULT_EDGE
 from slopepack.writer import lot_writer
 
 ENGINE_FILES = (
@@ -74,16 +75,15 @@ def migrate_draft_dict(raw: dict) -> dict:
 
 
 def _fill(stamp: Any) -> Any:
-    """A terrace stamp with the params it was stored without, labelled `default`."""
+    """A terrace stamp with the params it was stored without, labelled `default`. Anything that
+    is not a stamp with a ring is returned as it is, for the model to refuse."""
     params = stamp.get("params") if isinstance(stamp, dict) else None
-    ring = (
-        (stamp.get("geometry_projected") or {}).get("coordinates") if params is not None else None
-    )
-    if not isinstance(params, dict) or not isinstance(ring, list) or not ring or "edges" in params:
+    rings = (stamp.get("geometry_projected") or {}).get("coordinates") if params else None
+    if not isinstance(params, dict) or "edges" in params:
         return stamp
-    from slopepack.stamps import DEFAULT_BATTER_RATIO, DEFAULT_EDGE
-
-    edges = {"value": DEFAULT_EDGE * (len(ring[0]) - 1), "source": "default"}
+    if not (isinstance(rings, list) and rings and isinstance(rings[0], list)):
+        return stamp
+    edges = {"value": DEFAULT_EDGE * (len(rings[0]) - 1), "source": "default"}
     batter = {"value": DEFAULT_BATTER_RATIO, "source": "default"}
     return {
         **stamp,

@@ -58,13 +58,17 @@ function checkBounds(geometry: Json): void {
   }
 }
 
-function checkParam(kind: string, name: string, value: unknown): void {
-  const message = stamps.valueProblem(kind, name, value);
+function checkParam(kind: string, name: string, value: unknown, strict = true): void {
+  const message = stamps.valueProblem(kind, name, value, strict);
   if (message) throw refuse("invalid", message);
 }
 
 function problems(list: string[]): void {
   if (list.length) throw refuse("invalid", list[0]);
+}
+
+function checkStampCaps(doc: Json): void {
+  if (doc.stamps.length > stamps.MAX_STAMPS) throw refuse("invalid", `A design has at most ${stamps.MAX_STAMPS} stamps.`);
 }
 
 function checkBrushCaps(doc: Json): void {
@@ -130,6 +134,7 @@ function addStamp(doc: Json, op: Json): void {
   doc.stamps.push({
     id: op.id, kind: stamps.TERRACE, option: op.option, geometry_projected: geometry, params, status: "designed", provenance: provenance(op),
   });
+  checkStampCaps(doc);
 }
 
 function addBrush(doc: Json, op: Json): void {
@@ -237,7 +242,10 @@ function update(doc: Json, op: Json): void {
     } else if (!isNumber(next)) throw refuse("invalid", `\`${base}\` must be a number.`);
     item.params[base] = { value: next, source: values[key].src === "default" && !isDelta ? "default" : "user-set" };
   }
-  if (list === "stamps") problems(stamps.terraceProblems(item.params, item.geometry_projected));
+  if (list === "stamps") {
+    const strict = "geometry_projected" in op || "edges" in values; // an old long outline stays
+    problems(stamps.terraceProblems(item.params, item.geometry_projected, strict));
+  }
   else if (list === "brushes") checkBrushCaps(doc);
   if ("note" in op) item.provenance = { ...item.provenance, method: op.note, acquired: op.at };
 }
@@ -288,6 +296,8 @@ function setOption(doc: Json, op: Json): void {
       if (list === "plants" && clone.bed_id != null && Object.hasOwn(idMap, clone.bed_id)) clone.bed_id = idMap[clone.bed_id];
       doc[list].push(clone);
     }
+    checkStampCaps(doc);
+    checkBrushCaps(doc);
   }
 }
 

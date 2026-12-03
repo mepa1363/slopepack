@@ -122,3 +122,65 @@ def test_moving_an_item_clears_its_ground_sigma() -> None:
         "at": "2026-12-03", "id": stamp["id"], "geometry_projected": stamp["geometry_projected"],
     }  # fmt: skip
     assert apply(doc, op)["stamps"][0]["provenance"]["sigma_v_m"] is None
+
+
+def _legacy_doc(edges: int = 81) -> dict:
+    """A document with a patio drawn before M3-11a: more edges than a new terrace may have."""
+    import copy
+    import math
+
+    base = copy.deepcopy(STAMPS["steps"][2]["expected"])
+    pts = [
+        [round(705010 + 5 * math.cos(2 * math.pi * k / edges), 3), 5659030.0] for k in range(edges)
+    ]
+    for k, p in enumerate(pts):
+        p[1] = round(5659030 + 5 * math.sin(2 * math.pi * k / edges), 3)
+    stamp = base["stamps"][0]
+    stamp["geometry_projected"]["coordinates"] = [[*pts, pts[0]]]
+    stamp["params"]["edges"] = {"value": "w" * edges, "source": "default"}
+    return base
+
+
+def _meta(n: int) -> dict:
+    return {"op_id": f"{n:032x}", "origin": "hand", "at": "2026-12-03"}
+
+
+def test_an_old_long_outline_keeps_working_until_its_shape_is_edited() -> None:
+    doc = _legacy_doc()
+    sid = doc["stamps"][0]["id"]
+    level = {
+        "op": "update",
+        **_meta(1),
+        "id": sid,
+        "values": {"level_m": {"v": 1090, "src": "user"}},
+    }
+    assert apply(doc, level)["stamps"][0]["params"]["level_m"]["value"] == 1090
+    for values in ({"edges": {"v": "w" * 81, "src": "user"}}, None):
+        op = {"op": "update", **_meta(2), "id": sid}
+        if values:
+            op["values"] = values
+        else:
+            op["geometry_projected"] = doc["stamps"][0]["geometry_projected"]
+        with pytest.raises(OpRefused) as refused:
+            apply(doc, op)
+        assert refused.value.code == "invalid"
+
+
+def test_copying_an_option_past_the_brush_or_stamp_limit_is_refused() -> None:
+    import copy
+
+    doc = copy.deepcopy(STAMPS["base"])
+    line = {"type": "LineString", "coordinates": [[705003, 5659026], [705009, 5659026]]}
+    params = STAMPS["steps"][3]["expected"]["brushes"][0]["params"]
+    prov = STAMPS["steps"][3]["expected"]["brushes"][0]["provenance"]
+    doc["brushes"] = [
+        {"id": f"{0x1000 + n:032x}", "kind": "concept_brush", "option": "A",
+         "geometry_projected": line, "params": params, "status": "designed", "provenance": prov}
+        for n in range(160)
+    ]  # fmt: skip
+    id_map = {b["id"]: f"{0x2000 + n:032x}" for n, b in enumerate(doc["brushes"])}
+    copy_op = {"op": "set_option", **_meta(3), "action": "copy", "slot": "B", "from_slot": "A",
+               "id_map": id_map}  # fmt: skip
+    with pytest.raises(OpRefused) as refused:
+        apply(doc, copy_op)
+    assert refused.value.code == "invalid" and "brush" in str(refused.value)

@@ -190,8 +190,8 @@ def _check_value_type(kind: str, name: str, value: Any, like: Any) -> None:
         raise _refuse("invalid", f"{kind} param `{name}` has the wrong type or range.")
 
 
-def _check_param(kind: str, name: str, value: Any) -> None:
-    if message := _stamps.value_problem(kind, name, value):
+def _check_param(kind: str, name: str, value: Any, strict: bool = True) -> None:
+    if message := _stamps.value_problem(kind, name, value, strict):
         raise _refuse("invalid", message)
 
 
@@ -224,6 +224,12 @@ def _add_stamp(doc: dict, op: dict) -> None:
             "provenance": _provenance(op),
         }
     )
+    _check_stamp_caps(doc)
+
+
+def _check_stamp_caps(doc: dict) -> None:
+    if len(doc["stamps"]) > _stamps.MAX_STAMPS:
+        raise _refuse("invalid", f"A design has at most {_stamps.MAX_STAMPS} stamps.")
 
 
 def _check_brush_caps(doc: dict) -> None:
@@ -388,7 +394,7 @@ def _update(doc: dict, op: dict) -> None:
         elif name in ("stamps", "brushes"):
             if name == "brushes" and base == "mode" and new == "smooth":
                 raise _refuse("not_implemented", "The smooth brush is not built yet.")
-            _check_param(item["kind"], base, new)
+            _check_param(item["kind"], base, new, strict=True)
         elif isinstance(new, bool) or not isinstance(new, (int, float)):
             raise _refuse("invalid", f"`{base}` must be a number.")
         item["params"][base] = {
@@ -396,7 +402,8 @@ def _update(doc: dict, op: dict) -> None:
             "source": "default" if values[key]["src"] == "default" and key == base else "user-set",
         }
     if name == "stamps":
-        _problems(_stamps.terrace_problems(item["params"], item["geometry_projected"]))
+        strict = "geometry_projected" in op or "edges" in values  # an old long outline stays
+        _problems(_stamps.terrace_problems(item["params"], item["geometry_projected"], strict))
     elif name == "brushes":
         _check_brush_caps(doc)
     if "note" in op:  # the method text of a changed item is the op's note, as on creation
@@ -451,6 +458,8 @@ def _set_option(doc: dict, op: dict) -> None:
             if name == "plants" and clone.get("bed_id") in id_map:
                 clone["bed_id"] = id_map[clone["bed_id"]]
             doc[name].append(clone)
+        _check_stamp_caps(doc)
+        _check_brush_caps(doc)
 
 
 def _apply_leaf(doc: dict, op: dict) -> None:
