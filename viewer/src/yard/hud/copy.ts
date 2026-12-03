@@ -213,6 +213,8 @@ export const kindName = (kind: string): string => (KIND_NAMES as Record<string, 
 // Sound toggle (M4-11)
 export const soundOn = "Sound on";
 export const soundOff = "Sound off";
+
+export const cameraSwitchLabel = "Camera";
 // Look toggle (M9-02): Stylized is the default; the realistic look is an owner choice
 export const lookRealistic = "Realistic look";
 export const lookLoading = "Loading the realistic look…";
