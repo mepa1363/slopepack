@@ -4,8 +4,8 @@ import pytest
 from shapely.geometry import box
 
 from slopepack import objects
-from slopepack.checkschema import ObjectCheck, ObjectRuleCheck, Quantity
-from slopepack.option_summary import soil_to_add, summarise, usable_area
+from slopepack.checkschema import ObjectCheck, ObjectRuleCheck, Quantity, WallCheck
+from slopepack.option_summary import soil_to_add, summarise, usable_area, wall_totals
 
 PROV = ObjectRuleCheck  # noqa: N816  (readability)
 PARCEL = box(0, 0, 30, 40)
@@ -85,3 +85,50 @@ def test_counts_by_status_and_placeholder() -> None:
     )  # fmt: skip
     c = s.checks
     assert [x.value for x in (c.passed, c.failed, c.unknown, c.placeholder)] == [3, 1, 2, 1]
+
+
+def wall(length, height, low=None, high=None, reason=None, wid="w"):
+    return WallCheck(
+        id=wid,
+        type="block",
+        length_m=q(length, "m"),
+        max_height_m=q(height, "m", low=low, high=high, reason=reason),
+        at_chainage_m=q(0.0, "m"),
+        combined_height_m=q(height, "m", reason=reason),
+        combined_with=[],
+        permit=None,
+    )
+
+
+def test_wall_totals_sum_lengths_and_take_the_tallest_wall_exactly() -> None:
+    a, b = wall(10.0, 0.8, 0.7, 0.9, wid="a"), wall(5.0, 1.2, 1.1, 1.3, wid="b")
+    length, height = wall_totals([a, b], ["options"])
+    assert (length.value, length.unit, length.status) == (15.0, "m", "designed")
+    assert height == b.max_height_m  # the engine's own quantity for the tallest wall, unchanged
+
+
+def test_no_walls_is_zero_length_and_zero_height_not_unknown() -> None:
+    length, height = wall_totals([], ["options"])
+    assert (length.value, height.value) == (0.0, 0.0)
+
+
+def test_an_unknown_wall_height_makes_the_tallest_unknown_with_its_reason() -> None:
+    _, height = wall_totals([wall(4.0, 0.5), wall(4.0, None, reason="no ground beside it")], ["o"])
+    assert (height.value, height.status, height.reason) == (None, "unknown", "no ground beside it")
+
+
+def test_summarise_carries_the_wall_totals() -> None:
+    s = summarise(
+        terraces=[],
+        objects=[],
+        parcel=PARCEL,
+        roofs=None,
+        fill=q(0.0, low=0.0, high=0.0),
+        object_checks=[],
+        conflicts=[],
+        findings=[],
+        drainage=None,
+        area_prov=["options"],
+        walls=[wall(6.0, 0.9, 0.8, 1.0)],
+    )
+    assert (s.wall_length_m.value, s.wall_max_height_m.value) == (6.0, 0.9)

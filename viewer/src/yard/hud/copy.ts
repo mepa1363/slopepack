@@ -92,6 +92,22 @@ export const historyWho = (origin: string): string =>
   ({ hand: "by you", chat: "from chat", template: "from a starter idea", migration: "from an older version" })[origin] ?? "from an unknown source";
 export const historyStart = "Start";
 export const historyScrub = "Show the design after this many changes";
+// Compare (M6-02, UI guide §5.15)
+export const compareTitle = "Compare your options";
+export const compareRowLabel = (key: string): string =>
+  ({
+    soil: "Soil to add", usable: "Usable area", checks: "Checks", cut: "Soil to dig out", fill: "Soil to fill in",
+    wallLength: "Wall length", wallHeight: "Tallest wall", wallFace: "Wall face area", steps: "Steps",
+  })[key] ?? key;
+export const compareFootnote = "Each one was checked against your real slope. Soil amounts are ranges, not single numbers. A value that is not known says why.";
+export const compareRunChecks = "run the checks again to see this";
+export const wallFaceNotComputed = "the wall face area is not worked out yet";
+export const stepsNotChecked = "steps are not checked yet";
+export const compareNoOption = (letter: string): string => `Option ${letter} is not in these checks.`;
+export const countPass = (n: number): string => `${n} pass`;
+export const countFail = (n: number): string => `${n} fail`;
+export const countUnknown = (n: number): string => `${n} unknown`;
+export const noChecksYet = "No checks yet";
 // Option ribbons (M6-01, UI guide §5.2)
 export const optionMenuLabel = (letter: string): string => `Options for ${letter}`;
 export const optionRename = "Rename";

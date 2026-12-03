@@ -79,6 +79,12 @@
 .yard-history .dots { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .yard-history .undone { opacity: 0.4; }
 .yard-history input[type="range"] { width: 100%; min-height: 44px; }
+/* Compare (M6-02) */
+.compare-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 16px; }
+.compare-view { aspect-ratio: 4 / 3; background: var(--card); border: var(--line); border-radius: 14px; }
+.compare-scroll { overflow-x: auto; }
+.yard-compare table { border-collapse: collapse; width: 100%; }
+.yard-compare th, .yard-compare td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--unknown); }
 /* Option ribbons menu (M6-01) */
 .yard-option { position: relative; display: inline-flex; align-items: flex-end; gap: 2px; }
 .yard-options .menu { min-width: 44px; padding: 0; }
