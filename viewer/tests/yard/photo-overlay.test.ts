@@ -1,7 +1,7 @@
 // M7-03: the photo overlay's paths and pill from a pose response (ADR 0026).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { overlayModel, pathData, type PoseResponse } from "../../src/yard/hud/photo-overlay.ts";
+import { heldOutText, overlayModel, pathData, type PoseResponse } from "../../src/yard/hud/photo-overlay.ts";
 
 const inferred = (lines: PoseResponse["lines"]): PoseResponse => ({
   status: "inferred",
@@ -57,4 +57,25 @@ test("an unknown pose with no reason still says why nothing is drawn", () => {
 test("an inferred overlay without the illustrative label is refused", () => {
   const bad = { ...inferred([]), label: "measured" } as unknown as PoseResponse;
   assert.throws(() => overlayModel(bad), /illustrative/);
+});
+
+// SURF-light: the gate is ADR 0026's held-out error, applied in the browser too, so a response that says
+// `inferred` without a passing held-out error never draws.
+test("an inferred pose with a held-out error over the gate is shown as unknown", () => {
+  const m = overlayModel({ ...inferred([{ id: "x", kind: "object", points: [[0, 0], [1, 1]] }]), held_out_px: 12, gate_px: 10 });
+  assert.equal(m.status, "unknown");
+  assert.deepEqual(m.paths, []);
+  assert.equal(m.pill, null);
+});
+
+test("an inferred pose with no held-out error is shown as unknown", () => {
+  const m = overlayModel({ ...inferred([{ id: "x", kind: "object", points: [[0, 0], [1, 1]] }]), held_out_px: null, gate_px: 10 });
+  assert.equal(m.status, "unknown");
+});
+
+test("a held-out error inside the gate draws, and its text names the error and the limit", () => {
+  const r: PoseResponse = { ...inferred([{ id: "x", kind: "object", points: [[0, 0], [1, 1]] }]), held_out_px: 3.24, gate_px: 10 };
+  assert.equal(overlayModel(r).status, "inferred");
+  assert.equal(heldOutText(r), "Held-out error 3.2 px; the limit is 10.0 px.");
+  assert.equal(heldOutText({ ...r, held_out_px: null }), null);
 });

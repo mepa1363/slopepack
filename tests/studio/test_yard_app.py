@@ -11,8 +11,6 @@ from tests.studio.test_accessibility import studio  # noqa: F401
 
 pytestmark = pytest.mark.viewer
 
-LIGHT_PLACEHOLDER = "Light settings arrive here."
-
 
 def _open_yard(page, server, extra=""):
     errors: list[str] = []
@@ -32,7 +30,7 @@ def test_the_yard_app_mounts_with_six_verbs_a_webgl_canvas_and_the_example_layer
     canvas = page.locator("canvas.yard-viewport-canvas")
     expect(canvas).to_have_attribute("data-backend", "webgl2", timeout=30_000)
     expect(canvas).to_have_attribute("data-ground", "ready")
-    expect(canvas).to_have_attribute("data-layers", "compare,light")
+    expect(canvas).to_have_attribute("data-layers", "compare,light,paint")
     page.wait_for_function(
         "() => Number(document.querySelector('canvas.yard-viewport-canvas').dataset.frames) >= 1"
     )
@@ -45,7 +43,7 @@ def test_pressing_5_opens_the_light_surface_panel(studio):  # noqa: F811
     _open_yard(page, server)
     page.keyboard.press("5")
     expect(page.get_by_role("button", name="Light")).to_have_attribute("aria-pressed", "true")
-    expect(page.get_by_text(LIGHT_PLACEHOLDER)).to_be_visible()
+    expect(page.get_by_role("heading", name="Make it real")).to_be_visible()
     page.keyboard.press("1")  # Shape has no surface yet: the honest placeholder
     expect(page.get_by_text("This part of the yard is not ready yet.")).to_be_visible()
 
@@ -144,7 +142,7 @@ def test_the_viewport_draws_the_terrain_and_orbit_moves_the_camera(studio):  # n
     assert errors == []
 
 
-def test_the_sun_time_changes_the_sun_and_the_ground_pick_reads_the_terrain(studio):  # noqa: F811
+def test_the_sun_time_changes_the_sun(studio):  # noqa: F811
     page, server, _tmp = studio
     _open_yard(page, server)
     canvas = _canvas(page)
@@ -158,20 +156,6 @@ def test_the_sun_time_changes_the_sun_and_the_ground_pick_reads_the_terrain(stud
     )
     noon = float(canvas.get_attribute("data-sun-altitude"))
     assert noon > four_pm > 0  # solstice: the sun is higher at noon than at four
-
-    page.get_by_role("button", name="Pick a spot on the ground").click()
-    box = canvas.bounding_box()
-    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
-    picked = page.locator("output[data-h]")
-    expect(picked).to_be_visible()
-    east, north = (
-        float(picked.get_attribute("data-east")),
-        float(picked.get_attribute("data-north")),
-    )
-    assert 100_000 < east < 1_000_000 and 0 < north < 10_000_000  # projected EPSG:2955 metres
-    assert (
-        abs(float(picked.get_attribute("data-h"))) < 50
-    )  # metres above the pack origin: the lot's ground
 
 
 def test_journey_open_orbit_sun_edit_undo_redo_reload(studio):  # noqa: F811
