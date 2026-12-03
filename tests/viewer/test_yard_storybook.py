@@ -43,6 +43,6 @@ def test_the_lit_section_face_renders_identically_twice() -> None:
 
 
 def test_a_north_face_drawn_west_to_east_is_not_culled() -> None:
-    """The face must look out of the heightfield whichever way its edge runs (front-sided materials)."""
+    """A face looks out of the heightfield whichever way its edge runs (front-sided materials)."""
     data = run_case("section3d", viewport=(700, 600), query="mode=look&edge=N")
     assert data["coloured"] > 20_000, data

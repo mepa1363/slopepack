@@ -108,7 +108,7 @@ export interface SectionProfile {
 export function sectionProfile(
   edge: Edge, step: number,
   existingAt: (x: number, y: number) => number, designAt: (x: number, y: number) => number,
-  /** The slab's flat bottom. Pass one value for both faces so they meet in one solid slab; default: this section's own. */
+  /** The slab's flat bottom. Pass one value for both faces so they join in one solid slab; default: this section's own. */
   bottom?: number,
 ): SectionProfile {
   const length = Math.hypot(edge.b[0] - edge.a[0], edge.b[1] - edge.a[1]);
