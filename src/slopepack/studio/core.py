@@ -290,6 +290,7 @@ JobType = Literal[
     "objects",
     "options",
     "chat",
+    "make_real",
 ]
 JobTask = Callable[["Job"], dict]
 
