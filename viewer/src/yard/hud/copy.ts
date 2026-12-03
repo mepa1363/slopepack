@@ -252,3 +252,6 @@ export const sunMapHouseUnknown = "Not known: the height of the house is missing
 export const sunMapFailed = "The sun map did not run.";
 export const plantSunChip = (name: string): string => `Sun fit for ${name}`;
 export const preciseOpen = "Exact numbers";
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export const monthName = (i: number | string): string => MONTH_NAMES[(((Number(i) || 0) % 12) + 12) % 12];
+export const sunHoursRange = (low: string, high: string): string => `${low} to ${high} hours of sun`;
