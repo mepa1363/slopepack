@@ -3,6 +3,8 @@
 Forced WebGL 2 (`?renderer=webgl`). Strict mode (`CI`) fails a missing build instead of skipping.
 """
 
+import re
+
 import pytest
 from playwright.sync_api import expect
 from tests.studio.test_accessibility import studio  # noqa: F401
@@ -55,3 +57,55 @@ def test_without_ui_yard_studio_is_the_contractor_ui_and_never_loads_the_app(stu
     expect(page.get_by_role("navigation", name="Workspaces")).to_be_visible()
     expect(page.locator(".yard-app")).to_have_count(0)
     assert [u for u in requested if "mount" in u] == []
+
+
+def _tabs(page):
+    return [t.replace("\n", "") for t in page.locator(".yard-option a").all_inner_texts()]
+
+
+def _saved(page):
+    expect(page.locator(".yard-save")).to_have_attribute("data-status", "saved", timeout=15_000)
+
+
+def test_a_new_project_offers_starters_and_the_chosen_one_survives_a_reload(studio):  # noqa: F811
+    page, server, _tmp = studio
+    _open_yard(page, server)
+    card = page.get_by_role("region", name="Ideas to start from")
+    expect(card).to_be_visible(timeout=15_000)
+    expect(card.get_by_role("button", name="Use this idea")).to_have_count(3)
+    card.get_by_role("button", name="Use this idea").first.click()
+    expect(card).to_have_count(0)
+    assert _tabs(page) == ["ALevel patio by the house"]
+    _saved(page)
+    page.reload()
+    expect(page.locator(".yard-verb")).to_have_count(6)
+    assert _tabs(page) == ["ALevel patio by the house"]
+    expect(page.get_by_role("region", name="Ideas to start from")).to_have_count(0)
+    # one undo takes the whole starter back, and that is saved too
+    page.keyboard.press("z")
+    expect(page.get_by_role("region", name="Ideas to start from")).to_be_visible(timeout=15_000)
+    _saved(page)
+    page.reload()
+    expect(page.locator(".yard-verb")).to_have_count(6)
+    assert _tabs(page) == []  # a new project has no option until one is made
+
+
+def test_options_can_be_created_and_switched_and_survive_a_reload(studio):  # noqa: F811
+    page, server, _tmp = studio
+    _open_yard(page, server)
+    page.get_by_role("button", name="Start from nothing").click()
+    assert _tabs(page) == []
+    page.get_by_role("button", name="New option").click()
+    page.get_by_role("button", name="New option").click()
+    assert _tabs(page) == ["AOption A", "BOption B"]
+    expect(page.locator(".yard-option a[aria-current=page]")).to_have_text(
+        re.compile(r"^B\s*Option B$")
+    )
+    _saved(page)
+    page.reload()
+    expect(page.locator(".yard-verb")).to_have_count(6)
+    assert _tabs(page) == ["AOption A", "BOption B"]
+    page.locator(".yard-option a").first.click()
+    expect(page.locator(".yard-option a[aria-current=page]")).to_have_text(
+        re.compile(r"^A\s*Option A$")
+    )
