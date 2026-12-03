@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import type { CameraMode, CameraRig } from "../yard/interact/rig";
 import type { Post } from "../yard/render/post";
+import { measure as measureGround, type HeightBasis } from "../yard/interact/measure.ts";
+import { buildMeasureOverlay, createMeasureTool, disposeOverlay, type GroundHit } from "./measure3d.ts";
 import type { Pack, Point } from "../pack";
 import { designHeightAt } from "../options";
 import { formatHeight, relativeHeightAt } from "../probe";
@@ -157,6 +159,7 @@ export async function renderScene(
     if (disposed) return;
     mirror = { ground: m.groundMirrorFor(site.terrain), pick: m.pickGround }; // cached per terrain
     canvas.dataset.ground = "ready";
+    measureButton.disabled = cameraMode === "walk";
   }).catch(error => {
     // Without the mirror no pointer finds the ground: say so, never fail silently.
     console.error("ground picking is unavailable", error);
@@ -381,6 +384,23 @@ export async function renderScene(
       if (visible) node.style.transform =
         `translate(${(p.x + 1) / 2 * canvas.clientWidth}px, ${(1 - p.y) / 2 * canvas.clientHeight}px) translate(-50%, -100%)`;
     }
+    const m = tool.state;
+    if (m.a) {
+      const screen = (h: GroundHit) => {
+        const p = new THREE.Vector3(h.x, h.h, -h.y).applyMatrix4(world.matrixWorld).project(camera);
+        return [(p.x + 1) / 2 * canvas.clientWidth, (1 - p.y) / 2 * canvas.clientHeight];
+      };
+      const r = m.result;
+      canvas.dataset.measure = JSON.stringify({
+        a: m.a, b: m.b, aScreen: screen(m.a), bScreen: m.b ? screen(m.b) : null,
+        ...(r ?? {}),
+      });
+      if (readoutAnchor) {
+        const p = readoutAnchor.clone().applyMatrix4(world.matrixWorld).project(camera);
+        readoutNode.hidden = !(p.z > -1 && p.z < 1);
+        readoutNode.style.transform = `translate(${(p.x + 1) / 2 * canvas.clientWidth}px, ${(1 - p.y) / 2 * canvas.clientHeight}px) translate(-50%, -100%)`;
+      }
+    }
   };
   const loop = createLoop(drawFrame);
   const render = () => loop.invalidate();
@@ -414,7 +434,9 @@ export async function renderScene(
   const switchCamera = (mode: CameraMode, animate = true) => {
     if (!rig) return;
     const id = ++switchId; // only the latest switch may report "settled"
-    cameraMode = rememberedCamera = mode; // kept across a scene rebuild, as the exaggeration is
+    cameraMode = rememberedCamera = mode;
+    measureButton.disabled = mode === "walk" || canvas.dataset.ground !== "ready";
+    if (mode === "walk") tool.cancel(); // no ground to click in first person // kept across a scene rebuild, as the exaggeration is
     canvas.dataset.camera = mode;
     canvas.dataset.cameraSettled = "false";
     for (const b of cameraButtons) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
@@ -511,6 +533,52 @@ export async function renderScene(
   watch(adapter);
   const onContextRestored = () => void recovery.recover();
   canvas.addEventListener("webglcontextrestored", onContextRestored);
+  // M2-15: two-click measure. The maths and state are first-frame code; the TruthChip readout is the lazy yard-hud chunk.
+  const demProv = (basis: HeightBasis) => pack.provenance.dem?.[basis];
+  const readoutNode = el("span", "massing-label measure-readout");
+  readoutNode.hidden = true;
+  labelLayer.append(readoutNode);
+  let overlay: THREE.Group | null = null, unmountReadout: (() => void) | null = null, readoutAnchor: THREE.Vector3 | null = null;
+  const clearReadout = () => { unmountReadout?.(); unmountReadout = null; readoutNode.replaceChildren(); readoutNode.className = "massing-label measure-readout"; };
+  const measureButton = el("button", "measure-toggle", copy.measureTool) as HTMLButtonElement;
+  measureButton.type = "button";
+  measureButton.setAttribute("aria-pressed", "false");
+  measureButton.disabled = true;
+  const tool = createMeasureTool({
+    measure: (a, b) => measureGround(site.terrain, a, b, basis => demProv(basis)?.sigma_v_m ?? null),
+    onChange: s => {
+      if (overlay) { disposeOverlay(overlay); overlay = null; }
+      clearReadout();
+      readoutAnchor = null;
+      measureButton.setAttribute("aria-pressed", String(s.active));
+      canvas.dataset.measureTool = s.active ? "on" : "off";
+      canvas.style.cursor = s.active ? "crosshair" : "";
+      if (s.a) {
+        overlay = buildMeasureOverlay(s.a, s.b);
+        world.add(overlay);
+        const mid = s.b ? { x: (s.a.x + s.b.x) / 2, y: (s.a.y + s.b.y) / 2, h: (s.a.h + s.b.h) / 2 } : s.a;
+        readoutAnchor = new THREE.Vector3(mid.x, mid.h + 0.3, -mid.y);
+      } else delete canvas.dataset.measure;
+      if (s.a && !s.b) readoutNode.textContent = copy.measureSecondPoint;
+      if (s.result) {
+        readoutNode.classList.add(s.result.status === "unknown" ? "unknown" : s.result.basis === "inferred" ? "inferred" : "measured");
+        const result = s.result;
+        void import("../yard/hud/yard-hud").then(m => {
+          if (disposed || tool.state.result !== result) return;
+          unmountReadout = m.mountMeasureReadout(readoutNode, result, demProv);
+          canvas.dataset.measureHud = "ready";
+        }).catch(error => {
+          console.error("the measurement readout is unavailable", error);
+          canvas.dataset.measureHud = "failed";
+          readoutNode.textContent = copy.measureReadoutFailed;
+        });
+      }
+      readoutNode.hidden = !s.a;
+      render();
+    },
+  });
+  measureButton.addEventListener("click", () => { if (!measureButton.disabled) tool.toggle(); });
+  container.append(measureButton);
   let down: Point = [0, 0];
   const rayAt = (e: MouseEvent) => {
     const rect = canvas.getBoundingClientRect();
@@ -519,10 +587,13 @@ export async function renderScene(
       1 - 2 * (e.clientY - rect.top) / rect.height), camera);
     return ray;
   };
-  const terrainAt = (e: MouseEvent): Point | null => {
+  const groundHitAt = (e: MouseEvent): GroundHit | null => {
     const ray = rayAt(e).ray;
     const data = toDataRay(world, ray.origin, ray.direction); // the ground is true; only its drawing is stretched
-    const hit = mirror?.pick(mirror.ground, data.origin, data.direction);
+    return mirror?.pick(mirror.ground, data.origin, data.direction) ?? null;
+  };
+  const terrainAt = (e: MouseEvent): Point | null => {
+    const hit = groundHitAt(e);
     return hit ? [hit.x, hit.y] : null;
   };
   /** The object or rotate handle under the pointer, if any. */
@@ -582,7 +653,7 @@ export async function renderScene(
   canvas.addEventListener("pointerdown", e => {
     down = [e.clientX, e.clientY];
     suppressClick = false;
-    if (!objectScene) return;
+    if (tool.state.active || !objectScene) return; // measuring: a drag must not start an object move or ink stroke
     if (draw?.active) {
       if (!ink.down(e)) return; // a second finger (a pinch) must not restart the stroke
       setControlsEnabled(false);
@@ -637,11 +708,13 @@ export async function renderScene(
   const escape = (e: KeyboardEvent) => {
     if (e.key === "Escape" && ink.active) endInk();
     if (e.key === "Escape" && drag) endDrag();
+    if (e.key === "Escape" && tool.state.active) tool.cancel();
   };
   window.addEventListener("keydown", escape);
   if (objectScene?.tool || draw?.active) canvas.style.cursor = "crosshair";
   canvas.addEventListener("click", e => {
     if (Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4 || suppressClick) return;
+    if (tool.state.active) { const hit = groundHitAt(e); if (hit) tool.click(hit); return; }
     const p = terrainAt(e);
     if (!p) return;
     if (objectScene?.tool) { objectScene.onPlace(p, null); return; } // a fence is placed by dragging
@@ -653,6 +726,9 @@ export async function renderScene(
     disposed = true;
     timeBar?.dispose();
     cameraGroup.remove();
+    if (overlay) disposeOverlay(overlay);
+    clearReadout();
+    measureButton.remove();
     lookToggle.dispose();
     look.dispose();
     exaggerationBox.remove();

@@ -146,6 +146,20 @@ def test_studio_build_is_inside_its_budgets() -> None:
     assert post["file"] not in first_frame
     gtao = [f for f in first_frame if "GTAONode" in (STUDIO / f).read_text()]
     assert not gtao, f"GTAO is in the first-frame set: {gtao}"
+    # M2-15: Solid and the TruthChip readout live in the yard-hud dynamic entry only.
+    hud = manifest["src/yard/hud/yard-hud.tsx"]
+    assert hud.get("isDynamicEntry") and hud["file"] not in first_frame
+    solid_in_first = [
+        f
+        for f in first_frame
+        if f.endswith(".js") and "_$SOLID_EVENT_OWNER" in (STUDIO / f).read_text()
+    ]
+    assert not solid_in_first, f"Solid is in the first-frame set: {solid_in_first}"
+    assert "_$SOLID_EVENT_OWNER" in (STUDIO / hud["file"]).read_text() or any(
+        "_$SOLID_EVENT_OWNER" in (STUDIO / f).read_text()
+        for f in hud.get("imports", [])
+        if f.endswith(".js")
+    ), "the Solid marker is gone: update this check"
     # M9: the KTX2 loader (realistic textures, sky) is lazy; no first-frame chunk may hold it.
     in_first_frame = [
         f for f in sorted(first_frame) if "THREE.KTX2Loader" in (STUDIO / f).read_text()

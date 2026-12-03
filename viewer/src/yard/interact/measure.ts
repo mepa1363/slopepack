@@ -11,6 +11,8 @@ export type Measurement =
   | {
     status: "ok"; horizontalM: number; deltaHM: number; slopePct: number;
     sigmaDeltaHM: number; sigmaSlopePct: number;
+    /** Each end's basis and its own sigma_v (an interpolated cell is less certain than a measured one). */
+    fromBasis: HeightBasis; toBasis: HeightBasis; sigmaFromM: number; sigmaToM: number;
     /** Heights relative to the pack origin (add origin.h for an elevation). */
     fromRelH: number; toRelH: number;
     /** "inferred" when either end rests on an interpolated cell: show it as inferred. */
@@ -45,25 +47,33 @@ const unknown = (reason: string): Measurement => ({ status: "unknown", reason })
 const problem = (s: Sample, name: string): string | null =>
   s === "outside" ? `Point ${name} is outside the terrain.` : s === "no-data" ? `Point ${name} is on a cell with no height data.` : null;
 
-/** `sigmaV` is the ground layer's sigma_v_m (provenance); null means not recorded. */
-export function measure(t: Terrain, a: Pt, b: Pt, sigmaV: number | null): Measurement {
+/** The ground layer's sigma_v_m (provenance), or a lookup by cell basis; null means not recorded. */
+export type SigmaV = number | null | ((basis: HeightBasis) => number | null);
+const validSigma = (s: number | null): s is number => s !== null && Number.isFinite(s) && s > 0;
+
+export function measure(t: Terrain, a: Pt, b: Pt, sigmaV: SigmaV): Measurement {
   const sa = heightAt(t, a.x, a.y), sb = heightAt(t, b.x, b.y);
   const bad = problem(sa, "A") ?? problem(sb, "B");
   if (bad) return unknown(bad);
   if (typeof sa === "string" || typeof sb === "string") return unknown("No height data.");
-  if (sigmaV === null || !Number.isFinite(sigmaV) || sigmaV <= 0) {
-    return unknown("The ground layer has no recorded vertical uncertainty.");
+  const sigmaFor = (basis: HeightBasis): number | null => (typeof sigmaV === "function" ? sigmaV(basis) : sigmaV);
+  const sigmaFromM = sigmaFor(sa.basis), sigmaToM = sigmaFor(sb.basis);
+  if (!validSigma(sigmaFromM) || !validSigma(sigmaToM)) {
+    const basis = !validSigma(sigmaFromM) ? sa.basis : sb.basis;
+    return unknown(typeof sigmaV === "function"
+      ? `The ground layer has no recorded vertical uncertainty for ${basis} cells.`
+      : "The ground layer has no recorded vertical uncertainty.");
   }
   const horizontalM = Math.hypot(b.x - a.x, b.y - a.y);
   if (horizontalM === 0) return unknown("The two points are the same place, so there is no slope.");
   const deltaHM = sb.h - sa.h;
-  const sigmaDeltaHM = Math.sqrt(sigmaV ** 2 + sigmaV ** 2);
+  const sigmaDeltaHM = Math.sqrt(sigmaFromM ** 2 + sigmaToM ** 2);
   const slopePct = (Math.abs(deltaHM) / horizontalM) * 100, sigmaSlopePct = (sigmaDeltaHM / horizontalM) * 100;
   if (sigmaSlopePct > Math.max(slopePct, 100)) {
     return unknown(`The points are too close for the ground's uncertainty: slope would be ${slopePct.toFixed(0)} % ± ${sigmaSlopePct.toFixed(0)} %.`);
   }
   return {
     status: "ok", horizontalM, deltaHM, slopePct, sigmaDeltaHM, sigmaSlopePct,
-    fromRelH: sa.h, toRelH: sb.h, basis: sa.basis === "inferred" || sb.basis === "inferred" ? "inferred" : "measured",
+    fromRelH: sa.h, toRelH: sb.h, fromBasis: sa.basis, toBasis: sb.basis, sigmaFromM, sigmaToM, basis: sa.basis === "inferred" || sb.basis === "inferred" ? "inferred" : "measured",
   };
 }

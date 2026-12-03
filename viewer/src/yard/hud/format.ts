@@ -31,6 +31,12 @@ export const heightSigma = (v: Maybe, sigma: Maybe, reason?: string): string => 
   return known(sigma) && sigma >= 0 ? copy.plusMinus(fixed(v, 2), fixed(sigma, 2), "m") : `${height2(v)} ${copy.sigmaNotKnown}`;
 };
 
+/** A slope with its uncertainty: "20.0 ± 2.1 %". A missing sigma says so. */
+export const slopeSigma = (v: Maybe, sigma: Maybe, reason?: string): string => {
+  if (!known(v)) return notKnown(reason);
+  return known(sigma) && sigma >= 0 ? copy.plusMinus(fixed(v, 1), fixed(sigma, 1), "%") : `${fixed(v, 1)} % ${copy.sigmaNotKnown}`;
+};
+
 /** The range line under a value: "likely 15.8 to 20.2 m³". Needs both bounds (lo <= hi), else it is not known. */
 export const rangeLine = (lo: Maybe, hi: Maybe, unit: string, reason?: string): string =>
   known(lo) && known(hi) && lo <= hi ? copy.likely(fixed(lo, 1), fixed(hi, 1), unit) : notKnown(reason);
