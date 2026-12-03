@@ -110,3 +110,47 @@ test("the windowed rasteriser is identical to the full one (terrace + batter, pa
   assert.deepEqual([...a.owner], [...b.owner]);
   assert.deepEqual(a.daylit, b.daylit);
 });
+
+const same = (specs: StampSpec[], g: Grid, existing: Float32Array): void => {
+  const a = rasterizeStamps(existing, g, specs), b = rasterizeStamps(existing, g, specs, { windowed: false });
+  assert.deepEqual([...a.design], [...b.design]);
+  assert.deepEqual([...a.role], [...b.role]);
+  assert.deepEqual([...a.owner], [...b.owner]);
+  assert.deepEqual(a.daylit, b.daylit);
+};
+
+test("windowed = full where the ground has a ditch or a bank far from the pad (the batter cone reaches the whole grid)", () => {
+  const g: Grid = { x0: 0, yTop: 30, cell: 0.5, nx: 60, ny: 60 };
+  const pad: StampSpec = { id: "p", ring: [[10, 10], [14, 10], [14, 14], [10, 14]], level_m: 0.5, role: "designed", edges: "bbbb" };
+  const ditch = new Float32Array(g.nx * g.ny);
+  for (let r = 0; r < g.ny; r++) for (let c = 0; c < g.nx; c++) if (c >= 40 && c <= 41) ditch[r * g.nx + c] = -3;
+  same([pad], g, ditch);
+  const bank = new Float32Array(g.nx * g.ny);
+  for (let r = 0; r < g.ny; r++) for (let c = 52; c < g.nx; c++) bank[r * g.nx + c] = 9;
+  same([pad], g, bank);
+  assert.equal(rasterizeStamps(bank, g, [pad]).daylit[0], false, "a batter that meets the border is reported, never guessed");
+});
+
+test("windowed = full on seeded random ground with steps, NaN holes and a pad partly off the grid", () => {
+  const g: Grid = { x0: 0, yTop: 30, cell: 0.5, nx: 60, ny: 60 };
+  let seed = 12345;
+  const rnd = (): number => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  for (let round = 0; round < 25; round++) {
+    const e = new Float32Array(g.nx * g.ny);
+    for (let i = 0; i < e.length; i++) e[i] = rnd() < 0.002 ? NaN : Math.floor(rnd() * 3) * rnd() * (round % 2 ? 4 : 0.3);
+    const x = rnd() * 36 - 3, y = rnd() * 36 - 3;
+    same([{ id: "p", ring: [[x, y], [x + 2 + rnd() * 8, y], [x + 6, y + 2 + rnd() * 8], [x, y + 5]], level_m: rnd() * 2 - 1, role: "designed", edges: "bwbb", batter_ratio: 1 + rnd() * 3 }], g, e);
+  }
+});
+
+test("snap rejects a step under 1 mm; a double-click adds no corner; a second end() adds no second op; an off-grid start is a no-op grab", () => {
+  assert.throws(() => snapLevel(1, 0.0004), /millimetres/);
+  assert.deepEqual(clickPolygon([[0, 0], [4, 0], [4, 0], [4, 6]]).ring, [[0, 0], [4, 0], [4, 6]]);
+  const d = new LevelDrag(1047.237, ctx);
+  d.move(1047.24);
+  assert.equal(d.end(), null);
+  const e = new LevelDrag(1000, ctx);
+  e.move(1001);
+  assert.ok(e.end());
+  assert.equal(e.end(), null);
+});

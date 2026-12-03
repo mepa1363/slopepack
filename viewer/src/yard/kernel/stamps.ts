@@ -89,34 +89,43 @@ function bounds(points: readonly (readonly [number, number])[], grow: number): [
   return [Math.min(...xs) - grow, Math.max(...xs) + grow, Math.min(...ys) - grow, Math.max(...ys) + grow];
 }
 
+const TILE = 16;
+
 /**
- * The cells a pad can change. A batter reaches ratio x the height gap between the level and the ground, so the
- * window grows until the biggest gap inside it no longer widens it (a fixed point). Ground steeper than the
- * batter never meets it, so the window then covers the whole grid, as the full pass does.
+ * Cell blocks a pad can change. The batter is a cone over the whole grid: a cell changes only if its distance
+ * to an edge is below ratio x |level - ground|. The ring's bounding box contains every edge, so the distance
+ * to the box is a lower bound. A tile (TILE x TILE cells) is kept when it overlaps the box, or when its distance
+ * to the box is below ratio x the largest gap in the tile (+ one cell). Sound for any ground, so a ditch or a
+ * bank far away still counts; only tiles that cannot change are skipped.
  */
-function padWindow(existing: HeightArray, g: Grid, ring: readonly (readonly [number, number])[], level: number, ratio: number): [number, number, number, number] | null {
-  let reach = 0;
-  let w = cellWindow(g, ...bounds(ring, reach));
-  for (let pass = 0; ratio > 0 && w && pass < 32; pass++) {
-    let gap = 0;
-    for (let r = w[0]; r <= w[1]; r++)
-      for (let c = w[2]; c <= w[3]; c++) {
-        const d = Math.abs(level - existing[r * g.nx + c]!);
-        if (d > gap) gap = d;
+function padTiles(existing: HeightArray, g: Grid, ring: readonly (readonly [number, number])[], level: number, ratio: number): [number, number, number, number][] {
+  const [bx0, bx1, by0, by1] = bounds(ring, 0);
+  const out: [number, number, number, number][] = [];
+  for (let r0 = 0; r0 < g.ny; r0 += TILE)
+    for (let c0 = 0; c0 < g.nx; c0 += TILE) {
+      const r1 = Math.min(g.ny - 1, r0 + TILE - 1), c1 = Math.min(g.nx - 1, c0 + TILE - 1);
+      // the tile's extent in metres, a cell wider than the centres so the edge cells are inside
+      const tx0 = g.x0 + c0 * g.cell, tx1 = g.x0 + (c1 + 1) * g.cell, ty1 = g.yTop - r0 * g.cell, ty0 = g.yTop - (r1 + 1) * g.cell;
+      const dx = Math.max(bx0 - tx1, tx0 - bx1, 0), dy = Math.max(by0 - ty1, ty0 - by1, 0);
+      const dist = Math.hypot(dx, dy);
+      let keep = dist === 0;
+      if (!keep && ratio > 0) {
+        let gap = 0;
+        for (let r = r0; r <= r1 && !keep; r++)
+          for (let c = c0; c <= c1; c++) {
+            const d = Math.abs(level - existing[r * g.nx + c]!);
+            if (d > gap) gap = d;
+          }
+        keep = dist < ratio * gap + g.cell;
       }
-    const next = ratio * gap + g.cell; // + one cell: the nearest-edge distance is measured to cell centres
-    if (next <= reach) return w;
-    reach = next;
-    w = cellWindow(g, ...bounds(ring, reach));
-    if (w && w[0] === 0 && w[1] === g.ny - 1 && w[2] === 0 && w[3] === g.nx - 1) return w;
-  }
-  return ratio > 0 ? [0, g.ny - 1, 0, g.nx - 1] : w;
+      if (keep) out.push([r0, r1, c0, c1]);
+    }
+  return out;
 }
 
 /**
- * Rasterise the stamps. With `windowed` (the default) each stamp visits only the cells it can change: its
- * bounding box grown by the batter reach (ratio x the largest height gap to the ground) or half the ribbon
- * width. The result is identical to visiting every cell; `windowed: false` is the reference for the test.
+ * Rasterise the stamps. With `windowed` (the default) each stamp visits only the cells it can change: a pad the
+ * tiles its batter cone can reach (padTiles), a berm or path its bounding box grown by half the width. The result is identical to visiting every cell; `windowed: false` is the reference for the test.
  */
 export function rasterizeStamps(existing: HeightArray, g: Grid, specs: StampSpec[], opts: { windowed?: boolean } = {}): Rasterized {
   const windowed = opts.windowed ?? true;
@@ -195,8 +204,8 @@ export function rasterizeStamps(existing: HeightArray, g: Grid, specs: StampSpec
     const hasBatter = edges.includes("b");
     if (hasBatter && !(Number.isFinite(ratio) && ratio > 0))
       throw new Error(`batter_ratio of ${spec.id} must be a finite number above 0`);
-    const w = windowed ? padWindow(existing, g, spec.ring, spec.level_m, hasBatter ? ratio : 0) : whole;
-    if (!w) continue;
+    const tiles = windowed ? padTiles(existing, g, spec.ring, spec.level_m, hasBatter ? ratio : 0) : [whole];
+    for (const w of tiles)
     for (let r = w[0]; r <= w[1]; r++)
       for (let c = w[2]; c <= w[3]; c++) {
         const [x, y] = cellCentre(g, r, c);

@@ -20,7 +20,8 @@ export function rectRing(a: Pt, b: Pt): Pt[] {
  * Clicked corners. A click within `closeTolM` of the first corner (after at least 3 corners) closes the
  * pad and is dropped, because it only says "done".
  */
-export function clickPolygon(points: readonly Pt[], closeTolM = 0.3): { ring: Pt[]; closed: boolean } {
+export function clickPolygon(clicks: readonly Pt[], closeTolM = 0.3): { ring: Pt[]; closed: boolean } {
+  const points = clicks.filter((p, k) => k === 0 || Math.hypot(p[0] - clicks[k - 1]![0], p[1] - clicks[k - 1]![1]) > 1e-9); // a double-click adds no corner
   if (points.length >= 4) {
     const first = points[0]!, last = points[points.length - 1]!;
     if (Math.hypot(last[0] - first[0], last[1] - first[1]) <= closeTolM) return { ring: points.slice(0, -1), closed: true };
@@ -28,10 +29,11 @@ export function clickPolygon(points: readonly Pt[], closeTolM = 0.3): { ring: Pt
   return { ring: [...points], closed: false };
 }
 
-/** Snap to a step in whole millimetres, so 1.075 m at 0.05 m goes to 1.10 m and float noise cannot decide it. */
+/** Snap to a step in whole millimetres (halves go up), so 1.075 m at 0.05 m goes to 1.10 m and float noise cannot decide it. */
 export function snapLevel(raw: number, step = LEVEL_STEP_M): number {
   if (!(Number.isFinite(raw) && step > 0)) throw new Error("snapLevel needs a finite level and a step above 0");
   const stepMm = Math.round(step * 1000);
+  if (stepMm < 1) throw new Error("snapLevel steps are whole millimetres or more");
   return (Math.round(Math.round(raw * 1000) / stepMm) * stepMm) / 1000;
 }
 
@@ -55,7 +57,7 @@ export class LevelDrag {
   private readonly step: number;
 
   constructor(startLevel: number, ctx: DragContext, step = LEVEL_STEP_M) {
-    this.start = this.level = startLevel;
+    this.start = this.level = snapLevel(startLevel, step); // a grab that never leaves the start makes no op
     this.ctx = ctx;
     this.step = step;
   }
@@ -65,8 +67,12 @@ export class LevelDrag {
     return (this.level = snapLevel(raw, this.step));
   }
 
+  private done = false;
+
+  /** One op for the whole drag, once. */
   end(): unknown | null {
-    if (this.level === this.start) return null;
+    if (this.done || this.level === this.start) return null;
+    this.done = true;
     return {
       op: "update", op_id: this.ctx.mintId(), origin: "hand", at: this.ctx.at, id: this.ctx.id,
       note: "level dragged on the handle",
