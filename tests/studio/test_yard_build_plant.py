@@ -35,6 +35,7 @@ def test_place_a_deck_and_a_hedge_undo_redo_and_reload(studio):  # noqa: F811
     canvas = page.locator("canvas.yard-viewport-canvas")
     expect(canvas).to_have_attribute("data-backend", "webgl2", timeout=30_000)
 
+    page.get_by_role("button", name="Start from nothing").click()  # the loading flow (APP-02)
     page.keyboard.press("2")
     page.get_by_role("button", name="Deck", exact=False).first.click()
     _drag(page, canvas, (0.55, 0.4), (0.6, 0.45))
