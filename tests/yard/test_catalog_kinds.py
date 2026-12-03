@@ -59,3 +59,19 @@ def test_object_defaults_match_objects_py() -> None:
         text=True,
     ).stdout
     assert json.loads(out) == objects._PARAMS  # noqa: SLF001
+
+
+def test_object_geometry_constants_match_objects_py() -> None:
+    out = subprocess.run(
+        [
+            "node",
+            "--input-type=module",
+            "-e",
+            "import('./src/yard/catalog/defaults.ts').then(m=>console.log(JSON.stringify([m.FENCE_DEFAULT_LENGTH_M,m.CIRCLE_SEGMENTS])))",
+        ],
+        cwd=VIEWER,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert json.loads(out) == [objects.FENCE_DEFAULT_LENGTH_M, objects.CIRCLE_SEGMENTS]

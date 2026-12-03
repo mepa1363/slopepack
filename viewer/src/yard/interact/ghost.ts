@@ -32,13 +32,14 @@ export function createGhost(init: GhostInit) {
   let heading = init.headingDeg ?? (init.frame?.headingDeg ?? 0);
   let centre: Pt = [0, 0];
   let preview: GhostStatus | null = null;
+  let placed = false;
   const num = (k: string): number => params[k] as number;
 
   function footprint(): Pt[] {
     if (init.kind === "fire_pit") {
       const r = num("diameter_m") / 2;
       return Array.from({ length: CIRCLE_SEGMENTS }, (_, i): Pt => {
-        const a = (2 * Math.PI * i) / CIRCLE_SEGMENTS;
+        const a = -(2 * Math.PI * i) / CIRCLE_SEGMENTS; // clockwise, like shapely's buffer
         return [centre[0] + r * Math.cos(a), centre[1] + r * Math.sin(a)];
       });
     }
@@ -52,23 +53,26 @@ export function createGhost(init: GhostInit) {
   return {
     kind: init.kind,
     move(p: Pt, o: { alt: boolean }): Pt {
+      placed = true; preview = null;
       centre = snapPoint(p, { frame: init.frame, segments: init.segments, free: o.alt }).point;
       return centre;
     },
     /** One step of the grid along x or y of the frame (arrow keys). */
     nudge(dx: number, dy: number): Pt {
+      preview = null;
       const f = init.frame ?? { origin: [0, 0] as Pt, headingDeg: 0 };
       const h = f.headingDeg * Math.PI / 180;
       centre = [centre[0] + (dx * Math.sin(h) - dy * Math.cos(h)) * GRID_M, centre[1] + (dx * Math.cos(h) + dy * Math.sin(h)) * GRID_M];
       return centre;
     },
-    rotate(): number { heading = turn(heading); return heading; },
+    rotate(): number { preview = null; heading = turn(heading); return heading; },
     headingDeg: (): number => heading,
     centre: (): Pt => centre,
     footprint,
     setPreview(s: GhostStatus | null): void { preview = s; },
     status: (): GhostStatus => preview ?? "unknown",
     commit(meta: CommitMeta): AddOp {
+      if (!placed) throw new Error("Move the pointer over the yard before placing.");
       const ring = footprint();
       const geometry_projected = init.kind === "fence"
         ? { type: "LineString" as const, coordinates: ring as [Pt, Pt] }

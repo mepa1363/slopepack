@@ -6,7 +6,8 @@ import { createGhost, rectRing } from "../../src/yard/interact/ghost.ts";
 import { applyOp } from "../../src/yard/doc/apply.ts";
 import { emptyDoc } from "../../src/yard/doc/document.ts";
 
-// The house frame of tests/test_drawing.py: rotated 20 degrees from ENU, origin in UTM metres.
+// A house frame rotated 20 degrees from ENU (as test_drawing.py's FRAME_HEADING), origin in UTM metres.
+// Expected doubles: HouseFrame(origin=(705000, 5659000), heading_deg=20).from_frame((1.25, 2.5)).
 const frame: HouseFrame = { origin: [705000, 5659000], headingDeg: 20 };
 const near = (a: number, b: number, tol = 1e-9): void => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
 
@@ -74,4 +75,15 @@ test("the ghost tint is unknown until a preview result exists, never pass", () =
   assert.equal(g.status(), "unknown");
   g.setPreview("fail");
   assert.equal(g.status(), "fail");
+});
+
+test("a move or a turn clears the preview tint; a placement before any move is refused", () => {
+  const g = createGhost({ kind: "deck", frame, segments: [] });
+  assert.throws(() => g.commit({ option: "A", at: "2026-12-02", id: "a".repeat(32), opId: "b".repeat(32) }), /Move the pointer/);
+  g.move([705010, 5659010], { alt: false });
+  g.setPreview("pass");
+  g.move([705011, 5659010], { alt: false });
+  assert.equal(g.status(), "unknown");
+  g.setPreview("pass"); g.rotate();
+  assert.equal(g.status(), "unknown");
 });
