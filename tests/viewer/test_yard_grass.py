@@ -20,7 +20,9 @@ def test_blades_stand_on_lawn_cells_only() -> None:
     assert data["bladesPlaced"] == data["expectedBlades"] > 0, data
     assert data["greenPixels"] > 0, data
     assert data["farFromLawn"] == 0, data  # green pixels farther than the reach from any lawn cell
-    assert data["inHoleCore"] == 0, data  # the middle of the gravel square, beyond the reach, is bare
+    assert data["inHoleCore"] == 0, (
+        data
+    )  # the middle of the gravel square, beyond the reach, is bare
     assert data["inWestHalf"] == 0, data
 
 
