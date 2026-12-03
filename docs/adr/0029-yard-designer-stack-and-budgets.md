@@ -38,8 +38,9 @@ The full design is in [YARD_DESIGNER_SPEC.md](../YARD_DESIGNER_SPEC.md).
    budget has wide headroom until M0-05 locks it at measured + 10 %. Both budgets are in
    `viewer/bundle-budget.json`, checked by `tests/viewer/test_bundle_budget.py` (run with `-s` to
    print the measured sizes). Changing one touches this ADR, the JSON and
-   `test_budget_file_follows_adr_0029`. Lazy budgets cover JS chunks; the manifold WASM gets its
-   own budget when it lands.
+   `test_budget_file_follows_adr_0029`. Lazy budgets cover JS chunks. The manifold WASM has its own
+   budget, `wasm_gzip_bytes` in the same file: 230,000 B gzip, measured 208,680 B (542.7 kB raw) at
+   M3-06 plus 10 %. It is fetched only after the first wall commit and is never in the first-frame set.
 4. **Assets.** Lift "no GLTF / no downloaded assets" (ADR 0021, ADR 0023) for **CC0**
    assets only, through the `gltf-transform` Meshopt + KTX2 pipeline with a licence and
    hash manifest. Structures (deck, wall, steps, fence, pergola, path, terrace) stay
