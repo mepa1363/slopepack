@@ -251,6 +251,29 @@ export const chatTimedOut = "The change took too long to work out. Try again.";
 export const chatFailed = "The change could not be worked out. Nothing was changed.";
 export const chatChecking = "Checking whether chat is available";
 
+// Paint surface (SURF-paint). Engine sentences (the drawing report, a refusal) are shown as the engine wrote them.
+export const paintToolsLabel = "Paint tools";
+export const paintToolDraw = "Draw a shape";
+export const paintToolBrush = "Brush";
+export const paintDrawHint = "Press on the yard, draw the outline and let go. Escape stops.";
+export const paintBrushHint = "Press on the yard and drag to paint. Escape stops.";
+export const paintChecking = "Cleaning up your drawing...";
+export const paintCheckFailed = "The drawing could not be checked. Draw it again.";
+export const paintUseLabel = "What is it?";
+export const paintUse = (use: string): string =>
+  ({ bed: "Planting bed", path: "Path", patio: "Patio", lawn: "Lawn", fence: "Fence" })[use] ?? use;
+export const paintUseLater = "Paths, planting beds and fences drawn here arrive later. Make it a patio or a lawn for now.";
+export const paintNeedsClosed = "That outline is open. Draw it again and finish where you started to make a patio or a lawn.";
+export const paintDrawAgain = "Draw again";
+export const paintClassLabel = "Ground";
+export const paintRadius = "Brush size";
+export const paintRadiusValue = (metres: number): string => `${metres} m`;
+export const paintSummary = (names: string): string => `On the ground: ${names}.`;
+export const paintNothing = "Nothing painted yet.";
+export const paintNoGround = "The ground is still loading. Painting starts when it is ready.";
+export const paintDesign = "Paint and drawn shapes are part of your design. They do not change the measured ground.";
+export const paintBrushMissed = "That stroke did not touch the ground. Paint on the terrain and try again.";
+
 // Yard app ground (APP-03)
 export const probeArm = "Pick a spot on the ground";
 export const probeLabel = "Picked ground";
