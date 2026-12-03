@@ -39,6 +39,8 @@ from slopepack.packschema import (
     ClassBuffer,
     ContourLine,
     ExplorationLayout,
+    FittedScan,
+    FittedScanPose,
     Heightfield,
     Layers,
     Origin,
@@ -61,7 +63,7 @@ from slopepack.provenance import (
 from slopepack.qa_calibration import content_sha256
 from slopepack.raster import NODATA
 from slopepack.rules_model import resolve_rules_path
-from slopepack.scan_fit import MAX_RMS_M
+from slopepack.scan_fit import MAX_RMS_M, Pose
 from slopepack.spatial_integrity import validate_exploration_ground, validate_grading
 from slopepack.steps.check import _surface, check_fingerprint
 from slopepack.steps.dxf import write_dxf
@@ -224,6 +226,50 @@ def write_scan_workspace(pack_dir: Path, viewer: Path, output: Path) -> None:
         file.write(html)
 
 
+def _fit_inputs(lot: LotPaths, fused: bool) -> tuple[dict[str, Any], Path, Path] | None:
+    """The accepted fit report with its scan and metadata paths, or None without a fused surface."""
+    report_path = lot.work / "scan_fit.json"
+    if not fused or not report_path.is_file():
+        return None
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    if report["status"] != "pass":
+        return None
+    cached = report["parameters_for_cache"]
+    return report, Path(cached["scan"]), Path(cached["metadata"])
+
+
+def _fitted_scan(
+    report: dict[str, Any],
+    scan: Path,
+    metadata: Path,
+    origin: tuple[float, float, float],
+    fused_dem: Path,
+) -> FittedScan:
+    """Place the scan with the solved pose (float64), relative to the pack origin."""
+    info = ScanInfo.model_validate_json(metadata.read_text(encoding="utf-8"))
+    pose = Pose.model_validate(report["parameters"])
+    points = read_scan(scan, info.up_axis)
+    if content_sha256(scan) != report["scan_sha256"]:
+        raise ValueError("the fitted scan changed since the fit. Rerun slopepack fuse.")
+    placed = pose.forward(points) - np.array(origin)
+    stride = max(1, math.ceil(len(placed) / MAX_PREVIEW_POINTS))
+    rms = float(report["registration_rms_m"])
+    cell = read_raster_sidecar(fused_dem).cells["scan_measured"]
+    return FittedScan(
+        sha256=report["scan_sha256"],
+        points=np.round(placed[::stride], 3).tolist(),
+        source=info.source,
+        acquired=info.acquired,
+        # The same sigma the fused DEM gives these scan cells (reference, scan, fit and walls).
+        sigma_v_m=cell.sigma_v_m,
+        sigma_h_m=cell.sigma_h_m,
+        parameters=FittedScanPose(**pose.model_dump()),
+        registration_rms_m=rms,
+        independent_accuracy_status=report["independent_accuracy_status"],
+        method="4-parameter fit (x, y, z, heading), no scale or tilt; deterministic stride",
+    )
+
+
 def package(
     lot: LotPaths,
     viewer_html: Path | None = None,
@@ -295,6 +341,9 @@ def package(
         inputs.append(exploration_path)
     if alignment_scan and alignment_metadata:
         inputs.extend((alignment_scan, alignment_metadata))
+    fitted = _fit_inputs(lot, fused)
+    if fitted is not None:
+        inputs.extend((lot.work / "scan_fit.json", fitted[1], fitted[2]))
     receipt = None
     if observations is not None:
         receipt = read_surfaces(observations, surface_sha)
@@ -537,6 +586,9 @@ def package(
             method="metric Z-up conversion, deterministic stride through raw vertices",
             rms_limit_m=MAX_RMS_M,
         )
+    fitted_layer = (
+        _fitted_scan(fitted[0], fitted[1], fitted[2], (e, n, h0), dem_path) if fitted else None
+    )
     pack = Pack(
         origin=Origin(
             e=e, n=n, h=h0,
@@ -570,6 +622,7 @@ def package(
         provenance=provenance,
         class_buffers=class_buffers,
         alignment_scan=preview,
+        fitted_scan=fitted_layer,
         exploration=exploration,
         observations=receipt if show_observations else None,
         structures=structures,
@@ -578,6 +631,7 @@ def package(
         k
         for k, v in (
             ("alignment_scan", preview),
+            ("fitted_scan", fitted_layer),
             ("exploration", exploration),
             ("observations", receipt if show_observations else None),
             ("structures", structures),

@@ -13,6 +13,7 @@ import { buildOptionGroups, buildScene, toThree } from "../scene";
 import type { Site, Slot } from "./types";
 import type { Visibility, Layer } from "./spatial";
 import { el } from "./ui";
+import { FITTED_SCAN_COLOUR, scanPositions } from "../yard/scene/scan.ts";
 import { createLoop } from "../yard/render/loop";
 import { createRenderer, rendererChoice, type RenderAdapter } from "../yard/render/adapter";
 import { createRecovery } from "./recovery";
@@ -101,6 +102,15 @@ export async function renderScene(
       massingLabels.push({ label, node });
     }
   }
+  // M8-01: the scan placed by the 4-parameter fit, drawn as points. It never feeds the design.
+  if (pack.fitted_scan && visibility.scan) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(scanPositions(pack.fitted_scan.points), 3));
+    const fitted = new THREE.Group();
+    fitted.name = "fitted-scan";
+    fitted.add(new THREE.Points(geometry, new THREE.PointsMaterial({ color: FITTED_SCAN_COLOUR, size: 3, sizeAttenuation: false })));
+    built.scene.add(fitted);
+  }
   const groundAt = (x: number, y: number) => relativeHeightAt(site.terrain, x, y);
   const placed = objectScene
     ? buildObjects(objectScene.objects, groundAt, { selected: objectScene.selected, floors: objectScene.floors })
@@ -157,7 +167,11 @@ export async function renderScene(
   let refitSun: () => void = () => {};
   if (sunOk) {
     const place = utm11nToLatLon(pack.origin.e, pack.origin.n);
+    // The scan may reach past the parcel; it must not widen the shadow box.
+    const fittedScan = built.scene.getObjectByName("fitted-scan");
+    if (fittedScan) built.scene.remove(fittedScan);
     const parcel = new THREE.Box3().setFromObject(built.scene);
+    if (fittedScan) built.scene.add(fittedScan);
     parcel.expandByVector(new THREE.Vector3(0, 8, 0)); // room for things that stand on the ground
     adapter.renderer.shadowMap.enabled = true;
     gpuTerrain.mesh.receiveShadow = true;

@@ -77,6 +77,25 @@ run-to-run spread seen at 1 million, so it is not a finding. Draw calls (42) and
 87 to 88 MB (WebGL 2) at 1 million blades. The GPU memory estimate is the same on both backends
 by construction (D7), so it does not separate them.
 
+**Laptop with the real Yard Designer grass (M5-04), 2026-12-02**, same Apple M1, headed Chromium on the real
+GPU, 1200 x 800, pixel ratio 1: `--grass yard` draws `grass.ts` with the medium tier's cap (50,000 blades over
+an all-lawn disk of 15 m, the worst case for load) in place of the synthetic patch:
+
+```bash
+uv run python scripts/measure_perf.py --page bakeoff --renderer webgpu --headed --grass yard --out work/bakeoff/laptop-yard-webgpu.json
+uv run python scripts/measure_perf.py --page bakeoff --renderer webgl --headed --grass yard --out work/bakeoff/laptop-yard-webgl.json
+```
+
+For a phone add `--device phone` to the `--serve` command: the URLs then carry `&grass=yard&r=8` (the phone radius, 8 m, about 250 blades per m2 at the cap). A run whose page did not report `scene.grass = yard` (an old build) is refused. The row below is indicative only: one run per backend, load average about 12, pixel ratio 1, both at the 60 Hz cap.
+
+| Blades | Backend asked | Backend used | fps | p50 ms | p95 ms | Runs |
+| --- | --- | --- | --- | --- | --- | --- |
+| 50,000 (yard grass) | webgpu | webgpu | 60.00 | 16.7 | 17.8 | 1 |
+| 50,000 (yard grass) | webgl | webgl2 | 60.00 | 16.7 | 18.6 | 1 |
+
+One run each, after moving the grass disk clear of the house; the machine was still loaded by other sessions (load average about 12).
+Draw calls (42) and triangles (1,193,026) equal the synthetic patch. The harness gave `pass` for `orbit_fps` on both.
+
 **Phones: not run.** These rows are the owner's, and the ADR rule ("on any test phone") needs them.
 
 | Device | Backend asked | Backend used | fps | p95 frame ms | Draw calls | Heap MB | GPU | Verdict |
