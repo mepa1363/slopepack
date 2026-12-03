@@ -12,6 +12,7 @@ YARD_DOCS = [
     DOCS / "YARD_DESIGNER_SPEC.md",
     DOCS / "YARD_DESIGNER_UI.md",
     DOCS / "YARD_DESIGNER_PLAN.md",
+    DOCS / "YARD_DESIGNER_STATUS.md",
     DOCS / "adr" / "0029-yard-designer-stack-and-budgets.md",
 ]
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)|^\[[^\]]+\]:\s*(\S+)", re.M)

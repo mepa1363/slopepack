@@ -46,3 +46,10 @@ test("the ghost outline is one closed ring per added or changed item, flat at th
   assert.ok(Math.abs(seg[0]! + 2.1048) < 1e-5 && Math.abs(seg[2]! - 2.4) < 1e-5); // float32
   assert.equal(ghostSegments({ doc: BEFORE, added: [], changed: [], removed: ["d".repeat(32)] }, origin, 0.05).length, 0);
 });
+
+test("a ground function drapes each vertex: height plus lift, at the vertex's east and north", () => {
+  const seg = ghostSegments({ doc: BEFORE, added: [], changed: ["d".repeat(32)], removed: [] }, [705025, 5659030], 0.1, (x, north) => 10 + x + north / 100);
+  // first vertex: local east -2.1048, north -2.4 -> y = 0.1 + 10 - 2.1048 - 0.024 = 7.9712
+  assert.ok(Math.abs(seg[1]! - 7.9712) < 1e-4, String(seg[1]));
+  assert.equal(seg.length, 24);
+});

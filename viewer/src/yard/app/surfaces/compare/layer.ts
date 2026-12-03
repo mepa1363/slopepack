@@ -4,7 +4,8 @@ import { BufferAttribute, BufferGeometry, Group, LineBasicMaterial, LineSegments
 import type { Doc } from "../../../doc/document.ts";
 import type { AppContext, SceneHost } from "../../surface.ts";
 import { stateFor } from "./compare-state.ts";
-import { ghostSegments, outlineSegments, planOrigin } from "./plan.ts";
+import { heightAt } from "../../../interact/measure.ts";
+import { ghostSegments, outlineSegments, type GroundHeight } from "./plan.ts";
 
 const LIFT = 0.05;
 const GHOST = 0xd9a520;
@@ -40,12 +41,13 @@ export function mountCompareLayer(host: SceneHost, ctx: AppContext): () => void 
     seen = { doc, ghost, preview };
     if (!drawn && ghost === null && preview === null) return;
     clear();
-    const origin = planOrigin(store.state.doc);
+    const origin: [number, number] = [ctx.ground.origin.e, ctx.ground.origin.n]; // drawn on the measured terrain
+    const ground: GroundHeight = (x, north) => { const s = heightAt(ctx.ground.terrain, x, north); return typeof s === "object" ? s.h : null; };
     if (preview) {
       const all = new Set([...preview.features, ...preview.objects, ...preview.stamps, ...preview.plants].map((i) => i.id));
-      add(outlineSegments(preview, all, origin, LIFT), PREVIEW);
+      add(outlineSegments(preview, all, origin, LIFT, ground), PREVIEW);
     }
-    if (ghost) add(ghostSegments(ghost, origin, LIFT * 2), GHOST);
+    if (ghost) add(ghostSegments(ghost, origin, LIFT * 2, ground), GHOST);
     drawn = layer.children.length > 0;
     host.invalidate();
   };

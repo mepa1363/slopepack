@@ -65,16 +65,21 @@ export const zoomBy = (pose: Pose, factor: number): Pose => ({
 });
 
 /** Line-segment vertices (x, y, z; three floats each) outlining the items a ghost adds or changes. */
-export function ghostSegments(ghost: Ghost, origin: Xy, lift: number): Float32Array {
-  return outlineSegments(ghost.doc, new Set([...ghost.added, ...ghost.changed]), origin, lift);
+export function ghostSegments(ghost: Ghost, origin: Xy, lift: number, ground?: GroundHeight): Float32Array {
+  return outlineSegments(ghost.doc, new Set([...ghost.added, ...ghost.changed]), origin, lift, ground);
 }
 
-export function outlineSegments(doc: Doc, ids: Set<string>, origin: Xy, lift: number): Float32Array {
+/** Ground height (metres above the pack origin) at pack-local east and north; null where there is no data. */
+export type GroundHeight = (x: number, north: number) => number | null;
+
+/** `origin` is the pack origin in the scene, so positions land on the terrain; `ground` drapes each vertex on it. */
+export function outlineSegments(doc: Doc, ids: Set<string>, origin: Xy, lift: number, ground?: GroundHeight): Float32Array {
   const out: number[] = [];
   for (const item of itemsOf(doc)) {
     if (!ids.has(item.id)) continue;
     for (const ring of ringsOf(item, origin)) {
-      for (let i = 0; i + 1 < ring.length; i++) out.push(ring[i]![0], lift, ring[i]![1], ring[i + 1]![0], lift, ring[i + 1]![1]);
+      const y = (p: Xy): number => lift + (ground?.(p[0], -p[1]) ?? 0);
+      for (let i = 0; i + 1 < ring.length; i++) out.push(ring[i]![0], y(ring[i]!), ring[i]![1], ring[i + 1]![0], y(ring[i + 1]!), ring[i + 1]![1]);
     }
   }
   return Float32Array.from(out);

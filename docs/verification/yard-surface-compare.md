@@ -18,7 +18,7 @@ Issue #316. Surface folder: `viewer/src/yard/app/surfaces/compare/` (verb `compa
 
 ## Measured
 
-`npm test` 576/576, `tsc --noEmit` clean, `ruff format --check .` clean, journey and app tests 5 passed, node-coverage, hud-copy, layering, bundle-budget, rule-wording and frozen-boundary tests pass. The full strict suite was not run by this session (see the PR). No hardware measurement: phone numbers stay `unknown`.
+`npm test` 587/587, `tsc --noEmit` clean, `ruff format --check .` clean, journey and app tests 5 passed, node-coverage, hud-copy, layering, bundle-budget, rule-wording and frozen-boundary tests pass. The full strict suite was not run by this session (see the PR). No hardware measurement: phone numbers stay `unknown`.
 
 ## Differences from the UI guide (to decide)
 
