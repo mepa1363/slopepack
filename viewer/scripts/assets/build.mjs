@@ -30,7 +30,7 @@ function* walk(dir) {
   for (const name of readdirSync(dir).sort()) {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) yield* walk(p);
-    else if ([".gltf", ".glb"].includes(extname(p))) yield p;
+    else if ([".gltf", ".glb", ".ogg"].includes(extname(p))) yield p;
   }
 }
 
@@ -81,16 +81,17 @@ for (const file of walk(src)) {
   const stem = basename(file, extname(file));
   if (ids.has(`${meta.category}/${stem}`)) fail(`${relative(src, file)}: duplicate id ${meta.category}/${stem}`);
   ids.add(`${meta.category}/${stem}`);
-  const ext = optimize ? ".glb" : extname(file);
+  const audio = extname(file) === ".ogg";
+  const ext = optimize && !audio ? ".glb" : extname(file);
   const rel = `${meta.category}/${stem}${ext}`;
   const dest = join(out, rel);
   mkdirSync(dirname(dest), { recursive: true });
-  if (optimize) run("npx", ["--no-install", "gltf-transform", "optimize", file, dest, "--compress", "meshopt", "--texture-compress", "ktx2", "--texture-size", size]);
+  if (optimize && !audio) run("npx", ["--no-install", "gltf-transform", "optimize", file, dest, "--compress", "meshopt", "--texture-compress", "ktx2", "--texture-size", size]);
   else copyFileSync(file, dest);
   const data = readFileSync(dest);
   assets.push({
     id: `${meta.category}/${stem}`, path: rel, sha256: createHash("sha256").update(data).digest("hex"), bytes: data.length,
-    triangles: triangles(dest), licence: meta.licence, source_url: meta.source_url, author: meta.author ?? null, category: meta.category, tier: meta.tier,
+    triangles: audio ? 0 : triangles(dest), licence: meta.licence, source_url: meta.source_url, author: meta.author ?? null, category: meta.category, tier: meta.tier,
   });
 }
 mkdirSync(out, { recursive: true });

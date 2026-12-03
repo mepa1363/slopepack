@@ -61,3 +61,11 @@ test("the default fetch is shared, so the production path fetches once", async (
   }
   assert.equal(calls.length, 1);
 });
+
+test("every sound the player names is in the committed manifest", async () => {
+  const { SOUNDS } = await import("../../src/yard/audio/sfx.ts");
+  const { readFileSync } = await import("node:fs");
+  const m = JSON.parse(readFileSync(new URL("../../../assets/manifest.json", import.meta.url), "utf8")) as { assets: { path: string }[] };
+  const paths = new Set(m.assets.map((a) => `yard-assets/${a.path}`));
+  for (const url of Object.values(SOUNDS)) assert.ok(paths.has(url as string), String(url));
+});
