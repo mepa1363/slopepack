@@ -1,6 +1,7 @@
 // The Yard app's entry (APP-01). Studio imports this lazily when the URL has `?ui=yard`, so the
 // contractor views never load it. Wires: surfaces (glob) -> registry, project design -> Sync -> store,
 // viewport, HUD, key and pointer routing.
+import { createSignal } from "solid-js";
 import { render } from "@solidjs/web";
 import "../hud/tokens.css";
 import "../hud/fonts.css";
@@ -13,6 +14,8 @@ import { loadSite, SiteNotReady } from "./site.ts";
 import { App } from "./App.tsx";
 import { createRegistry } from "./registry.ts";
 import { bindTools, createPointerRouter, routeKey } from "./router.ts";
+import { createOptions, localDay } from "./options.ts";
+import { createOfferController, fetchOffer } from "./starters.ts";
 import { createStore } from "./store.ts";
 import { createViewport, type Viewport } from "./viewport.ts";
 import type { AppContext, Surface } from "./surface.ts";
@@ -120,9 +123,21 @@ export async function mountYardApp(root: HTMLElement): Promise<() => Promise<voi
   canvas.addEventListener("pointermove", onMove);
   canvas.addEventListener("pointerup", onUp);
   canvas.addEventListener("pointercancel", onCancel);
-  const stop = render(() => App({ registry, ctx, title: projectId, fact: "" }), hud);
+  const mint = (): string => crypto.randomUUID().replaceAll("-", "");
+  const deps = { mint, now: () => localDay() };
+  const options = createOptions(store, deps);
+  // Starters (M6-03): offered while the active option is empty; one batch to apply, one undo to remove.
+  const offers = createOfferController(store, (slot) => fetchOffer((url, init) => fetch(url, init), projectId, slot, headers), deps);
+  const [offer, setOffer] = createSignal(offers.state());
+  const stopOffer = offers.subscribe(() => setOffer(offers.state()));
+  const stop = render(() => App({
+    registry, ctx, options, title: projectId, fact: "", offer,
+    onUseStarter: (s) => offers.use(s), onSkipStarter: () => offers.skip(),
+  }), hud);
   return async () => {
     window.removeEventListener("keydown", onKey);
+    stopOffer();
+    offers.dispose();
     stop();
     await stopAll();
   };

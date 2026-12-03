@@ -239,6 +239,81 @@ export const appVerbComingSoon = "This part of the yard is not ready yet.";
 export const appSiteNotReady = "Build this project's site model in Studio first, then come back to the yard.";
 export const appLoadFailed = "The design could not be loaded.";
 export const lightPanelPlaceholder = "Light settings arrive here.";
+export const optionRenamePrompt = "Name this option";
+
+// Yard app: save status and starters (APP-02)
+export const saveSaved = "Saved";
+export const saveDirty = "Changes waiting";
+export const saveSaving = "Saving";
+export const saveRetrying = "Trying again";
+export const saveOffline = "Offline. Your changes are kept on this computer.";
+export const starterHeading = "Ideas to start from";
+export const starterUse = "Use this idea";
+export const starterFailed = "That idea no longer fits this option. Ask again for fresh ideas.";
+export const starterSkip = "Start from nothing";
+
+// Compare surface (SURF-compare): the verb panel that holds Compare, History and Chat.
+export const compareChecksMissing = "These options have not been checked yet.";
+export const compareChecksStale = "The design changed after these numbers were worked out. Run the checks again for new numbers.";
+export const compareNeedTwo = "Add a second option to compare.";
+export const compareLeft = "First option";
+export const compareRight = "Second option";
+export const compareChecksFailed = "The check numbers could not be loaded.";
+export const chatWorking = "Working on your change";
+export const chatTimedOut = "The change took too long to work out. Try again.";
+export const chatFailed = "The change could not be worked out. Nothing was changed.";
+export const chatChecking = "Checking whether chat is available";
+
+// Light verb (SURF-light): sun readout, Make it real and the photo overlay
+export const sunAt = (altitude: string, azimuth: string): string => `Sun ${altitude}° above the horizon, ${azimuth}° clockwise from north.`;
+export const sunPlaceUnknown = timeBarNoSun;
+export const makeItRealTitle = "Make it real";
+export const makeItRealIntro = "Make one AI picture of this view. It is an impression: it never changes your plan, checks or exports.";
+export const makeItRealAsk = "Make it real…";
+export const makeItRealPrice = (price: string, left: number): string => `This picture costs ${price}. Pictures left in this project: ${left}.`;
+export const makeItRealConfirm = "Make the picture";
+export const notNow = "Not now";
+export const tryAnotherPicture = "Try another picture";
+export const makeItRealMaking = "Making the picture…";
+export const makeRealNoPictures = "This project has no pictures left. Nothing was sent and nothing was charged.";
+export const makeRealNoPasses = "Making a picture needs depth and object passes drawn from this view, which are not built yet. Nothing was sent.";
+export const makeRealNotIllustrative = "The picture did not come back marked as an impression, so it is not shown.";
+export const makeRealFailed = "The picture could not be made. Nothing was sent.";
+export const makeRealFailedAfterSend = "The picture could not be shown. It may have been made and charged: check the pictures left before trying again.";
+export const makeRealSends = "Sent to the picture service: a depth drawing, a short description of the objects and the camera view.";
+export const makeRealAgree = "I agree to send this";
+export const makeRealImageAlt = "AI impression of the design, not to scale";
+export const photoAdd = "Add a photo of the yard";
+export const photoTitle = "Photo overlay";
+export const photoFocalUnknown = "The photo does not say what lens took it, so the view cannot be matched yet.";
+export const photoFocal = (px: string): string => `Lens from the photo: about ${px} pixels.`;
+export const photoUltraWide = "This looks like an ultra-wide lens, which cannot be matched.";
+export const photoNeedsPoints = "To draw the design over the photo, match points on the photo to points on the model. That needs the 3D ground, which is not here yet.";
+export const photoHeldOut = (error: string, gate: string): string => `Held-out error ${error} px; the limit is ${gate} px.`;
+export const photoNotUsable = "The photo could not be read. Choose a JPEG photo.";
+export const photoStatusUnknown = "Not known";
+// Paint surface (SURF-paint). Engine sentences (the drawing report, a refusal) are shown as the engine wrote them.
+export const paintToolsLabel = "Paint tools";
+export const paintToolDraw = "Draw a shape";
+export const paintToolBrush = "Brush";
+export const paintDrawHint = "Press on the yard, draw the outline and let go. Escape stops.";
+export const paintBrushHint = "Press on the yard and drag to paint. Escape stops.";
+export const paintChecking = "Cleaning up your drawing...";
+export const paintCheckFailed = "The drawing could not be checked. Draw it again.";
+export const paintUseLabel = "What is it?";
+export const paintUse = (use: string): string =>
+  ({ bed: "Planting bed", path: "Path", patio: "Patio", lawn: "Lawn", fence: "Fence" })[use] ?? use;
+export const paintUseLater = "Paths, planting beds and fences drawn here arrive later. Make it a patio or a lawn for now.";
+export const paintNeedsClosed = "That outline is open. Draw it again and finish where you started to make a patio or a lawn.";
+export const paintDrawAgain = "Draw again";
+export const paintClassLabel = "Ground";
+export const paintRadius = "Brush size";
+export const paintRadiusValue = (metres: number): string => `${metres} m`;
+export const paintSummary = (names: string): string => `On the ground: ${names}.`;
+export const paintNothing = "Nothing painted yet.";
+export const paintNoGround = "The ground is still loading. Painting starts when it is ready.";
+export const paintDesign = "Paint and drawn shapes are part of your design. They do not change the measured ground.";
+export const paintBrushMissed = "That stroke did not touch the ground. Paint on the terrain and try again.";
 
 // Yard app ground (APP-03)
 export const probeArm = "Pick a spot on the ground";
