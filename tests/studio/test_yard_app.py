@@ -1,0 +1,57 @@
+"""APP-01: `?ui=yard` mounts the Yard app lazily; the contractor Studio is unchanged without it.
+
+Forced WebGL 2 (`?renderer=webgl`). Strict mode (`CI`) fails a missing build instead of skipping.
+"""
+
+import pytest
+from playwright.sync_api import expect
+from tests.studio.test_accessibility import studio  # noqa: F401
+
+pytestmark = pytest.mark.viewer
+
+LIGHT_PLACEHOLDER = "Light settings arrive here."
+
+
+def _open_yard(page, server, extra=""):
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"{server.origin}/?ui=yard&renderer=webgl{extra}")
+    expect(page.locator(".yard-app")).to_be_visible()
+    expect(page.locator(".yard-verb")).to_have_count(6)  # the design has loaded
+    return errors
+
+
+def test_the_yard_app_mounts_with_six_verbs_a_webgl_canvas_and_the_example_layer(studio):  # noqa: F811
+    page, server, _tmp = studio
+    requested: list[str] = []
+    page.on("request", lambda r: requested.append(r.url))
+    errors = _open_yard(page, server)
+    expect(page.locator(".yard-verb")).to_have_count(6)
+    canvas = page.locator("canvas.yard-viewport-canvas")
+    expect(canvas).to_have_attribute("data-backend", "webgl2", timeout=30_000)
+    expect(canvas).to_have_attribute("data-layers", "light")
+    page.wait_for_function(
+        "() => Number(document.querySelector('canvas.yard-viewport-canvas').dataset.frames) >= 1"
+    )
+    expect(page.get_by_role("navigation", name="Workspaces")).to_have_count(0)
+    assert errors == []
+
+
+def test_pressing_5_opens_the_light_surface_panel(studio):  # noqa: F811
+    page, server, _tmp = studio
+    _open_yard(page, server)
+    page.keyboard.press("5")
+    expect(page.get_by_role("button", name="Light")).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_text(LIGHT_PLACEHOLDER)).to_be_visible()
+    page.keyboard.press("1")  # Shape has no surface yet: the honest placeholder
+    expect(page.get_by_text("This part of the yard is not ready yet.")).to_be_visible()
+
+
+def test_without_ui_yard_studio_is_the_contractor_ui_and_never_loads_the_app(studio):  # noqa: F811
+    page, server, _tmp = studio
+    requested: list[str] = []
+    page.on("request", lambda r: requested.append(r.url))
+    page.goto(f"{server.origin}/#session={server.session}")
+    expect(page.get_by_role("navigation", name="Workspaces")).to_be_visible()
+    expect(page.locator(".yard-app")).to_have_count(0)
+    assert [u for u in requested if "mount" in u] == []
