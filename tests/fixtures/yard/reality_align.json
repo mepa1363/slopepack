@@ -1,0 +1,65 @@
+{
+  "note": "M8-02 alignment fixture. Surveyed points are EPSG:2955 / CGVD2013 (metres) before the pack origin is removed. Splat points are in the splat's own metric, gravity-aligned, Z-up frame and were generated from the surveyed points with the stated pose, plus the stated vertical offsets (delta_z_m). Synthetic, not a real survey.",
+  "origin": [
+    705000,
+    5659000,
+    1040
+  ],
+  "pose": {
+    "x": 12.5,
+    "y": 9.75,
+    "z": 1.2,
+    "heading_deg": 30
+  },
+  "survey_sigma_m": 0.02,
+  "surveyed": [
+    [
+      705010,
+      5659005,
+      1041.0
+    ],
+    [
+      705022,
+      5659004,
+      1040.5
+    ],
+    [
+      705021,
+      5659016,
+      1042.25
+    ],
+    [
+      705009,
+      5659015,
+      1041.75
+    ]
+  ],
+  "delta_z_m": [
+    0.01,
+    -0.01,
+    0.01,
+    -0.01
+  ],
+  "splat": [
+    [
+      -4.540063509461096,
+      -2.8636206679760843,
+      -0.20999999999999996
+    ],
+    [
+      5.3522413359521686,
+      -9.729646071760522,
+      -0.69
+    ],
+    [
+      10.48621593216773,
+      1.1626587736527432,
+      1.04
+    ],
+    [
+      -0.4060889132455361,
+      6.296633369868303,
+      0.56
+    ]
+  ]
+}

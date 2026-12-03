@@ -38,8 +38,9 @@ The full design is in [YARD_DESIGNER_SPEC.md](../YARD_DESIGNER_SPEC.md).
    budget has wide headroom until M0-05 locks it at measured + 10 %. Both budgets are in
    `viewer/bundle-budget.json`, checked by `tests/viewer/test_bundle_budget.py` (run with `-s` to
    print the measured sizes). Changing one touches this ADR, the JSON and
-   `test_budget_file_follows_adr_0029`. Lazy budgets cover JS chunks; the manifold WASM gets its
-   own budget when it lands.
+   `test_budget_file_follows_adr_0029`. Lazy budgets cover JS chunks. The manifold WASM has its own
+   budget, `wasm_gzip_bytes` in the same file: 230,000 B gzip, measured 208,680 B (542.7 kB raw) at
+   M3-06 plus 10 %. It is fetched only after the first wall commit and is never in the first-frame set.
 4. **Assets.** Lift "no GLTF / no downloaded assets" (ADR 0021, ADR 0023) for **CC0**
    assets only, through the `gltf-transform` Meshopt + KTX2 pipeline with a licence and
    hash manifest. Structures (deck, wall, steps, fence, pergola, path, terrace) stay
@@ -144,12 +145,19 @@ words) stays in `editops.py`/`grounding.py`, and the M1-07 compile step is where
 | --- | --- | --- |
 | D16 | **Proposed, needs the owner's OK (M2-01 follows it; reverting means moving one dynamic import):** `three-mesh-bvh` and `camera-controls` load as lazy chunks (natural code-splitting from a dynamic import; a manual `yard-interact` group was tried and pulled three's core into a statically imported chunk, so it was removed) right after the first terrain frame, not in the initial set as spec §10 says. `suncalc` (about 3 kB) stays initial. | The first-frame set is 280,153 B of the 308,000 B budget (D8), so 27.8 kB is left. `three-mesh-bvh` measured 15.0 kB gzip tree-shaken in its own chunk (M2-01; the 64 kB figure is the untreeshaken file) and `camera-controls` is about 12 kB, so both would fit, but only about 1 kB of headroom would remain for M2-05 to M2-11. Picking waits about one frame (M2-01 builds the mirror after the first frame); cameras follow the same rule in M2-04. The alternative is loading them initially, which fits today but leaves little headroom. M2-01 imports `three-mesh-bvh` (lazy); `camera-controls` arrives in M2-04. |
 
+### M8 decisions (owner delegated: start all remaining milestones, 2026-12-02)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D17 | **Proposed, needs the owner's OK before `@sparkjsdev/spark` is installed.** Spark 2.4.0 (npm, MIT licence, peer `three >=0.180.0`, no runtime dependencies, WebGL 2 only) is allowed for the M8-02 reality view only. Registry facts: unpacked 17,189,886 B; the minified module `dist/spark.module.min.js` is 2,852,378 B raw and **981,097 B gzip** (measured on a scratch install outside the repo). That is five times the 200,000 B lazy budget, so the reality view is built as its own page (`viewer/reality.html`, `vite.reality.config.ts`, `reality-dist`), like the bake-off page: it is never in Studio's initial set, never in a Studio lazy chunk, and nothing under `viewer/src` outside `yard/reality/` imports it (`tests/viewer/test_yard_reality.py`). Its own gzip budget is set from the first real build after install and written here. Spark's shaders are not TSL; that is the one place the TSL rule (spec §8.1) is waived, limited to the WebGL-only reality view. | Spec §10 lists Spark as excluded until M8. The plan asks for ExtSplats (float32 centres) in a separate WebGL-only view. Float16 centres quantise at about 6 cm 100 m from the splat origin, which is why ExtSplats are used. The size differs from the spec's lazy-chunk assumption: this is recorded here and the owner decides whether a page of about 1 MB gzip is acceptable for an optional backdrop. |
+
 ## Unfreezing schedule (ADR 0021 boundary)
 
 | Module | Unfreezes in | Why |
 | --- | --- | --- |
 | `image_providers`, `fal_images` | M7 | Make it real |
 | `render_controls` (passes) | M7 | Depth/ID conditioning |
+| `image_experiments` | M7 | Deviation, not in the original schedule: both adapters import it (`Budget`, `Consent`, `ImageRequest`) and it imports `render_controls`, so Studio cannot import the adapters while it is frozen. Copying the tested budget and consent code was rejected. Unfrozen in M7-01 (issue 241). |
 | `object_identity` | Stays frozen | Not needed: the yard IDs follow ADR 0015 |
 | `scan-workspace` | Stays frozen | Free scale is still disallowed |
 
@@ -297,3 +305,12 @@ M5-03 render caveats (cosmetic, owner to confirm): the blend edge sits within on
 `grass-place.ts` (pure) walks the disk (radius 8 m phone, 15 m laptop) around the camera target on the 0.10 m paint lattice: every disk cell owns cap / N of the tier's blade cap and only lawn cells spend it, so the count is the cap times the lawn fraction (integer arithmetic; a half lawn disk gives exactly cap / 2) and no blade can stand on a non-lawn cell. Blades over ground with no height are dropped and counted. `grass.ts` (lazy, TSL) is one instanced draw: a template triangle plus `base` and `seed` instanced attributes, leaned by a seed-based amount and swayed by the shared wind (M5-05). "ID pass" test: the page draws the paint classes flat (splat `id` view) and the blades flat green; no green pixel may lie farther from a lawn cell than the blade reach (lean + wind + half width). `post.ts`'s mask drops `positionNode`, so it cannot serve as the ID pass for instanced geometry. Caps are still the provisional tier numbers (M0-05). Not wired into Studio (M5-06). Re-placing blades as the camera target moves is M5-06 too. Phone: unknown.
 
 M5-04 review notes (owner to decide before M5-06): (1) The radius depends only on phone vs laptop and the cap on the tier, so a laptop on `medium` gets 50k blades over a 15 m disk (about 70 per m², 0.7 per cell) against about 250 per m² on a phone: laptop lawn will look thin. Options: scale the radius with the tier, or set a density target with the cap. (2) The fractional share of blades goes to cells by scan order, which keeps the count exact but makes the extra blades shift when the target moves a cell; a per-cell hash would trade exactness (about 1 % at realistic sizes) for stable placement. (3) A blade is one leaning triangle, not an arch (add a middle vertex pair for a curve). (4) `groundAt` in M5-06 must sample the drawn (decimated, editable) terrain, not the DEM. (5) The pixel test checks render-side placement with a reach tolerance; cell-exact membership is tested in Node.
+
+### M7 decisions (Make it real, 2026-12-02)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D17 | **Needs the owner's OK:** the passes for Make it real are rendered in the browser, not by `render_three`. The server stores them with `render_controls.save_controls`. | `render_three` is frozen and needs Playwright plus a `SceneManifest`; no Studio code builds a manifest for the yard. The browser already has the camera and the geometry. The browser capture (`viewer/src/yard/render/passes.ts`) is not built yet (see `docs/verification/yard-m7.md`). |
+| D18 | **Needs the owner's OK:** the default provider is `fal-ai/flux-pro/v1/depth`, a fixed price of 50,000 microdollars per call, 1024 by 768, with one grayscale depth image as the only control. The endpoint id, the payload fields and the price were written from the plan and are **not checked against fal** (no network in this work). The project budget is 500,000 microdollars (ten pictures), a placeholder for the owner's figure. | CLAUDE.md: when a source differs from the spec, stop and report. Nothing here was run live. |
+| D19 | The AI picture role is `illustrative` (ADR 0026, 0027). Spec §11 lists `decorative` and `concept`; `illustrative` is added there. The watermark text in the pixels is "AI impression — not to scale" (spec §7.5); the HUD pill in `copy.ts` is "AI impression, not to scale". | One word for what must never feed a check or an export. |
+| D20 | No Pillow: `slopepack.png` (numpy and zlib) encodes and decodes 8-bit PNGs, and `slopepack.watermark` draws the pill from a 5 by 7 bitmap font into the pixels. | The watermark must be in the picture, at a fixed corner box a pixel test can read. |
