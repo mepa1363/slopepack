@@ -77,7 +77,50 @@ function footOnLine(line: [number, number][], x: number, y: number): { fx: numbe
   return { fx, fy, d: best };
 }
 
-export function rasterizeStamps(existing: HeightArray, g: Grid, specs: StampSpec[]): Rasterized {
+/** Row and column range [r0, r1] x [c0, c1] of the cells whose centres can lie in the box; null when none. */
+function cellWindow(g: Grid, x0: number, x1: number, y0: number, y1: number): [number, number, number, number] | null {
+  const c0 = Math.max(0, Math.floor((x0 - g.x0) / g.cell - 0.5) - 1), c1 = Math.min(g.nx - 1, Math.ceil((x1 - g.x0) / g.cell - 0.5) + 1);
+  const r0 = Math.max(0, Math.floor((g.yTop - y1) / g.cell - 0.5) - 1), r1 = Math.min(g.ny - 1, Math.ceil((g.yTop - y0) / g.cell - 0.5) + 1);
+  return c0 > c1 || r0 > r1 ? null : [r0, r1, c0, c1];
+}
+
+function bounds(points: readonly (readonly [number, number])[], grow: number): [number, number, number, number] {
+  const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
+  return [Math.min(...xs) - grow, Math.max(...xs) + grow, Math.min(...ys) - grow, Math.max(...ys) + grow];
+}
+
+/**
+ * The cells a pad can change. A batter reaches ratio x the height gap between the level and the ground, so the
+ * window grows until the biggest gap inside it no longer widens it (a fixed point). Ground steeper than the
+ * batter never meets it, so the window then covers the whole grid, as the full pass does.
+ */
+function padWindow(existing: HeightArray, g: Grid, ring: readonly (readonly [number, number])[], level: number, ratio: number): [number, number, number, number] | null {
+  let reach = 0;
+  let w = cellWindow(g, ...bounds(ring, reach));
+  for (let pass = 0; ratio > 0 && w && pass < 32; pass++) {
+    let gap = 0;
+    for (let r = w[0]; r <= w[1]; r++)
+      for (let c = w[2]; c <= w[3]; c++) {
+        const d = Math.abs(level - existing[r * g.nx + c]!);
+        if (d > gap) gap = d;
+      }
+    const next = ratio * gap + g.cell; // + one cell: the nearest-edge distance is measured to cell centres
+    if (next <= reach) return w;
+    reach = next;
+    w = cellWindow(g, ...bounds(ring, reach));
+    if (w && w[0] === 0 && w[1] === g.ny - 1 && w[2] === 0 && w[3] === g.nx - 1) return w;
+  }
+  return ratio > 0 ? [0, g.ny - 1, 0, g.nx - 1] : w;
+}
+
+/**
+ * Rasterise the stamps. With `windowed` (the default) each stamp visits only the cells it can change: its
+ * bounding box grown by the batter reach (ratio x the largest height gap to the ground) or half the ribbon
+ * width. The result is identical to visiting every cell; `windowed: false` is the reference for the test.
+ */
+export function rasterizeStamps(existing: HeightArray, g: Grid, specs: StampSpec[], opts: { windowed?: boolean } = {}): Rasterized {
+  const windowed = opts.windowed ?? true;
+  const whole: [number, number, number, number] = [0, g.ny - 1, 0, g.nx - 1];
   for (const sp of specs) {
     if (isBerm(sp)) {
       if (sp.line.length < 2 || !(Number.isFinite(sp.width_m) && sp.width_m > 0))
@@ -112,8 +155,10 @@ export function rasterizeStamps(existing: HeightArray, g: Grid, specs: StampSpec
     const spec = specs[index];
     if (isBerm(spec)) {
       const half = spec.width_m / 2;
-      for (let r = 0; r < g.ny; r++)
-        for (let c = 0; c < g.nx; c++) {
+      const w = windowed ? cellWindow(g, ...bounds(spec.line, half)) : whole;
+      if (!w) continue;
+      for (let r = w[0]; r <= w[1]; r++)
+        for (let c = w[2]; c <= w[3]; c++) {
           const [x, y] = cellCentre(g, r, c);
           const { d } = footOnLine(spec.line, x, y);
           const i = r * g.nx + c;
@@ -125,9 +170,10 @@ export function rasterizeStamps(existing: HeightArray, g: Grid, specs: StampSpec
     }
     if (isPath(spec)) {
       const ground = spec.regrade ? design.slice() : design; // read the design as it was before this ribbon
-      if (spec.regrade)
-        for (let r = 0; r < g.ny; r++)
-          for (let c = 0; c < g.nx; c++) {
+      const w = windowed ? cellWindow(g, ...bounds(spec.line, spec.width_m / 2)) : whole;
+      if (spec.regrade && w)
+        for (let r = w[0]; r <= w[1]; r++)
+          for (let c = w[2]; c <= w[3]; c++) {
             const [x, y] = cellCentre(g, r, c);
             const { fx, fy, d } = footOnLine(spec.line, x, y);
             if (d > spec.width_m / 2) continue;
@@ -149,8 +195,10 @@ export function rasterizeStamps(existing: HeightArray, g: Grid, specs: StampSpec
     const hasBatter = edges.includes("b");
     if (hasBatter && !(Number.isFinite(ratio) && ratio > 0))
       throw new Error(`batter_ratio of ${spec.id} must be a finite number above 0`);
-    for (let r = 0; r < g.ny; r++)
-      for (let c = 0; c < g.nx; c++) {
+    const w = windowed ? padWindow(existing, g, spec.ring, spec.level_m, hasBatter ? ratio : 0) : whole;
+    if (!w) continue;
+    for (let r = w[0]; r <= w[1]; r++)
+      for (let c = w[2]; c <= w[3]; c++) {
         const [x, y] = cellCentre(g, r, c);
         const i = r * g.nx + c;
         if (pointInRing(x, y, spec.ring)) {

@@ -47,5 +47,8 @@ export function prismCutFill(
     return { cut: null, fill: null, reason: "a batter does not reach the existing ground inside the grid", ...base };
   if (noData)
     return { cut: null, fill: null, reason: `${(noData * area).toFixed(2)} m2 of the design is outside the DEM or has no data`, ...base };
-  return { cut: cut * area, fill: fill * area, reason: null, ...base };
+  // as grading.cut_fill_design: with no designed cell, concept ground is the reason there is nothing to count
+  const designedCells = role.reduce((n, r) => n + (r === ROLE_DESIGNED ? 1 : 0), 0);
+  const reason = designedCells === 0 && conceptCells > 0 ? `concept: ${conceptCells} cells are concept ground and excluded from checks` : null;
+  return { cut: cut * area, fill: fill * area, reason, ...base };
 }
