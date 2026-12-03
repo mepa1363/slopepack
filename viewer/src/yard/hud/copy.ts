@@ -62,6 +62,14 @@ export const chipLabelSource = "Source";
 export const chipLabelMethod = "Method";
 export const chipAriaLabel = (words: string, text: string): string => `${words}: ${text}`;
 
+// Time bar (UI guide §5.10)
+export const timeBarLabel = "Sun and shadow";
+export const timeBarDate = "Date";
+export const timeBarTime = "Time of day";
+export const timeBarNoSun = "The sun is not shown: this lot's coordinates are not in the expected system.";
+export const sunBelowHorizon = "The sun is below the horizon.";
+export const sunLow = "The sun is low, so shadow lengths are less certain.";
+
 // HUD shell (M2-10, UI guide §5.1-5.3)
 export const verbShape = "Shape";
 export const verbBuild = "Build";
