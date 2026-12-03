@@ -228,7 +228,7 @@ export const lightPanelPlaceholder = "Light settings arrive here.";
 
 // Build and Plant surfaces (SURF-build)
 export const placeKind = (name: string): string => `Place ${name.toLowerCase()}`;
-export const ghostHint = "Drag on the yard to move it, R to turn it, Enter to place it.";
+export const ghostHint = "Drag on the yard to move it and R to turn it, then press the button.";
 export const ghostCancel = "Cancel";
 export const buildPickPrompt = "Pick something from the list, then drag on the yard.";
 export const siteNotLoaded = "The yard is not loaded yet, so nothing can be placed.";
@@ -251,8 +251,8 @@ export const sunMapWorking = "Working out the sun…";
 export const sunMapHouseUnknown = "Not known: the height of the house is missing, so the sun map cannot run.";
 export const sunMapFailed = "The sun map did not run.";
 export const plantSunChip = (name: string): string => `Sun fit for ${name}`;
-export const preciseOpen = "Exact numbers";
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 export const monthName = (i: number | string): string => MONTH_NAMES[(((Number(i) || 0) % 12) + 12) % 12];
-export const sunHoursRange = (low: string, high: string): string => `${low} to ${high} hours of sun`;
+export const sunHoursRange = (low: string, high: string): string => `${low} to ${high} hours`;
 export const sunProvenanceTitle = (source: string, method: string): string => `${source}. ${method}`;
+export const sunFitChipMonth = (name: string, month: string): string => `${name} in ${month}`;

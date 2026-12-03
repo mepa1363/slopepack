@@ -1,14 +1,17 @@
-// Build scene layer: the placed objects (rebuilt only when the document changes), the ghost outline
-// and the handles of the selected object. The heavy builders load lazily on the first object.
+// Build scene layer: the placed objects of the active option (rebuilt only when the document changes),
+// the ghost outline and the handles of the selected object. The heavy builders load lazily.
 import * as THREE from "three/webgpu";
 import type { AppContext, SceneHost } from "../../surface.ts";
 import { animatePlacement, prefersReducedMotion } from "../../../render/juice.ts";
 import type { FrameLoop } from "../../../render/loop.ts";
+import { activeOption } from "./controller.ts";
 import { buildSession } from "./session.ts";
 import { toLocal } from "./ground.ts";
 
 const GHOST_COLOUR = 0xffffff;
 const HANDLE_COLOUR = 0xffd24a;
+const GROUND_RETRY_MS = 250;
+const GROUND_RETRIES = 80;
 const toThree = (x: number, y: number, h: number): THREE.Vector3 => new THREE.Vector3(x, h, -y);
 
 /** The part of FrameLoop the juice curves use, driven by requestAnimationFrame and the host's invalidate. */
@@ -29,6 +32,21 @@ function tweenLoop(host: SceneHost): FrameLoop {
   } as unknown as FrameLoop;
 }
 
+/** Remove everything in `g` and free its geometry and materials. */
+const own = <T extends THREE.Object3D>(o: T): T => { o.userData.ownGeometry = true; return o; };
+function clear(g: THREE.Object3D, shared = false): void {
+  for (const c of [...g.children]) {
+    g.remove(c);
+    c.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (shared) { if (m.userData.ownGeometry) m.geometry.dispose(); return; } // shared resources are freed once, on unmount
+      m.geometry?.dispose?.();
+      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(mat)) mat.forEach((x) => x.dispose()); else mat?.dispose?.();
+    });
+  }
+}
+
 export function buildLayer(host: SceneHost, ctx: AppContext): () => void {
   const session = buildSession(ctx);
   const layer = new THREE.Group();
@@ -39,87 +57,108 @@ export function buildLayer(host: SceneHost, ctx: AppContext): () => void {
   host.root.add(layer);
   const loop = tweenLoop(host);
   const reduced = prefersReducedMotion(typeof matchMedia === "function" ? matchMedia : undefined);
+  // Overlay resources are made once: a pointer move only builds a new line geometry.
+  const ghostMat = new THREE.LineBasicMaterial({ color: GHOST_COLOUR });
+  const handleMat = new THREE.MeshBasicMaterial({ color: HANDLE_COLOUR });
+  const ringMat = new THREE.LineBasicMaterial({ color: HANDLE_COLOUR });
+  const dot = new THREE.SphereGeometry(0.16, 10, 8);
   let lastDoc: unknown = null;
-  let lastSelection: unknown = null;
   let cancelPop: (() => void) | null = null;
+  let generation = 0;
   let disposed = false;
-
-  const clear = (g: THREE.Group): void => {
-    for (const c of [...g.children]) {
-      g.remove(c);
-      c.traverse((o) => {
-        const m = o as THREE.Mesh;
-        m.geometry?.dispose?.();
-      });
-    }
-  };
+  let drawnWithGround = false;
 
   async function rebuildObjects(): Promise<void> {
     const ground = session.ground;
     if (!ground) return;
+    const mine = ++generation;
     const doc = ctx.store.state.doc;
     const { toLocalObjects, buildObjects } = await import("../../../../studio/objects3d.ts");
-    if (disposed || doc !== ctx.store.state.doc) return;
-    const origin = ground.origin;
-    const slots = (["A", "B", "C"] as const).filter((s) => s in doc.options);
+    if (disposed || mine !== generation) return; // a newer rebuild owns the scene
+    drawnWithGround = true;
+    const slot = activeOption(ctx.store);
     const supported = new Set(["deck", "pergola", "fire_pit", "planting", "fence"]);
-    const shown = doc.objects.filter((o) => supported.has(o.kind));
-    const local = slots.flatMap((s) => toLocalObjects(shown, origin, s));
-    const built = buildObjects(local, (x, y) => ground.height(x, y), { selected: ctx.store.state.selection[0] ?? null, floors: {} });
+    const local = toLocalObjects(doc.objects.filter((o) => supported.has(o.kind)), ground.origin, slot);
+    const built = buildObjects(local, (x, y) => ground.height(x, y), { selected: null, floors: {} });
+    cancelPop?.(); cancelPop = null;
     clear(objects);
     objects.add(built.group);
     const id = session.lastPlaced;
     if (id) {
       session.lastPlaced = null;
       const g = built.group.children.find((c) => c.userData.objectId === id);
-      if (g) {
-        cancelPop?.();
-        cancelPop = animatePlacement(loop, (k) => { g.scale.setScalar(k); }, reduced);
+      const o = doc.objects.find((x) => x.id === id);
+      if (g && o) {
+        // pivot the pop about the object's own centre, not the origin of the scene
+        const rotate = session.ctl.handles(id).find((h) => h.type === "rotate");
+        const [cx, cy] = toLocal(ground, rotate?.at ?? [ground.origin.e, ground.origin.n]);
+        const pivot = new THREE.Group();
+        pivot.position.copy(toThree(cx, cy, ground.height(cx, cy)));
+        g.position.sub(pivot.position);
+        built.group.remove(g);
+        pivot.add(g);
+        built.group.add(pivot);
+        cancelPop = animatePlacement(loop, (k) => { pivot.scale.setScalar(k); }, reduced);
       }
     }
     host.invalidate();
   }
 
   function drawOverlay(): void {
-    clear(overlay);
+    clear(overlay, true);
     const ground = session.ground;
     if (!ground) return;
     const ring = session.ctl.ghostFootprint();
     if (ring) {
       const pts = ring.map((p) => { const [x, y] = toLocal(ground, p); return toThree(x, y, ground.height(x, y) + 0.1); });
-      overlay.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: GHOST_COLOUR })));
+      overlay.add(own(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), ghostMat)));
     }
     const id = ctx.store.state.selection[0];
-    if (id && ctx.store.state.doc.objects.some((o) => o.id === id)) {
+    if (id && ctx.store.state.doc.objects.some((o) => o.id === id && o.option === activeOption(ctx.store))) {
       for (const h of session.ctl.handles(id)) {
         const [x, y] = toLocal(ground, h.at);
-        const m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: HANDLE_COLOUR }));
-        m.position.copy(toThree(x, y, ground.height(x, y) + 0.35));
-        overlay.add(m);
+        if (h.type === "rotate") {
+          const pts = Array.from({ length: 48 }, (_, i) => {
+            const a = (2 * Math.PI * i) / 48;
+            const px = x + h.radius * Math.cos(a), py = y + h.radius * Math.sin(a);
+            return toThree(px, py, ground.height(px, py) + 0.1);
+          });
+          overlay.add(own(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), ringMat)));
+        } else {
+          const m = new THREE.Mesh(dot, handleMat);
+          m.position.copy(toThree(x, y, ground.height(x, y) + 0.35));
+          overlay.add(m);
+        }
       }
     }
     host.invalidate();
   }
   session.redraw = drawOverlay;
 
+  const retry = (n: number): void => {
+    if (disposed || drawnWithGround) return;
+    if (session.ground) { void rebuildObjects().catch((e) => console.warn("could not draw the objects", e)); drawOverlay(); return; }
+    if (n < GROUND_RETRIES) setTimeout(() => { retry(n + 1); }, GROUND_RETRY_MS);
+  };
+
   const off = ctx.store.subscribe(() => {
     const s = ctx.store.state;
-    if (s.doc !== lastDoc || s.selection !== lastSelection) {
-      const docChanged = s.doc !== lastDoc;
-      lastDoc = s.doc; lastSelection = s.selection;
+    if (s.doc !== lastDoc) {
+      lastDoc = s.doc;
       void rebuildObjects().catch((e) => console.warn("could not draw the objects", e));
-      if (!docChanged) drawOverlay();
     }
     drawOverlay();
   });
-  void rebuildObjects().catch((e) => console.warn("could not draw the objects", e));
+  lastDoc = ctx.store.state.doc;
+  retry(0);
 
   return () => {
     disposed = true;
     off();
     cancelPop?.();
     session.redraw = null;
-    clear(objects); clear(overlay);
+    clear(objects); clear(overlay, true);
+    ghostMat.dispose(); handleMat.dispose(); ringMat.dispose(); dot.dispose();
     host.root.remove(layer);
   };
 }

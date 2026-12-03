@@ -1,6 +1,6 @@
 // Plant tools: one tap plants one, a drag plants a hedge, a tap on a planting bed fills it. The mode
 // is chosen in the panel; a press that cannot land on the ground returns false so the camera keeps it.
-import type { AppContext, Tool } from "../../surface.ts";
+import type { Tool } from "../../surface.ts";
 import type { Pt } from "../../../interact/snap.ts";
 import { snapPoint } from "../../../interact/snap.ts";
 import { toAbsolute } from "./ground.ts";
@@ -8,6 +8,11 @@ import { plantSession, type PlantSession } from "./session.ts";
 
 const MIN_HEDGE_M = 0.5;
 
+let rawFrom: Pt | null = null;
+function rawPoint(e: PointerEvent, s: PlantSession): Pt | null {
+  const local = s.ground?.pick(e);
+  return s.ground && local ? toAbsolute(s.ground, local) : null;
+}
 function landing(e: PointerEvent, s: PlantSession): Pt | null {
   const g = s.ground;
   const local = g?.pick(e);
@@ -31,6 +36,7 @@ export const plantTool: Tool = {
     const at = landing(e, s);
     if (!at) return false;
     s.dragFrom = at; s.dragTo = at;
+    rawFrom = rawPoint(e, s);
     return true;
   },
   move(e, ctx) {
@@ -48,18 +54,17 @@ export const plantTool: Tool = {
     if (!from || !to) return;
     try {
       clearError();
-      before(ctx, s);
+      s.growNext = true;
       if (s.ctl.mode() === "single") s.ctl.single(from);
       else if (s.ctl.mode() === "hedge") {
         if (Math.hypot(to[0] - from[0], to[1] - from[1]) < MIN_HEDGE_M) throw new Error("Drag a longer line for a hedge.");
         s.ctl.hedge(from, to);
       } else {
-        const bed = ctx.store.state.doc.objects.find((o) => o.kind === "planting" && contains(o.geometry_projected as { coordinates: Pt[][] }, from));
+        const bed = ctx.store.state.doc.objects.find((o) => o.kind === "planting" && contains(o.geometry_projected as { coordinates: Pt[][] }, rawFrom ?? from));
         if (!bed) throw new Error("Tap inside a planting bed.");
         s.ctl.fillBed(bed.id);
       }
-      after(ctx, s);
-    } catch (err) { s.arriving.clear(); report(err); }
+    } catch (err) { report(err); } finally { s.growNext = false; }
   },
   cancel(ctx) {
     const s = plantSession(ctx);
@@ -67,15 +72,6 @@ export const plantTool: Tool = {
     s.redraw?.();
   },
 };
-
-/** Remember which plants exist before an action, so the layer can tell the new ones. */
-function before(ctx: AppContext, s: PlantSession): void {
-  s.arriving = new Set(ctx.store.state.doc.plants.map((p) => p.id));
-}
-function after(ctx: AppContext, s: PlantSession): void {
-  const old = s.arriving;
-  s.arriving = new Set(ctx.store.state.doc.plants.filter((p) => !old.has(p.id)).map((p) => p.id));
-}
 
 function contains(g: { coordinates: Pt[][] }, p: Pt): boolean {
   const ring = g.coordinates[0];

@@ -42,7 +42,7 @@ test("a hedge along a 10 m line is one batch of plants at the species default sp
   plant.setMode("hedge");
   const before = canonicalJson(store.state.doc);
   const count = plant.hedge([705000, 5659000], [705000, 5659010]);
-  assert.ok(count >= 10);
+  assert.equal(count, 14); // spacing 0.75 m (half the 1.5 m spread): floor(10 / 0.75) + 1
   assert.equal(store.state.doc.plants.length, count);
   store.undo();
   assert.equal(canonicalJson(store.state.doc), before);

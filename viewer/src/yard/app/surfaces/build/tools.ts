@@ -4,7 +4,7 @@ import type { AppContext, Tool } from "../../surface.ts";
 import type { Handle } from "../../../interact/handles.ts";
 import type { Pt } from "../../../interact/snap.ts";
 import { toAbsolute, type Ground } from "./ground.ts";
-import { buildSession } from "./session.ts";
+import { attempt, buildSession } from "./session.ts";
 
 const GRAB_M = 0.5;
 const PX_PER_M = 100;
@@ -86,7 +86,7 @@ export const editTool: Tool = {
     if (!drag) return;
     drag = null;
     const s = buildSession(ctx);
-    s.ctl.endHandle();
+    attempt(ctx, () => { s.ctl.endHandle(); });
     s.redraw?.();
   },
   cancel(ctx) {

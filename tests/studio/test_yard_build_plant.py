@@ -1,0 +1,66 @@
+"""SURF-build: place a deck and a hedge with pointer events and no typed numbers, undo, redo, reload.
+
+Forced WebGL 2 (`?renderer=webgl`); software GL is fine for behaviour. Strict mode (`CI`) fails a
+missing build instead of skipping, and nothing here skips.
+"""
+
+import pytest
+from playwright.sync_api import expect
+from tests.studio.test_accessibility import studio  # noqa: F401
+
+pytestmark = pytest.mark.viewer
+
+
+def _drag(page, canvas, start, end):
+    box = canvas.bounding_box()
+    assert box is not None
+    x0, y0 = box["x"] + box["width"] * start[0], box["y"] + box["height"] * start[1]
+    x1, y1 = box["x"] + box["width"] * end[0], box["y"] + box["height"] * end[1]
+    page.mouse.move(x0, y0)
+    page.mouse.down()
+    page.mouse.move((x0 + x1) / 2, (y0 + y1) / 2, steps=4)
+    page.mouse.move(x1, y1, steps=4)
+    page.mouse.up()
+
+
+def test_place_a_deck_and_a_hedge_undo_redo_and_reload(studio):  # noqa: F811
+    page, server, _tmp = studio
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    url = f"{server.origin}/?ui=yard&renderer=webgl"
+    page.goto(url)
+    expect(page.locator(".yard-verb")).to_have_count(6)
+    canvas = page.locator("canvas.yard-viewport-canvas")
+    expect(canvas).to_have_attribute("data-backend", "webgl2", timeout=30_000)
+
+    page.keyboard.press("2")
+    page.get_by_role("button", name="Deck", exact=False).first.click()
+    _drag(page, canvas, (0.45, 0.55), (0.5, 0.6))
+    page.get_by_role("button", name="Place deck").click()
+    expect(page.get_by_role("button", name="Deck, option A")).to_be_visible()
+
+    page.keyboard.press("3")
+    page.get_by_role("button", name="Brandon cedar", exact=False).first.click()
+    page.get_by_role("button", name="Hedge along a line").click()
+    _drag(page, canvas, (0.3, 0.7), (0.6, 0.7))
+    expect(page.get_by_text("Brandon cedar:", exact=False)).to_be_visible()
+
+    page.keyboard.press("z")  # the hedge goes in one step
+    expect(page.get_by_text("Brandon cedar:", exact=False)).to_have_count(0)
+    page.keyboard.press("z")  # then the deck
+    page.keyboard.press("2")
+    expect(page.get_by_role("button", name="Deck, option A")).to_have_count(0)
+    page.keyboard.press("Shift+Z")
+    page.keyboard.press("Shift+Z")
+    expect(page.get_by_role("button", name="Deck, option A")).to_be_visible()
+    page.keyboard.press("3")
+    expect(page.get_by_text("Brandon cedar:", exact=False)).to_be_visible()
+
+    page.wait_for_timeout(1500)  # the autosave debounce is 300 ms
+    page.reload()
+    expect(page.locator(".yard-verb")).to_have_count(6)
+    page.keyboard.press("2")
+    expect(page.get_by_role("button", name="Deck, option A")).to_be_visible()
+    page.keyboard.press("3")
+    expect(page.get_by_text("Brandon cedar:", exact=False)).to_be_visible()
+    assert errors == []

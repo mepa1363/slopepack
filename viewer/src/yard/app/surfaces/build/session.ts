@@ -5,15 +5,26 @@ import { createBuildController, type BuildController, type SiteInfo } from "./co
 import { createSfx, browserContext, SOUNDS } from "../../../audio/sfx.ts";
 import { groundOf, type Ground } from "./ground.ts";
 
-export interface BuildSession { ctl: BuildController; ground: Ground | null; lastPlaced: string | null; redraw: (() => void) | null }
+export interface BuildSession { ctl: BuildController; ground: Ground | null; lastPlaced: string | null; redraw: (() => void) | null; error: string | null }
 const sessions = new WeakMap<Store, BuildSession>();
 const mint = (): string => crypto.randomUUID().replaceAll("-", "");
-const today = (): string => new Date().toISOString().slice(0, 10);
+const today = (): string => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const errorListeners = new Set<() => void>();
+export const onBuildError = (fn: () => void): (() => void) => { errorListeners.add(fn); return () => { errorListeners.delete(fn); }; };
+/** Run a handler; a refusal is shown in the panel, never lost in the console. */
+export function attempt(ctx: AppContext, fn: () => void): void {
+  const s = buildSession(ctx);
+  try { fn(); s.error = null; } catch (e) { s.error = e instanceof Error ? e.message : String(e); }
+  for (const l of errorListeners) l();
+}
 
 export function buildSession(ctx: AppContext): BuildSession {
   let s = sessions.get(ctx.store);
   if (!s) {
-    const self: BuildSession = { ctl: null as unknown as BuildController, ground: null, lastPlaced: null, redraw: null };
+    const self: BuildSession = { ctl: null as unknown as BuildController, ground: null, lastPlaced: null, redraw: null, error: null };
     const site: SiteInfo = {
       get frame() { return self.ground?.frame ?? null; },
       get segments() { return self.ground?.segments ?? []; },

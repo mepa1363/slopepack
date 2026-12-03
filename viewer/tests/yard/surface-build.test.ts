@@ -80,10 +80,10 @@ test("an edge drag of 0.37 m is one update of 0.25 m, one undo step", async () =
   ctl.dragHandle(0.37, {});
   ctl.endHandle();
   const after = store.state.doc.objects.find((x) => x.id === id)!;
-  const grew = Math.max(after.params.width_m.value as number, after.params.length_m.value as number);
-  assert.ok(grew > 0);
+  const l = o.params.length_m.value as number;
+  const dw = (after.params.width_m.value as number) - w, dl = (after.params.length_m.value as number) - l;
   assert.notEqual(canonicalJson(store.state.doc), before);
-  assert.ok(Math.abs((after.params.width_m.value as number) - w) < 0.2501 + 1e-9);
+  assert.ok(Math.abs(dw + dl - 0.25) < 1e-9, `grew by ${dw + dl}, expected exactly 0.25`);
   store.undo();
   assert.equal(canonicalJson(store.state.doc), before);
 });

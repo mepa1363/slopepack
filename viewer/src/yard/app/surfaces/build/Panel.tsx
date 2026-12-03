@@ -7,7 +7,7 @@ import { TruthChip } from "../../../hud/TruthChip.tsx";
 import { preciseRows, type EngineValues } from "../../../hud/precise-model.ts";
 import type { CatalogueItem } from "../../../catalog/items.ts";
 import type { AppContext } from "../../surface.ts";
-import { buildSession, placeNow, sfx } from "./session.ts";
+import { attempt, buildSession, onBuildError, placeNow, sfx } from "./session.ts";
 
 export function Panel(props: { ctx: AppContext }) {
   const { store } = props.ctx;
@@ -16,29 +16,32 @@ export function Panel(props: { ctx: AppContext }) {
   const [picked, setPicked] = createSignal<string | null>(null);
   const [open, setOpen] = createSignal(false);
   const [muted, setMuted] = createSignal(sfx().muted());
-  const [error, setError] = createSignal<string | null>(null);
+  const [error, setError] = createSignal<string | null>(session.error);
+  const [pickedName, setPickedName] = createSignal("");
   onCleanup(store.subscribe(() => setState(store.state)));
+  onCleanup(onBuildError(() => { setError(session.error); }));
 
   const objects = createMemo(() => state().doc.objects);
   const selected = createMemo(() => objects().find((o) => o.id === state().selection[0]));
-  const guard = (fn: () => void): void => {
-    try { fn(); setError(null); } catch (e) { setError((e as Error).message); }
-  };
+  const guard = (fn: () => void): void => { attempt(props.ctx, fn); };
+  // the ghost bar follows the armed tool, so Escape or a verb change closes it too
+  const ghostOn = (): boolean => picked() !== null && state().tool === "place";
   const onPick = (item: CatalogueItem): void => guard(() => {
     if (!session.ground) throw new Error(copy.siteNotLoaded);
     session.ctl.pick(item.kind);
     setPicked(item.id);
+    setPickedName(item.name);
     store.setTool("place");
   });
   const cancel = (): void => { session.ctl.cancel(); setPicked(null); store.disarm(); };
 
   return (
     <div class="yard-build-panel">
-      <Catalogue verb="build" picked={picked()} onPick={onPick} />
-      <Show when={picked()} fallback={<p class="hint">{copy.buildPickPrompt}</p>}>
+      <Catalogue verb="build" picked={ghostOn() ? picked() : null} onPick={onPick} />
+      <Show when={ghostOn()} fallback={<p class="hint">{copy.buildPickPrompt}</p>}>
         <div class="yard-ghost-bar">
           <button type="button" class="place" onClick={() => guard(() => { if (placeNow(props.ctx)) setPicked(null); })}>
-            {copy.placeKind(copy.kindName(session.ctl.picked() ?? ""))}
+            {copy.placeKind(pickedName())}
           </button>
           <button type="button" onClick={cancel}>{copy.ghostCancel}</button>
           <p class="hint">{copy.ghostHint}</p>

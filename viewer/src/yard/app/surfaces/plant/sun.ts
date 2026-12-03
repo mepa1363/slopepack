@@ -10,14 +10,15 @@ export interface SunMap { grid: SunGrid; result: SunHoursResult }
 
 const DAY_MS = 24 * 3600e3;
 
-/** Run the model for one whole day (UTC date `day`, `YYYY-MM-DD`). Spawns the worker lazily and ends it after. */
+/** Run the model for one local solar day of `day` (`YYYY-MM-DD`): from local mean solar midnight, `lon / 15` hours off UTC midnight. Spawns the worker lazily and ends it after. */
 export async function runSunMap(inputs: SunInputs, day: string): Promise<SunMap> {
   const [{ KernelClient }, { unpackHours }] = await Promise.all([import("../../../kernel/client.ts"), import("../../../kernel/sunhours.ts")]);
   const worker = new Worker(new URL("../../../worker/sunhours.worker.ts", import.meta.url), { type: "module" });
   try {
     const client = new KernelClient(worker as unknown as ConstructorParameters<typeof KernelClient>[0]);
-    const start = Date.parse(`${day}T00:00:00Z`);
-    const packed = await client.sunHours({ ...inputs, startMs: start, endMs: start + DAY_MS });
+    const start = Date.parse(`${day}T00:00:00Z`) - (inputs.lon / 15) * 3600e3;
+    const dead = new Promise<never>((_, reject) => { worker.onerror = (e) => { reject(new Error(e.message || "the sun worker did not start")); }; });
+    const packed = await Promise.race([client.sunHours({ ...inputs, startMs: start, endMs: start + DAY_MS }), dead]);
     return { grid: inputs.grid, result: unpackHours(packed as Float32Array) };
   } finally {
     worker.terminate();
