@@ -1,31 +1,46 @@
-// The example surface's panel (APP-01, APP-03): a sun time bar wired to `ctx.ground.setSun` and a button
-// that arms the probe tool, whose last pick is shown. It is the template for using `ctx.ground`; the Light
-// work (M7) replaces it in place.
-import { onCleanup, Show } from "solid-js";
+// The Light verb's panel (M7, M9, UI guide 5.10, 5.16): the sun bar, the look toggle, Make it real and the photo.
+import { createSignal, onSettled, Show } from "solid-js";
 import * as copy from "../../../hud/copy.ts";
+import { createLookToggle } from "../../../hud/look-toggle.ts";
 import { createTimeBar } from "../../../hud/timebar.ts";
-import { LOW_SUN_DEG } from "../../../render/sun.ts";
 import type { AppContext } from "../../surface.ts";
-import { lastPick } from "./probe.ts";
+import { controllerFor } from "./controllers.ts";
+import { activeProjectId, createApi } from "./env.ts";
+import { MakeItReal } from "./MakeItReal.tsx";
+import { PhotoPanel } from "./PhotoPanel.tsx";
 
 export function Panel(props: { ctx: AppContext }) {
-  const apply = (isoDate: string, minutes: number): void => {
-    const sun = props.ctx.ground.setSun(isoDate, minutes);
-    bar.setNote(sun === null ? copy.timeBarNoSun : sun.altitudeDeg <= 0 ? copy.sunBelowHorizon : sun.altitudeDeg < LOW_SUN_DEG ? copy.sunLow : "");
+  const controller = controllerFor(props.ctx.store);
+  const projectId = activeProjectId();
+  const api = projectId === null ? null : createApi(projectId);
+  let bar!: HTMLDivElement;
+  let toggle!: HTMLDivElement;
+  const [reading, setReading] = createSignal(controller?.reading() ?? null);
+  const [known, setKnown] = createSignal(controller?.placeKnown() ?? false);
+  const note = (): string => {
+    const r = reading();
+    return r?.note === "below" ? copy.sunBelowHorizon : r?.note === "low" ? copy.sunLow : "";
   };
-  const bar = createTimeBar(apply);
-  apply(bar.value().isoDate, bar.value().minutes);
-  onCleanup(() => bar.dispose());
+  onSettled(() => {
+    if (!controller) return;
+    const timeBar = createTimeBar((isoDate, minutes) => controller.setTime(isoDate, minutes));
+    const lookToggle = createLookToggle((look) => controller.setLook(look), props.ctx.store.state.look);
+    bar.append(timeBar.element);
+    toggle.append(lookToggle.element);
+    const stop = controller.subscribe(() => { setReading(controller.reading()); setKnown(controller.placeKnown()); });
+    return () => { stop(); timeBar.dispose(); lookToggle.dispose(); };
+  });
   return (
-    <div class="yard-light">
-      <p class="yard-placeholder">{copy.lightPanelPlaceholder}</p>
-      {bar.element}
-      <button type="button" onClick={() => props.ctx.store.setTool("probe")}>{copy.probeArm}</button>
-      <p class="yard-probe" role="status">
-        <Show when={lastPick()} fallback={copy.probeNone}>
-          {(p) => <output data-east={p().east} data-north={p().north} data-h={p().h}>{copy.probeLabel}: {p().east.toFixed(2)}, {p().north.toFixed(2)}, {p().h.toFixed(2)}</output>}
-        </Show>
-      </p>
+    <div class="light-panel">
+      <div ref={bar} />
+      <Show when={known()} fallback={<p role="status">{copy.sunPlaceUnknown}</p>}>
+        <output data-sun-altitude={reading()?.altitudeDeg.toFixed(1) ?? ""} data-sun-azimuth={reading()?.azimuthDeg.toFixed(1) ?? ""}>
+          {reading() && reading()!.up ? copy.sunAt(reading()!.altitudeDeg.toFixed(1), reading()!.azimuthDeg.toFixed(1)) : ""}
+        </output>
+        <p role="status">{note()}</p>
+      </Show>
+      <div ref={toggle} />
+      <Show when={api} keyed>{(a) => (<><MakeItReal api={a} option="A" /><PhotoPanel api={a} /></>)}</Show>
     </div>
   );
 }

@@ -9,13 +9,13 @@ export interface LookToggle {
 }
 
 /** `apply` resolves when the look is on screen; a rejection puts the checkbox back and says so. */
-export function createLookToggle(apply: (look: Look) => Promise<void>): LookToggle {
+export function createLookToggle(apply: (look: Look) => Promise<void>, initial: Look = "stylized"): LookToggle {
   const element = document.createElement("div");
   element.className = "look-toggle";
   const label = document.createElement("label");
   const box = document.createElement("input");
   box.type = "checkbox";
-  box.checked = false;
+  box.checked = initial === "realistic";
   const text = document.createElement("span");
   text.textContent = copy.lookRealistic;
   const note = document.createElement("small");
