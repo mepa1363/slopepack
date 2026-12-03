@@ -1,7 +1,7 @@
 // Run with: node --test tests/yard/juice.test.ts. Juice: pop, grow-in, sounds, reduced motion (M4-11).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { animatePlacement, durations, growScale, MOTION, popScale, prefersReducedMotion } from "../../src/yard/render/juice.ts";
+import { animateGrowIn, animatePlacement, durations, growScale, MOTION, popScale, prefersReducedMotion } from "../../src/yard/render/juice.ts";
 import { createSfx, SFX_MUTED_KEY, type SfxContext } from "../../src/yard/audio/sfx.ts";
 import { createLoop, type FrameClock } from "../../src/yard/render/loop.ts";
 
@@ -40,7 +40,9 @@ test("full motion: a pop runs for 180 ms and ends at exactly 1", () => {
   const loop = createLoop(() => {}, clock);
   const seen: number[] = [];
   animatePlacement(loop, s => seen.push(s), false);
-  for (let i = 0; i < 20 && clock.pending; i++) clock.tick(16);
+  let elapsed = 0;
+  while (clock.pending && elapsed < 1000) { clock.tick(16); elapsed += 16; }
+  assert.ok(elapsed - 16 >= 180 && elapsed - 16 < 180 + 16, `the pop took ${elapsed - 16} ms after its first frame`);
   assert.equal(seen[seen.length - 1], 1);
   assert.ok(Math.max(...seen) > 1, "it overshoots");
   assert.equal(clock.pending, 0);
@@ -90,4 +92,37 @@ test("the audio context is made only on the first play after unmuting; a missing
   assert.equal(made, 0);
   await sfx.play("place"); // no file for it
   assert.equal(made, 0);
+});
+
+test("a cancelled pop stops writing; a grow-in runs 600 ms from the nursery size to 1", () => {
+  const clock = new FakeClock();
+  const loop = createLoop(() => {}, clock);
+  const seen: number[] = [];
+  const cancel = animatePlacement(loop, s => seen.push(s), false);
+  clock.tick(16);
+  cancel();
+  const n = seen.length;
+  clock.tick(16); clock.tick(16);
+  assert.equal(seen.length, n);
+  const grown: number[] = [];
+  animateGrowIn(loop, s => grown.push(s), 0.2, false);
+  let elapsed = 0;
+  while (clock.pending && elapsed < 2000) { clock.tick(16); elapsed += 16; }
+  assert.ok(elapsed - 16 >= 600 && elapsed - 16 < 600 + 16, `the grow-in took ${elapsed - 16} ms after its first frame`);
+  assert.equal(grown[grown.length - 1], 1);
+  assert.ok(grown[0] >= 0.2);
+});
+
+test("a sound that fails to play is reported, not thrown", async () => {
+  const warned: unknown[] = [];
+  const warn = console.warn;
+  console.warn = (...a: unknown[]) => void warned.push(a);
+  try {
+    const sfx = createSfx({ storage: memory(), makeContext: () => ({ play: async () => { throw new Error("404"); } }), sounds: { place: "x.ogg" } });
+    sfx.setMuted(false);
+    await sfx.play("place");
+    assert.equal(warned.length, 1);
+  } finally {
+    console.warn = warn;
+  }
 });

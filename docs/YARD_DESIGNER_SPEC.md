@@ -139,7 +139,7 @@ Read this section before any code change.
   Releasing commits it as one EditOp.
 - **R-GF2 Feedback within 100 ms** (p95, §9). The ghost moves on the next frame. Heavy work
   goes to a Worker, so the UI never waits on it.
-- **R-GF3 Juice.** A 150 ms ease-out pop on placement and a short "grow-in" for plants.
+- **R-GF3 Juice.** A 180 ms ease-out pop on placement (UI guide §8) and a short "grow-in" for plants.
   Grading shows a soft dust puff and the ground eases to its new level over 250 ms. Each
   verb has one short sound, and a mute toggle is persisted. Idle wind sways plants.
   Everything respects `prefers-reduced-motion`.

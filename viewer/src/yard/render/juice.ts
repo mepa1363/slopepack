@@ -31,14 +31,14 @@ export function prefersReducedMotion(match?: Query): boolean {
 }
 
 /** Run `curve(t)` for `ms` on the loop, ending at t = 1. With 0 ms it sets the end state and asks for one frame. */
-export function animate(loop: FrameLoop, ms: number, curve: (t: number) => void): void {
+export function animate(loop: FrameLoop, ms: number, curve: (t: number) => void): () => void {
   if (ms <= 0) {
     curve(1);
     loop.invalidate();
-    return;
+    return () => {};
   }
   let start: number | null = null;
-  loop.tween(now => {
+  return loop.tween(now => {
     start ??= now;
     const t = Math.min(1, (now - start) / ms);
     curve(t);
@@ -46,6 +46,10 @@ export function animate(loop: FrameLoop, ms: number, curve: (t: number) => void)
   });
 }
 
-/** The pop of a newly placed object: `set` receives the scale each frame. */
-export const animatePlacement = (loop: FrameLoop, set: (scale: number) => void, reduced: boolean): void =>
+/** The pop of a newly placed object: `set` receives the scale each frame. Returns a canceller (undo or delete during the pop). */
+export const animatePlacement = (loop: FrameLoop, set: (scale: number) => void, reduced: boolean): (() => void) =>
   animate(loop, durations(reduced).popMs, t => set(popScale(t)));
+
+/** The grow-in of a new plant, from `nursery` (a share of full size) to 1 over 600 ms. */
+export const animateGrowIn = (loop: FrameLoop, set: (scale: number) => void, nursery: number, reduced: boolean): (() => void) =>
+  animate(loop, durations(reduced).growMs, t => set(growScale(t, nursery)));
