@@ -29,7 +29,7 @@ def test_the_yard_app_mounts_with_six_verbs_a_webgl_canvas_and_the_example_layer
     expect(page.locator(".yard-verb")).to_have_count(6)
     canvas = page.locator("canvas.yard-viewport-canvas")
     expect(canvas).to_have_attribute("data-backend", "webgl2", timeout=30_000)
-    expect(canvas).to_have_attribute("data-layers", "light")
+    expect(canvas).to_have_attribute("data-layers", "light,paint")
     page.wait_for_function(
         "() => Number(document.querySelector('canvas.yard-viewport-canvas').dataset.frames) >= 1"
     )

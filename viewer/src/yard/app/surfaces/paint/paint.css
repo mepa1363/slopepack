@@ -1,0 +1,7 @@
+/* The Paint panel (SURF-paint). Tokens only; scoped to .paint-panel. */
+.paint-panel { display: flex; flex-direction: column; gap: 8px; color: var(--ink); font-family: var(--font-body); }
+.paint-panel .paint-tools, .paint-panel .paint-classes, .paint-panel .paint-radii, .paint-panel .paint-uses { display: flex; flex-wrap: wrap; gap: 6px; }
+.paint-panel button { border: var(--line); border-radius: var(--radius-chip); background: var(--card); color: var(--ink); padding: 6px 10px; font: inherit; cursor: pointer; }
+.paint-panel button[aria-pressed="true"] { background: var(--pine); color: var(--card); }
+.paint-panel button:disabled { opacity: 0.5; cursor: default; }
+.paint-panel .paint-note { color: var(--ink-muted); }

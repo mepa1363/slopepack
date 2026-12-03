@@ -1,0 +1,83 @@
+"""SURF-paint: the Paint verb in the Yard app. Forced WebGL 2 (`?renderer=webgl`).
+
+Strict mode makes a skip fail, so the journey runs against the real ground the app core publishes
+(`ctx.ground`). The yard looks at a lot whose ground is a flat plane.
+"""
+
+import pytest
+from playwright.sync_api import expect
+from tests.studio.test_accessibility import studio  # noqa: F401
+
+pytestmark = pytest.mark.viewer
+
+
+def _open_paint(page, server):
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"{server.origin}/?ui=yard&renderer=webgl")
+    expect(page.locator(".yard-verb")).to_have_count(6)
+    page.keyboard.press("4")
+    expect(page.get_by_role("button", name="Paint")).to_have_attribute("aria-pressed", "true")
+    return errors
+
+
+def _ready(page):
+    expect(page.get_by_text("The ground is still loading.")).to_have_count(0, timeout=30_000)
+
+
+def _square(page, half=70):
+    box = page.locator("canvas.yard-viewport-canvas").bounding_box()
+    cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    corners = [(-half, -half), (half, -half), (half, half), (-half, half), (-half, -half + 2)]
+    page.mouse.move(cx + corners[0][0], cy + corners[0][1])
+    page.mouse.down()
+    for dx, dy in corners[1:]:
+        page.mouse.move(cx + dx, cy + dy, steps=12)
+    page.mouse.up()
+    return cx, cy
+
+
+def test_the_paint_panel_offers_the_pen_and_the_brush(studio):  # noqa: F811
+    page, server, _tmp = studio
+    errors = _open_paint(page, server)
+    expect(page.get_by_role("button", name="Draw a shape")).to_be_visible()
+    expect(page.get_by_role("button", name="Brush")).to_be_visible()
+    expect(page.get_by_text("Nothing painted yet.")).to_be_visible()
+    page.get_by_role("button", name="Brush").click()
+    for name in ("Lawn", "Mulch", "Gravel", "Pavers", "Flagstone", "Bare soil", "0.5 m"):
+        expect(page.get_by_role("button", name=name)).to_be_visible()
+    assert errors == []
+
+
+def test_draw_a_patio_undo_redo_paint_a_lawn_and_find_it_after_a_reload(studio):  # noqa: F811
+    page, server, _tmp = studio
+    errors = _open_paint(page, server)
+    _ready(page)
+    page.get_by_role("button", name="Draw a shape").click()
+    with page.expect_response(lambda r: r.url.endswith("/drawings/preview") and r.status == 200):
+        _square(page)
+    report = page.locator(".correction-report")
+    expect(report).to_be_visible()
+    expect(report.locator(".correction-headline")).not_to_be_empty()
+    expect(report.get_by_text("This can be a patio or lawn.")).to_be_visible()
+    page.get_by_role("button", name="Patio").click()
+    expect(page.get_by_text("On the ground: Pavers.")).to_be_visible()
+    page.keyboard.press("z")
+    expect(page.get_by_text("Nothing painted yet.")).to_be_visible()
+    page.keyboard.press("Shift+Z")
+    expect(page.get_by_text("On the ground: Pavers.")).to_be_visible()
+
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="Brush").click()
+    page.get_by_role("button", name="Lawn").click()
+    page.get_by_role("button", name="2 m").click()
+    box = page.locator("canvas.yard-viewport-canvas").bounding_box()
+    with page.expect_response(lambda r: r.url.endswith("/design/ops") and r.status == 200):
+        page.mouse.click(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.5)
+    expect(page.get_by_text("On the ground: Lawn, Pavers.")).to_be_visible()
+
+    page.reload()
+    expect(page.locator(".yard-verb")).to_have_count(6)
+    page.keyboard.press("4")
+    expect(page.get_by_text("On the ground: Lawn, Pavers.")).to_be_visible()
+    assert errors == []
