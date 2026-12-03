@@ -607,7 +607,9 @@ def run_chat(
         }
         if "batch" in extra:  # a proposal: the batch the client may post, nothing is published
             reply["batch"] = extra.pop("batch")
-        _log(lot, {"at": at, "message": message, **reply})
+        _log(
+            lot, {"at": at, "message": message, **{k: v for k, v in reply.items() if k != "batch"}}
+        )
         return reply
 
     try:
@@ -641,7 +643,7 @@ def run_chat(
         except (object_edits.EditRefused, design_ops.OpRefused) as err:
             bad = [Refusal(code="engine_refused", message=str(err).rstrip("."))]
             return finish("refused", _refused(bad), refusals=bad)
-        oplog.issue(lot, design_ops.validate(proposal))
+        oplog.issue(lot, design_ops.validate(proposal), draft.model_dump(mode="json"))
         text = reply_text(touched, after, option, None, after.options[option])
         note = "Not checked yet: accept it, then run the checks."
         return finish(

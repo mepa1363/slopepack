@@ -34,7 +34,14 @@ export class ChatSession {
   /** The document with the pending change applied, and which ids it adds, changes and removes. */
   ghost(doc: Doc): Ghost | null {
     if (this.pending === null) return null;
-    const next = applyOp(doc, this.pending.batch);
+    let next: Doc;
+    try {
+      next = applyOp(doc, this.pending.batch);
+    } catch {
+      this.pending = null; // the design moved on: the proposal no longer fits
+      this.lastProblem = copy.chatStale;
+      return null;
+    }
     const before = items(doc), after = items(next);
     return {
       doc: next,

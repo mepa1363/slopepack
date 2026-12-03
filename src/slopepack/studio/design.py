@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections.abc import Mapping
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Annotated, Literal
@@ -827,7 +828,7 @@ def post_ops(
     base_cursor: int | None = None,
     *,
     origins: tuple[str, ...] = ("hand",),
-    issued: frozenset[str] = frozenset(),
+    issued: Mapping[str, str] = {},
 ) -> dict:
     """Append design ops to the log and make the result the draft, as revision + 1. All of the
     ops apply or none do. `base_cursor` first drops the ops after it (undo, redo). An op whose
@@ -845,16 +846,19 @@ def post_ops(
     for raw in raw_ops:
         try:
             op = design_ops.validate(raw)
-            if op["origin"] not in origins and oplog.op_digest(op) not in issued:
-                raise StudioError(
-                    "origin", f"This endpoint accepts only {', '.join(origins)} ops.", status=422
-                )
             if op["op_id"] in seen:
                 same = next((o for o in [*kept, *added] if o["op_id"] == op["op_id"]), None)
                 if same is not None and oplog.dumps(same) != oplog.dumps(op):
                     raise StudioError("id_reused", "That op_id was used for a different op.")
                 skipped.append(op["op_id"])
                 continue
+            if op["origin"] not in origins and issued.get(oplog.op_digest(op)) != oplog.digest(doc):
+                raise StudioError(
+                    "origin",
+                    f"This endpoint accepts only {', '.join(origins)} ops, "
+                    "or an op the server proposed for this exact design.",
+                    status=422,
+                )
             doc = design_ops.apply(doc, op)
         except design_ops.OpRefused as err:
             raise StudioError(err.code, str(err)) from err
