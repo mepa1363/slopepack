@@ -1,6 +1,7 @@
 // Plant tools: one tap plants one, a drag plants a hedge, a tap on a planting bed fills it. The mode
 // is chosen in the panel; a press that cannot land on the ground returns false so the camera keeps it.
 import type { Tool } from "../../surface.ts";
+import * as copy from "../../../hud/copy.ts";
 import type { Pt } from "../../../interact/snap.ts";
 import { snapPoint } from "../../../interact/snap.ts";
 import { toAbsolute } from "./ground.ts";
@@ -57,11 +58,11 @@ export const plantTool: Tool = {
       s.growNext = true;
       if (s.ctl.mode() === "single") s.ctl.single(from);
       else if (s.ctl.mode() === "hedge") {
-        if (Math.hypot(to[0] - from[0], to[1] - from[1]) < MIN_HEDGE_M) throw new Error("Drag a longer line for a hedge.");
+        if (Math.hypot(to[0] - from[0], to[1] - from[1]) < MIN_HEDGE_M) throw new Error(copy.hedgeTooShort);
         s.ctl.hedge(from, to);
       } else {
         const bed = ctx.store.state.doc.objects.find((o) => o.kind === "planting" && contains(o.geometry_projected as { coordinates: Pt[][] }, rawFrom ?? from));
-        if (!bed) throw new Error("Tap inside a planting bed.");
+        if (!bed) throw new Error(copy.tapInsideBed);
         s.ctl.fillBed(bed.id);
       }
     } catch (err) { report(err); } finally { s.growNext = false; }
