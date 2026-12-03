@@ -47,7 +47,9 @@ The owner is the first user and a homeowner. This track adds a second path besid
 
 **Unfrozen for this track, and only these items:** the camera and `project_to_pixel` (moved into a non-frozen module), the deck-clearance logic of ADR 0014 (ported to Python checks), the rd-v3 ink interaction (re-implemented, not imported), the parametric object library (issue #107), and structured AI operations (issues #80 and #81). The boundary test holds the FROZEN list; a phase that moves a module out of it edits the list in the same PR and names ADR 0021. The test's ALLOWED_UNFROZEN list is a different thing: modules that look like R&D but are already on the MVP path.
 
-**Still frozen:** image providers and `fal_images`, Blender and path-trace rendering, `object_identity`, private replay, and `scan-workspace` (it applies a free uniform scale, which measured work does not allow). No Pillow. Photogrammetry is a later spike only.
+**Unfrozen in M7 ([ADR 0029](adr/0029-yard-designer-stack-and-budgets.md)):** `image_providers`, `fal_images`, `image_experiments` and `render_controls` (Make it real).
+
+**Still frozen:** Blender and path-trace rendering, `object_identity`, private replay, and `scan-workspace` (it applies a free uniform scale, which measured work does not allow). No Pillow. Photogrammetry is a later spike only.
 
 **Gates** (each is a separate verdict, like the three above):
 

@@ -12,7 +12,7 @@ inside the slopepack package and follows them transitively. It does not detect
 `importlib.import_module` or `__import__`; `src/` uses neither today.
 
 Moving a module between the lists is a deliberate act: edit the list in the same change as the
-code and name ADR 0021.
+code and name ADR 0021 (or ADR 0029 for the M7 image stack).
 """
 
 import ast
@@ -22,7 +22,7 @@ import pytest
 
 SRC = Path(__file__).resolve().parent.parent / "src"
 
-# Frozen R&D modules (docs/MVP.md "Frozen"): image providers, Blender and path-trace renderers,
+# Frozen R&D modules (docs/MVP.md "Frozen"): Blender and path-trace renderers,
 # identity review, and the experimental scene command. Not guarded here, because it lives outside
 # `src/slopepack`: the private-deck replay adapter (research/rd-v3/canvas/private_replay.py).
 # `scan-workspace` is a CLI function (cli.py, steps/package.py), not a module, so an import test
@@ -30,12 +30,8 @@ SRC = Path(__file__).resolve().parent.parent / "src"
 FROZEN = frozenset(
     {
         "slopepack.blender_scene",
-        "slopepack.fal_images",
-        "slopepack.image_experiments",
-        "slopepack.image_providers",
         "slopepack.object_identity",
         "slopepack.render_blender",
-        "slopepack.render_controls",
         "slopepack.render_three",
         "slopepack.scene_glb",
         "slopepack.steps.scene",
@@ -65,9 +61,13 @@ OTHER = frozenset(
         "slopepack.cli",
         "slopepack.design_ops",
         "slopepack.design_ops_models",
+        "slopepack.fal_images",
         "slopepack.field_evidence",
         "slopepack.grading",
+        "slopepack.image_experiments",
+        "slopepack.image_providers",
         "slopepack.paint",
+        "slopepack.render_controls",
         "slopepack.rules",
         "slopepack.sun",
         "slopepack.serve",
@@ -78,7 +78,6 @@ OTHER = frozenset(
 KNOWN_CLI_REACHES = frozenset(
     {
         "slopepack.object_identity",
-        "slopepack.render_controls",
         "slopepack.scene_glb",
         "slopepack.steps.scene",
     }
