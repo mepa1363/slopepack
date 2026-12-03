@@ -220,6 +220,19 @@ export const lookRealistic = "Realistic look";
 export const lookLoading = "Loading the realistic look…";
 export const lookFailed = "The realistic look did not load. Staying with the stylized look.";
 
+// Measure tool (M2-15)
+export const measureTool = "Measure";
+export const measureSecondPoint = "Click a second point";
+export const measureDistance = "Distance across";
+export const measurePointA = "Point A height above the site origin";
+export const measurePointB = "Point B height above the site origin";
+export const measureRise = "Height difference";
+export const measureSlope = "Slope";
+export const measureResult = "Measurement";
+export const measureDistanceMethod = "Straight line between the two points you picked";
+export const measureReadoutFailed = "The measurement readout could not load.";
+export const measureRiseMethod = "Point B minus point A, bilinear on the full-resolution ground; uncertainty is the root sum of the two ends";
+export const measureSlopeMethod = "Rise divided by the straight horizontal distance; uncertainty from the rise";
 // Yard app (APP-01)
 export const appNoProject = "Open a project in Studio first, then come back to the yard.";
 export const appVerbComingSoon = "This part of the yard is not ready yet.";

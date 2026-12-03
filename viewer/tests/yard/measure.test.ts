@@ -80,3 +80,25 @@ test("a non-positive sigma is refused", () => {
   assert.equal(measure(planeTerrain(), { x: 0, y: 0 }, { x: 0, y: 10 }, -0.15).status, "unknown");
   assert.equal(measure(planeTerrain(), { x: 0, y: 0 }, { x: 0, y: 10 }, 0).status, "unknown");
 });
+
+test("per-end sigma: an inferred end carries its own, and the combined sigma is their root sum of squares", () => {
+  const t = planeTerrain();
+  t.status[0] = 2; // the cell under (0, 10) is interpolated
+  const m = measure(t, { x: 0, y: 0 }, { x: 0, y: 10 }, basis => (basis === "inferred" ? 0.5 : 0.15));
+  assert.equal(m.status, "ok");
+  if (m.status !== "ok") return;
+  assert.equal(m.fromBasis, "measured");
+  assert.equal(m.toBasis, "inferred");
+  assert.equal(m.basis, "inferred");
+  assert.equal(m.sigmaFromM, 0.15);
+  assert.equal(m.sigmaToM, 0.5);
+  assert.equal(m.sigmaDeltaHM, Math.sqrt(0.15 ** 2 + 0.5 ** 2));
+});
+
+test("a basis with no recorded sigma is unknown and says which basis", () => {
+  const t = planeTerrain();
+  t.status[0] = 2;
+  const m = measure(t, { x: 0, y: 0 }, { x: 0, y: 10 }, basis => (basis === "inferred" ? null : 0.15));
+  assert.equal(m.status, "unknown");
+  if (m.status === "unknown") assert.match(m.reason, /for inferred cells/);
+});

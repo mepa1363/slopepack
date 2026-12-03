@@ -2,7 +2,7 @@
 // Pure, so the strings are unit-tested; TruthChip.tsx only draws what this returns.
 import * as copy from "./copy.ts";
 import { statusBadge, type Badge, type Status } from "./badges.ts";
-import { areaInt, chipRange, heightSigma, preview, volume } from "./format.ts";
+import { areaInt, chipRange, height2, heightSigma, preview, slopeSigma, volume } from "./format.ts";
 
 export interface ChipQuantity {
   v: number | null;
@@ -10,7 +10,9 @@ export interface ChipQuantity {
   hi?: number | null;
   sigma?: number | null;
   status: Status;
-  unit: "m³" | "m" | "m²";
+  unit: "m³" | "m" | "m²" | "%";
+  /** A length the user picked (no uncertainty to show): "10.00 m", no ±. */
+  exact?: boolean;
   reason?: string;
   prov?: string[];
   method?: string;
@@ -30,7 +32,9 @@ function valueText(q: ChipQuantity): string {
   switch (q.unit) {
     case "m³": return isKnown(q.v) ? `${volume(q.v)} ${chipRange(q.lo, q.hi)}` : volume(null, q.reason);
     case "m²": return areaInt(isKnown(q.v) ? q.v : null, q.reason);
-    case "m": return heightSigma(isKnown(q.v) ? q.v : null, q.sigma, q.reason); // a height always shows ±, or says it is missing
+    case "%": return slopeSigma(isKnown(q.v) ? q.v : null, q.sigma, q.reason);
+    case "m": if (q.exact && isKnown(q.v)) return height2(q.v);
+      return heightSigma(isKnown(q.v) ? q.v : null, q.sigma, q.reason); // a height always shows ±, or says it is missing
   }
 }
 

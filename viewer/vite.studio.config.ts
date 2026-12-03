@@ -20,6 +20,8 @@ export default defineConfig({
             // No group for three/examples/jsm/tsl/display (GTAONode): a group named three-post pulled three's core into a
             // statically imported chunk (M2-14). The dynamic import of render/post.ts splits it on its own.
             // camera-controls, three-mesh-bvh and @three.ez/instanced-mesh get no group on purpose (M2-01) for the same reason.
+            // No group for src/yard/hud/ either: scene3d imports copy.ts, timebar.ts and look-toggle.ts statically, so a group
+            // would drag Solid into the first frame. Solid is reached only through the dynamic entry yard-hud.tsx (M2-15).
             { name: "three", test: /node_modules[\\/]three[\\/]build[\\/]three\.(core|module)\.js$/, priority: 3 },
             { name: "three-webgpu", test: /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl)\.js$/, priority: 2 },
             // M9-01: KTX2Loader and its helpers are excluded from this catch-all on purpose. A group of their own pulled three's core
