@@ -9,12 +9,12 @@ import { height2, heightSigma } from "./format.ts";
 type DraftObject = Doc["objects"][number];
 /** Sizes change the footprint, so they are edited with the edge handles (apply.ts needs both together). */
 const SIZE_PARAMS = ["length_m", "width_m", "diameter_m"];
-export interface PreciseRow { name: string; label: string; value: string; editable: boolean }
+export interface PreciseRow { name: string; label: string; value: string; editable: boolean; /** The unformatted number of an editable row. */ raw?: number }
 export interface EngineValues { floor_level_m?: number | null; sigma_v_m?: number | null }
 
 export function preciseRows(o: DraftObject, engine: EngineValues | undefined): PreciseRow[] {
   const rows: PreciseRow[] = Object.entries(o.params).map(([name, p]): PreciseRow => ({
-    name, label: name, editable: typeof p.value === "number" && !SIZE_PARAMS.includes(name),
+    name, label: name, raw: typeof p.value === "number" ? p.value : undefined, editable: typeof p.value === "number" && !SIZE_PARAMS.includes(name),
     value: typeof p.value === "number" ? height2(p.value) : String(p.value),
   }));
   if (o.kind === "deck") {
@@ -29,7 +29,7 @@ export function preciseRows(o: DraftObject, engine: EngineValues | undefined): P
     { name: "method", label: copy.preciseLabelMethod, value: o.provenance.method, editable: false },
     { name: "acquired", label: copy.preciseLabelDate, value: o.provenance.acquired, editable: false },
     { name: "status", label: copy.preciseLabelStatus, value: o.provenance.status, editable: false },
-    { name: "sigma_v_m", label: copy.preciseLabelSigma, value: sigma == null ? copy.unknown(copy.noReason) : height2(sigma), editable: false },
+    { name: "sigma_v_m", label: copy.preciseLabelSigma, value: sigma == null ? copy.unknown(copy.preciseEngineNotKnown) : height2(sigma), editable: false },
   );
   return rows;
 }

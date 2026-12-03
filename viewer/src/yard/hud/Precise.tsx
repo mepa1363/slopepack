@@ -14,7 +14,7 @@ export function Precise(props: { rows: PreciseRow[]; open: boolean; onToggle: ()
               <dt>{r.label}</dt>
               <dd>
                 {r.editable
-                  ? <input type="number" step="0.05" value={parseFloat(r.value)} aria-label={r.label} onChange={(e) => props.onEdit?.(r.name, e.currentTarget.valueAsNumber)} />
+                  ? <input type="number" step="0.05" value={r.raw} aria-label={r.label} onChange={(e) => { const v = e.currentTarget.valueAsNumber; if (Number.isFinite(v)) props.onEdit?.(r.name, v); }} />
                   : r.value}
               </dd>
             </>
