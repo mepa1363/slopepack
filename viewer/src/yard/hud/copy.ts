@@ -88,3 +88,14 @@ export const wordmark = "slopepack";
 // Height exaggeration (UI guide §3.4): the corner tag while it is on, and the view-menu control.
 export const heightsTag = (factor: number): string | null => (factor === 1 ? null : `heights × ${factor}`);
 export const exaggerationLabel = "Make slopes easier to see";
+
+// Option ribbons (M6-01, UI guide §5.2)
+export const optionMenuLabel = (letter: string): string => `Options for ${letter}`;
+export const optionRename = "Rename";
+export const optionDuplicate = "Duplicate";
+export const optionDelete = "Delete";
+export const optionNoFreeSlot = "There are already three options (A, B and C). Delete one first.";
+export const optionDeleted = (letter: string): string => `Option ${letter} deleted.`;
+export const optionUndoDelete = "Undo";
+export const optionCopyName = (name: string): string => Array.from(`${name} copy`).slice(0, 256).join("");
+export const optionNeedsName = "An option needs a name.";

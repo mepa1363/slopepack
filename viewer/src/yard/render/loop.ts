@@ -12,6 +12,12 @@ export interface FrameLoop {
   invalidate(): void;
   /** Run `step(now)` every frame until it returns false. Returns a canceller. */
   tween(step: (now: number) => boolean): () => void;
+  /** Keep drawing every frame for ambient motion (wind) until IDLE_MS passes with no `input()`. */
+  setAmbient(on: boolean): void;
+  /** The user did something (pointer, wheel, key). Restarts the idle window; wakes ambient motion. */
+  input(): void;
+  /** Milliseconds of drawn-frame time while ambient was on: the clock the wind reads. Frozen when idle. */
+  readonly ambientMs: number;
   readonly frames: number;
   readonly pending: boolean;
   dispose(): void;
@@ -25,6 +31,10 @@ function browserClock(): FrameClock {
   };
 }
 
+/** Ambient motion stops requesting frames after this long without input (spec §8.1, M5-05). */
+export const IDLE_MS = 10_000;
+const MAX_AMBIENT_STEP_MS = 100;
+
 export function createLoop(
   render: (now: number, dt: number) => void,
   clock: FrameClock = browserClock(),
@@ -34,11 +44,14 @@ export function createLoop(
   let last = clock.now();
   let requestedAt = last;
   let disposed = false;
+  let ambient = false;
+  let lastInput = last;
+  let ambientMs = 0;
   const tweens = new Set<(now: number) => boolean>();
 
-  const schedule = (): void => {
+  const schedule = (at: number = clock.now()): void => {
     if (id === null && !disposed) {
-      requestedAt = clock.now();
+      requestedAt = at;
       id = clock.request(frame);
     }
   };
@@ -47,14 +60,34 @@ export function createLoop(
     id = null;
     for (const step of [...tweens]) if (!step(now)) tweens.delete(step);
     // The wait since the frame was asked for, so idle time before a request never counts.
-    render(now, now - Math.max(last, requestedAt));
+    const dt = now - Math.max(last, requestedAt);
+    render(now, dt);
+    // The wind clock moves only while awake (the previous frame was inside the idle window), so a
+    // tween after 10 s idle cannot make plants sway and freeze in a new pose. Clamped so a hidden
+    // tab or an input handler that runs after the frame stamp cannot jump or reverse it.
+    if (ambient && last - lastInput < IDLE_MS) ambientMs += Math.min(Math.max(dt, 0), MAX_AMBIENT_STEP_MS);
     last = now;
     frames++;
-    if (tweens.size > 0) schedule();
+    // A frame that follows on from this one starts at this frame's stamp, not after its render time.
+    if (tweens.size > 0 || (ambient && now - lastInput < IDLE_MS)) schedule(now);
   }
 
   return {
     invalidate: schedule,
+    setAmbient(on) {
+      ambient = on;
+      if (on) {
+        lastInput = clock.now();
+        schedule();
+      }
+    },
+    input() {
+      lastInput = clock.now();
+      if (ambient) schedule();
+    },
+    get ambientMs() {
+      return ambientMs;
+    },
     tween(step) {
       tweens.add(step);
       schedule();
