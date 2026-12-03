@@ -9,8 +9,6 @@ from tests.studio.test_accessibility import studio  # noqa: F401
 
 pytestmark = pytest.mark.viewer
 
-LIGHT_PLACEHOLDER = "Light settings arrive here."
-
 
 def _open_yard(page, server, extra=""):
     errors: list[str] = []
@@ -42,7 +40,7 @@ def test_pressing_5_opens_the_light_surface_panel(studio):  # noqa: F811
     _open_yard(page, server)
     page.keyboard.press("5")
     expect(page.get_by_role("button", name="Light")).to_have_attribute("aria-pressed", "true")
-    expect(page.get_by_text(LIGHT_PLACEHOLDER)).to_be_visible()
+    expect(page.get_by_role("heading", name="Make it real")).to_be_visible()
     page.keyboard.press("1")  # Shape has no surface yet: the honest placeholder
     expect(page.get_by_text("This part of the yard is not ready yet.")).to_be_visible()
 
