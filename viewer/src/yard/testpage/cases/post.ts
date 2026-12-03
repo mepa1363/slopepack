@@ -30,7 +30,7 @@ export async function run({ canvas, adapter, search }: CaseContext): Promise<Cas
   camera.position.set(2, 6, 9);
   camera.lookAt(1.5, 0, 0);
   camera.updateMatrixWorld(true);
-  const post = createPost(adapter.renderer, scene, camera, tier, look);
+  const post = createPost(adapter.renderer, scene, camera, tier, { look });
   if (search.get("settle")) await post.enableRealistic(); // realistic look: TRAA (and SSR on high), compiled on the first render
   camera.position.set(3, 5.5, 8.5); // move after createPost: the pass must follow the real camera
   camera.lookAt(1.2, 0, 0);

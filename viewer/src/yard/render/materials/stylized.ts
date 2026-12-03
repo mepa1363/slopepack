@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { MeshToonNodeMaterial } from "three/webgpu";
 import { fract, positionWorld } from "three/tsl";
 import { getSpec } from "./registry.ts";
+import type { MaterialTier } from "./registry.ts";
 import type { MaterialKind } from "../../catalog/kinds.ts";
 
 let gradient: THREE.DataTexture | null = null;
@@ -18,9 +19,9 @@ function bands(): THREE.DataTexture {
 
 const cache = new Map<string, MeshToonNodeMaterial>();
 
-/** One shared material per (kind, tier). Callers must not mutate or dispose it. */
-export function getMaterial(kind: MaterialKind | (string & {}), tier: "stylized"): MeshToonNodeMaterial {
-  const key = `${tier}:${kind}`;
+/** One shared stylized material per kind (any tier asked for gets it). Callers must not mutate or dispose it. */
+export function getMaterial(kind: MaterialKind | (string & {}), _tier: MaterialTier = "stylized"): MeshToonNodeMaterial {
+  const key = `stylized:${kind}`; // this module only builds the stylized material; the realistic look swaps by kind (render/look.ts)
   let material = cache.get(key);
   if (!material) {
     const spec = getSpec(kind, "stylized");

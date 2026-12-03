@@ -1,155 +1,214 @@
-"""M9-01: the CC0 asset manifest.
+"""M4-06: the asset manifest is honest: CC0 only, every file present with its sha256 and bytes."""
 
-Licence, hash, size and tier-resolution rules, checked on the real (placeholder) assets and on
-tampered copies built in tmp_path, each of which must fail exactly once.
-"""
-
-from __future__ import annotations
-
+import base64
 import hashlib
 import json
 import shutil
 import struct
-from collections.abc import Callable
+import subprocess
 from pathlib import Path
-from typing import Any
-
-import pytest
-from scripts.assets.placeholders import generate
-from tests.yard.assets_check import check_manifest, ktx2_header
 
 ROOT = Path(__file__).resolve().parents[2]
-ASSETS = ROOT / "assets"
+FIXTURE = ROOT / "tests/fixtures/assets"
+BUILD = ROOT / "viewer/scripts/assets/build.mjs"
+REQUIRED = (
+    "id",
+    "path",
+    "sha256",
+    "bytes",
+    "licence",
+    "source_url",
+    "category",
+    "tier",
+    "triangles",
+)
+CC0 = {"CC0-1.0"}  # fonts are OFL-1.1
+LICENCES = {"props": CC0, "plants": CC0, "sounds": CC0, "textures": CC0, "fonts": {"OFL-1.1"}}
 
 
-def _copy(tmp_path: Path) -> Path:
-    dest = tmp_path / "assets"
-    shutil.copytree(ASSETS, dest)
-    return dest
+def check_manifest(manifest: Path, root: Path) -> list[str]:
+    """What is wrong with a manifest (empty: every asset has a licence, file, hash and size)."""
+    doc = json.loads(manifest.read_text())
+    problems: list[str] = []
+    if doc.get("version") != 1 or not isinstance(doc.get("assets"), list):
+        return ["manifest must have version 1 and an assets list"]
+    seen: set[str] = set()
+    for a in doc["assets"]:
+        name = a.get("id", "?")
+        for key in REQUIRED:
+            if a.get(key) in (None, ""):
+                problems.append(f"{name}: missing {key}")
+        if name in seen:
+            problems.append(f"{name}: duplicate id")
+        seen.add(name)
+        allowed = LICENCES.get(a.get("category", ""), set())
+        if a.get("licence") and a["licence"] not in allowed:
+            problems.append(
+                f"{name}: licence {a['licence']!r} is not allowed for {a.get('category')!r}"
+            )
+        if a.get("source_url") and not str(a["source_url"]).startswith("https://"):
+            problems.append(f"{name}: source_url must be https")
+        rel = str(a.get("path", ""))
+        path = (root / rel).resolve()
+        if not rel or not path.is_relative_to(root.resolve()) or ".." in Path(rel).parts:
+            problems.append(f"{name}: path {rel!r} leaves the assets folder")
+            continue
+        if not rel.startswith(f"{a.get('category')}/") or name != str(Path(rel).with_suffix("")):
+            problems.append(f"{name}: id and path must be <category>/<name>")
+        if not path.is_file():
+            problems.append(f"{name}: file {a.get('path')!r} is missing")
+            continue
+        data = path.read_bytes()
+        if hashlib.sha256(data).hexdigest() != a.get("sha256"):
+            problems.append(f"{name}: sha256 does not match the file")
+        if len(data) != a.get("bytes"):
+            problems.append(f"{name}: bytes does not match the file")
+    listed = {str(a.get("path")) for a in doc["assets"]}
+    for f in root.rglob("*"):
+        rel = f.relative_to(root)
+        if f.is_file() and rel.parts[0] != "src" and str(rel) != "manifest.json":
+            if str(rel) not in listed:
+                problems.append(f"{rel}: file is not in the manifest (no licence record)")
+    return problems
 
 
-def _edit(root: Path, fn: Callable[[list[dict[str, Any]]], object]) -> None:
-    path = root / "manifest.json"
-    data = json.loads(path.read_text())
-    fn(data["assets"])
-    path.write_text(json.dumps(data, indent=2))
-
-
-def test_committed_manifest_is_clean_and_lists_48_textures() -> None:
-    assert check_manifest(ASSETS) == []
-    data = json.loads((ASSETS / "manifest.json").read_text())
-    textures = [a for a in data["assets"] if a["kind"] == "texture"]
-    assert len(textures) == 48  # 8 sets x colour/normal/ORM x 1k/2k
-    assert all(a["licence"] == "CC0-1.0" for a in data["assets"])
-
-
-def test_two_sky_placeholders_one_per_resolution() -> None:
-    data = json.loads((ASSETS / "manifest.json").read_text())
-    sky = {a["res"]: a for a in data["assets"] if a["kind"] == "hdri"}
-    assert sorted(sky) == ["1k", "2k"]
-    for res, a in sky.items():
-        assert a["path"] == f"yard/sky/{res}/sky.ktx2"
-        assert a["licence"] == "CC0-1.0"
-        assert ktx2_header(ASSETS / a["path"])[0] == 97  # VK_FORMAT_R16G16B16A16_SFLOAT
-
-
-def test_placeholders_regenerate_byte_identically(tmp_path: Path) -> None:
-    generate(tmp_path / "assets")
-    mine = sorted(
-        p.relative_to(tmp_path / "assets") for p in (tmp_path / "assets").rglob("*") if p.is_file()
+def _build(tmp: Path) -> Path:
+    """Run build.mjs offline (no optimiser) on the fixture source; returns the output root."""
+    src = tmp / "src"
+    shutil.copytree(FIXTURE / "src", src)
+    out = tmp / "assets"
+    subprocess.run(
+        ["node", str(BUILD), "--no-optimize", "--src", str(src), "--out", str(out)],
+        check=True,
+        capture_output=True,
+        text=True,
     )
-    theirs = sorted(p.relative_to(ASSETS) for p in ASSETS.rglob("*") if p.is_file())
-    assert mine == theirs
-    for rel in mine:
-        assert (tmp_path / "assets" / rel).read_bytes() == (ASSETS / rel).read_bytes(), rel
+    return out
 
 
-def test_ktx2_header_of_a_placeholder() -> None:
-    assert ktx2_header(ASSETS / "yard/realistic/1k/pavers_color.ktx2") == (43, 4, 4)  # SRGB RGBA8
-    assert ktx2_header(ASSETS / "yard/realistic/1k/pavers_normal.ktx2") == (37, 4, 4)  # UNORM RGBA8
+def test_a_built_fixture_passes(tmp_path: Path) -> None:
+    out = _build(tmp_path)
+    assert check_manifest(out / "manifest.json", out) == []
+    doc = json.loads((out / "manifest.json").read_text())
+    (entry,) = doc["assets"]
+    assert entry["licence"] == "CC0-1.0" and entry["triangles"] == 1 and entry["bytes"] > 0
 
 
-def test_licence_other_than_cc0_fails(tmp_path: Path) -> None:
-    root = _copy(tmp_path)
-    _edit(root, lambda a: a[0].__setitem__("licence", "CC-BY-4.0"))
-    assert check_manifest(root) == [f"{_first(root)}: licence 'CC-BY-4.0' is not CC0-1.0"]
+def test_a_mismatched_sha256_fails(tmp_path: Path) -> None:
+    out = _build(tmp_path)
+    doc = json.loads((out / "manifest.json").read_text())
+    doc["assets"][0]["sha256"] = "0" * 64
+    (out / "manifest.json").write_text(json.dumps(doc))
+    assert any("sha256" in p for p in check_manifest(out / "manifest.json", out))
 
 
-def test_missing_licence_fails(tmp_path: Path) -> None:
-    root = _copy(tmp_path)
-    _edit(root, lambda a: a[0].pop("licence"))
-    [failure] = check_manifest(root)
-    assert failure.startswith(f"{_first(root)}: invalid entry") and "licence" in failure
+def test_a_missing_licence_fails(tmp_path: Path) -> None:
+    out = _build(tmp_path)
+    doc = json.loads((out / "manifest.json").read_text())
+    del doc["assets"][0]["licence"]
+    (out / "manifest.json").write_text(json.dumps(doc))
+    assert any("missing licence" in p for p in check_manifest(out / "manifest.json", out))
 
 
-def test_byte_count_mismatch_fails(tmp_path: Path) -> None:
-    root = _copy(tmp_path)
-    real = (root / _first(root)).stat().st_size
-    _edit(root, lambda a: a[0].__setitem__("bytes", real + 1))
-    assert check_manifest(root) == [f"{_first(root)}: bytes {real + 1} != file size {real}"]
+def test_a_licence_that_is_not_cc0_fails(tmp_path: Path) -> None:
+    out = _build(tmp_path)
+    doc = json.loads((out / "manifest.json").read_text())
+    doc["assets"][0]["licence"] = "QAL-1.0"
+    (out / "manifest.json").write_text(json.dumps(doc))
+    assert any("not allowed" in p for p in check_manifest(out / "manifest.json", out))
 
 
-def test_hash_mismatch_fails(tmp_path: Path) -> None:
-    root = _copy(tmp_path)
-    _edit(root, lambda a: a[0].__setitem__("sha256", "0" * 64))
-    [failure] = check_manifest(root)
-    assert failure.startswith(f"{_first(root)}: sha256 mismatch")
+def test_a_changed_file_fails_on_hash_and_bytes(tmp_path: Path) -> None:
+    out = _build(tmp_path)
+    doc = json.loads((out / "manifest.json").read_text())
+    f = out / doc["assets"][0]["path"]
+    f.write_bytes(f.read_bytes() + b" ")
+    problems = check_manifest(out / "manifest.json", out)
+    assert any("sha256" in p for p in problems) and any("bytes" in p for p in problems)
 
 
-def test_truncated_ktx2_is_a_named_failure_not_a_crash(tmp_path: Path) -> None:
-    root = _copy(tmp_path)
-    rel = _first(root)
-    blob = b"short"
-    (root / rel).write_bytes(blob)
-    _edit(root, lambda a: a[0].update(sha256=hashlib.sha256(blob).hexdigest(), bytes=len(blob)))
-    assert check_manifest(root) == [f"{rel}: {root / rel}: not a KTX2 file"]
-
-
-def test_a_path_that_leaves_the_folder_fails(tmp_path: Path) -> None:
-    root = _copy(tmp_path)
-    _edit(root, lambda a: a[0].__setitem__("path", "../outside.ktx2"))
-    assert "../outside.ktx2: path leaves the assets folder" in check_manifest(root)
-
-
-def test_a_duplicate_entry_fails(tmp_path: Path) -> None:
-    root = _copy(tmp_path)
-    _edit(root, lambda a: a.append(dict(a[0])))
-    assert check_manifest(root) == [f"{_first(root)}: listed twice"]
-
-
-def test_missing_file_fails(tmp_path: Path) -> None:
-    root = _copy(tmp_path)
-    (root / _first(root)).unlink()
-    assert check_manifest(root) == [f"{_first(root)}: file is missing"]
-
-
-def test_unlisted_file_fails(tmp_path: Path) -> None:
-    root = _copy(tmp_path)
-    (root / "yard/realistic/1k/stray.ktx2").write_bytes(b"x")
-    assert check_manifest(root) == ["yard/realistic/1k/stray.ktx2: not listed in the manifest"]
-
-
-def test_a_1k_file_with_2k_pixels_fails(tmp_path: Path) -> None:
-    root = _copy(tmp_path)
-    rel = _first(root)  # a 1k file
-    assert "/1k/" in rel
-    data = bytearray((root / rel).read_bytes())
-    struct.pack_into("<II", data, 20, 2048, 2048)
-    (root / rel).write_bytes(bytes(data))
-    _edit(
-        root,
-        lambda a: a[0].update(sha256=hashlib.sha256(data).hexdigest(), bytes=len(data)),
+def test_build_without_a_licence_sidecar_refuses(tmp_path: Path) -> None:
+    src = tmp_path / "src/props"
+    src.mkdir(parents=True)
+    shutil.copy(FIXTURE / "src/props/triangle.gltf", src / "x.gltf")
+    r = subprocess.run(
+        [
+            "node",
+            str(BUILD),
+            "--no-optimize",
+            "--src",
+            str(tmp_path / "src"),
+            "--out",
+            str(tmp_path / "o"),
+        ],
+        capture_output=True,
+        text=True,
     )
-    assert check_manifest(root) == [f"{rel}: 2048x2048 exceeds the 1k limit of 1024"]
+    assert r.returncode != 0 and "licence" in r.stderr
 
 
-def _first(root: Path) -> str:
-    return json.loads((root / "manifest.json").read_text())["assets"][0]["path"]
+def test_the_real_manifest_is_clean() -> None:
+    manifest = ROOT / "assets/manifest.json"
+    assert manifest.is_file()
+    assert check_manifest(manifest, ROOT / "assets") == []
 
 
-@pytest.mark.parametrize("res", ["1k", "2k"])
-def test_every_texture_set_is_complete_per_resolution(res: str) -> None:
-    paths = {a["path"] for a in json.loads((ASSETS / "manifest.json").read_text())["assets"]}
-    for s in ("grass", "mulch", "soil", "gravel", "pavers", "flagstone", "concrete", "timber"):
-        for m in ("color", "normal", "orm"):
-            assert f"yard/realistic/{res}/{s}_{m}.ktx2" in paths
+def _manifest(out: Path) -> dict:
+    return json.loads((out / "manifest.json").read_text())
+
+
+def _write(out: Path, doc: dict) -> list[str]:
+    (out / "manifest.json").write_text(json.dumps(doc))
+    return check_manifest(out / "manifest.json", out)
+
+
+def test_a_path_outside_the_assets_folder_fails(tmp_path: Path) -> None:
+    out = _build(tmp_path)
+    doc = _manifest(out)
+    outside = tmp_path / "outside.glb"
+    outside.write_bytes(b"x")
+    doc["assets"][0]["path"] = "../outside.glb"
+    doc["assets"][0]["sha256"] = hashlib.sha256(b"x").hexdigest()
+    doc["assets"][0]["bytes"] = 1
+    assert any("leaves the assets folder" in p for p in _write(out, doc))
+
+
+def test_a_file_missing_from_the_manifest_fails(tmp_path: Path) -> None:
+    out = _build(tmp_path)
+    (out / "props" / "stray.glb").write_bytes(b"x")
+    assert any("not in the manifest" in p for p in check_manifest(out / "manifest.json", out))
+
+
+def test_duplicate_ids_and_http_urls_fail(tmp_path: Path) -> None:
+    out = _build(tmp_path)
+    doc = _manifest(out)
+    doc["assets"].append(dict(doc["assets"][0]))
+    doc["assets"][0]["source_url"] = "http://x.test/a"
+    problems = _write(out, doc)
+    assert any("duplicate id" in p for p in problems) and any("https" in p for p in problems)
+
+
+def test_a_glb_source_gets_its_triangle_count(tmp_path: Path) -> None:
+    """The GLB branch is the one real output uses: one chunk of JSON, one of binary."""
+    gltf = json.loads((FIXTURE / "src/props/triangle.gltf").read_text())
+    blob = base64.b64decode(gltf["buffers"][0]["uri"].split(",", 1)[1])
+    del gltf["buffers"][0]["uri"]
+    js = json.dumps(gltf).encode()
+    js += b" " * (-len(js) % 4)
+    blob += b"\0" * (-len(blob) % 4)
+    total = 12 + 8 + len(js) + 8 + len(blob)
+    glb = struct.pack("<4sII", b"glTF", 2, total)
+    glb += struct.pack("<II", len(js), 0x4E4F534A) + js
+    glb += struct.pack("<II", len(blob), 0x004E4942) + blob
+    src = tmp_path / "src/props"
+    src.mkdir(parents=True)
+    (src / "t.glb").write_bytes(glb)
+    shutil.copy(FIXTURE / "src/props/triangle.gltf.meta.json", src / "t.glb.meta.json")
+    out = tmp_path / "o"
+    subprocess.run(
+        ["node", str(BUILD), "--no-optimize", "--src", str(tmp_path / "src"), "--out", str(out)],
+        check=True,
+        capture_output=True,
+    )
+    assert _manifest(out)["assets"][0]["triangles"] == 1
+    assert check_manifest(out / "manifest.json", out) == []

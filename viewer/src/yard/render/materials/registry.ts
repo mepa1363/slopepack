@@ -56,6 +56,8 @@ const STYLIZED: Record<MaterialKind, Omit<StylizedSpec, "kind" | "tier">> = {
   // The HRDEM context skirt (spec §8.2): darker and desaturated ground. Measured data at a coarser
   // cell, so no estimate hatch. §2.2 has no colour for it: a muted green, an inferred choice.
   skirt: S("#6F7F5E"),
+  // Dig and fill hatch backgrounds (UI guide §2.2); the stripe colours live in render/section-view.ts.
+  dig_hatch: S("#EBD7C2"), fill_hatch: S("#D3E4F1"),
   // Feature material "other": a neutral grey, an inferred choice (§2.2 names none).
   other: S("#B9AE9E"),
 };

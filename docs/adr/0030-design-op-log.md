@@ -42,3 +42,9 @@ one project revision (ADR 0017) and legacy writers that replace the draft whole 
 `tests/studio/test_design_ops_endpoint.py`: two clients with one `expected_revision` (the second gets
 409 with `current`); a new server on the same root returns an equal design; `base_cursor` truncation;
 an atomic refusal; a half-written line; a legacy writer resetting the log.
+
+## Note (M6): issued ops
+
+`.studio/design/issued.json` holds the sha256 of the `chat` batches the server proposed (last 50)
+and nothing else. It is a record to authorize a post, not part of the log or the draft. A missing
+or unreadable file means no chat batch is authorized.

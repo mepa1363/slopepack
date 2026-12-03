@@ -36,6 +36,8 @@ jobs:
         working-directory: viewer
       - run: npm run gen:ops -- --check
         working-directory: viewer
+      - run: npm run gen:thumbs -- --check
+        working-directory: viewer
       - run: npm run build:spatial
         working-directory: viewer
       - run: uv run playwright install --with-deps chromium

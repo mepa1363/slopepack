@@ -85,7 +85,7 @@ test("every texture set a spec names has colour, normal and ORM files at 1k and 
   for (const k of allKinds()) { const s = getSpec(k, "realistic"); if (s.tier === "realistic" && s.maps) used.add(s.maps.set); }
   assert.deepEqual([...used].sort(), [...TEXTURE_SETS].sort());
   for (const set of used) for (const res of ["1k", "2k"]) for (const map of ["color", "normal", "orm"]) {
-    assert.ok(paths.has(`yard/realistic/${res}/${set}_${map}.ktx2`), `${set} ${res} ${map}`);
+    assert.ok(paths.has(`textures/realistic/${res}/${set}_${map}.ktx2`), `${set} ${res} ${map}`);
   }
 });
 

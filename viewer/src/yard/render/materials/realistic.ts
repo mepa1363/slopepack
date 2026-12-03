@@ -10,10 +10,10 @@ import { SET_REFERENCE, getSpec } from "./registry.ts";
 import type { TextureSet } from "./registry.ts";
 import type { MaterialKind } from "../../catalog/kinds.ts";
 
-const FILES = import.meta.glob("../../../../../assets/yard/realistic/**/*.ktx2", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const FILES = import.meta.glob("../../../../../assets/textures/realistic/**/*.ktx2", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 
 export function textureUrl(res: "1k" | "2k", set: TextureSet, map: "color" | "normal" | "orm"): string {
-  const suffix = `/yard/realistic/${res}/${set}_${map}.ktx2`;
+  const suffix = `/textures/realistic/${res}/${set}_${map}.ktx2`;
   const hit = Object.keys(FILES).find(k => k.endsWith(suffix));
   if (!hit) throw new Error(`no texture file for ${set}_${map} at ${res}`);
   return FILES[hit];

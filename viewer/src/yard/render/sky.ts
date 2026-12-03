@@ -5,10 +5,10 @@ import * as THREE from "three";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import type { WebGPURenderer } from "three/webgpu";
 
-const FILES = import.meta.glob("../../../../assets/yard/sky/**/*.ktx2", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const FILES = import.meta.glob("../../../../assets/textures/sky/**/*.ktx2", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 
 export function skyUrl(res: "1k" | "2k"): string {
-  const hit = Object.keys(FILES).find(k => k.endsWith(`/yard/sky/${res}/sky.ktx2`));
+  const hit = Object.keys(FILES).find(k => k.endsWith(`/textures/sky/${res}/sky.ktx2`));
   if (!hit) throw new Error(`no sky file at ${res}`);
   return FILES[hit];
 }
