@@ -539,11 +539,11 @@ export async function renderScene(
   canvas.addEventListener("webglcontextrestored", onContextRestored);
   // M2-15: two-click measure. The maths and state are first-frame code; the TruthChip readout is the lazy yard-hud chunk.
   const demProv = (basis: HeightBasis) => pack.provenance.dem?.[basis];
-  const readoutNode = el("span", "massing-label measure-readout");
+  const readoutNode = el("span", "measure-readout");
   readoutNode.hidden = true;
   labelLayer.append(readoutNode);
   let overlay: THREE.Group | null = null, unmountReadout: (() => void) | null = null, readoutAnchor: THREE.Vector3 | null = null;
-  const clearReadout = () => { unmountReadout?.(); unmountReadout = null; readoutNode.replaceChildren(); readoutNode.className = "massing-label measure-readout"; };
+  const clearReadout = () => { unmountReadout?.(); unmountReadout = null; readoutNode.replaceChildren(); readoutNode.className = "measure-readout"; };
   const tool = createMeasureTool({
     measure: (a, b) => measureGround(site.terrain, a, b, basis => demProv(basis)?.sigma_v_m ?? null),
     onChange: s => {

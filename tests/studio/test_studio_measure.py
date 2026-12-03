@@ -76,7 +76,7 @@ def test_flat_ground_gives_exact_heights_a_zero_rise_and_the_provenance_sigma(st
     )
     for got, want in ((m["aScreen"], px), (m["bScreen"], py)):  # the dots sit under the clicks
         assert abs(got[0] - want[0]) < 1.5 and abs(got[1] - want[1]) < 1.5, (got, want)
-    chips = page.locator(".massing-label.measure-readout .truth-chip")
+    chips = page.locator(".measure-readout .truth-chip")
     expect(chips).to_have_count(5)
     expect(chips.nth(3)).to_contain_text(f"0.00 ± {m['sigmaDeltaHM']:.2f} m")
 
