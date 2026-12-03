@@ -181,18 +181,68 @@ def test_the_option_summary_inputs_do_not_change_when_a_v2_draft_becomes_v3(tmp_
     assert objects.KINDS  # planting beds are still objects
 
 
-def test_the_engine_refuses_stamps_plants_and_paint_it_cannot_check_yet(tmp_path) -> None:
-    ok = design.read_draft(V2).model_dump(mode="json")
+def _stamp_and_brush() -> tuple[dict, dict]:
+    prov = {"source": "studio", "method": "t", "acquired": "2026-12-02",
+            "status": "designed", "sigma_v_m": None}  # fmt: skip
+    ring = [[705002.0, 5659022.0], [705012.0, 5659022.0], [705012.0, 5659030.0],
+            [705002.0, 5659030.0], [705002.0, 5659022.0]]  # fmt: skip
     stamp = {
         "id": "1" * 32, "kind": "terrace", "option": "A",
-        "geometry_projected": V2["features"][0]["geometry_projected"],
-        "params": {"level_m": {"value": 1091.9, "source": "default"}, **EDGES}, "status": "designed",
+        "geometry_projected": {"type": "Polygon", "coordinates": [ring]},
+        "params": {"level_m": {"value": 1000.7, "source": "user-set"},
+                   "edges": {"value": "wwbw", "source": "user-set"},
+                   "batter_ratio": {"value": 2.5, "source": "user-set"}},
+        "status": "designed", "provenance": prov,
+    }  # fmt: skip
+    brush = {
+        "id": "3" * 32, "kind": "concept_brush", "option": "A",
+        "geometry_projected": {"type": "LineString",
+                               "coordinates": [[705003.0, 5659026.0], [705009.0, 5659026.0]]},
+        "params": {"mode": {"value": "raise", "source": "user-set"},
+                   "radius_m": {"value": 1.0, "source": "user-set"},
+                   "strength_m": {"value": 0.3, "source": "user-set"}},
+        "status": "designed", "provenance": prov,
+    }  # fmt: skip
+    return stamp, brush
+
+
+def test_stamps_and_brushes_reach_the_engine_with_their_studio_ids(tmp_path) -> None:
+    stamp, brush = _stamp_and_brush()
+    draft = design.Draft.model_validate(
+        {
+            **design.read_draft(V2).model_dump(mode="json"),
+            "features": [],
+            "objects": [],
+            "stamps": [stamp],
+            "brushes": [brush],
+        }  # fmt: skip
+    )
+    loaded, feature_map = design.write_options(tmp_path / "o.gpkg", draft)
+    assert [(s.id, s.kind) for s in loaded.stamps] == [
+        ("1" * 32, "terrace"),
+        ("3" * 32, "concept_brush"),
+    ]
+    assert loaded.stamps[0].params["edges"]["value"] == "wwbw"
+    assert feature_map == {  # the pad, and one derived wall per `w` edge
+        "1" * 32: "1" * 32, f"{'1' * 32}:e0": "1" * 32,
+        f"{'1' * 32}:e1": "1" * 32, f"{'1' * 32}:e3": "1" * 32, "3" * 32: "3" * 32,
+    }  # fmt: skip
+    again = load_options(tmp_path / "o.gpkg")
+    assert [s.params for s in again.stamps] == [s.params for s in loaded.stamps]
+
+
+def test_the_engine_refuses_plants_and_paint_it_cannot_check_yet(tmp_path) -> None:
+    ok = design.read_draft(V2).model_dump(mode="json")
+    plant = {
+        "id": "2" * 32, "option": "A", "species": "saskatoon", "bed_id": None,
+        "geometry_projected": {"type": "Point", "coordinates": [705041.0, 5659026.0]},
+        "params": {}, "status": "designed",
         "provenance": {"source": "studio", "method": "t", "acquired": "2026-12-02",
                        "status": "designed", "sigma_v_m": None},
     }  # fmt: skip
     with pytest.raises(StudioError, match="not part of the feasibility checks"):
         design.write_options(
-            tmp_path / "o.gpkg", design.Draft.model_validate({**ok, "stamps": [stamp]})
+            tmp_path / "o.gpkg", design.Draft.model_validate({**ok, "plants": [plant]})
         )
 
 

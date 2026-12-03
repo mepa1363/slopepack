@@ -22,7 +22,7 @@ from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
 from slopepack.object_identity import FILENAME as IDENTITY_STORE
 from slopepack.object_identity import identity_snapshot
 from slopepack.observation_schema import FILES as SURFACE_FILES
-from slopepack.options import Options, Terrace, Wall, load_options
+from slopepack.options import Options, Terrace, Wall, load_options, stamp_terraces
 from slopepack.packschema import ExplorationLayout, Origin
 from slopepack.project import Lock, LotPaths, ProjectConfig, hash_files
 from slopepack.provenance import Provenance, RasterProvenance
@@ -268,6 +268,7 @@ def _manual(
     for path in [rules, checks, normalized, stamp]:
         watched[path] = hash_files([path], lot.root)
     terraces = [terrace for terrace in options.terraces if terrace.option == selection]
+    terraces = terraces or stamp_terraces(options.stamps, selection)  # a Shape stamp option
     if not terraces:
         raise ValueError(f"option {selection!r} has no terrace geometry")
     lock = Lock(lot.lock)
