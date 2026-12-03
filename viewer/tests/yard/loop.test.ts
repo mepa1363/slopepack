@@ -166,3 +166,16 @@ test("ambient off: a frame never reschedules itself", () => {
   assert.equal(clock.pending, 0);
   assert.equal(loop.ambientMs, 0);
 });
+
+test("settle(n) draws exactly n more frames after the last invalidate, then idles (M9-02, TRAA convergence)", () => {
+  const clock = new FakeClock();
+  const frames: number[] = [];
+  const loop = createLoop(now => frames.push(now), clock);
+  loop.settle(3);
+  for (let i = 0; i < 10; i++) clock.tick(16);
+  assert.equal(frames.length, 3);
+  assert.equal(loop.pending, false);
+  loop.settle(0); // nothing to settle: no frame
+  clock.tick(16);
+  assert.equal(frames.length, 3);
+});

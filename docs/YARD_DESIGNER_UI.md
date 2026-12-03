@@ -240,6 +240,9 @@ Solid 2 components live in `viewer/src/yard/hud/`. Each reads derived signals fr
 ### 5.5 StageToggles
 - Pill checkboxes over the top-left: "Show how steep" (steepness overlay) and "Show dig and
   fill" (section hatches). Real `<input type="checkbox">` inside a `<label>`.
+- M9-02: one more pill, "Realistic look", unchecked by default (Stylized is the default look). It sits
+  above the time bar in Studio until the HUD shell takes it. While the realistic assets load it shows
+  "Loading the realistic look…"; if they fail it unticks itself and says so.
 
 ### 5.6 CameraSwitch
 - Segmented control: "Look around" (orbit), "From above" (orthographic plan), "Walk".
