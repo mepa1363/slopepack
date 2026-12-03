@@ -43,7 +43,7 @@ def deck_object(oid: str = "d" * 32, option: str = "A") -> dict:
 def test_a_version_1_draft_opens_as_version_2_with_no_objects_and_nothing_else_changed() -> None:
     migrated = migrate_draft_dict(V1)
     assert migrated["version"] == 3 and migrated["objects"] == []  # v1 -> v2 -> v3 (ADR 0029)
-    added = ("version", "objects", "stamps", "plants", "paint", "tombstones")
+    added = ("version", "objects", "stamps", "brushes", "plants", "paint", "tombstones")
     assert {k: v for k, v in migrated.items() if k not in added} == {
         k: v for k, v in V1.items() if k != "version"
     }
