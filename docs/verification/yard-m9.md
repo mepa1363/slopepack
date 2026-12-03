@@ -85,3 +85,29 @@ Then update `assets/manifest.json` (path, sha256, bytes, res, kind, `licence: "C
 Studio first-frame set 291,277 B gzip (budget 308,000; the baseline of current `origin/main` was not measured separately). KTX2 loader chunk 24,135 B gzip, lazy; `basis_transcoder.js` 57 kB raw and `.wasm` 527 kB raw, fetched only for compressed KTX2 files. Frame time, GPU memory and phone behaviour: `unknown` (no device run).
 7. **HDRI choice.** A "puresky" HDRI can still hold a bright sun disc, lighting the scene through `scene.environment` from a direction unrelated to the sun rig and filling shadows. Shadow positions do not move; shadow contrast with the real HDRI is `unknown`. Options when the real file is chosen: `environmentIntensity`, a sky with the sun removed, or a clamp.
 8. **Bundle, for when post is wired into Studio.** `three-post` now also matches `tsl/utils` (TRAA and SSR helpers) so they cannot fall into the first-frame `three` chunk. Studio does not import `post.ts` yet, so TRAA and SSR are not in the 291,277 B figure.
+
+
+## Downloaded sources (measured, not committed)
+
+Owner approved the download on 2026-12-03. CC0 was confirmed on each source page (ambientCG pages say "CC0 license"; the Poly Haven page and its licence page say CC0 1.0). The files total 307 MB and are kept outside the repo. They are JPG (ambientCG) and Radiance HDR (Poly Haven), not KTX2, so converting them needs the `ktx` CLI, which is not yet approved. Nothing under `assets/` has changed: it is still the placeholders. An uncompressed RGBA8 KTX2 of a 2k map is 16 MB, so 24 of them would be far over the 20 MB commit limit.
+
+| file | bytes | sha256 |
+|---|---|---|
+| Bark012_1K-JPG.zip | 10,336,310 | `6e26e4c24fe53cf564909b371afbfc84041d9077f39bf8eb4ae16951df1c4763` |
+| Bark012_2K-JPG.zip | 33,676,387 | `8514e883c1171f64e3190e075dd32ac60599426e5e7d4aa0271c1615ce7549c2` |
+| Concrete034_1K-JPG.zip | 3,657,575 | `5839d284d94ffb8d2a56df742ec522b13dd311c52dbd42b8fd33f0409ceedb81` |
+| Concrete034_2K-JPG.zip | 10,598,720 | `fafd7cd3aee2b703abbb12b7810ef565ab76ac7ea3b1ea9a73b088e423e670b3` |
+| Grass004_1K-JPG.zip | 11,003,149 | `4b63495f459db8481f4d5144e4e9069345c81cf898cc71f2216f5dd3bb344469` |
+| Grass004_2K-JPG.zip | 39,900,302 | `d7d3f08e8bb1e59aed0c3dbb85ea0b46d5308481f89b6a3fd62c0ec9e862245b` |
+| Gravel022_1K-JPG.zip | 10,076,010 | `7049ff2bd4d8f87317c26bbffb8c5621208fbfcc615765038eef92fd227c220f` |
+| Gravel022_2K-JPG.zip | 31,828,286 | `2ed452c2f2f74b8f6c90f80d681c5b01f1007f23c0865962f82cf7964d7d8ff5` |
+| Ground054_1K-JPG.zip | 8,674,949 | `b325ec2f167dce95a0fabc61a2104641288cf20915419578c3efdb46200c563e` |
+| Ground054_2K-JPG.zip | 32,987,812 | `643e7c8689bac041f17c660eff6a5459bfe0535d4466737beb0e64902b23235a` |
+| PavingStones092_1K-JPG.zip | 9,015,156 | `4e2fb75243e38de8c23cc7740f2ef34ff933f30994590b221631b13167feedf5` |
+| PavingStones092_2K-JPG.zip | 32,808,016 | `70abed1eaec67e096c923426ee3d27893c26439879097931400be6bad73d5d8e` |
+| PavingStones130_1K-JPG.zip | 9,135,555 | `94d065307f5389465afd0bbbc0e55ee990838cec24484a892442b027a8dc826c` |
+| PavingStones130_2K-JPG.zip | 34,140,944 | `1585c244e116a7cddecb38f9802159687b69978fa11f0b6d89c0eedb0e00e8f5` |
+| WoodFloor041_1K-JPG.zip | 6,395,278 | `e7364ef32a8db269b2475e76a7e1832eca82bdf6574191cd96b1cdb2b362cdc6` |
+| WoodFloor041_2K-JPG.zip | 23,153,824 | `f80d5875cfd72a2607d1fc2b8a8dc1272f22d4ef1d1111758b2a0727cc58cdae` |
+| sky_1k.hdr | 1,435,119 | `fd94c84997b8a3c353b62c2125a9b44e19509956986a126e472684432a02d798` |
+| sky_2k.hdr | 5,451,493 | `5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198` |
