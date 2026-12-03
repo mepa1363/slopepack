@@ -46,8 +46,9 @@ def test_pressing_5_opens_the_light_surface_panel(studio):  # noqa: F811
     page.keyboard.press("5")
     expect(page.get_by_role("button", name="Light")).to_have_attribute("aria-pressed", "true")
     expect(page.get_by_role("heading", name="Make it real")).to_be_visible()
-    page.keyboard.press("1")  # Shape has no surface yet: the honest placeholder
-    expect(page.get_by_text("This part of the yard is not ready yet.")).to_be_visible()
+    page.keyboard.press("1")  # Shape has its own panel now (M3-11b)
+    expect(page.get_by_role("button", name="Shape")).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_text("Add an option to start shaping.")).to_be_visible()
 
 
 def test_without_ui_yard_studio_is_the_contractor_ui_and_never_loads_the_app(studio):  # noqa: F811
