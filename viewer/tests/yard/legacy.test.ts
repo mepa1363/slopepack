@@ -19,12 +19,26 @@ test("an estimate's hatch survives the move to node materials", () => {
   assert.equal(m.opacity, 0.6);
 });
 
-test("a solid material is left alone", () => {
-  const solid = new THREE.MeshLambertMaterial({ color: 0x336699 });
+test("a solid Lambert material becomes a banded node material with the same colour, side and opacity", () => {
+  const solid = new THREE.MeshLambertMaterial({ color: 0x336699, side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), solid);
   const group = new THREE.Group().add(mesh);
   upgradeLegacy(group);
-  assert.equal(mesh.material, solid);
+  const m = mesh.material as unknown as THREE.MeshToonMaterial;
+  assert.equal(isNode(m), true);
+  assert.equal((m as unknown as { isMeshToonNodeMaterial?: boolean }).isMeshToonNodeMaterial, true);
+  assert.equal(m.color.getHex(), 0x336699);
+  assert.equal(m.side, THREE.DoubleSide);
+  assert.equal(m.transparent, false);
+  assert.ok(m.gradientMap, "banded: a 3-step gradient map");
+  assert.equal((m.gradientMap!.image as { width: number }).width, 3);
+});
+
+test("materials that are not Lambert (lines, basic overlays) are left alone", () => {
+  const basic = new THREE.MeshBasicMaterial({ color: 0xff2d55 });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1), basic);
+  upgradeLegacy(new THREE.Group().add(mesh));
+  assert.equal(mesh.material, basic);
 });
 
 test("sized points become instanced sprites with the same count and parent", () => {

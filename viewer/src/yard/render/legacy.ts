@@ -1,28 +1,35 @@
-// Temporary bridge (deleted when M2-03 ports massing): WebGPURenderer ignores `onBeforeCompile`
+// Bridge (until massing and objects build their materials through the registry): WebGPURenderer ignores `onBeforeCompile`
 // and draws every point 1 px wide, so two things the Studio scene relies on are rebuilt here as
 // node materials after the scene is assembled. Kept out of massing.ts so the initial chunk
 // never imports three/webgpu.
 import * as THREE from "three";
 import { InstancedBufferAttribute } from "three";
-import { MeshLambertNodeMaterial, PointsNodeMaterial, Sprite } from "three/webgpu";
+import { MeshToonNodeMaterial, PointsNodeMaterial, Sprite } from "three/webgpu";
+import { bandGradient } from "./bands.ts";
 import { float, fract, instancedBufferAttribute, positionWorld } from "three/tsl";
 
-/** Same rule as the old GLSL: the estimate is cut away where fract((x+y+z)*1.6) > 0.62. */
-function hatched(source: THREE.MeshLambertMaterial): MeshLambertNodeMaterial {
-  const material = new MeshLambertNodeMaterial({
+/**
+ * Studio's meshes are plain Lambert materials (massing, objects). They are drawn banded (3 steps, no
+ * smooth shading, UI guide §3.1) with the colour, opacity and side they were built with. An estimate's
+ * hatch is the same rule as the old GLSL: cut away where fract((x+y+z)*1.6) > 0.62.
+ */
+function banded(source: THREE.MeshLambertMaterial): MeshToonNodeMaterial {
+  const material = new MeshToonNodeMaterial({
     color: source.color, opacity: source.opacity, transparent: source.transparent,
-    side: source.side, depthWrite: source.depthWrite,
+    side: source.side, depthWrite: source.depthWrite, gradientMap: bandGradient(),
   });
-  material.maskNode = fract(positionWorld.x.add(positionWorld.y).add(positionWorld.z).mul(1.6)).lessThanEqual(0.62);
-  material.userData.hatch = true;
+  if (source.userData.hatch) {
+    material.maskNode = fract(positionWorld.x.add(positionWorld.y).add(positionWorld.z).mul(1.6)).lessThanEqual(0.62);
+    material.userData.hatch = true;
+  }
   return material;
 }
 
 const isNodeMaterial = (m: THREE.Material): boolean => (m as { isNodeMaterial?: boolean }).isNodeMaterial === true;
 
 function upgradeMaterial(material: THREE.Material): THREE.Material {
-  if (!material.userData.hatch || isNodeMaterial(material)) return material;
-  const next = hatched(material as THREE.MeshLambertMaterial);
+  if (isNodeMaterial(material) || !(material as THREE.MeshLambertMaterial).isMeshLambertMaterial) return material;
+  const next = banded(material as THREE.MeshLambertMaterial);
   material.dispose();
   return next;
 }

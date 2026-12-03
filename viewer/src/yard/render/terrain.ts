@@ -4,7 +4,8 @@
 // source cell, never an interpolated one). Numbers never come from this mesh: they come from the
 // full-resolution Terrain, and picking uses the CPU mirror in interact/raycast.ts.
 import * as THREE from "three";
-import { MeshLambertNodeMaterial } from "three/webgpu";
+import { MeshToonNodeMaterial } from "three/webgpu";
+import { bandGradient } from "./bands.ts";
 import { attribute, float, ivec2, positionLocal, textureLoad, vec3 } from "three/tsl";
 import type { Terrain } from "../../pack.ts";
 import { slopeColor } from "../../scene.ts";
@@ -101,7 +102,7 @@ export function buildGpuTerrain(t: Terrain, capPerSide: number): GpuTerrain {
     overlay.needsUpdate = true;
   };
 
-  const material = new MeshLambertNodeMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const material = new MeshToonNodeMaterial({ vertexColors: true, side: THREE.DoubleSide, gradientMap: bandGradient() });
   const height = textureLoad(heights, ivec2(attribute("texel", "vec2"))).r;
   material.positionNode = vec3(positionLocal.x, height, positionLocal.z);
   // Where the overlay has alpha the base colour goes to black and the overlay colour is emitted: it is not shaded.
