@@ -37,7 +37,7 @@ def test_realistic_high_adds_ssr() -> None:
 
 
 def test_shadow_edges_are_the_same_with_either_ground_material() -> None:
-    """The ground material is the look's visible part in this fixture; the light is the same object."""
+    """The ground material is the look's visible part here; the light is the same object."""
     edges = {
         look: run_case("shadow", query=f"look={look}", viewport=(720, 720))["edges"]
         for look in ("stylized", "realistic")
