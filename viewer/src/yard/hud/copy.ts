@@ -89,6 +89,6 @@ export const wordmark = "slopepack";
 export const historyLabel = "History";
 export const historyDot = (n: number, who: string, applied: boolean): string => `Change ${n}, ${who}${applied ? "" : ", undone"}`;
 export const historyWho = (origin: string): string =>
-  ({ hand: "by you", chat: "from chat", template: "from a starter idea", migration: "from an older version" })[origin] ?? origin;
+  ({ hand: "by you", chat: "from chat", template: "from a starter idea", migration: "from an older version" })[origin] ?? "from an unknown source";
 export const historyStart = "Start";
 export const historyScrub = "Show the design after this many changes";

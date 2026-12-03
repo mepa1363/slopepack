@@ -22,6 +22,7 @@ export function HistoryStrip(props: { dots: Dot[]; cursor: number; onPreview?: (
         )}</For>
       </ol>
       <input type="range" min="0" max={props.dots.length} step="1" value={props.cursor} aria-label={copy.historyScrub}
+        aria-valuetext={props.cursor === 0 ? copy.historyStart : copy.historyDot(props.cursor, copy.historyWho(props.dots[props.cursor - 1]?.origin ?? "hand"), true)}
         onInput={(e) => props.onPreview?.(Number(e.currentTarget.value))} onChange={(e) => props.onCommit?.(Number(e.currentTarget.value))} />
     </div>
   );
