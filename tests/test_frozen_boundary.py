@@ -45,6 +45,10 @@ FROZEN = frozenset(
 # `slopepack.camera` that scene_contract re-exports (P5); add it here when it exists.
 ALLOWED_UNFROZEN = frozenset(
     {
+        "slopepack.fal_images",
+        "slopepack.image_experiments",
+        "slopepack.image_providers",
+        "slopepack.render_controls",
         "slopepack.scene_contract",
         "slopepack.scene_geometry",
         "slopepack.spatial_integrity",
@@ -54,21 +58,16 @@ ALLOWED_UNFROZEN = frozenset(
 # Neither frozen nor on a Studio/step path, and listed on purpose so a new module cannot slip in
 # unclassified: the CLI entry point (a known exception, see the docstring), the supported `field`
 # command's module (reached only through cli.py and frozen modules), and the rules data package
-# (read by file path, not imported). The M7 image stack (ADR 0029) sits here until Studio
-# imports it.
+# (read by file path, not imported).
 OTHER = frozenset(
     {
         "slopepack.canonical",
         "slopepack.cli",
         "slopepack.design_ops",
         "slopepack.design_ops_models",
-        "slopepack.fal_images",
         "slopepack.field_evidence",
         "slopepack.grading",
-        "slopepack.image_experiments",
-        "slopepack.image_providers",
         "slopepack.paint",
-        "slopepack.render_controls",
         "slopepack.rules",
         "slopepack.sun",
         "slopepack.serve",

@@ -87,7 +87,7 @@ class Viewport {
   layerPanel() {
     const designedFences = (this.ctx.draft?.draft.objects ?? []).filter(o => o.kind === "fence").length;
     const fenceState = fenceLayerState(this.pack.structures, designedFences);
-    return el("div", "layer-options", ...layers.filter(([key]) => this.pack.structures || !structureLayers.includes(key)).map(([key, name]) => {
+    return el("div", "layer-options", ...layers.filter(([key]) => key === "scan" ? !!this.pack.fitted_scan : this.pack.structures || !structureLayers.includes(key)).map(([key, name]) => {
       if (key === "fences" && fenceState.disabled) {
         // Nothing to show: the toggle is off and disabled, and says what to do instead.
         const box = toggle(name, false, undefined, true);
