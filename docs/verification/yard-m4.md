@@ -36,19 +36,23 @@ Not built: M4-04 TS builders for fence, pergola, fire pit and the new kinds (nee
 - Viewer node tests on each open branch pass after merging `main` (375 to 409, depending on branch); `tsc --noEmit`, `ruff format --check .` and the HUD copy, layering, node coverage and bundle budget guards pass. The full strict pytest suite was not run end to end (45+ min); CI is the check.
 - Bundle: no new viewer chunk reaches an entry yet (nothing is mounted).
 
-## Assets for the owner to OK (nothing downloaded)
+## Assets (approved by the owner 2026-12-03; in PR #279)
 
-The pipeline, schema and tests use a one-triangle fixture. To fill the catalogue, the owner must approve downloading these. Exact sizes are `unknown` until a download is approved; the pages show none.
+The owner downloaded the four Kenney zips by hand (kenney.nl refuses scripted downloads with 403; no workaround was tried). Licence checked from each kit's bundled `License.txt`: all four are CC0 (Furniture Kit 2.0, Nature Kit 2.1, Interface Sounds 1.0, Impact Sounds 1.0).
 
-| Asset | Source | Licence as stated on the page | Use |
+| Asset | From | Bytes | Use |
 |---|---|---|---|
-| Kenney Furniture Kit | https://kenney.nl/assets/furniture-kit | CC0 | bench, table set, lounger (unconfirmed) |
-| Kenney Nature Kit | https://kenney.nl/assets/nature-kit | CC0 | rocks, stumps, props |
-| Kenney Interface Sounds | https://kenney.nl/assets/interface-sounds | CC0 | pop, click |
-| Kenney Impact Sounds | https://kenney.nl/assets/impact-sounds | CC0 | place, thud |
-| `@dgreenheck/ez-tree` (build time only) | https://github.com/dgreenheck/ez-tree | MIT (code; bundled textures need a licence check) | tree bake (M4-07b) |
+| props/bench | Furniture Kit | 10,756 | bench |
+| props/tableRound | Furniture Kit | 6,444 | table set |
+| props/chairRounded | Furniture Kit | 17,156 | table set chair |
+| props/loungeChairRelax | Furniture Kit | 13,904 | lounger (nearest match) |
+| props/campfire_stones | Nature Kit | 17,344 | fire pit |
+| sounds/drop_001, pluck_001, confirmation_001 | Interface Sounds | 5,859 / 6,317 / 8,968 | place, plant, shape |
+| sounds/impactSoft_heavy_000 | Impact Sounds | 6,570 | build |
 
-Caveats: a BBQ and a lounger are not confirmed in any of these. Quaternius packs show a CC0 badge but their own licence text differs; do not use them without a decision. Spec §9.3 says CC0 only.
+Total committed: about 0.1 MB of output (plus the same again as sources under `assets/src/`). sha256 and bytes are in `assets/manifest.json`, checked by `tests/yard/test_assets_manifest.py`. Models are copied as downloaded: no Meshopt or KTX2 pass (no tool was installed; they are 7 to 17 KB each).
+
+Not done: no BBQ exists in the kits (campfire stones used for the fire pit; BBQ stays unbuilt); `@dgreenheck/ez-tree` was not fetched (the bake needs gltf-transform and the KTX tool, which were not approved); Quaternius not used. The meshes are not yet used by any scene code (no shell).
 
 ## Open decisions for the owner
 
