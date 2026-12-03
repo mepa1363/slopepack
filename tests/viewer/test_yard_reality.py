@@ -81,3 +81,17 @@ def test_the_fixture_uses_scan_fits_rotation_convention() -> None:
     expected = np.array(data["surveyed"]) - data["origin"]
     expected[:, 2] -= data["delta_z_m"]
     assert np.allclose(placed, expected, atol=1e-9)
+
+
+def test_reality_build_is_inside_its_own_budget() -> None:
+    """ADR 0029 D17: page 150,000 B, Spark chunk 1,050,000 B gzip (measured + 10 %)."""
+    import gzip
+
+    assets = ROOT / "viewer" / "reality-dist" / "assets"
+    if not assets.is_dir():
+        pytest.skip("viewer/reality-dist is not built (npm run build:reality)")
+    sizes = {f.name: len(gzip.compress(f.read_bytes(), 9)) for f in assets.glob("*.js")}
+    spark = {k: v for k, v in sizes.items() if k.startswith("spark-backend")}
+    page = {k: v for k, v in sizes.items() if not k.startswith("spark-backend")}
+    assert spark and all(v <= 1_050_000 for v in spark.values()), spark
+    assert page and all(v <= 150_000 for v in page.values()), page
