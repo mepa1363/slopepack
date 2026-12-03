@@ -73,3 +73,9 @@
   .yard-verb .badge { width: 48px; height: 48px; }
   .yard-viewport { height: min(60vh, 520px); }
 }
+
+/* History strip (M6-05) */
+.yard-history { display: grid; gap: 4px; }
+.yard-history .dots { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.yard-history .undone { opacity: 0.4; }
+.yard-history input[type="range"] { width: 100%; min-height: 44px; }
