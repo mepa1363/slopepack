@@ -18,6 +18,10 @@ import { createRenderer, rendererChoice, type RenderAdapter } from "../yard/rend
 import { createRecovery } from "./recovery";
 import { LAPTOP_DPR, PHONE_DPR, TIERS, chooseTier, createDprController } from "../yard/render/tiers";
 import { buildGpuTerrain } from "../yard/render/terrain";
+import { LOW_SUN_DEG, aimLight, localToUtc, sunDirection, toThreeDirection } from "../yard/render/sun";
+import { utm11nToLatLon } from "../yard/render/utm";
+import { createTimeBar } from "../yard/hud/timebar";
+import * as copy from "../yard/hud/copy";
 import type { GroundMirror, pickGround as PickGround } from "../yard/interact/raycast";
 import { upgradeLegacy } from "../yard/render/legacy";
 import { Sprite } from "three/webgpu";
@@ -133,6 +137,44 @@ export async function renderScene(
     console.error("ground picking is unavailable", error);
     canvas.dataset.ground = "failed";
   });
+  // M2-05: the sun for the lot's own latitude and longitude, from the pack origin (EPSG:2955), with one
+  // shadow map fitted to the parcel. Another coordinate system means no sun, said in words, never a guess.
+  const sunLight = built.scene.children.find((c): c is THREE.DirectionalLight => c instanceof THREE.DirectionalLight);
+  const SUN_INTENSITY = sunLight?.intensity ?? 1.4;
+  const sunOk = pack.origin.crs === "EPSG:2955" && sunLight !== undefined;
+  let timeBar: ReturnType<typeof createTimeBar> | null = null;
+  let applyInitialSun: () => void = () => {};
+  if (sunOk) {
+    const place = utm11nToLatLon(pack.origin.e, pack.origin.n);
+    const parcel = new THREE.Box3().setFromObject(built.scene);
+    parcel.expandByVector(new THREE.Vector3(0, 8, 0)); // room for things that stand on the ground
+    adapter.renderer.shadowMap.enabled = true;
+    gpuTerrain.mesh.receiveShadow = true;
+    // Solid lit things cast shadows (house, objects); translucent overlays, handles and markers do not.
+    built.scene.traverse(o => {
+      if (!(o instanceof THREE.Mesh) || o === gpuTerrain.mesh) return;
+      const solid = o.material instanceof THREE.MeshLambertMaterial && !o.material.transparent;
+      o.castShadow = solid;
+      o.receiveShadow = solid;
+    });
+    const setSun = (isoDate: string, minutes: number) => {
+      const when = localToUtc(isoDate, Math.floor(minutes / 60), minutes % 60);
+      const direction = sunDirection(when, place.latitude, place.longitude);
+      canvas.dataset.sunAltitude = direction.altitudeDeg.toFixed(1);
+      // Intensity, not `visible`: a changed light count recompiles every material (a hitch on phones).
+      const up = direction.altitudeDeg > 0;
+      sunLight!.intensity = up ? SUN_INTENSITY : 0;
+      if (up) aimLight(sunLight!, parcel, toThreeDirection(direction), TIERS[tier].shadowMap);
+      timeBar?.setNote(!up ? copy.sunBelowHorizon : direction.altitudeDeg < LOW_SUN_DEG ? copy.sunLow : "");
+      render();
+    };
+    timeBar = createTimeBar(setSun);
+    container.append(timeBar.element);
+    const first = timeBar.value();
+    applyInitialSun = () => setSun(first.isoDate, first.minutes); // after `render` exists
+  } else {
+    container.append(el("p", "time-bar-note", copy.timeBarNoSun));
+  }
   const dprRange = phone ? PHONE_DPR : LAPTOP_DPR;
   // Never above the display's own ratio: more is supersampling nobody asked for.
   const dprMax = Math.max(dprRange.min, Math.min(devicePixelRatio, dprRange.max));
@@ -187,6 +229,7 @@ export async function renderScene(
   };
   const loop = createLoop(drawFrame);
   const render = () => loop.invalidate();
+  applyInitialSun();
   const position = (north: boolean) => {
     controls.target.copy(built.center);
     camera.position.copy(built.center).addScaledVector(
@@ -229,6 +272,7 @@ export async function renderScene(
       const stale = adapter;
       adapter = fresh;
       canvas.dataset.backend = fresh.backend;
+      if (sunOk) fresh.renderer.shadowMap.enabled = true; // a recovered renderer keeps its shadows
       watch(fresh);
       void perf?.rebind(fresh.renderer);
       void stale.dispose({ releaseContext: false });
@@ -399,6 +443,7 @@ export async function renderScene(
   });
   return { fit: () => position(false), north: () => position(true), dispose: () => {
     disposed = true;
+    timeBar?.dispose();
     gpuTerrain.dispose(); // the cached ground mirror belongs to the terrain, not to this scene
     window.removeEventListener("keydown", escape);
     clearGhost();

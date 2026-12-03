@@ -69,6 +69,7 @@ OTHER = frozenset(
         "slopepack.grading",
         "slopepack.paint",
         "slopepack.rules",
+        "slopepack.sun",
         "slopepack.serve",
     }
 )
