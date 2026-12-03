@@ -80,3 +80,14 @@ A fixture reply with `width_m: 7.3` where 7.3 is in neither the user text nor th
 table must fail with `ungrounded_number`. A fixture reply with an unknown operation or an
 extra field must be rejected. A test asserts the outbound payload contains none of the
 fields listed as not sent.
+
+## Amendment (M6-04): proposals and accept
+
+`POST /chat` with `propose: true` runs the same read, grounding and compile steps, applies the
+batch to a copy to prove it is valid, and returns it as `outcome: "proposed"` with the `batch`.
+It publishes nothing: the revision, the log and the draft are unchanged. The server records the
+hash of the batch (`.studio/design/issued.json`, last 50). `POST /design/ops` accepts a `chat`
+origin only for a batch whose hash was issued, so the client cannot post a chat op the model
+never emitted, and a batch edited after it was issued is refused. Accept posts that one batch
+(one `batch` in the log, `origin: "chat"`); Reject posts nothing. An accepted batch leaves the
+checks stale; the proposal text says "Not checked yet". The apply-at-once path of P4 is unchanged.

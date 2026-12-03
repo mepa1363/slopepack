@@ -8,7 +8,7 @@ import {
   buildObjects, CLICK_DRAG_M, headingToward, objectCentre, rotatePointsAbout, translatePoints,
   type LocalObject, type ObjectScene,
 } from "./objects3d.ts";
-import { addSample } from "./drawing.ts";
+import { createInk } from "./drawing.ts";
 import { buildOptionGroups, buildScene, toThree } from "../scene";
 import type { Site, Slot } from "./types";
 import type { Visibility, Layer } from "./spatial";
@@ -476,12 +476,9 @@ export async function renderScene(
   };
   const draw = objectScene?.draw;
   if (draw) { reviewLine(draw.raw, false, 0x2f3b45); reviewLine(draw.cleaned, draw.closed, 0xe8590c); }
-  let ink: { points: Point[]; misses: number } | null = null;
-  const sample = (e: MouseEvent) => {
-    if (!ink) return;
-    const p = terrainAt(e);
-    if (p) addSample(ink.points, p); else ink.misses++;
-    drawGhost(ink.points.length > 1 ? ink.points : [...ink.points, ...ink.points], false, true);
+  const ink = createInk<PointerEvent>(terrainAt);
+  const showInk = () => {
+    drawGhost(ink.points.length > 1 ? [...ink.points] : [...ink.points, ...ink.points], false, true);
     render();
   };
   type Drag = { mode: "move" | "rotate" | "fence"; object?: LocalObject; start: Point; offset: Point; current: Point };
@@ -516,11 +513,10 @@ export async function renderScene(
     suppressClick = false;
     if (!objectScene) return;
     if (draw?.active) {
-      if (ink || !e.isPrimary) return; // a second finger (a pinch) must not restart the stroke
-      ink = { points: [], misses: 0 };
+      if (!ink.down(e)) return; // a second finger (a pinch) must not restart the stroke
       setControlsEnabled(false);
       canvas.setPointerCapture(e.pointerId);
-      sample(e);
+      showInk();
       return;
     }
     const p = terrainAt(e);
@@ -536,17 +532,17 @@ export async function renderScene(
     }
     if (drag) { setControlsEnabled(false); canvas.setPointerCapture(e.pointerId); }
   });
-  const endInk = () => { ink = null; setControlsEnabled(true); clearGhost(); render(); };
+  const endInk = () => { ink.cancel(); setControlsEnabled(true); clearGhost(); render(); };
   canvas.addEventListener("pointermove", e => {
-    if (ink) { if (e.isPrimary) sample(e); return; }
+    if (ink.active) { if (e.isPrimary) { ink.move(e); showInk(); } return; }
     if (!drag) return;
     const p = terrainAt(e);
     if (p) { drag.current = p; updateGhost(drag); }
   });
   canvas.addEventListener("pointerup", e => {
-    if (ink && draw) {
-      sample(e);
-      const done = ink;
+    if (ink.active && draw) {
+      const done = ink.up(e);
+      if (!done) return; // a second finger lifting: the stroke goes on
       suppressClick = true;
       endInk();
       draw.onStroke(done.points, done.misses);
@@ -564,11 +560,11 @@ export async function renderScene(
     else objectScene.onRotate(d.object!.id, headingToward(objectCentre(d.object!), p));
   });
   canvas.addEventListener("pointercancel", () => {
-    if (ink) { suppressClick = true; endInk(); }
+    if (ink.active) { suppressClick = true; endInk(); }
     if (drag) { suppressClick = true; endDrag(); }
   });
   const escape = (e: KeyboardEvent) => {
-    if (e.key === "Escape" && ink) endInk();
+    if (e.key === "Escape" && ink.active) endInk();
     if (e.key === "Escape" && drag) endDrag();
   };
   window.addEventListener("keydown", escape);
