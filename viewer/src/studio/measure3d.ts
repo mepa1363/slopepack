@@ -1,6 +1,6 @@
 // M2-15: the Studio measure tool's state (two clicks, then a result) and its on-ground markers.
 // No Solid here: this is first-frame code. The readout (Solid, TruthChip) is the lazy yard-hud chunk.
-import { BufferGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial, Points, PointsMaterial, Vector3 } from "three";
+import { BufferGeometry, Float32BufferAttribute, Group, Line, LineBasicMaterial, Points, PointsMaterial, Sprite, Vector3 } from "three";
 import type { Measurement, Pt } from "../yard/interact/measure.ts";
 
 export interface GroundHit { x: number; y: number; h: number }
@@ -50,8 +50,9 @@ export function buildMeasureOverlay(a: GroundHit, b: GroundHit | null): Group {
 }
 
 export function disposeOverlay(group: Group): void {
-  for (const child of group.children) {
-    if (child instanceof Points || child instanceof Line) { child.geometry.dispose(); (child.material as { dispose(): void }).dispose(); }
-  }
+  group.traverse(o => {
+    if (o instanceof Sprite) { o.material.dispose(); return; } // its geometry is shared
+    if (o instanceof Points || o instanceof Line) { o.geometry.dispose(); (o.material as { dispose(): void }).dispose(); }
+  });
   group.removeFromParent();
 }

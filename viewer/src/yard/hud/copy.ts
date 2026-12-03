@@ -231,3 +231,5 @@ export const measureSlope = "Slope";
 export const measureResult = "Measurement";
 export const measureDistanceMethod = "Straight line between the two points you picked";
 export const measureReadoutFailed = "The measurement readout could not load.";
+export const measureRiseMethod = "Point B minus point A, bilinear on the full-resolution ground; uncertainty is the root sum of the two ends";
+export const measureSlopeMethod = "Rise divided by the straight horizontal distance; uncertainty from the rise";

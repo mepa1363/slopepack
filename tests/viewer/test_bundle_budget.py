@@ -156,9 +156,9 @@ def test_studio_build_is_inside_its_budgets() -> None:
     ]
     assert not solid_in_first, f"Solid is in the first-frame set: {solid_in_first}"
     assert "_$SOLID_EVENT_OWNER" in (STUDIO / hud["file"]).read_text() or any(
-        "_$SOLID_EVENT_OWNER" in (STUDIO / f).read_text()
-        for f in hud.get("imports", [])
-        if f.endswith(".js")
+        "_$SOLID_EVENT_OWNER" in (STUDIO / manifest[k]["file"]).read_text()
+        for k in hud.get("imports", [])
+        if manifest[k]["file"].endswith(".js")
     ), "the Solid marker is gone: update this check"
     # M9: the KTX2 loader (realistic textures, sky) is lazy; no first-frame chunk may hold it.
     in_first_frame = [

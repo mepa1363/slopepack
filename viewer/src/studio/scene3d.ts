@@ -154,6 +154,10 @@ export async function renderScene(
   // Picking uses a CPU mirror with a BVH, in its own lazy chunk (three-mesh-bvh). Until it arrives
   // (about one frame) a pointer finds no ground, which every caller already treats as a miss.
   let disposed = false;
+  const measureButton = el("button", "measure-toggle", copy.measureTool) as HTMLButtonElement;
+  measureButton.type = "button";
+  measureButton.setAttribute("aria-pressed", "false");
+  measureButton.disabled = true;
   let mirror: { ground: GroundMirror; pick: typeof PickGround } | null = null;
   void import("../yard/interact/raycast").then(m => {
     if (disposed) return;
@@ -436,7 +440,7 @@ export async function renderScene(
     const id = ++switchId; // only the latest switch may report "settled"
     cameraMode = rememberedCamera = mode;
     measureButton.disabled = mode === "walk" || canvas.dataset.ground !== "ready";
-    if (mode === "walk") tool.cancel(); // no ground to click in first person // kept across a scene rebuild, as the exaggeration is
+    if (mode === "walk") tool.cancel(); // no ground to click in first person
     canvas.dataset.camera = mode;
     canvas.dataset.cameraSettled = "false";
     for (const b of cameraButtons) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
@@ -540,10 +544,6 @@ export async function renderScene(
   labelLayer.append(readoutNode);
   let overlay: THREE.Group | null = null, unmountReadout: (() => void) | null = null, readoutAnchor: THREE.Vector3 | null = null;
   const clearReadout = () => { unmountReadout?.(); unmountReadout = null; readoutNode.replaceChildren(); readoutNode.className = "massing-label measure-readout"; };
-  const measureButton = el("button", "measure-toggle", copy.measureTool) as HTMLButtonElement;
-  measureButton.type = "button";
-  measureButton.setAttribute("aria-pressed", "false");
-  measureButton.disabled = true;
   const tool = createMeasureTool({
     measure: (a, b) => measureGround(site.terrain, a, b, basis => demProv(basis)?.sigma_v_m ?? null),
     onChange: s => {
@@ -552,9 +552,11 @@ export async function renderScene(
       readoutAnchor = null;
       measureButton.setAttribute("aria-pressed", String(s.active));
       canvas.dataset.measureTool = s.active ? "on" : "off";
-      canvas.style.cursor = s.active ? "crosshair" : "";
+      canvas.style.cursor = s.active || objectScene?.tool || draw?.active ? "crosshair" : "";
       if (s.a) {
         overlay = buildMeasureOverlay(s.a, s.b);
+        upgradeLegacy(overlay); // WebGPU cannot draw a sized point: the dots become sprites, as for the rest of the scene
+        overlay.traverse(o => { if (o instanceof THREE.Sprite) o.material.depthTest = false; }); // drawn over the ground
         world.add(overlay);
         const mid = s.b ? { x: (s.a.x + s.b.x) / 2, y: (s.a.y + s.b.y) / 2, h: (s.a.h + s.b.h) / 2 } : s.a;
         readoutAnchor = new THREE.Vector3(mid.x, mid.h + 0.3, -mid.y);
@@ -568,6 +570,7 @@ export async function renderScene(
           unmountReadout = m.mountMeasureReadout(readoutNode, result, demProv);
           canvas.dataset.measureHud = "ready";
         }).catch(error => {
+          if (disposed || tool.state.result !== result) return;
           console.error("the measurement readout is unavailable", error);
           canvas.dataset.measureHud = "failed";
           readoutNode.textContent = copy.measureReadoutFailed;

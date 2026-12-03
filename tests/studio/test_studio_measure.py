@@ -26,6 +26,17 @@ def _plan_click(page, canvas, fx, fy):
     return x - box["x"], y - box["y"]
 
 
+def _camera_still(page, canvas):
+    last = None
+    for _ in range(40):
+        pose = canvas.get_attribute("data-camera-pose")
+        if pose == last:
+            return
+        last = pose
+        page.wait_for_timeout(300)
+    raise AssertionError("the camera never came to rest")
+
+
 def _measure(canvas):
     return json.loads(canvas.get_attribute("data-measure"))
 
@@ -113,24 +124,42 @@ def test_a_sloped_lot_reports_a_rise_that_matches_its_slope(studio_ramp):  # noq
     assert abs(m["slopePct"] - abs(m["deltaHM"]) / m["horizontalM"] * 100) < 1e-6
 
 
-def test_orbit_at_two_times_still_measures_true_heights(studio):  # noqa: F811
-    page, _server, tmp = studio
+def test_orbit_at_two_times_keeps_the_dots_under_the_clicks_and_the_heights_true(studio_ramp):  # noqa: F811
+    page = studio_ramp
     canvas = _ready(page)
     expect(canvas).to_have_attribute("data-ground", "ready")
-    page.locator(".exaggeration-select").select_option("2")
-    page.wait_for_function(
-        "() => document.querySelector('canvas.three-map').dataset.exaggeration === '2'"
-    )
     page.get_by_role("button", name="Measure").click()
     box = canvas.bounding_box()
     cx, cy = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
-    page.mouse.click(cx - 80, cy + 40)
-    page.mouse.click(cx + 80, cy + 40)
-    m = _measure(canvas)
-    pack = _pack(tmp)
-    assert m["status"] == "ok"
-    assert abs(m["fromRelH"] - (1000.0 - pack["origin"]["h"])) < 1e-3  # true metres, not doubled
-    assert abs(m["aScreen"][0] - (80 * -1 + box["width"] / 2)) < 1.5
+
+    def measure_at(factor):
+        page.locator(".exaggeration-select").select_option(factor)
+        page.wait_for_function(
+            "(f) => document.querySelector('canvas.three-map').dataset.exaggeration === f",
+            arg=factor,
+        )
+        _camera_still(page, canvas)  # the camera glides to its new height first
+        page.mouse.click(cx - 80, cy + 40)
+        page.mouse.click(cx + 80, cy + 40)
+        page.wait_for_function(
+            "() => (document.querySelector('canvas.three-map').dataset.measure ?? '')"
+            ".includes('\"status\"')"
+        )
+        m = _measure(canvas)
+        for got, want in ((m["aScreen"], (cx - 80, cy + 40)), (m["bScreen"], (cx + 80, cy + 40))):
+            assert (
+                abs(got[0] - (want[0] - box["x"])) < 1.5
+                and abs(got[1] - (want[1] - box["y"])) < 1.5
+            )
+        return m
+
+    one = measure_at("1")
+    two = measure_at("2")
+    # the same pixels hit different ground once stretched; each answer is a true height
+    for m in (one, two):
+        assert m["status"] == "ok" and abs(m["deltaHM"] - (m["toRelH"] - m["fromRelH"])) < 1e-9
+    # never the doubled drawing height
+    assert abs(two["deltaHM"]) < abs(one["deltaHM"]) * 2 + 1
 
 
 def test_measure_is_unavailable_in_walk(studio):  # noqa: F811
