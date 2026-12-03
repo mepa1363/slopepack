@@ -219,3 +219,9 @@ export const cameraSwitchLabel = "Camera";
 export const lookRealistic = "Realistic look";
 export const lookLoading = "Loading the realistic look…";
 export const lookFailed = "The realistic look did not load. Staying with the stylized look.";
+
+// Yard app (APP-01)
+export const appNoProject = "Open a project in Studio first, then come back to the yard.";
+export const appVerbComingSoon = "This part of the yard is not ready yet.";
+export const appLoadFailed = "The design could not be loaded.";
+export const lightPanelPlaceholder = "Light settings arrive here.";
