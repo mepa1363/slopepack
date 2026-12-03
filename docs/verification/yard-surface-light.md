@@ -59,3 +59,9 @@ Time, look, pictures and photos are view state, so Light calls `ctx.store.dispat
 | M7: any live fal call, price, quality | **`unknown`**. Never called. |
 | M9: owner toggles Stylized and Realistic; shadow study identical across looks | Rig identical across looks in node. **`unknown` on screen**: shadows and realistic assets do not draw in the app yet (deviation 2). |
 | Phone and hardware budgets | **`unknown`**. Not measured on hardware. |
+
+## Test runs
+
+- Strict full suite on the branch before the last merge of `main` (`d17ed20` plus main as of then): **1880 passed, 6 skipped, 6 failed** (1h25m). The same six fail identically on a clean `origin/main` checkout (re-run alone, 6 of 6): `test_adopt_journey.py` (2), `test_eave_journey.py` (2), `test_yard_realistic.py::test_pavers_material_loads_its_ktx2_maps_and_draws` and `test_yard_realistic_post.py::test_sky_loads_samples_linearly_and_clear_restores_the_scene` (the last two expect placeholder textures, 4 px and 8 px; the real 1k assets from M9-04 (#311) now load, 1024 px). None touches this change.
+- After merging `main` again (compare surface, app options): `npm test` 632 pass, `npm run typecheck`, ruff check and format clean, `test_yard_light.py` and `test_yard_app.py` 12 passed, `test_hud_copy`, `test_yard_app_layering`, `test_bundle_budget` pass. The strict suite was not re-run after that last merge.
+- `ctx.ground`'s `probe` tool and its panel half were removed from the Light example, and the pick half of `test_the_sun_time_changes_the_sun` with them; `ground.pick` is no longer exercised by an app test until another surface uses it.
