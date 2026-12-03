@@ -130,7 +130,7 @@ id_map?: {
 }
 }
 /**
- * A brush stroke on the paint raster. Stored as a stroke so it can be replayed. Applying it arrives with M5.
+ * A brush stroke on the paint raster. Stored as a stroke so it can be replayed.
  */
 export interface PaintOp {
 op: "paint"
@@ -146,6 +146,10 @@ stroke: {
 points: [Position, ...(Position)[]]
 radius_m: number
 paint_class: string
+/**
+ * brush (default): cells within radius_m of the polyline. fill: the points are a ring; cells inside it (even-odd) plus a band of radius_m around its edge.
+ */
+mode?: ("brush" | "fill")
 }
 }
 /**
