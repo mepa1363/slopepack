@@ -134,10 +134,12 @@ def test_text_pairs_meet_wcag_aa(label, fg, bg):
 # --- browser checks ----------------------------------------------------------------------------
 
 
-def _built_site(runtime, server_context, query=""):
+def _built_site(runtime, server_context, query="", before_goto=None):
     """Open Studio on the synthetic parcel and build its site model (pointer set-up only)."""
     page = runtime.chromium.launch().new_page(viewport={"width": 1440, "height": 900})
     page.set_default_timeout(20_000)
+    if before_goto:
+        before_goto(page)
     page.goto(f"{server_context.origin}/{query}#session={server_context.session}")
     page.get_by_role("button", name="New project").click()
     page.get_by_text("Name this project (optional)").click()

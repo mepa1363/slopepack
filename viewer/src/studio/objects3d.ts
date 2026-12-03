@@ -268,6 +268,21 @@ function fenceObjectGroup(o: LocalObject, ground: Ground, g: THREE.Group): numbe
   return meanGround([objectCentre(o)], ground) + height;
 }
 
+/** Put the selected object's meshes on `layer` (the post pipeline's selection ring). Skips its handle and ring lines. Returns the count. */
+export function markSelected(group: THREE.Object3D, id: string | null, layer: number): number {
+  if (id === null) return 0;
+  let count = 0;
+  for (const child of group.children) {
+    if (child.userData.objectId !== id) continue;
+    child.traverse(o => {
+      if (!(o instanceof THREE.Mesh) || o.userData.handleFor) return;
+      o.layers.enable(layer);
+      count++;
+    });
+  }
+  return count;
+}
+
 /** Draw the objects of one option. Each object is its own group, tagged with `userData.objectId`. */
 export function buildObjects(objects: LocalObject[], ground: Ground, options: BuildOptions): BuiltObjects {
   const group = new THREE.Group();

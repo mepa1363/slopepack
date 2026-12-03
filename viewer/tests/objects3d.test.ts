@@ -3,7 +3,7 @@ import * as THREE from "three";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildObjects, headingToward, objectCentre, pergolaPosts, fencePosts, plantGrid, rotateHandle,
+  buildObjects, markSelected, headingToward, objectCentre, pergolaPosts, fencePosts, plantGrid, rotateHandle,
   rotatePointsAbout, toLocalObjects, translatePoints, halfLength, ROTATE_HANDLE_OFFSET_M,
 } from "../src/studio/objects3d.ts";
 import type { DraftObject, ObjectParam } from "../src/studio/types.ts";
@@ -140,4 +140,19 @@ test("each object has a label saying it is designed, and a selected one has a ro
   const picked = buildObjects(objs, flat, { selected: "d", floors: {} });
   assert.equal(picked.handles.length, 1);
   assert.equal(picked.handles[0].userData.handleFor, "d");
+});
+
+test("markSelected puts the selected object's meshes (not its handle) on the layer, and nothing else", () => {
+  const { group } = buildObjects(toLocalObjects([deck(), pergola()], ORIGIN, "A"), flat, { selected: "d", floors: {} });
+  const meshes = (g: THREE.Object3D): THREE.Mesh[] => { const out: THREE.Mesh[] = []; g.traverse(o => { if (o instanceof THREE.Mesh) out.push(o); }); return out; };
+  const deckGroup = group.children.find(c => c.userData.objectId === "d")!;
+  const pergolaGroup = group.children.find(c => c.userData.objectId === "p")!;
+  const handles = meshes(deckGroup).filter(m => m.userData.handleFor);
+  assert.equal(handles.length, 1);
+  const count = markSelected(group, "d", 1);
+  assert.equal(count, meshes(deckGroup).length - 1);
+  for (const m of meshes(deckGroup)) assert.equal(m.layers.isEnabled(1), !m.userData.handleFor);
+  for (const m of meshes(pergolaGroup)) assert.equal(m.layers.isEnabled(1), false);
+  assert.equal(markSelected(group, "d", 1), count); // idempotent
+  assert.equal(markSelected(group, null, 1), 0);
 });

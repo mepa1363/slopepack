@@ -137,9 +137,15 @@ def test_studio_build_is_inside_its_budgets() -> None:
     pulled = sorted(
         f
         for f in first_frame
-        if Path(f).name.startswith(("three-post", "yard-interact", "instanced-mesh", "raycast"))
+        if Path(f).name.startswith(("yard-interact", "instanced-mesh", "raycast"))
     )
     assert pulled == [], f"lazy-only chunks are in the first-frame set: {pulled}"
+    # M2-14: the post pipeline (GTAO, ink) is a dynamic entry that no first-frame chunk contains.
+    post = manifest["src/yard/render/post.ts"]
+    assert post.get("isDynamicEntry"), "render/post.ts must stay a lazy chunk"
+    assert post["file"] not in first_frame
+    gtao = [f for f in first_frame if "GTAONode" in (STUDIO / f).read_text()]
+    assert not gtao, f"GTAO is in the first-frame set: {gtao}"
     # M9: the KTX2 loader (realistic textures, sky) is lazy; no first-frame chunk may hold it.
     in_first_frame = [
         f for f in sorted(first_frame) if "THREE.KTX2Loader" in (STUDIO / f).read_text()
@@ -147,6 +153,10 @@ def test_studio_build_is_inside_its_budgets() -> None:
     assert in_first_frame == [], f"the KTX2 loader is in the first-frame set: {in_first_frame}"
     for entry in ("src/yard/render/materials/realistic.ts", "src/yard/render/sky.ts"):
         assert manifest[entry].get("isDynamicEntry"), f"{entry} must be a dynamic entry"
+    # APP-01: the Yard app (?ui=yard) is one lazy entry; Studio's first frame never loads it.
+    app = manifest.get("src/yard/app/mount.ts")
+    assert app is not None and app.get("isDynamicEntry"), "the Yard app must be a dynamic entry"
+    assert app["file"] not in first_frame, "the Yard app chunk is in the first-frame set"
     # The picking module is a dynamic entry and nothing static reaches its chunk or its imports.
     raycast = manifest.get("src/yard/interact/raycast.ts")
     if raycast is not None:

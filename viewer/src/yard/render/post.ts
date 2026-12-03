@@ -77,6 +77,7 @@ export function createPost(renderer: WebGPURenderer, scene: THREE.Scene, camera:
   if (settings.gtao && prePass) {
     const occlusion = ao(prePass.getTextureNode("depth"), prePass.getTextureNode(), camera as THREE.PerspectiveCamera);
     occlusion.resolutionScale = 0.5; // half resolution
+    preDisposables.push(occlusion); // its target, noise texture and material are the pipeline's to free
     scenePass.contextNode = builtinAOContext(occlusion.getTextureNode().sample(screenUV).r);
   }
 
