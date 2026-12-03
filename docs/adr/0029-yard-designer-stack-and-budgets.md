@@ -306,6 +306,18 @@ M5-03 render caveats (cosmetic, owner to confirm): the blend edge sits within on
 
 M5-04 review notes (owner to decide before M5-06): (1) The radius depends only on phone vs laptop and the cap on the tier, so a laptop on `medium` gets 50k blades over a 15 m disk (about 70 per m², 0.7 per cell) against about 250 per m² on a phone: laptop lawn will look thin. Options: scale the radius with the tier, or set a density target with the cap. (2) The fractional share of blades goes to cells by scan order, which keeps the count exact but makes the extra blades shift when the target moves a cell; a per-cell hash would trade exactness (about 1 % at realistic sizes) for stable placement. (3) A blade is one leaning triangle, not an arch (add a middle vertex pair for a curve). (4) `groundAt` in M5-06 must sample the drawn (decimated, editable) terrain, not the DEM. (5) The pixel test checks render-side placement with a reach tolerance; cell-exact membership is tested in Node.
 
+### M4-06 notes: asset pipeline
+
+`viewer/scripts/assets/build.mjs` turns `assets/src/<name>.gltf|glb` plus a `<name>.<ext>.meta.json` sidecar (licence, source_url, author, category, tier) into `assets/<category>/<name>.glb` and `assets/manifest.json` (id, path, sha256, bytes, triangles, licence, source_url, category, tier). A model with no licence is refused. CI checks the manifest only (`tests/yard/test_assets_manifest.py`): CC0-1.0 for props, plants, sounds and textures, OFL-1.1 for fonts, a sha256 and size that match the file, an https source URL. No binary is downloaded by the script or the tests.
+
+Owner decisions needed:
+- **`toktx`.** KTX2 textures need the `toktx` binary (KTX-Software) on the dev machine that runs the optimise step. It is a build tool, not a shipped dependency. `@gltf-transform/cli` (already pre-approved) pulls in `sharp`, which downloads a native binary on install; the script uses the CLI only if it is already installed and never installs it.
+- **Basis transcoder.** Loading KTX2 in the viewer needs the Basis transcoder WASM. It is not in the WASM budget (230,000 B, which `manifold-3d` already uses). Adding it is a budget change (a line here and in `viewer/bundle-budget.json`); no KTX2 texture ships until then.
+- **Asset path.** The spec says `assets/`; the viewer is built to one `index.html` plus a sidecar. Built output goes to `assets/`; the loader (`catalog/assets.ts`) reads it as `yard-assets/manifest.json`, so the Studio server needs a strict GET route mapping `yard-assets/` to `assets/` (not built).
+- **Lazy loading.** The manifest is fetched on the first Build drawer open (tested with a fake fetch and with the default fetch: two category loads, one request). A Playwright network-log test needs the drawer mounted in the app; deferred until the shell exists.
+- **Categories.** The script handles `.gltf`/`.glb` only (props, plants). Sounds, textures and fonts are allowed in the manifest check but have no build path yet (sounds: M4-11). The texture size is one `--size` (default 1024), not per tier. The KTX tool name (`toktx` or `ktx create`) depends on the pinned `@gltf-transform/cli`; `MeshoptDecoder` size is not yet recorded.
+- **Candidates** (nothing downloaded; owner to OK): see `docs/verification/yard-m4.md`, "Assets for the owner to OK".
+
 ### M7 decisions (Make it real, 2026-12-02)
 
 | # | Decision | Why |
