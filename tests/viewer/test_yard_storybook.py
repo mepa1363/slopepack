@@ -21,6 +21,20 @@ def test_two_renders_of_a_still_camera_are_identical() -> None:
     assert data["digPx"] > 2000 and data["identical"] is True
 
 
+def test_studio_lambert_objects_are_banded_under_studios_own_lights() -> None:
+    """A Lambert sphere (massing, objects) under sun plus hemisphere fill shows 3 bands."""
+    data = run_case("banded", query="what=sphere")
+    assert data["distinctColours"] == 3, data["colours"]
+
+
+def test_the_gpu_terrain_is_banded() -> None:
+    """Curved ground under Studio's lights: at most 3 shades; the same ground smooth: many."""
+    banded = run_case("banded", query="what=terrain")
+    smooth = run_case("banded", query="what=terrain&lambert=1")
+    assert 2 <= banded["distinctColours"] <= 3, banded["colours"]
+    assert smooth["distinctColours"] > 12, smooth["colours"]
+
+
 def test_section_face_dig_and_fill_hatch_regions_are_equal_in_the_id_pass() -> None:
     """z = 0.2*y with a 4 x 6 pad at level 1.0, cut through the pad's centre line (M2-11c)."""
     data = run_case("section3d", viewport=(700, 400), query="mode=id")

@@ -29,7 +29,7 @@ import { createWorld, setExaggeration, toDataRay } from "../yard/render/exaggera
 import { EXAGGERATIONS } from "../yard/scene/section";
 import * as copy from "../yard/hud/copy";
 import type { GroundMirror, pickGround as PickGround } from "../yard/interact/raycast";
-import { upgradeLegacy } from "../yard/render/legacy";
+import { castsShadow, upgradeLegacy } from "../yard/render/legacy";
 import { Sprite } from "three/webgpu";
 
 const SCENE_BACKGROUND = 0xe7ebe3;
@@ -178,13 +178,17 @@ export async function renderScene(
     parcel.expandByVector(new THREE.Vector3(0, 8, 0)); // room for things that stand on the ground
     adapter.renderer.shadowMap.enabled = true;
     gpuTerrain.mesh.receiveShadow = true;
+    let casters = 0;
     // Solid lit things cast shadows (house, objects); translucent overlays, handles and markers do not.
     built.scene.traverse(o => {
       if (!(o instanceof THREE.Mesh) || o === gpuTerrain.mesh) return;
-      const solid = o.material instanceof THREE.MeshLambertMaterial && !o.material.transparent;
+      const m = o.material as THREE.Material;
+      const solid = castsShadow(m);
       o.castShadow = solid;
       o.receiveShadow = solid;
+      if (solid) casters++;
     });
+    canvas.dataset.shadowCasters = String(casters);
     const setSun = (isoDate: string, minutes: number) => {
       const when = localToUtc(isoDate, Math.floor(minutes / 60), minutes % 60);
       const direction = sunDirection(when, place.latitude, place.longitude);
