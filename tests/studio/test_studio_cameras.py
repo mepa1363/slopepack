@@ -139,8 +139,15 @@ def test_w_walks_north_and_the_eye_follows_the_ground(studio_ramp):
     page.mouse.move(
         *(lambda b: (b["x"] + b["width"] / 2, b["y"] + b["height"] / 2))(canvas.bounding_box())
     )
+    # A frame moves the walker at most 0.14 m (dt is capped at 0.1 s) and the post pipeline
+    # makes frames slow on software GL: hold W until it has moved, not for a fixed time.
     page.keyboard.down("w")
-    page.wait_for_timeout(1000)
+    page.wait_for_function(
+        "(z) => +document.querySelector('canvas.three-map')"
+        ".dataset.cameraPose.split(',')[2] < z - 0.6",
+        arg=before[2],
+        timeout=60_000,
+    )
     page.keyboard.up("w")
     page.wait_for_timeout(300)
     after = [float(v) for v in canvas.get_attribute("data-camera-pose").split(",")]
