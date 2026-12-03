@@ -1,7 +1,7 @@
 // The Paint surface's drawing code: the terrain splat blend, near-field grass and the shared wind.
 // Imported dynamically by layer.ts, so three/tsl, splat and grass stay out of the first load.
 import * as THREE from "three";
-import { decode } from "../../../doc/paint.ts";
+import { decode, PaintRefused } from "../../../doc/paint.ts";
 import type { Doc } from "../../../doc/document.ts";
 import { applySplat } from "../../../render/splat.ts";
 import { createGrass } from "../../../render/grass.ts";
@@ -25,7 +25,7 @@ export function drawPaint(doc: Doc, ground: PaintGround, host: SceneHost, tier: 
   try {
     win = paintWindow(paint, ground.origin.e, ground.origin.n, phone ? PHONE_MAX_SIDE : LAPTOP_MAX_SIDE);
   } catch (error) {
-    if (!(error instanceof Error)) throw error;
+    if (!(error instanceof PaintRefused)) throw error;
     return { dispose() {}, message: error.message };
   }
   const splat = applySplat(ground.gpuTerrain, win);
@@ -36,9 +36,10 @@ export function drawPaint(doc: Doc, ground: PaintGround, host: SceneHost, tier: 
   if (paint) {
     const cells = decode(paint.runs);
     const lawn = (i: number, j: number): boolean => cells.get(`${i},${j}`) === 0; // class 0 is lawn
-    if ([...cells.values()].includes(0)) {
+    if (paint.classes.includes("lawn")) {
       const cap = TIERS[tier].grassBlades;
-      const cam = ground.camera.position;
+      // The disk stands around what the camera looks at, not under the eye.
+      const cam = ground.target ?? ground.camera.position;
       const centreE = ground.origin.e + cam.x, centreN = ground.origin.n - cam.z;
       const set = placeBlades({
         lawnAt: lawn, centreE, centreN, radiusM: grassRadiusM(phone), cap,

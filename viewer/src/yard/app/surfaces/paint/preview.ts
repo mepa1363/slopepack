@@ -8,6 +8,9 @@ export interface PreviewEnv {
   headers: Record<string, string>;
   fetchImpl: (url: string, init?: RequestInit) => Promise<Response>;
 }
+/** An answer the engine wrote in words for the owner. Anything else (a network failure) is not shown raw. */
+export class PreviewError extends Error {}
+
 export interface PreviewRequest { option: string; stroke: Point[]; cleanup: boolean }
 
 /** A client that remembers the project revision the engine last named, so a stale one is retried once. */
@@ -27,11 +30,11 @@ export function createPreviewClient(env: PreviewEnv): { request(body: PreviewReq
         if (stale.code === "stale_revision" && typeof stale.current === "number") {
           revision = stale.current;
           reply = await call(body);
-        } else throw new Error(String((stale as { message?: string }).message ?? "The drawing could not be checked."));
+        } else throw new PreviewError(String((stale as { message?: string }).message ?? "The drawing could not be checked."));
       }
       if (reply.ok) return (await reply.json()) as DrawPreview;
       const failure = (await reply.json().catch(() => ({}))) as { message?: string };
-      throw new Error(failure.message ?? "The drawing could not be checked.");
+      throw new PreviewError(failure.message ?? "The drawing could not be checked.");
     },
   };
 }

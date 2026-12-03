@@ -8,12 +8,13 @@ import type { PaintDraw } from "./render.ts";
 export function paintLayer(host: SceneHost, ctx: AppContext): () => void {
   const session = sessionOf(ctx.store);
   let drawn: PaintDraw | null = null;
-  let previous = ctx.store.state.doc;
+  let previousPaint = ctx.store.state.doc.paint;
   let alive = true;
   let generation = 0;
   const redraw = async (): Promise<void> => {
     const mine = ++generation;
     session.ground = groundOf(ctx);
+    session.message = null;
     drawn?.dispose();
     drawn = null;
     const ground = session.ground;
@@ -27,9 +28,12 @@ export function paintLayer(host: SceneHost, ctx: AppContext): () => void {
   };
   const stop = ctx.store.subscribe(() => {
     const doc = ctx.store.state.doc;
-    if (!session.ground) session.ground = groundOf(ctx);
-    if (doc === previous) return;
-    previous = doc;
+    const hadGround = session.ground !== null;
+    if (!hadGround) session.ground = groundOf(ctx);
+    const arrived = !hadGround && session.ground !== null;
+    // Only paint changes (or the ground arriving) redraw: a plant move must not rebuild the terrain shader.
+    if (doc.paint === previousPaint && !arrived) return;
+    previousPaint = doc.paint;
     void redraw();
   });
   void redraw();

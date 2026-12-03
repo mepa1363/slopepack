@@ -4,7 +4,6 @@ import { createSignal, For, onCleanup, Show } from "solid-js";
 import { PAINT_CLASSES } from "../../../catalog/kinds.ts";
 import { CorrectionReport } from "../../../hud/CorrectionReport.tsx";
 import * as copy from "../../../hud/copy.ts";
-import { decode, CLASSES } from "../../../doc/paint.ts";
 import type { DrawnUse } from "../../../interact/drawn-ops.ts";
 import type { AppContext } from "../../surface.ts";
 import { BRUSH_RADII, mintId, today } from "./brush.ts";
@@ -27,10 +26,8 @@ export function Panel(props: { ctx: AppContext }) {
   const tool = (): string | null => { tick(); return store.state.tool; };
   const names = (): string => {
     tick();
-    const paint = store.state.doc.paint as unknown as { runs: [number, number, number, number][] } | null;
-    if (!paint) return "";
-    const used = new Set(decode(paint.runs).values());
-    return CLASSES.filter((_, k) => used.has(k)).map(copy.kindName).join(", ");
+    const paint = store.state.doc.paint as unknown as { classes: string[] } | null;
+    return paint ? paint.classes.map(copy.kindName).join(", ") : "";
   };
   const choose = (use: DrawnUse): void => {
     const r = session.review;

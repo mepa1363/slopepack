@@ -6,7 +6,7 @@ import type { AppContext, Tool } from "../../surface.ts";
 import type { Store } from "../../store.ts";
 import { brushOp, mintId, today } from "./brush.ts";
 import { sessionOf } from "./session.ts";
-import { activeOption, createPreviewClient } from "./preview.ts";
+import { activeOption, createPreviewClient, PreviewError } from "./preview.ts";
 
 export const INK_TOOL = "paint-ink";
 export const BRUSH_TOOL = "paint-brush";
@@ -19,26 +19,25 @@ function previewClient() {
     headers: { "X-Studio-Session": sessionStorage.getItem("slopepack-session") ?? "" },
   });
 }
-let client: ReturnType<typeof previewClient> | null = null;
 
 async function review(store: Store, cleanup: boolean): Promise<void> {
   const session = sessionOf(store);
   const start = session.review;
   if (!start) return;
   // The review is replaced, never edited, so the panel sees every change.
-  const token = start.token + 1;
+  const token = ++session.reviewSeq;
   session.review = { ...start, token, busy: true };
   session.message = null; session.notify();
   const current = (): boolean => session.review?.token === token;
   try {
-    client ??= previewClient();
-    const preview = await client.request({ option: activeOption(store.state.doc.options), stroke: start.stroke, cleanup });
+    session.client ??= previewClient();
+    const preview = await session.client.request({ option: activeOption(store.state.doc.options), stroke: start.stroke, cleanup });
     if (!current()) return; // only the newest answer is shown
     session.review = { ...session.review!, preview, cleanup, busy: false };
   } catch (error) {
     if (!current()) return;
     session.review = null;
-    session.message = error instanceof Error ? error.message : copy.paintCheckFailed;
+    session.message = error instanceof PreviewError ? error.message : copy.paintCheckFailed;
   }
   session.notify();
 }
@@ -85,7 +84,7 @@ export const inkTool: Tool = makeTool(INK_TOOL, (points, misses, ctx) => {
 
 export const brushTool: Tool = makeTool(BRUSH_TOOL, (points, _misses, ctx) => {
   const session = sessionOf(ctx.store);
-  if (points.length === 0) return;
+  if (points.length === 0) { session.message = copy.paintBrushMissed; session.notify(); return; }
   try {
     ctx.store.dispatch(brushOp(points, session.radiusM, session.brushClass, today(), mintId));
     session.message = null;

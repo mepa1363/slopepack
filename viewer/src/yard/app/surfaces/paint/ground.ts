@@ -11,6 +11,8 @@ export interface PaintGround {
   terrain: Terrain;
   gpuTerrain: GpuTerrain;
   camera: Camera;
+  /** What the camera looks at, in pack-local scene metres (x east, z minus north); the grass disk centres on it. */
+  target?: { x: number; z: number };
   /** Pack origin in EPSG:2955 (east, north) and its height (m, CGVD2013); `terrain` is relative to it. */
   origin: { e: number; n: number; h: number };
   /** The ground point under a pointer event, EPSG:2955 metres; null when the ray misses the ground. */

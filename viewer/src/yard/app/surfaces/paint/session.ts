@@ -15,6 +15,10 @@ export interface PaintSession {
   radiusM: number;
   ground: PaintGround | null;
   review: Readonly<Review> | null;
+  /** Counts every review request of this session, so an old answer can never pass for the newest. */
+  reviewSeq: number;
+  /** The engine client for this session (project, headers and revision belong to one app mount). */
+  client: { request(body: import("./preview.ts").PreviewRequest): Promise<DrawPreview> } | null;
   /** Words for the owner (a refusal, a hint); null when there is none. */
   message: string | null;
   subscribe(listener: () => void): () => void;
@@ -29,7 +33,7 @@ export function sessionOf(store: Store): PaintSession {
   if (session) return session;
   const listeners = new Set<() => void>();
   session = {
-    brushClass: "lawn", radiusM: DEFAULT_RADIUS_M, ground: null, review: null, message: null,
+    brushClass: "lawn", radiusM: DEFAULT_RADIUS_M, ground: null, review: null, reviewSeq: 0, client: null, message: null,
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     notify() { for (const listener of [...listeners]) listener(); },
     stepRadius(direction) {
