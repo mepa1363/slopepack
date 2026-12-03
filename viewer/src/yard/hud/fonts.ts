@@ -5,13 +5,14 @@ export interface FontsResult { status: "ready" | "fallback"; missing: string[] }
 
 /** Load the three faces. A face that did not load leaves the system fallback in use: say which, never silently. */
 export async function loadYardFonts(fonts: Pick<FontFaceSet, "load"> = document.fonts): Promise<FontsResult> {
-  const missing: string[] = [];
-  for (const spec of YARD_FACES) {
-    let loaded: readonly FontFace[] = [];
-    try { loaded = await fonts.load(spec); } catch { loaded = []; }
-    // document.fonts.check() is true for a family with no @font-face at all, so look at the faces themselves.
-    if (!loaded.some(face => face.status === "loaded")) missing.push(spec);
-  }
-  if (missing.length) console.error("HUD fonts did not load; using the system fallback", missing);
+  const errors: string[] = [];
+  const results = await Promise.all(YARD_FACES.map(async spec => {
+    try {
+      // document.fonts.check() is true for a family with no @font-face at all, so look at the faces themselves.
+      return (await fonts.load(spec)).some(face => face.status === "loaded");
+    } catch (error) { errors.push(`${spec}: ${String(error)}`); return false; }
+  }));
+  const missing = YARD_FACES.filter((_, i) => !results[i]);
+  if (missing.length) console.error("HUD fonts did not load; using the system fallback", missing, errors);
   return { status: missing.length ? "fallback" : "ready", missing };
 }

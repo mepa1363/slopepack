@@ -13,3 +13,9 @@ test("a face that did not load is named and the result is the system-font fallba
   assert.equal(r.status, "fallback");
   assert.deepEqual(r.missing, [gone]);
 });
+
+test("a load that throws (a 404) is a missing face, not a crash", async () => {
+  const r = await loadYardFonts({ load: async () => { throw new Error("NetworkError"); } });
+  assert.equal(r.status, "fallback");
+  assert.deepEqual(r.missing, [...YARD_FACES]);
+});

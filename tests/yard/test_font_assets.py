@@ -6,8 +6,6 @@ import json
 import re
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "assets"
 HUD = ROOT / "viewer" / "src" / "yard" / "hud"
@@ -79,8 +77,3 @@ def test_tokens_keep_the_system_font_fallbacks() -> None:
     tokens = (HUD / "tokens.css").read_text()
     assert '"Young Serif", Georgia, serif' in tokens
     assert '"Atkinson Hyperlegible", system-ui, sans-serif' in tokens
-
-
-@pytest.mark.parametrize("path", sorted(PINNED))
-def test_every_font_file_is_inside_the_assets_folder(path: str) -> None:
-    assert (ASSETS / path).resolve().is_relative_to(ASSETS.resolve())

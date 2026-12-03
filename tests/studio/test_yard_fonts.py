@@ -55,3 +55,4 @@ def test_studio_without_the_flag_never_fetches_a_font(studio):  # noqa: F811
     page.wait_for_timeout(1500)
     assert [u for u in requested if u.endswith(".woff2")] == []
     assert page.evaluate("document.documentElement.dataset.yardFonts ?? null") is None
+    assert page.evaluate("[...document.fonts].length") == 0  # no @font-face rule was added
