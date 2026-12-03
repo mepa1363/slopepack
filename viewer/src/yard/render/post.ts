@@ -6,8 +6,8 @@
 import * as THREE from "three";
 import { MeshBasicNodeMaterial, RenderPipeline, type WebGPURenderer } from "three/webgpu";
 import {
-  builtinAOContext, cameraFar, cameraNear, dot, float, floor, fract, materialColor, mix, modelWorldMatrix, mrt, normalView,
-  orthographicDepthToViewZ, pass, perspectiveDepthToViewZ, screenSize, screenUV, select, sin, smoothstep, vec2, vec3, vec4,
+  builtinAOContext, dot, float, floor, fract, materialColor, mix, modelWorldMatrix, mrt, normalView,
+  orthographicDepthToViewZ, pass, perspectiveDepthToViewZ, screenSize, screenUV, select, sin, smoothstep, uniform, vec2, vec3, vec4,
 } from "three/tsl";
 import { ao } from "three/examples/jsm/tsl/display/GTAONode.js";
 import { TIERS, type Tier } from "./tiers";
@@ -30,6 +30,8 @@ export interface PostOptions {
   ink?: boolean;
   /** Device pixels per CSS pixel: scales the line and the wobble. */
   dpr?: number;
+  /** Test control: false draws the same line without the wobble. Default true. */
+  wobble?: boolean;
 }
 
 export interface Post {
@@ -68,11 +70,11 @@ export function createPost(renderer: WebGPURenderer, scene: THREE.Scene, camera:
 
   // Ink edges. Each pixel is compared with its neighbours one `step` away (device pixels, rounded
   // from the DPR) in depth, normal and ID; the buffers are read at exact texel centres, never filtered.
-  const dpr = options.dpr ?? 1;
+  const dpr = options.dpr ?? renderer.getPixelRatio();
   const step = Math.max(1, Math.round(dpr));
   let inkCoverage: unknown = float(0);
   let idView: unknown = vec4(0, 0, 0, 1);
-  if (prePass) {
+  if (prePass && wantInk) {
     const normalTex = prePass.getTextureNode("output"), idTex = prePass.getTextureNode("id"), depthTex = prePass.getTextureNode("depth");
     const ortho = (camera as THREE.OrthographicCamera).isOrthographicCamera === true;
     const px = screenUV.mul(screenSize);
@@ -85,11 +87,15 @@ export function createPost(renderer: WebGPURenderer, scene: THREE.Scene, camera:
     const cellPos: any = px.div(WOBBLE_CELL_CSS_PX * dpr), cell: any = floor(cellPos), f: any = smoothstep(0, 1, fract(cellPos));
     const noise = mix(mix(hash2(cell), hash2(cell.add(vec2(1, 0))), f.x), mix(hash2(cell.add(vec2(0, 1))), hash2(cell.add(vec2(1, 1))), f.x), f.y)
       .mul(2).sub(1); // [-1, 1]
-    const home = floor(px.add(noise.mul(WOBBLE_CSS_PX * dpr)).add(0.5)); // wobbled pixel, snapped to a texel
+    const home = floor(px.add(noise.mul(options.wobble === false ? 0 : WOBBLE_CSS_PX * dpr))); // wobbled pixel (px is already a texel centre), snapped to its texel
     const uvAt = (dx: number, dy: number) => home.add(vec2(dx, dy)).add(0.5).div(screenSize);
+    // The pipeline's own quad is drawn with its own camera, so the built-in cameraNear/cameraFar nodes would
+    // read 0 and 1 here: take the scene camera's values.
+    const near = uniform(0).onRenderUpdate(() => (camera as THREE.PerspectiveCamera).near);
+    const far = uniform(1).onRenderUpdate(() => (camera as THREE.PerspectiveCamera).far);
     const viewZ = (uv: ReturnType<typeof uvAt>) => ortho
-      ? orthographicDepthToViewZ(depthTex.sample(uv).r, cameraNear, cameraFar)
-      : perspectiveDepthToViewZ(depthTex.sample(uv).r, cameraNear, cameraFar);
+      ? orthographicDepthToViewZ(depthTex.sample(uv).r, near, far)
+      : perspectiveDepthToViewZ(depthTex.sample(uv).r, near, far);
     const differs = (a: ReturnType<typeof uvAt>, b: ReturnType<typeof uvAt>) => {
       const za = viewZ(a), zb = viewZ(b);
       const depth = za.sub(zb).abs().div(za.abs().max(zb.abs()).max(1e-4)).greaterThan(DEPTH_EDGE);

@@ -28,12 +28,19 @@ export async function run({ canvas, adapter, search }: CaseContext): Promise<Cas
   a.position.set(-2, 1.5, 0);
   const b = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), material(0x6f8594));
   b.position.set(2.2, 1, 0.5);
-  scene.add(ground, a, b);
+  if (search.get("what") === "depth") {
+    // Two parallel quads of one colour, both built in world coordinates (same origin, same material colour):
+    // they share an object ID and a normal, so only the depth step marks the front quad's edge.
+    scene.clear();
+    scene.add(sun, new THREE.AmbientLight(0xffffff, 0.5));
+    const quad = (x: number, z: number) => new THREE.Mesh(new THREE.PlaneGeometry(6, 5).translate(x, 2.5, z), material(0xaed487));
+    scene.add(quad(-1, 0), quad(2, -4));
+  } else scene.add(ground, a, b);
   const camera = new THREE.PerspectiveCamera(40, canvas.width / canvas.height, 0.1, 80);
   camera.position.set(0, 4, 11);
   camera.lookAt(0, 1, 0);
   camera.updateMatrixWorld(true);
-  const post = createPost(adapter.renderer, scene, camera, tier, { ink: true, dpr: 1 });
+  const post = createPost(adapter.renderer, scene, camera, tier, { ink: true, dpr: 1, wobble: search.get("wobble") !== "0" });
   const channel = (view: "id" | "ink" | "final"): { r: number[]; g: number[]; b: number[] } => {
     post.setView(view);
     post.render();

@@ -62,13 +62,38 @@ def test_two_renders_with_a_still_camera_are_byte_identical(tier: str) -> None:
     assert data["identical"] is True
 
 
-def test_the_line_is_in_ink_and_wobbles() -> None:
+def test_the_line_is_in_ink() -> None:
     data = run_case("ink", viewport=(400, 300))
     w, h = data["width"], data["height"]
-    ident = np.array(data["id"]).reshape(h, w)
-    ink = np.array(data["ink"]).reshape(h, w) > 127
+    ink = (
+        np.array(data["ink"]).reshape(h, w) > 200
+    )  # full coverage only (half-covered pixels are lighter)
     final = np.array(data["final"]).reshape(h, w)
-    assert np.abs(final[ink].astype(int) - 0x23).mean() < 40, "ink pixels are --ink"
-    # Wobble: the line leaves the straight edge by 1 to 1.5 px in places.
-    offset = ink & ~_within(_id_edges(ident), 0.5)
-    assert 0.05 < offset.sum() / ink.sum() < 0.8, "wobble moves part of the line off the exact edge"
+    assert ink.sum() > 400
+    assert np.abs(final[ink].astype(int) - 0x23).mean() < 30, "ink pixels are --ink"
+
+
+def test_the_wobble_moves_the_line_and_a_zero_wobble_does_not() -> None:
+    wobbled = run_case("ink", viewport=(400, 300))
+    straight = run_case("ink", query="wobble=0", viewport=(400, 300))
+    w, h = wobbled["width"], wobbled["height"]
+    ident = np.array(wobbled["id"]).reshape(h, w)
+    a = np.array(wobbled["ink"]).reshape(h, w) > 200
+    b = np.array(straight["ink"]).reshape(h, w) > 200
+    edges = _id_edges(ident)
+    # With no wobble the line sits on the edge (within the one pixel the two-sided compare adds).
+    assert not (b & ~_within(edges, 1.5)).any(), "the straight line leaves the edge"
+    # With the wobble part of the line is displaced, by at most about 1.5 px.
+    assert (a ^ b).sum() > 0.1 * b.sum(), "the wobble changed nothing"
+    assert not (a & ~_within(edges, 2.5)).any()
+
+
+def test_a_depth_step_alone_draws_ink() -> None:
+    """Two quads share ID, colour and normal: only depth tells them apart (the camera's near and far matter)."""
+    data = run_case("ink", query="what=depth", viewport=(400, 300))
+    w, h = data["width"], data["height"]
+    ident = np.array(data["id"]).reshape(h, w)
+    ink = np.array(data["ink"]).reshape(h, w) > 200
+    assert len(np.unique(ident)) <= 3, "the quads share one ID"
+    off_id_edges = ink & ~_within(_id_edges(ident), 2.5)
+    assert off_id_edges.sum() > 100, "no ink at the depth step"
