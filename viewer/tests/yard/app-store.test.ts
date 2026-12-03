@@ -28,7 +28,7 @@ const make = () => createStore(new Sync({ transport: transport(), storage, clock
 test("the initial state is exact", () => {
   const s = make();
   assert.deepEqual({ ...s.state, doc: undefined }, {
-    ready: false, doc: undefined, version: 0, verb: "shape", selection: [], tool: null, look: "stylized", tier: "medium",
+    ready: false, doc: undefined, version: 0, active: null, saveStatus: "saved", verb: "shape", selection: [], tool: null, look: "stylized", tier: "medium",
   });
   assert.equal(canonicalJson(s.state.doc), canonicalJson(emptyDoc()));
 });

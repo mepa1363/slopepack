@@ -6,3 +6,8 @@
 .yard-app .yard-header, .yard-app .yard-rail, .yard-app .yard-panel, .yard-app .yard-note { pointer-events: auto; }
 .yard-app .yard-app-stage { display: flex; gap: 12px; padding: 12px 24px; align-items: flex-start; }
 .yard-app .yard-note { margin: 24px; }
+.yard-app .yard-save { margin: 0 24px; font-size: 0.8rem; pointer-events: none; align-self: flex-end; }
+.yard-app .yard-save[data-status="offline"], .yard-app .yard-save[data-status="retrying"] { font-weight: 600; }
+.yard-app .yard-starters { pointer-events: auto; max-width: 320px; padding: 12px 16px; background: #fff; border: var(--line, 1px solid #ccc); border-radius: 12px; }
+.yard-app .yard-starters ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.yard-app .yard-starters li { display: grid; gap: 4px; }

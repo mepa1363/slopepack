@@ -1,0 +1,6 @@
+.yard-panel .compare-cards { grid-template-columns: 1fr 1fr; gap: 8px; }
+.yard-panel .compare-view { cursor: grab; touch-action: none; overflow: hidden; }
+.yard-panel .compare-view svg { width: 100%; height: 100%; display: block; }
+.yard-panel .compare-view path { fill: none; stroke: var(--ink, #222); stroke-width: 0.12; vector-effect: none; }
+.yard-panel .compare-pick { display: flex; gap: 8px; margin: 8px 0; }
+.yard-panel .yard-compare-surface { display: flex; flex-direction: column; gap: 16px; max-width: 460px; }
