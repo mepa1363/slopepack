@@ -92,3 +92,57 @@ HUD or material registry.
   (take its version on conflict).
 - The whitebox binary was copied from the main checkout's venv into this worktree's venv to run the
   pack tests; nothing was downloaded.
+
+
+## M3 finish (second session): what changed, the gate, what is still open
+
+Three PRs, each from `main`, none merged:
+
+| Task | PR | Exact answer |
+|---|---|---|
+| M3-10 overlays | #259 | z = 0.2·y: every interior cell 20.0 % → class 10–20 %; σ 0.15 m → contour interval 0.50 m (≥ 0.30 m); 147 contour segments at y = 2.5 / 5.0 / 7.5; arrows (0, −1); cut/fill white within ±σ; overlay pixels equal the palette (±3, software GL) and sit on the right cell (no half-cell shift) |
+| M3-06 page half | #263 | 5 × 0.2 × 1.0 m wall: volume 1.000 ± 1e-6, `isManifold`, mesh signed volume 1.000 ± 1e-6; no manifold or worker request before the first wall commit, exactly one wasm request after; WASM budget 230,000 B gzip (measured 208,680 B) in `bundle-budget.json` and ADR 0029 |
+| M3-11 pure logic | this branch | rectangle (CCW), clicked corners, snap 0.05 m in whole mm, 30 moves + release = one undo step, edge toggle, 250 ms ease, brush-only (concept) draft: cut = fill = 0 with reason `concept: N cells are concept ground and excluded from checks` (same text as Python) |
+
+### Latency (laptop, node CPU only; not the spec gate)
+
+One pad with batter, 512 × 512 grid, 0.5 m cells, 60 runs: median 15 ms, p95 35–43 ms for rasterise + prism
+sum (`tests/yard/ghost-latency.test.ts`). It was p95 ≈ 430 ms before the rasteriser skipped tiles the batter
+cone cannot change (`padTiles`; identical output to the full pass, tested on a ditch, a bank at the border and
+25 seeded random grounds). This is CPU work only: no frames, no worker round trip, no GPU.
+**Ghost p95 ≤ 100 ms on a laptop with frames: `unknown` (not measured). Phone stamp-to-chip ≤ 150 ms: `unknown`.**
+
+### The M3 gate is NOT met, and cannot be from this code
+
+"The owner builds a terrace with a wall and steps on their own slope, the numbers match the engine, walls over
+the screen limit are flagged." Three things block it. None is a defect in the three PRs; they are gaps between the
+plan and the repository, so I stopped here (per the working rules) instead of inventing a route.
+
+1. **Studio does not use the Yard Designer stack.** `viewer/src/studio/*` still uses `scene.ts` terrain and the
+   server draft undo. Nothing imports `History`, `Sync`, `kernel.worker.ts`, `solids.worker.ts`, `GpuTerrain`,
+   the Solid HUD or the M2 cameras. So there is no Shape tool, no overlay toggle and no wall commit to hook in
+   the app. What exists: pure logic (`interact/shape.ts`, `kernel/*`), `GpuTerrain.setOverlay`, `WallSolids`, and
+   test pages (`yardtest`) that prove each behaviour. Wiring them is the integration task (D1, issue #78 is the
+   nearest); it also needs `worker.format = "es"` in `vite.studio.config.ts` and one anchoring convention for the
+   wall preview and solid.
+2. **The document and the engine refuse most stamps.** Draft v3 (`doc/apply.ts`, `design_ops.py`) accepts only a
+   `terrace` stamp with the single param `level_m`; `studio/design.py::Stamp` is `Literal["terrace"]`;
+   `write_options` refuses drafts with stamps; nothing feeds `grading.py` into `options` / `checks.json`. So edge
+   types, the concept brush, walls, steps, paths and berms cannot be saved, and the "numbers match the engine"
+   check has nothing to compare. This is the follow-up the first M3 session described; it edits `design_ops.py`,
+   `apply.ts` and `studio/design.py`, which M4-04 and M5-02 also touch. Proposed split: **M3-11a** (doc + engine
+   stamp params: `edges`, `batter_ratio`, concept brush as a stamp kind; Python + TS parity, `refusals.json`,
+   `specs_from_draft`, wiring into `checks.json`) and **M3-11b** (Studio Shape interaction on top).
+3. **Wall solids need heights from the engine.** The solid is built from a size; the wall height must come from
+   the engine's `design.wall_heights` with its range. `SolidInfo.volume` has no provenance or low–high range yet.
+
+### Decisions for the owner
+
+- Steepness classes: spec §5.4 has 6, UI §2.2 has 4. Built the spec's 6.
+- Level step: plan says 0.05 m; UI §5.8 says 0.10 m (0.05 with Shift). Built 0.05 m (`LEVEL_STEP_M`).
+- Flow-arrow noise threshold uses one DEM σ and the design-raster cell size; designed cells are exact, so a
+  per-cell σ would show gentle fall on pads (spec §5.3).
+- Overlays are opaque (alpha 255) so pixels equal the palette; inferred cells are washed toward grey.
+- Wall solids are positioned at the wall's corner (assumption, not yet placed on a line).
+- The windowed rasteriser is TS-only; Python (the authority) still visits every cell.
+- Concept brush as its own stamp kind (`concept_brush`, a LineString) is proposed for M3-11a, not built.

@@ -11,7 +11,8 @@
 // tested under plain node (viewer/tests/objects3d.test.ts).
 import * as THREE from "three";
 import type { Point } from "../pack.ts";
-import { counterClockwise, fenceGeometry, roofGeometry, wallGeometry, type Ground, type MassingLabel } from "../yard/scene/massing.ts";
+import { counterClockwise, fenceGeometry, type Ground, type MassingLabel } from "../yard/scene/massing.ts";
+import { buildDeck, deckLayout } from "../yard/scene/builders/deck.ts";
 import type { DraftObject, ObjectKind, ObjectParam, Slot } from "./types.ts";
 
 export interface LocalObject {
@@ -28,7 +29,6 @@ export interface LocalObject {
 /** The rotate handle sits this far beyond the object's long end (m). A drawing size, not a rule. */
 export const ROTATE_HANDLE_OFFSET_M = 0.7;
 /** Drawing sizes (m): none is a measurement or a rule. */
-export const DECK_THICKNESS_M = 0.18;
 export const POST_RADIUS_M = 0.07;
 export const RAIL_POST_SPACING_M = 1.2;
 export const FENCE_POST_SPACING_M = 2.4;
@@ -176,20 +176,25 @@ export interface BuiltObjects { group: THREE.Group; labels: MassingLabel[]; hand
 
 function deckGroup(o: LocalObject, ground: Ground, floors: Record<string, number>, g: THREE.Group): number {
   const ring = o.ring!;
-  const c = objectCentre(o);
-  const floor = floors[o.id] ?? (meanGround([c], ground) + num(o, "top_m_above_ground", 0));
-  const bottoms = ring.map(() => floor - DECK_THICKNESS_M);
-  const slab = new THREE.Mesh(wallGeometry(ring, bottoms, floor), solid(COLORS.deck));
-  const cap = new THREE.Mesh(roofGeometry(ring, floor, floor), solid(COLORS.deck));
+  const input = {
+    ring, headingDeg: o.heading_deg, topAboveGround: num(o, "top_m_above_ground", 0), floorLevel: floors[o.id],
+    rail: o.params.rail?.value === true, railHeight: num(o, "rail_height_m", 0.9),
+  };
+  let layout;
+  try {
+    layout = deckLayout(input, ground);
+  } catch {
+    // The ground under the deck is not known: draw nothing for it rather than a deck at a guessed level.
+    return 0;
+  }
+  const floor = layout.floor;
+  const built = buildDeck(input, layout);
+  const slab = new THREE.Mesh(built.parts.find(p => p.name === "floor")!.geometry, solid(COLORS.deck));
+  const cap = new THREE.Mesh(built.parts.find(p => p.name === "top")!.geometry, solid(COLORS.deck));
   slab.name = "floor";
   g.add(slab, cap, outline(slab.geometry));
   const edge = ring.flatMap((p, i) => spans(p, ring[(i + 1) % ring.length], RAIL_POST_SPACING_M).slice(0, -1));
-  const posts = ring.flatMap((p, i) => spans(p, ring[(i + 1) % ring.length], 2.4).slice(0, -1));
-  g.add(instances("posts", new THREE.CylinderGeometry(1, 1, 1, 6), COLORS.pergola, posts.map(([x, y]) => {
-    const base = ground(x, y);
-    const h = Math.max(0.05, floor - DECK_THICKNESS_M - (Number.isFinite(base) ? base : floor - 1));
-    return { at: toThree(x, y, (Number.isFinite(base) ? base : floor - 1) + h / 2), scale: new THREE.Vector3(POST_RADIUS_M, h, POST_RADIUS_M) };
-  })));
+  g.add(instances("posts", new THREE.CylinderGeometry(1, 1, 1, 6), COLORS.pergola, built.posts));
   if (o.params.rail?.value === true) {
     const rail = num(o, "rail_height_m", 0.9);
     g.add(ringLoop(ring, floor + rail, COLORS.outline), ringLoop(ring, floor + rail / 2, COLORS.outline));

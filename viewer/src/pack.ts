@@ -65,7 +65,11 @@ export interface ObjectCheck {
 }
 export interface CheckCounts { passed: Quantity; failed: Quantity; unknown: Quantity; placeholder: Quantity }
 /** What a homeowner compares, computed by the engine (ADR 0028). */
-export interface OptionSummary { soil_to_add_m3: Quantity; usable_area_m2: Quantity; checks: CheckCounts }
+export interface OptionSummary {
+  soil_to_add_m3: Quantity; usable_area_m2: Quantity; checks: CheckCounts;
+  /** Added by check step version 8; absent in older packs. */
+  wall_length_m?: Quantity | null; wall_max_height_m?: Quantity | null;
+}
 export interface OptionCheck {
   option: string;
   cut_m3: Quantity;
