@@ -77,19 +77,32 @@ and the post pipeline (ink outline, GTAO by tier); labels and context-loss recov
 
 ## Store
 
-`createStore(sync, tier)` (`store.ts`, no three.js, no Solid). State: `ready`, `doc`, `version`,
-`verb`, `selection` (pruned to live ids after every change, undo included), `tool`, `look`, `tier`.
+`createStore(sync, tier)` (`store.ts`, no three.js, no Solid). State: `ready`, `doc`, `version`, `active` (the option being edited), `saveStatus` (Sync's: saved, dirty,
+saving, retrying, offline), `verb`, `selection` (pruned to live ids after every change, undo included), `tool`, `look`, `tier`.
 Sync changes that nobody asked for (a rebase after a 409, a refused op, engine values) also update the
 store (`Sync.onChange`), so a layer sees the engine's value replace a preview. Methods: `load`, `dispatch` (throws `design not loaded` before load), `undo`, `redo`, `refresh`,
-`setVerb` (cancels and clears the tool, keeps the selection), `disarm`, `select`, `setTool`, `setLook`, `subscribe`.
+`setVerb` and `setActive` (cancel and clear the tool; `setActive` also clears the selection), `disarm`, `select`, `setTool`, `setLook`, `subscribe`.
 
 ## Routing order
 
 Typing in a field → ignored. Then: `1`–`6` verb; `z` undo, `Z` redo; `Escape` cancels the armed
 tool; the active surface's `keys`. Pointer events go to the armed tool of the active verb.
 
-## Not in this skeleton yet
+## Not wired yet
 
-Labels and context-loss recovery in the viewport; the loading flow (options, create and
-switch, starters); save status; Playwright journeys. They follow in later APP PRs; the contract above
-does not change for them.
+Labels and context-loss recovery in the viewport; Playwright journeys for undo/redo and the Light look.
+The contract above does not change for them.
+
+## Loading flow
+
+The app opens the project's design (`GET /design`) through Sync, then shows the option ribbons
+(`options.ts`: create, duplicate, rename, delete and switch are `set_option` ops, so they undo and
+autosave like any edit) and Sync's save status. A project with no options is normal: the engine offers
+starters for A, and "New option" creates A.
+
+Starters (`starters.ts`, M6-03): the engine proposes layouts as deterministic `template` ops for an empty
+option (`GET /starters/<slot>`); applying one is one `batch`, so one undo removes it. The offer controller
+asks only after the app's edits have reached the engine (status `saved`), ties a card to the document it was
+made for (a slot that now exists, or another active option, drops it at once), ignores a late answer for an
+option that is no longer active, and turns a refused starter into a message, never a thrown error. The
+engine's label and reasons are shown as written. Op dates are the user's local calendar day (`localDay`).

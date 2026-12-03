@@ -226,6 +226,18 @@ export const appVerbComingSoon = "This part of the yard is not ready yet.";
 export const appSiteNotReady = "Build this project's site model in Studio first, then come back to the yard.";
 export const appLoadFailed = "The design could not be loaded.";
 export const lightPanelPlaceholder = "Light settings arrive here.";
+export const optionRenamePrompt = "Name this option";
+
+// Yard app: save status and starters (APP-02)
+export const saveSaved = "Saved";
+export const saveDirty = "Changes waiting";
+export const saveSaving = "Saving";
+export const saveRetrying = "Trying again";
+export const saveOffline = "Offline. Your changes are kept on this computer.";
+export const starterHeading = "Ideas to start from";
+export const starterUse = "Use this idea";
+export const starterFailed = "That idea no longer fits this option. Ask again for fresh ideas.";
+export const starterSkip = "Start from nothing";
 
 // Yard app ground (APP-03)
 export const probeArm = "Pick a spot on the ground";
