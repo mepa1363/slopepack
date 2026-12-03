@@ -332,16 +332,21 @@ Slopes are the reason this product exists. Homeowners do not push vertices. They
 
 | Stamp | Parameters (defaults are `default`, user edits are `user`) | Effect on the design raster |
 | --- | --- | --- |
-| `terrace` (pad) | polygon, `level_m` (absolute CGVD2013) or `level_from: "uphill_edge" \| "downhill_edge" \| "mean"`, `edge: "batter" \| "wall"` per edge, `batter_ratio` (H:V, default 3:1) | Cells inside → level. Outside, a batter daylights to existing ground. Wall edges make a vertical step and create a `wall` object. |
+| `terrace` (pad) | polygon (one closed ring, at most 80 edges), `level_m` (absolute CGVD2013), `edges`: a text with one letter per outline edge (`w` retaining wall, `b` batter; default all `w`), `batter_ratio` (H:V, default 3:1, above 0 and at most 100) | Cells inside → level. Outside, a batter daylights to existing ground. Wall edges make a vertical step and create a `wall` object. Defaults are written into the stamp when the op is applied, labelled `default`; they are never filled in on read. |
 | `wall` | polyline, `top_m`, `face: "left" \| "right"`, `material` | Retained side at top. Splits cells. Produces a solid via manifold. |
 | `steps` | path polyline (start → end), `riser_m` 0.17, `tread_m` 0.30, `width_m` 1.2, `landing_every_n` 12 | Generated from the elevation change along the path. Riser count = ceil(Δh / max_riser). Landings are inserted. |
 | `path` | polyline, `width_m` 1.0, `max_cross_slope_pct` 2, `max_long_slope_pct` (none), `regrade: bool` | Drapes on the ground. If `regrade`, it cuts or fills a ribbon to the limits and reports where it can't. |
 | `berm` / `swale` | polyline, `height_m` (± for swale), `width_m` | Sweeps a cosine profile along the line. |
-| `concept_brush` | strokes, `raise \| lower \| smooth`, radius, strength | Labelled `concept`. Feeds no check, and the truth chips say so. |
+| `concept_brush` | one stroke per entry, in the draft's own `brushes` list: a line (at most 500 points), `mode` `raise \| lower`, `radius_m` (above 0, at most 20), `strength_m` (above 0, at most 5) | Labelled `concept`. Feeds no check, and the truth chips say so. `smooth` is deferred: the op is refused as `not_implemented` and the UI does not offer it. |
 
 The step and path defaults are **geometry defaults, not rule claims**. Their rule
 checks (`steps.max_riser_m` and others) are added to `calgary.yaml` as `placeholder`,
 so they return `unknown` until confirmed (ADR 0023 pattern).
+
+Limits (ADR 0029, M3-11a): a draft holds at most 100 `stamps`, and at most 300 `brushes` with
+50,000 points in all. Brushes have their own list because a stroke is a picture, not an
+engineered shape, and one stroke per entry keeps undo clean. A terrace outline with more than 80
+edges is refused ("Simplify the outline") because `edges` cannot name more than 80 edges.
 
 ### 5.2 Order of application
 

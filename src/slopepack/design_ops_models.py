@@ -142,6 +142,7 @@ class Target(StrEnum):
     stamp = "stamp"
     object = "object"
     plant = "plant"
+    brush = "brush"
 
 
 class RemoveOp(BaseModel):

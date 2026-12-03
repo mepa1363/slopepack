@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from slopepack import objects as _objects
 from slopepack import paint as _paint
+from slopepack import stamps as _stamps
 from slopepack.design_ops_models import DesignOp
 
 
@@ -61,7 +62,7 @@ CODES = (
     "invalid",
 )
 OBJECT_KINDS = tuple(_objects.KINDS)
-_LISTS = ("features", "objects", "stamps", "plants")
+_LISTS = ("features", "objects", "stamps", "brushes", "plants")
 SIZE_PARAMS = ("length_m", "width_m", "diameter_m")
 
 
@@ -155,11 +156,6 @@ def _check_geometry_bounds(geometry: dict) -> None:
             raise _refuse("invalid", "Use projected EPSG:2955 metre coordinates.")
 
 
-def _check_level(level: Any) -> None:
-    if isinstance(level, bool) or not isinstance(level, (int, float)) or not -1000 < level < 10_000:
-        raise _refuse("invalid", "`level_m` must be a number from -1000 to 10000.")
-
-
 def _require_option(doc: dict, slot: str) -> None:
     if slot not in doc["options"]:
         raise _refuse("no_option", f"Option {slot} does not exist.")
@@ -170,6 +166,8 @@ def _geometry_fits(target: str, kind: str, geometry: dict) -> bool:
         return geometry["type"] == "Point"
     if target == "stamp":
         return geometry["type"] == "Polygon"
+    if target == "brush":
+        return geometry["type"] == "LineString"
     return geometry["type"] == ("LineString" if kind == _objects.FENCE else "Polygon")
 
 
@@ -192,13 +190,87 @@ def _check_value_type(kind: str, name: str, value: Any, like: Any) -> None:
         raise _refuse("invalid", f"{kind} param `{name}` has the wrong type or range.")
 
 
+def _check_param(kind: str, name: str, value: Any) -> None:
+    if message := _stamps.value_problem(kind, name, value):
+        raise _refuse("invalid", message)
+
+
+def _problems(problems: list[str]) -> None:
+    if problems:
+        raise _refuse("invalid", problems[0])
+
+
+def _add_stamp(doc: dict, op: dict) -> None:
+    values, geometry = op["values"], op["geometry_projected"]
+    for name in values:
+        if name not in _stamps.PARAMS[_stamps.TERRACE]:
+            raise _refuse("not_a_param", f"`{name}` is not a terrace param.")
+    if "level_m" not in values:
+        raise _refuse("invalid", "A terrace stamp needs `level_m`.")
+    for name, value in values.items():
+        _check_param(_stamps.TERRACE, name, value["v"])
+    _problems(_stamps.outline_problems(geometry))
+    params = _stamps.default_terrace_params(_stamps.edge_count(geometry["coordinates"][0]))
+    params.update({name: _param(value) for name, value in values.items()})
+    _problems(_stamps.terrace_problems(params, geometry))
+    doc["stamps"].append(
+        {
+            "id": op["id"],
+            "kind": _stamps.TERRACE,
+            "option": op["option"],
+            "geometry_projected": geometry,
+            "params": params,
+            "status": "designed",
+            "provenance": _provenance(op),
+        }
+    )
+
+
+def _check_brush_caps(doc: dict) -> None:
+    points = sum(len(b["geometry_projected"]["coordinates"]) for b in doc["brushes"])
+    if len(doc["brushes"]) > _stamps.MAX_BRUSHES or points > _stamps.MAX_BRUSH_POINTS_TOTAL:
+        raise _refuse(
+            "invalid",
+            f"A design has at most {_stamps.MAX_BRUSHES} brush strokes and "
+            f"{_stamps.MAX_BRUSH_POINTS_TOTAL} brush points in all.",
+        )
+
+
+def _add_brush(doc: dict, op: dict) -> None:
+    values = op["values"]
+    table = _stamps.PARAMS[_stamps.BRUSH]
+    for name in values:
+        if name not in table:
+            raise _refuse("not_a_param", f"`{name}` is not a brush param.")
+    if values.get("mode", {}).get("v") == "smooth":
+        raise _refuse("not_implemented", "The smooth brush is not built yet.")
+    for name in table:
+        if name not in values:
+            raise _refuse("invalid", f"Brush param `{name}` is missing.")
+        _check_param(_stamps.BRUSH, name, values[name]["v"])
+    doc["brushes"].append(
+        {
+            "id": op["id"],
+            "kind": _stamps.BRUSH,
+            "option": op["option"],
+            "geometry_projected": op["geometry_projected"],
+            "params": {name: _param(values[name]) for name in table},
+            "status": "designed",
+            "provenance": _provenance(op),
+        }
+    )
+    _check_brush_caps(doc)
+
+
 def _add(doc: dict, op: dict) -> None:
     target, ident, kind = op["target"], op["id"], op["kind"]
     _require_option(doc, op["option"])
     if ident in doc["tombstones"] or ident in _live_ids(doc):
         raise _refuse("id_reused", "That id is already used or was removed.")
-    if target == "stamp" and kind != "terrace":
+    if target == "stamp" and kind != _stamps.TERRACE:
         raise _refuse("not_supported", f"A {kind} stamp is not supported yet.")
+    if target == "brush" and kind != _stamps.BRUSH:
+        raise _refuse("not_supported", f"`{kind}` is not a brush kind.")
     if target == "object" and kind not in OBJECT_KINDS:
         raise _refuse("not_supported", f"`{kind}` is not an object kind.")
     if not _geometry_fits(target, kind, op["geometry_projected"]):
@@ -227,22 +299,9 @@ def _add(doc: dict, op: dict) -> None:
             }
         )
     elif target == "stamp":
-        if any(name != "level_m" for name in values):
-            raise _refuse("not_a_param", "A terrace stamp has one param, `level_m`.")
-        if "level_m" not in values:
-            raise _refuse("invalid", "A terrace stamp needs `level_m`.")
-        _check_level(values["level_m"]["v"])
-        doc["stamps"].append(
-            {
-                "id": ident,
-                "kind": "terrace",
-                "option": op["option"],
-                "geometry_projected": op["geometry_projected"],
-                "params": {"level_m": _param(values["level_m"])},
-                "status": "designed",
-                "provenance": _provenance(op),
-            }
-        )
+        _add_stamp(doc, op)
+    elif target == "brush":
+        _add_brush(doc, op)
     else:
         if values:
             raise _refuse("not_a_param", "A plant has no params yet.")
@@ -282,7 +341,9 @@ def _update(doc: dict, op: dict) -> None:
         item["option"] = op["option"]
     if "geometry_projected" in op:
         kind = {"stamps": "terrace", "plants": "plant"}.get(name, item.get("kind", ""))
-        target = {"stamps": "stamp", "plants": "plant", "objects": "object"}[name]
+        target = {"stamps": "stamp", "plants": "plant", "objects": "object", "brushes": "brush"}[
+            name
+        ]
         if not _geometry_fits(target, kind, op["geometry_projected"]):
             raise _refuse("missing_geometry", "That geometry does not fit this item.")
         _check_geometry_bounds(op["geometry_projected"])
@@ -324,14 +385,20 @@ def _update(doc: dict, op: dict) -> None:
             new = old + new
         if name == "objects":
             _check_value_type(item["kind"], base, new, old)
+        elif name in ("stamps", "brushes"):
+            if name == "brushes" and base == "mode" and new == "smooth":
+                raise _refuse("not_implemented", "The smooth brush is not built yet.")
+            _check_param(item["kind"], base, new)
         elif isinstance(new, bool) or not isinstance(new, (int, float)):
             raise _refuse("invalid", f"`{base}` must be a number.")
-        if name == "stamps":
-            _check_level(new)
         item["params"][base] = {
             "value": new,
             "source": "default" if values[key]["src"] == "default" and key == base else "user-set",
         }
+    if name == "stamps":
+        _problems(_stamps.terrace_problems(item["params"], item["geometry_projected"]))
+    elif name == "brushes":
+        _check_brush_caps(doc)
     if "note" in op:  # the method text of a changed item is the op's note, as on creation
         item["provenance"] = {**item["provenance"], "method": op["note"], "acquired": op["at"]}
 

@@ -11,6 +11,7 @@ from slopepack.design_ops import OpRefused, apply
 
 OPS = Path(__file__).resolve().parents[1] / "fixtures" / "yard" / "ops"
 BASIC = json.loads((OPS / "basic.json").read_text())
+STAMPS = json.loads((OPS / "stamps.json").read_text())
 REFUSALS = json.loads((OPS / "refusals.json").read_text())
 
 
@@ -20,6 +21,36 @@ def test_basic_ops_give_the_expected_document_after_each_step() -> None:
         doc = apply(doc, step["op"])
         assert canonical_json(doc) == canonical_json(step["expected"]), f"step {number}"
         assert canonical_json(doc) == step["canonical"], f"step {number} bytes"
+
+
+def test_stamp_and_brush_ops_give_the_expected_document_after_each_step() -> None:
+    doc = STAMPS["base"]
+    for number, step in enumerate(STAMPS["steps"], 1):
+        doc = apply(doc, step["op"])
+        assert canonical_json(doc) == canonical_json(step["expected"]), f"step {number}"
+        assert canonical_json(doc) == step["canonical"], f"step {number} bytes"
+
+
+def test_stamp_and_brush_params_are_stored_with_their_labels() -> None:
+    steps = STAMPS["steps"]
+    first = steps[0]["expected"]["stamps"][0]["params"]
+    assert first == {  # defaults are written into the item, labelled `default`
+        "level_m": {"value": 1091.9, "source": "default"},
+        "edges": {"value": "wwww", "source": "default"},
+        "batter_ratio": {"value": 3.0, "source": "default"},
+    }
+    second = steps[1]["expected"]["stamps"][0]["params"]
+    assert second["edges"] == {"value": "wwbb", "source": "user-set"}
+    assert second["batter_ratio"] == {"value": 2.5, "source": "user-set"}
+    assert second["level_m"] == first["level_m"]
+    brush = steps[4]["expected"]["brushes"][0]
+    assert brush["params"]["strength_m"] == {"value": 0.5, "source": "user-set"}
+    copied = steps[5]["expected"]
+    assert [b["option"] for b in copied["brushes"]] == ["A", "B"]
+    assert [s["option"] for s in copied["stamps"]] == ["A", "B"]
+    assert (
+        len(steps[6]["expected"]["stamps"][-1]["params"]["edges"]["value"]) == 80
+    )  # 80 is allowed
 
 
 def test_apply_does_not_change_its_input() -> None:
@@ -64,6 +95,12 @@ def test_object_params_match_the_table_the_typescript_side_keeps() -> None:
         for kind in objects.KINDS
     }
     assert table == kinds
+
+
+def test_stamp_params_match_the_table_the_typescript_side_keeps() -> None:
+    from slopepack import stamps
+
+    assert json.loads((OPS / "stamp_params.json").read_text()) == stamps.PARAMS
 
 
 def test_a_plant_stored_without_a_bed_id_key_does_not_break_removing_an_object() -> None:

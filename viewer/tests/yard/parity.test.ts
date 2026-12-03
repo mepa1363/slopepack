@@ -4,12 +4,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { applyOp, OBJECT_PARAMS } from "../../src/yard/doc/apply.ts";
 import { OpRefused } from "../../src/yard/doc/document.ts";
+import { STAMP_PARAMS } from "../../src/yard/doc/stamps.ts";
 import { canonicalJson, CanonicalError } from "../../src/yard/doc/canonical.ts";
 
 const dir = new URL("../../../tests/fixtures/yard/ops/", import.meta.url);
 const load = (name: string) => JSON.parse(readFileSync(new URL(`${name}.json`, dir), "utf8"));
 const basic = load("basic");
 const refusals = load("refusals");
+const stampSteps = load("stamps");
 
 test("basic ops give the expected document after each step", () => {
   let doc = basic.base;
@@ -18,6 +20,19 @@ test("basic ops give the expected document after each step", () => {
     assert.equal(canonicalJson(doc), canonicalJson(step.expected), `step ${i + 1}`);
     assert.equal(canonicalJson(doc), (step as unknown as { canonical: string }).canonical, `step ${i + 1} bytes`);
   });
+});
+
+test("stamp and brush ops give the expected document after each step", () => {
+  let doc = stampSteps.base;
+  stampSteps.steps.forEach((step: { op: unknown; expected: unknown; canonical: string }, i: number) => {
+    doc = applyOp(doc, step.op as never);
+    assert.equal(canonicalJson(doc), canonicalJson(step.expected), `step ${i + 1}`);
+    assert.equal(canonicalJson(doc), step.canonical, `step ${i + 1} bytes`);
+  });
+});
+
+test("stamp params match the table the Python side keeps", () => {
+  assert.deepEqual(STAMP_PARAMS, load("stamp_params"));
 });
 
 test("apply does not change its input", () => {

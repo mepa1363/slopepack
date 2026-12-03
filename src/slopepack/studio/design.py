@@ -14,6 +14,7 @@ from shapely.geometry import mapping, shape
 from slopepack import design_ops, gdalcli
 from slopepack import objects as design_objects
 from slopepack import paint as _paint
+from slopepack import stamps as design_stamps
 from slopepack.geodesy import WORKING_CRS, WORKING_VDATUM
 from slopepack.options import Options, OptionsError, load_options, refuse_unsaved_edits
 from slopepack.project import LotPaths, ProjectConfig, fingerprint, hash_files
@@ -203,7 +204,9 @@ class DraftV2(_DraftV2Body):
 
 
 class Stamp(Request):
-    """A grading primitive (spec 5). Only the terrace exists in M1; its one param is `level_m`."""
+    """A grading primitive (spec 5.1). The terrace is the only kind so far: its params are
+    `level_m`, `edges` (one letter per outline edge, `w` wall or `b` batter) and `batter_ratio`,
+    each stored `{value, source}`."""
 
     id: Identifier
     kind: Literal["terrace"]
@@ -215,19 +218,31 @@ class Stamp(Request):
 
     @model_validator(mode="after")
     def validate_stamp(self) -> "Stamp":
-        entry = self.params.get("level_m")
-        if set(self.params) != {"level_m"}:
-            raise ValueError("A terrace stamp has exactly one param, `level_m`.")
-        if (
-            not isinstance(entry, dict)
-            or set(entry) != {"value", "source"}
-            or entry["source"] not in design_objects.SOURCES
-            or isinstance(entry["value"], bool)
-            or not isinstance(entry["value"], (int, float))
-            or not -1000 < entry["value"] < 10_000
-        ):
-            raise ValueError("A terrace stamp `level_m` must be {value, source} with a number.")
+        geometry = self.geometry_projected.model_dump(mode="json")
+        if problems := design_stamps.params_problems(self.kind, self.params, geometry):
+            raise ValueError("; ".join(problems))
         _coordinates_are_projected(self.geometry_projected.coordinates)
+        return self
+
+
+class Brush(Request):
+    """One concept-brush stroke (spec 5.1): a line with `mode` raise or lower, `radius_m` and
+    `strength_m`. It reshapes the picture only; no check reads it."""
+
+    id: Identifier
+    kind: Literal["concept_brush"] = "concept_brush"
+    option: Slot
+    geometry_projected: LineString
+    params: dict[str, dict]
+    status: Literal["designed"] = "designed"
+    provenance: design_objects.ObjectProvenance
+
+    @model_validator(mode="after")
+    def validate_brush(self) -> "Brush":
+        geometry = self.geometry_projected.model_dump(mode="json")
+        if problems := design_stamps.params_problems(self.kind, self.params, geometry):
+            raise ValueError("; ".join(problems))
+        _coordinates_are_projected([self.geometry_projected.coordinates])
         return self
 
 
@@ -300,6 +315,7 @@ class Paint(Request):
 class Draft(_DraftV2Body):
     version: Literal[3] = 3
     stamps: list[Stamp] = Field(default_factory=list, max_length=100)
+    brushes: list[Brush] = Field(default_factory=list, max_length=design_stamps.MAX_BRUSHES)
     plants: list[Plant] = Field(default_factory=list, max_length=2000)
     paint: Paint | None = None
     tombstones: list[Identifier] = Field(default_factory=list, max_length=5000)
@@ -311,12 +327,23 @@ class Draft(_DraftV2Body):
             *(f.id for f in self.features),
             *(o.id for o in self.objects),
             *(s.id for s in self.stamps),
+            *(b.id for b in self.brushes),
             *(p.id for p in self.plants),
         ]
         if len(set(live)) != len(live):
-            problems = problems or ["Each feature, object, stamp and plant needs a unique ID."]
+            problems = problems or [
+                "Each feature, object, stamp, brush stroke and plant needs a unique ID."
+            ]
         if any(s.option not in self.options for s in self.stamps):
             problems.append("Each stamp must belong to an alternative in this draft.")
+        if any(b.option not in self.options for b in self.brushes):
+            problems.append("Each brush stroke must belong to an alternative in this draft.")
+        if sum(len(b.geometry_projected.coordinates) for b in self.brushes) > (
+            design_stamps.MAX_BRUSH_POINTS_TOTAL
+        ):
+            problems.append(
+                f"Brush strokes have at most {design_stamps.MAX_BRUSH_POINTS_TOTAL} points in all."
+            )
         if any(p.option not in self.options for p in self.plants):
             problems.append("Each plant must belong to an alternative in this draft.")
         beds = {(o.id, o.option) for o in self.objects if o.kind == "planting"}

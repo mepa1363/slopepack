@@ -1,0 +1,12 @@
+{
+ "terrace": {
+  "level_m": "number",
+  "edges": "text",
+  "batter_ratio": "number"
+ },
+ "concept_brush": {
+  "mode": "text",
+  "radius_m": "number",
+  "strength_m": "number"
+ }
+}

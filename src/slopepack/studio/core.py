@@ -56,13 +56,39 @@ def write_json(path: Path, value: Any) -> None:
 
 def migrate_draft_dict(raw: dict) -> dict:
     """A stored draft as the current version (ADR 0023, ADR 0029): version 1 gains `objects: []`,
-    then version 2 gains `stamps`, `plants`, `paint` and `tombstones`, all empty. Nothing else
+    then version 2 gains `stamps`, `plants`, `paint` and `tombstones`, all empty. A version 3 draft
+    stored before M3-11a gains `brushes: []`, and each terrace stamp gains the `edges` (all walls)
+    and `batter_ratio` (3.0) it did not have, written once and labelled `default`. Nothing else
     changes. Any other version is returned as it is, for the caller to refuse."""
     if raw.get("version") == 1:
         raw = {**raw, "version": 2, "objects": []}
     if raw.get("version") == 2:
         raw = {**raw, "version": 3, "stamps": [], "plants": [], "paint": None, "tombstones": []}
+    if raw.get("version") == 3:
+        raw = {
+            **raw,
+            "brushes": raw.get("brushes", []),
+            "stamps": [_fill(s) for s in raw.get("stamps", [])],
+        }
     return raw
+
+
+def _fill(stamp: Any) -> Any:
+    """A terrace stamp with the params it was stored without, labelled `default`."""
+    params = stamp.get("params") if isinstance(stamp, dict) else None
+    ring = (
+        (stamp.get("geometry_projected") or {}).get("coordinates") if params is not None else None
+    )
+    if not isinstance(params, dict) or not isinstance(ring, list) or not ring or "edges" in params:
+        return stamp
+    from slopepack.stamps import DEFAULT_BATTER_RATIO, DEFAULT_EDGE
+
+    edges = {"value": DEFAULT_EDGE * (len(ring[0]) - 1), "source": "default"}
+    batter = {"value": DEFAULT_BATTER_RATIO, "source": "default"}
+    return {
+        **stamp,
+        "params": {**params, "edges": edges, "batter_ratio": params.get("batter_ratio", batter)},
+    }
 
 
 class Request(BaseModel):
