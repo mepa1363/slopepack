@@ -4,6 +4,7 @@ import { validateOp } from "./validate.ts";
 import { PaintRefused, paintStroke } from "./paint.ts";
 import { OpRefused, liveIds, type Doc, type OpCode } from "./document.ts";
 import type { DesignOp } from "./ops.ts";
+import * as stamps from "./stamps.ts";
 
 type Json = Record<string, any>; // the op and the document are JSON data, checked by the schema
 type ParamKind = "number" | "bool" | "text";
@@ -21,7 +22,7 @@ export const OBJECT_PARAMS: Record<string, Record<string, ParamKind>> = {
   play_area: { length_m: "number", width_m: "number" },
 };
 const OBJECT_MAX_VALUE_M = 100;
-const LISTS = ["features", "objects", "stamps", "plants"] as const;
+const LISTS = ["features", "objects", "stamps", "brushes", "plants"] as const;
 
 const refuse = (code: OpCode, message: string): OpRefused => new OpRefused(code, message);
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
@@ -57,8 +58,24 @@ function checkBounds(geometry: Json): void {
   }
 }
 
-function checkLevel(level: unknown): void {
-  if (!isNumber(level) || !(level > -1000 && level < 10_000)) throw refuse("invalid", "`level_m` must be a number from -1000 to 10000.");
+function checkParam(kind: string, name: string, value: unknown, strict = true): void {
+  const message = stamps.valueProblem(kind, name, value, strict);
+  if (message) throw refuse("invalid", message);
+}
+
+function problems(list: string[]): void {
+  if (list.length) throw refuse("invalid", list[0]);
+}
+
+function checkStampCaps(doc: Json): void {
+  if (doc.stamps.length > stamps.MAX_STAMPS) throw refuse("invalid", `A design has at most ${stamps.MAX_STAMPS} stamps.`);
+}
+
+function checkBrushCaps(doc: Json): void {
+  const points = doc.brushes.reduce((sum: number, b: Json) => sum + b.geometry_projected.coordinates.length, 0);
+  if (doc.brushes.length > stamps.MAX_BRUSHES || points > stamps.MAX_BRUSH_POINTS_TOTAL) {
+    throw refuse("invalid", `A design has at most ${stamps.MAX_BRUSHES} brush strokes and ${stamps.MAX_BRUSH_POINTS_TOTAL} brush points in all.`);
+  }
 }
 
 const SIZE_PARAMS = ["length_m", "width_m", "diameter_m"];
@@ -76,6 +93,7 @@ function requireOption(doc: Json, slot: string): void {
 function geometryFits(target: string, kind: string, geometry: Json): boolean {
   if (target === "plant") return geometry.type === "Point";
   if (target === "stamp") return geometry.type === "Polygon";
+  if (target === "brush") return geometry.type === "LineString";
   return geometry.type === (kind === "fence" ? "LineString" : "Polygon");
 }
 
@@ -103,11 +121,45 @@ function bedFits(doc: Json, bed: string, option: string): boolean {
   return doc.objects.some((o: Json) => o.id === bed && o.kind === "planting" && o.option === option);
 }
 
+function addStamp(doc: Json, op: Json): void {
+  const { values, geometry_projected: geometry } = op;
+  const table = stamps.STAMP_PARAMS[stamps.TERRACE];
+  for (const name of Object.keys(values)) if (!Object.hasOwn(table, name)) throw refuse("not_a_param", `\`${name}\` is not a terrace param.`);
+  if (!Object.hasOwn(values, "level_m")) throw refuse("invalid", "A terrace stamp needs `level_m`.");
+  for (const [name, value] of Object.entries<Json>(values)) checkParam(stamps.TERRACE, name, value.v);
+  problems(stamps.outlineProblems(geometry));
+  const params = stamps.defaultTerraceParams(stamps.edgeCount(geometry.coordinates[0]));
+  for (const [name, value] of Object.entries<Json>(values)) params[name] = param(value);
+  problems(stamps.terraceProblems(params, geometry));
+  doc.stamps.push({
+    id: op.id, kind: stamps.TERRACE, option: op.option, geometry_projected: geometry, params, status: "designed", provenance: provenance(op),
+  });
+  checkStampCaps(doc);
+}
+
+function addBrush(doc: Json, op: Json): void {
+  const { values } = op;
+  const table = stamps.STAMP_PARAMS[stamps.BRUSH];
+  for (const name of Object.keys(values)) if (!Object.hasOwn(table, name)) throw refuse("not_a_param", `\`${name}\` is not a brush param.`);
+  if (values.mode?.v === "smooth") throw refuse("not_implemented", "The smooth brush is not built yet.");
+  const params: Json = {};
+  for (const name of Object.keys(table)) {
+    if (!Object.hasOwn(values, name)) throw refuse("invalid", `Brush param \`${name}\` is missing.`);
+    checkParam(stamps.BRUSH, name, values[name].v);
+    params[name] = param(values[name]);
+  }
+  doc.brushes.push({
+    id: op.id, kind: stamps.BRUSH, option: op.option, geometry_projected: op.geometry_projected, params, status: "designed", provenance: provenance(op),
+  });
+  checkBrushCaps(doc);
+}
+
 function add(doc: Json, op: Json): void {
   const { target, id, kind, values } = op;
   requireOption(doc, op.option);
   if (doc.tombstones.includes(id) || liveIds(doc as Doc).has(id)) throw refuse("id_reused", "That id is already used or was removed.");
-  if (target === "stamp" && kind !== "terrace") throw refuse("not_supported", `A ${kind} stamp is not supported yet.`);
+  if (target === "stamp" && kind !== stamps.TERRACE) throw refuse("not_supported", `A ${kind} stamp is not supported yet.`);
+  if (target === "brush" && kind !== stamps.BRUSH) throw refuse("not_supported", `\`${kind}\` is not a brush kind.`);
   if (target === "object" && !Object.hasOwn(OBJECT_PARAMS, kind)) throw refuse("not_supported", `\`${kind}\` is not an object kind.`);
   if (!geometryFits(target, kind, op.geometry_projected)) throw refuse("missing_geometry", `A ${target} needs a geometry of the right type.`);
   checkBounds(op.geometry_projected);
@@ -125,13 +177,9 @@ function add(doc: Json, op: Json): void {
       params, status: "designed", provenance: provenance(op),
     });
   } else if (target === "stamp") {
-    if (Object.keys(values).some((name) => name !== "level_m")) throw refuse("not_a_param", "A terrace stamp has one param, `level_m`.");
-    if (!Object.hasOwn(values, "level_m")) throw refuse("invalid", "A terrace stamp needs `level_m`.");
-    checkLevel(values.level_m.v);
-    doc.stamps.push({
-      id, kind: "terrace", option: op.option, geometry_projected: op.geometry_projected,
-      params: { level_m: param(values.level_m) }, status: "designed", provenance: provenance(op),
-    });
+    addStamp(doc, op);
+  } else if (target === "brush") {
+    addBrush(doc, op);
   } else {
     if (Object.keys(values).length) throw refuse("not_a_param", "A plant has no params yet.");
     const bed = op.bed_id ?? null;
@@ -158,7 +206,7 @@ function update(doc: Json, op: Json): void {
   }
   if ("geometry_projected" in op) {
     const kind = list === "stamps" ? "terrace" : list === "plants" ? "plant" : item.kind;
-    const target = list === "stamps" ? "stamp" : list === "plants" ? "plant" : "object";
+    const target = list === "stamps" ? "stamp" : list === "plants" ? "plant" : list === "brushes" ? "brush" : "object";
     if (!geometryFits(target, kind, op.geometry_projected)) throw refuse("missing_geometry", "That geometry does not fit this item.");
     checkBounds(op.geometry_projected);
     item.geometry_projected = op.geometry_projected;
@@ -188,10 +236,17 @@ function update(doc: Json, op: Json): void {
       next = old + next;
     }
     if (list === "objects") checkType(item.kind, base, next, typeof old === "boolean" ? "bool" : typeof old === "string" ? "text" : "number");
-    else if (!isNumber(next)) throw refuse("invalid", `\`${base}\` must be a number.`);
-    if (list === "stamps") checkLevel(next);
+    else if (list === "stamps" || list === "brushes") {
+      if (list === "brushes" && base === "mode" && next === "smooth") throw refuse("not_implemented", "The smooth brush is not built yet.");
+      checkParam(item.kind, base, next);
+    } else if (!isNumber(next)) throw refuse("invalid", `\`${base}\` must be a number.`);
     item.params[base] = { value: next, source: values[key].src === "default" && !isDelta ? "default" : "user-set" };
   }
+  if (list === "stamps") {
+    const strict = "geometry_projected" in op || "edges" in values; // an old long outline stays
+    problems(stamps.terraceProblems(item.params, item.geometry_projected, strict));
+  }
+  else if (list === "brushes") checkBrushCaps(doc);
   if ("note" in op) item.provenance = { ...item.provenance, method: op.note, acquired: op.at };
 }
 
@@ -241,6 +296,8 @@ function setOption(doc: Json, op: Json): void {
       if (list === "plants" && clone.bed_id != null && Object.hasOwn(idMap, clone.bed_id)) clone.bed_id = idMap[clone.bed_id];
       doc[list].push(clone);
     }
+    checkStampCaps(doc);
+    checkBrushCaps(doc);
   }
 }
 

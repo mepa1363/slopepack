@@ -1,4 +1,5 @@
 """Draft version 3 (ADR 0029 D2, D15): stamps, plants, paint and tombstones; migration; refusals."""
+# ruff: noqa: E501
 
 import hashlib
 import json
@@ -19,7 +20,14 @@ from slopepack.studio.core import StudioError, migrate_draft_dict
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "yard" / "drafts"
 V1 = json.loads((FIXTURES / "v1.json").read_text())
 V2 = json.loads((FIXTURES / "v2.json").read_text())
-EMPTY_V3 = {"stamps": [], "plants": [], "paint": None, "tombstones": []}
+EMPTY_V3 = {"stamps": [], "brushes": [], "plants": [], "paint": None, "tombstones": []}
+
+
+_RING = V2["features"][0]["geometry_projected"]["coordinates"][0]
+EDGES = {  # the params a terrace stamp is stored with besides its level
+    "edges": {"value": "w" * (len(_RING) - 1), "source": "default"},
+    "batter_ratio": {"value": 3.0, "source": "default"},
+}
 
 
 def test_the_v2_fixture_opens_as_v3_with_every_feature_and_object_unchanged() -> None:
@@ -52,6 +60,25 @@ def test_migration_is_a_chain_of_exact_steps() -> None:
     assert migrate_draft_dict(v3) == v3
 
 
+def test_a_stamp_stored_before_edges_gains_them_once_labelled_default() -> None:
+    old = {
+        "id": "1" * 32, "kind": "terrace", "option": "A",
+        "geometry_projected": V2["features"][0]["geometry_projected"],
+        "params": {"level_m": {"value": 1091.9, "source": "user-set"}}, "status": "designed",
+        "provenance": {"source": "studio", "method": "t", "acquired": "2026-12-02",
+                       "status": "designed", "sigma_v_m": None},
+    }  # fmt: skip
+    migrated = migrate_draft_dict({**V2, "version": 3, "stamps": [old], "plants": [],
+                                   "paint": None, "tombstones": []})  # fmt: skip
+    params = migrated["stamps"][0]["params"]
+    assert migrated["brushes"] == []
+    assert params["level_m"] == old["params"]["level_m"]  # the user's number is untouched
+    assert params["edges"] == EDGES["edges"] and params["batter_ratio"] == EDGES["batter_ratio"]
+    assert design.read_draft({**V2, "version": 3, "stamps": [old], "plants": [],
+                              "paint": None, "tombstones": []}).stamps[0].params == params  # fmt: skip
+    assert migrate_draft_dict(migrated) == migrated  # a second pass changes nothing
+
+
 def test_version_4_is_refused_with_a_clear_message() -> None:
     with pytest.raises(StudioError) as err:
         design.read_draft({**V2, "version": 4})
@@ -70,7 +97,7 @@ def test_stamps_plants_paint_and_tombstones_validate() -> None:
     stamp = {
         "id": "1" * 32, "kind": "terrace", "option": "A",
         "geometry_projected": V2["features"][0]["geometry_projected"],
-        "params": {"level_m": {"value": 1091.9, "source": "default"}}, "status": "designed",
+        "params": {"level_m": {"value": 1091.9, "source": "default"}, **EDGES}, "status": "designed",
         "provenance": {"source": "studio", "method": "t", "acquired": "2026-12-02",
                        "status": "designed", "sigma_v_m": None},
     }  # fmt: skip
@@ -79,15 +106,22 @@ def test_stamps_plants_paint_and_tombstones_validate() -> None:
         "geometry_projected": {"type": "Point", "coordinates": [705041.0, 5659026.0]},
         "params": {}, "status": "designed", "provenance": stamp["provenance"],
     }  # fmt: skip
+    brush = {
+        "id": "3" * 32, "kind": "concept_brush", "option": "A",
+        "geometry_projected": {"type": "LineString", "coordinates": [[705003.0, 5659026.0], [705009.0, 5659026.0]]},
+        "params": {"mode": {"value": "raise", "source": "user-set"}, "radius_m": {"value": 1.0, "source": "user-set"}, "strength_m": {"value": 0.3, "source": "user-set"}},
+        "status": "designed", "provenance": stamp["provenance"],
+    }  # fmt: skip  # noqa: E501
     runs = [[0, 0, 3, 0], [1, 0, 2, 3]]  # lawn (class 0) and pavers (class 3)
     paint = {
         "raster_sha256": hashlib.sha256(canonical_json(runs).encode()).hexdigest(),
         "classes": ["lawn", "pavers"], "cell_m": 0.1, "runs": runs,
     }  # fmt: skip
-    ok = {**V2, "version": 3, "stamps": [stamp], "plants": [plant], "paint": paint,
+    ok = {**V2, "version": 3, "stamps": [stamp], "brushes": [brush], "plants": [plant], "paint": paint,
           "tombstones": ["9" * 32]}  # fmt: skip
     draft = design.Draft.model_validate(ok)
     assert draft.plants[0].bed_id == "b" * 32 and draft.paint.cell_m == 0.1
+    assert draft.brushes[0].params["mode"]["value"] == "raise"
     bad = {
         "stamp kind": {"stamps": [{**stamp, "kind": "wall"}]},
         "stamp param": {"stamps": [{**stamp, "params": {"width_m": {"value": 1, "source": "x"}}}]},
@@ -111,6 +145,17 @@ def test_stamps_plants_paint_and_tombstones_validate() -> None:
         "repeated tombstone": {"tombstones": ["9" * 32, "9" * 32]},
         "tombstone on a stamp": {"tombstones": ["1" * 32]},
         "level bool": {"stamps": [{**stamp, "params": {"level_m": {"value": True, "source": "default"}}}]},  # noqa: E501
+        "edges short": {"stamps": [{**stamp, "params": {**stamp["params"], "edges": {"value": "w", "source": "user-set"}}}]},  # noqa: E501
+        "edges letter": {"stamps": [{**stamp, "params": {**stamp["params"], "edges": {"value": "w" * (len(_RING) - 2) + "x", "source": "user-set"}}}]},  # noqa: E501
+        "batter zero": {"stamps": [{**stamp, "params": {**stamp["params"], "batter_ratio": {"value": 0, "source": "user-set"}}}]},  # noqa: E501
+        "no edges": {"stamps": [{**stamp, "params": {"level_m": stamp["params"]["level_m"]}}]},
+        "unclosed ring": {"stamps": [{**stamp, "geometry_projected": {"type": "Polygon", "coordinates": [_RING[:-1] + [[_RING[0][0] + 1, _RING[0][1]]]]}}]},  # noqa: E501
+        "brush polygon": {"brushes": [{**brush, "geometry_projected": stamp["geometry_projected"]}]},
+        "brush smooth": {"brushes": [{**brush, "params": {**brush["params"], "mode": {"value": "smooth", "source": "user-set"}}}]},  # noqa: E501
+        "brush option": {"brushes": [{**brush, "option": "C"}]},
+        "brush id reused": {"brushes": [{**brush, "id": stamp["id"]}]},
+        "too many strokes": {"brushes": [{**brush, "id": f"{n:032x}"} for n in range(301)]},
+        "too many brush points": {"brushes": [{**brush, "id": f"{n:032x}", "geometry_projected": {"type": "LineString", "coordinates": [[705003 + k * 0.001, 5659026] for k in range(500)]}} for n in range(101)]},  # noqa: E501
         "level range": {"stamps": [{**stamp, "params": {"level_m": {"value": 99999, "source": "default"}}}]},  # noqa: E501
     }  # fmt: skip
     for name, change in bad.items():
@@ -141,7 +186,7 @@ def test_the_engine_refuses_stamps_plants_and_paint_it_cannot_check_yet(tmp_path
     stamp = {
         "id": "1" * 32, "kind": "terrace", "option": "A",
         "geometry_projected": V2["features"][0]["geometry_projected"],
-        "params": {"level_m": {"value": 1091.9, "source": "default"}}, "status": "designed",
+        "params": {"level_m": {"value": 1091.9, "source": "default"}, **EDGES}, "status": "designed",
         "provenance": {"source": "studio", "method": "t", "acquired": "2026-12-02",
                        "status": "designed", "sigma_v_m": None},
     }  # fmt: skip
@@ -161,3 +206,17 @@ def test_a_stored_v2_state_with_history_opens_as_v3(city_lot) -> None:
     current = engine.state(lot)
     for draft in (current["draft"], current["undo"][0], current["redo"][0]):
         assert draft["version"] == 3 and draft["tombstones"] == []
+
+
+def test_a_patio_with_more_than_80_edges_stays_readable_after_migration() -> None:
+    ring = [[705000.0 + k, 5659000.0 + (k % 2)] for k in range(100)] + [[705000.0, 5659000.0]]
+    old = {
+        "id": "1" * 32, "kind": "terrace", "option": "A",
+        "geometry_projected": {"type": "Polygon", "coordinates": [ring]},
+        "params": {"level_m": {"value": 1091.9, "source": "user-set"}}, "status": "designed",
+        "provenance": {"source": "studio", "method": "t", "acquired": "2026-12-02",
+                       "status": "designed", "sigma_v_m": None},
+    }  # fmt: skip
+    raw = {**V2, "version": 3, "stamps": [old], "plants": [], "paint": None, "tombstones": []}
+    draft = design.read_draft(raw)  # no error: the old outline is kept as it is
+    assert draft.stamps[0].params["edges"]["value"] == "w" * 100

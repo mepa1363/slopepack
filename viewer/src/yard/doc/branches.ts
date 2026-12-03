@@ -15,6 +15,7 @@ export function optionView(doc: Doc, slot: Slot): Doc {
     features: doc.features.filter(mine),
     objects: doc.objects.filter(mine),
     stamps: doc.stamps.filter(mine),
+    brushes: doc.brushes.filter(mine),
     plants: doc.plants.filter(mine),
   };
 }
@@ -28,7 +29,7 @@ export function copyOptionOp(
   meta: { op_id: string; origin: string; at: string; note?: string },
   name?: string,
 ): DesignOp {
-  const items = [...doc.features, ...doc.objects, ...doc.stamps, ...doc.plants].filter((item) => item.option === from);
+  const items = [...doc.features, ...doc.objects, ...doc.stamps, ...doc.brushes, ...doc.plants].filter((item) => item.option === from);
   const id_map: Record<string, string> = {};
   for (const item of items) id_map[item.id] = mint();
   return { op: "set_option", ...meta, action: "copy", slot: to, from_slot: from, ...(name ? { name } : {}), id_map } as DesignOp;

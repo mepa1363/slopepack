@@ -23,11 +23,11 @@ export class OpRefused extends Error {
 export function emptyDoc(options: Doc["options"] = { A: "Option A" }): Doc {
   return {
     version: 3, units: "m", crs: "EPSG:2955", vertical_datum: "CGVD2013", options,
-    features: [], objects: [], stamps: [], plants: [], paint: null, tombstones: [],
+    features: [], objects: [], stamps: [], brushes: [], plants: [], paint: null, tombstones: [],
   };
 }
 
 /** The ids of every live item. */
 export function liveIds(doc: Doc): Set<string> {
-  return new Set([...doc.features, ...doc.objects, ...doc.stamps, ...doc.plants].map((item) => item.id));
+  return new Set([...doc.features, ...doc.objects, ...doc.stamps, ...doc.brushes, ...doc.plants].map((item) => item.id));
 }

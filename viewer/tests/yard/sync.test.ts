@@ -232,7 +232,11 @@ test("an op dispatched while the rebase GET is in flight is posted, not lost", a
 
 test("a long queue goes up in chunks of at most 200 ops", async () => {
   const { sync, server } = await setup();
-  for (let n = 1; n <= 250; n += 1) sync.dispatch(stamp(n));
+  sync.dispatch(stamp(1));
+  // a design holds at most 100 stamps, so the rest of the queue is level changes to the first
+  for (let n = 2; n <= 250; n += 1) {
+    sync.dispatch({ op: "update", op_id: id(n), origin: "hand", at: "2026-12-02", id: id(0x500 + 1), values: { level_m: { v: 1000 + n, src: "user" } } });
+  }
   sync.flush();
   await sync.whenIdle();
   assert.equal(server.log.length, 250);
