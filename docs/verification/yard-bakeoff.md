@@ -83,14 +83,17 @@ an all-lawn disk of 15 m, the worst case for load) in place of the synthetic pat
 
 ```bash
 uv run python scripts/measure_perf.py --page bakeoff --renderer webgpu --headed --grass yard --out work/bakeoff/laptop-yard-webgpu.json
+uv run python scripts/measure_perf.py --page bakeoff --renderer webgl --headed --grass yard --out work/bakeoff/laptop-yard-webgl.json
 ```
+
+For a phone add `--device phone` to the `--serve` command: the URLs then carry `&grass=yard&r=8` (the phone radius, 8 m, about 250 blades per m2 at the cap). A run whose page did not report `scene.grass = yard` (an old build) is refused. The row below is indicative only: one run per backend, load average about 12, pixel ratio 1, both at the 60 Hz cap.
 
 | Blades | Backend asked | Backend used | fps | p50 ms | p95 ms | Runs |
 | --- | --- | --- | --- | --- | --- | --- |
-| 50,000 (yard grass) | webgpu | webgpu | 59.99 | 16.7 | 18.3 | 1 |
-| 50,000 (yard grass) | webgl | webgl2 | 60.00 | 16.7 | 18.1 | 1 |
+| 50,000 (yard grass) | webgpu | webgpu | 60.00 | 16.7 | 17.8 | 1 |
+| 50,000 (yard grass) | webgl | webgl2 | 60.00 | 16.7 | 18.6 | 1 |
 
-One run each; the machine was loaded by other sessions (load average about 50), so p95 is if anything pessimistic.
+One run each, after moving the grass disk clear of the house; the machine was still loaded by other sessions (load average about 12).
 Draw calls (42) and triangles (1,193,026) equal the synthetic patch. The harness gave `pass` for `orbit_fps` on both.
 
 **Phones: not run.** These rows are the owner's, and the ADR rule ("on any test phone") needs them.

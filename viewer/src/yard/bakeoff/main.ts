@@ -40,7 +40,7 @@ interface BakeoffResult {
   pixelRatio: number;
   drawingBuffer: [number, number];
   viewport: [number, number];
-  scene: { terrainCells: number; plants: number; species: number; grassBlades: number; grass: "yard" | "synthetic"; shadowMap: number; gtao: boolean };
+  scene: { terrainCells: number; plants: number; species: number; grassBlades: number; grass: "yard" | "synthetic"; grassRadiusM: number | null; shadowMap: number; gtao: boolean };
 }
 
 declare global {
@@ -191,7 +191,7 @@ async function run(): Promise<void> {
     pixelRatio: renderer.getPixelRatio(),
     drawingBuffer: [canvas.width, canvas.height],
     viewport: [innerWidth, innerHeight],
-    scene: { terrainCells: TERRAIN_CELLS, plants: PLANTS, species: SPECIES, grassBlades: yard ? yard.placed : blades, grass: yardGrass ? "yard" : "synthetic", shadowMap: SHADOW_MAP, gtao: true },
+    scene: { terrainCells: TERRAIN_CELLS, plants: PLANTS, species: SPECIES, grassBlades: yard ? yard.placed : blades, grass: yardGrass ? "yard" : "synthetic", grassRadiusM: yardGrass ? radius : null, shadowMap: SHADOW_MAP, gtao: true },
   };
   window.__bakeoff = { ready: true, done: true, result };
   const json = JSON.stringify(result, null, 2);

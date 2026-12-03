@@ -104,12 +104,12 @@ export function buildSun(): THREE.DirectionalLight {
 
 /**
  * The real Yard Designer grass (M5-04) in place of the synthetic patch: blades placed on the CPU by
- * `placeBlades` around a point in front of the house, over the same synthetic ground. The whole disk is
+ * `placeBlades` around a point in front of the house (scene z = +8, clear of its footprint), over the same synthetic ground. The whole disk is
  * lawn, the worst case for load (the blade count is the full tier cap). The wind clock is `windUniforms.time`.
  */
 export function buildYardGrass(cap: number, radiusM: number): { mesh: THREE.Object3D; placed: number } {
   const set = placeBlades({
-    lawnAt: () => true, centreE: 0, centreN: 4, radiusM, cap, originE: 0, originN: 0,
+    lawnAt: () => true, centreE: 0, centreN: -8, radiusM, cap, originE: 0, originN: 0,
     groundAt: (east, north) => groundHeight(east, -north), // scene z is minus north
   });
   const grass = createGrass(cap);
