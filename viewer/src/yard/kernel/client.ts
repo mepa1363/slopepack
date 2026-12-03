@@ -1,5 +1,5 @@
 import type { PortLike } from "./handler.ts";
-import { PROTOCOL_VERSION, type KernelErrorCode, type KernelResponse } from "./protocol.ts";
+import { PROTOCOL_VERSION, type KernelErrorCode, type KernelResponse, type SunHoursParams } from "./protocol.ts";
 import type { HeightArray } from "./raster.ts";
 
 export class KernelError extends Error {
@@ -42,6 +42,15 @@ export class KernelClient {
     return new Promise((resolve, reject) => {
       const id = this.next++;
       this.port.postMessage({ v: PROTOCOL_VERSION, id, op: "echo", data }, [data.buffer]);
+      this.pending.set(id, { resolve, reject });
+    });
+  }
+
+  /** Sun-hours for each cell of the grid (M4-10). The height buffer is transferred, so it is detached here. */
+  sunHours(p: SunHoursParams): Promise<HeightArray> {
+    return new Promise((resolve, reject) => {
+      const id = this.next++;
+      this.port.postMessage({ v: PROTOCOL_VERSION, id, op: "sunhours", ...p }, [p.grid.z.buffer]);
       this.pending.set(id, { resolve, reject });
     });
   }

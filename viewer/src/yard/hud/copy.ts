@@ -84,3 +84,13 @@ export const undo = "Undo";
 export const redo = "Redo";
 export const exportForContractor = "Export for a contractor";
 export const wordmark = "slopepack";
+
+// Sun hours and plant fit (M4-10). The hours are a model of the sun with crowns drawn opaque, so they are `inferred`.
+export const sunHoursTitle = "Hours of direct sun";
+export const sunHoursMethod = "Computed from the sun's path on the chosen day in 15-minute steps. The ground, the house and the tree crowns block the sun; crowns are treated as solid, so leafy trees cast a little less shade than shown.";
+export const sunFitPass = (hours: string, need: string): string => `${hours} of sun a day suits a plant that wants ${need}.`;
+export const sunFitWarning = (hours: string, need: string): string => `Only ${hours} of sun a day here, and this plant wants ${need}.`;
+export const sunFitUnknown = "The sun at this spot is not known yet.";
+export const sunNeedFull = "full sun";
+export const sunNeedPart = "part sun";
+export const sunNeedShade = "shade";

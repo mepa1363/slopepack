@@ -1,3 +1,4 @@
+import { buildSurface, sunHours, sunInstants } from "./sunhours.ts";
 import { PROTOCOL_VERSION, type KernelRequest, type KernelResponse } from "./protocol.ts";
 
 /** The slice of MessagePort / DedicatedWorkerGlobalScope the kernel needs. */
@@ -29,6 +30,17 @@ function handleChecked(req: KernelRequest): { res: KernelResponse; transfer: Tra
       };
     }
     return { res: { v: PROTOCOL_VERSION, id, ok: true, data: req.data }, transfer: [req.data.buffer] };
+  }
+  if (req.op === "sunhours") {
+    if (!(req.grid?.z instanceof Float32Array)) {
+      return {
+        res: { v: PROTOCOL_VERSION, id, ok: false, code: "bad_request", message: "sunhours needs a Float32Array grid" },
+        transfer: [],
+      };
+    }
+    const surface = buildSurface(req.grid, req.houses);
+    const hours = sunHours(req.grid, surface, req.lat, req.lon, sunInstants(req.startMs, req.endMs, req.stepMin), req.crowns, req.stepMin);
+    return { res: { v: PROTOCOL_VERSION, id, ok: true, data: hours }, transfer: [hours.buffer] };
   }
   return {
     res: { v: PROTOCOL_VERSION, id, ok: false, code: "bad_request", message: "unknown op" },
