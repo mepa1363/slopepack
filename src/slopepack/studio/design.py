@@ -421,8 +421,36 @@ def imported_options(lot: LotPaths) -> tuple[Draft, dict[str, str]]:
         }
         for part in loaded.objects
     ]
-    options = {part.option: f"Option {part.option}" for part in [*loaded.terraces, *loaded.objects]}
-    return Draft.model_validate({"features": features, "objects": placed, "options": options}), ids
+    stamps, brushes = [], []
+    for part in loaded.stamps:
+        ident = (
+            part.studio_id or uuid5(NAMESPACE_URL, f"slopepack:{project_id}:stamp:{part.fid}").hex
+        )
+        ids[part.id] = ident
+        (stamps if part.kind == "terrace" else brushes).append(
+            {
+                "id": ident,
+                "kind": part.kind,
+                "option": part.option,
+                "geometry_projected": mapping(part.geometry),
+                "params": part.params,
+                "status": "designed",
+                "provenance": part.provenance.model_dump(mode="json"),
+            }
+        )
+    options = {
+        part.option: f"Option {part.option}"
+        for part in [*loaded.terraces, *loaded.objects, *loaded.stamps]
+    }
+    return Draft.model_validate(
+        {
+            "features": features,
+            "objects": placed,
+            "stamps": stamps,
+            "brushes": brushes,
+            "options": options,
+        }
+    ), ids
 
 
 def assert_options_source(lot: LotPaths, current: dict) -> None:

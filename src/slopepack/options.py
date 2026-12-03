@@ -307,14 +307,29 @@ def _mixing_problems(
             *(t.id for t in terraces if t.option == opt),
             *(w.id for w in walls if w.option == opt),
         ]
-        shaped = [s.id for s in stamps if s.option == opt and s.kind == design_stamps.TERRACE]
+        shaped = [s.id for s in stamps if s.option == opt]  # pads and concept brushes
         if drawn and shaped:
             problems.append(
                 f"option {opt} mixes drawn terraces or walls ({', '.join(drawn)}) with Shape "
-                f"stamps ({', '.join(shaped)}); remove the drawn ones, or redraw them as a "
-                "level terrace stamp"
+                f"stamps or brushes ({', '.join(shaped)}); remove the drawn ones, or redraw them "
+                "as a level terrace stamp"
             )
     return problems
+
+
+STAMP_SURFACE = "unset"  # a stamp's pad has no surface until the homeowner paints one
+
+
+def stamp_terraces(stamps: list[StampItem], option: str) -> list[Terrace]:
+    """The terrace stamps of one option as level terraces, for the wall, area and scene code."""
+    return [
+        Terrace(
+            s.id, s.fid, option, float(s.params["level_m"]["value"]), STAMP_SURFACE, s.geometry,
+            s.studio_id,
+        )
+        for s in stamps
+        if s.option == option and s.kind == design_stamps.TERRACE
+    ]  # fmt: skip
 
 
 def _digest(path: Path) -> str:
@@ -493,10 +508,12 @@ __all__ = [
     "Keep",
     "Options",
     "OptionsError",
+    "STAMP_SURFACE",
     "StampItem",
     "Terrace",
     "Wall",
     "finite_level",
     "load_options",
     "refuse_unsaved_edits",
+    "stamp_terraces",
 ]

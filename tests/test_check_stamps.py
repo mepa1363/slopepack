@@ -110,13 +110,14 @@ def test_a_brush_only_option_has_no_volume_and_says_why(lot) -> None:
     assert a.walls == [] and a.stamps[0].role == "concept"
 
 
-def test_a_brush_over_a_pad_takes_its_cells_out_of_the_checks(lot) -> None:
+def test_a_brush_over_a_pad_does_not_change_the_checks_and_is_reported_on_its_own(lot) -> None:
     make_lot(lot, [pad(1000.7), brush()])
     check(lot)
     a = load(lot).options[0]
-    assert a.concept_area_m2.value > 0
-    assert a.cut_m3.value < 10.0 and a.changed_area_m2.value < 80.0  # concept cells left out
-    assert "concept" in a.cut_m3.reason
+    assert a.cut_m3.value == pytest.approx(10.0, rel=1e-6)  # the design without the brush
+    assert a.changed_area_m2.value == pytest.approx(80.0, rel=1e-9)
+    assert a.concept_area_m2.value == 16.0
+    assert a.cut_m3.reason == "concept: 16 cells are concept ground and excluded from checks"
 
 
 def test_drainage_is_unknown_for_a_stamp_option_and_says_why(lot) -> None:
@@ -173,3 +174,84 @@ def test_a_stamp_level_that_is_relative_is_refused(lot) -> None:
     make_lot(lot, [pad(0.0)])
     with pytest.raises(ValueError, match="absolute CGVD2013"):
         check(lot)
+
+
+def test_a_brush_in_an_option_with_a_drawn_terrace_is_refused_too(lot) -> None:
+    drawn = feature(
+        box(705_004, 5_659_024, 705_006, 5_659_026), option="A", level_m=1000.5, surface="lawn"
+    )
+    make_lot(lot, [brush()], terraces=[drawn])
+    with pytest.raises(OptionsError, match="option A mixes drawn terraces"):
+        check(lot)
+
+
+def test_stamps_in_one_option_and_drawn_terraces_in_another_are_fine(lot) -> None:
+    drawn = feature(
+        box(705_002, 5_659_022, 705_012, 5_659_030), option="B", level_m=1000.7, surface="patio"
+    )
+    make_lot(lot, [pad(1000.7)], terraces=[drawn])
+    check(lot)
+    a, b = load(lot).options
+    assert (a.option, b.option) == ("A", "B")
+    assert a.cut_m3.value == pytest.approx(b.cut_m3.value, rel=1e-6)  # the same pad, two ways
+    assert b.stamps == []
+
+
+def test_a_keep_area_under_a_wall_edge_does_not_hide_the_wall_height(lot) -> None:
+    keep = feature(box(705_001, 5_659_022, 705_004, 5_659_030), kind="tree")  # over the west edge
+    make_lot(lot, [pad(1000.7)], keep=[keep])
+    check(lot)
+    a = load(lot).options[0]
+    assert sorted(round(w.max_height_m.value, 3) for w in a.walls) == [0.5] * 4
+    assert any(f.code == "protected" for f in a.publication_findings)  # the overlap is the fail
+    assert a.stamps[0].area_m2.value == pytest.approx(80.0)
+
+
+def test_a_pad_past_the_dem_gives_unknown_volumes_and_no_false_changed_area(lot) -> None:
+    off = box(704_990, 5_659_022, 705_000, 5_659_030)  # the clip area starts at x = 704995
+    stamp = stamp_feature(
+        "terrace", off,
+        {"level_m": (1000.3, "user-set"), "edges": ("wwww", "user-set"),
+         "batter_ratio": (3.0, "default")},
+        studio_id=SID,
+    )  # fmt: skip
+    make_lot(lot, [stamp])
+    check(lot)
+    a = load(lot).options[0]
+    assert a.cut_m3.value is None and a.cut_m3.status == "unknown" and a.cut_m3.reason
+    assert a.changed_area_m2.value is None and a.changed_area_m2.reason
+
+
+def test_derived_walls_follow_the_edge_order_of_a_clockwise_pad(lot) -> None:
+    ring = [(705_002, 5_659_022), (705_002, 5_659_030), (705_012, 5_659_030), (705_012, 5_659_022)]
+    from shapely.geometry import Polygon
+
+    stamp = stamp_feature(
+        "terrace", Polygon(ring),
+        {"level_m": (1000.7, "user-set"), "edges": ("wbww", "user-set"),
+         "batter_ratio": (3.0, "default")},
+        studio_id=SID,
+    )  # fmt: skip
+    make_lot(lot, [stamp])
+    check(lot)
+    import json
+
+    doc = json.loads((lot.work / "options.json").read_text())
+    walls = {w["id"]: w["coords"] for w in doc["options"][0]["walls"]}
+    assert walls == {  # the north edge (e1) is a batter: no wall
+        f"{SID}:e0": [[705_002, 5_659_022], [705_002, 5_659_030]],
+        f"{SID}:e2": [[705_012, 5_659_030], [705_012, 5_659_022]],
+        f"{SID}:e3": [[705_012, 5_659_022], [705_002, 5_659_022]],
+    }
+
+
+def test_a_batter_is_judged_by_its_cell_centres(lot) -> None:
+    from slopepack.grading import TerraceSpec
+    from slopepack.spatial_integrity import _batter_region
+
+    make_plane_lot(lot, a=0.1, b=0.0)
+    surface, _ = _surface(lot)
+    ring = [(705_002.0, 5_659_022.0), (705_012.0, 5_659_022.0), (705_012.0, 5_659_030.0),
+            (705_002.0, 5_659_030.0)]  # fmt: skip
+    region = _batter_region(surface, TerraceSpec("x", ring, 1000.7, "designed", "bbbb", 3.0))
+    assert region.geom_type == "MultiPoint" and len(region.geoms) > 0

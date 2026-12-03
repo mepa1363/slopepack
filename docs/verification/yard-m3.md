@@ -161,7 +161,11 @@ recorded in ADR 0029 (M3-11a notes) and ADR 0028.
 | Same pad at 1002.0 m | fill 104.0 m³ (rel 1e-6), cut 0; wall heights 0.8, 1.8, 1.8, 1.8 m; three walls flagged `permit` | same |
 | Edges `wbww` | three walls; cut and fill equal the grading kernel run directly (1e-9); batter reaches the ground (`daylit`) | same |
 | Concept brush alone (raise, r 1.0 m, 0.3 m) | cut = fill = 0 with range 0–0; reason `concept: 16 cells are concept ground and excluded from checks`; `concept_area_m2` 16.0 | same |
-| A brush over a pad | the covered cells leave the checks; the volume says so | same |
+| A brush over a pad | volumes, changed area and walls are those of the pad without the brush (10.0 m³, 80 m²); `concept_area_m2` 16.0 and the reason say what the brush reshaped | same |
+| Drawn terrace (or wall) and a brush or pad in one option | refused; stamps in A with drawn terraces in B are fine | same |
+| A keep area under a wall edge | wall heights unchanged (0.5 m); the overlap is a `protected` finding (the stamp regrades it) | same |
+| A pad past the DEM | cut, fill and changed area are `unknown` with a reason, never a partial total | same |
+| Clockwise pad `wbww` | derived walls `e0`, `e2`, `e3` have the exact input edge lines | same |
 | Drawn terrace and a stamp in one option | refused, naming both and how to fix it; keep areas mix freely | same |
 | Stamp pad over the parcel edge | `outside_parcel` fail; a relative level (0.0 m) is refused as not an absolute CGVD2013 height | same |
 | Drainage of a stamp option | `unknown`, reason says stamps are not in the model | same |
@@ -169,6 +173,8 @@ recorded in ADR 0029 (M3-11a notes) and ADR 0028.
 **Soil-volume method.** Cut and fill come from the rasterised design (cells by centre), so an edge can be one cell off
 (0.2 m on the browser grid; 1 m on this test lot). Walls are the engine's `wall_heights` along each `w` edge. `checks.json`
 stays version 1 (new fields are optional); the check step is version 9, so every lot's checks go stale once.
+
+**Honest limits.** A stamp's pad has surface `unset` (counted as usable ground, labelled); its walls are costed as block because no wall type is chosen; a batter that touches a missing-ground cell inside the grid is caught by the `unsupported` finding, not by `daylit`; the rasteriser runs once per check and again inside the spatial checks (a windowed version is a later optimisation); Studio does not highlight a mixing refusal (the message names loader ids, no fid); the DXF and pack show pads without their batter extent.
 
 **Not in this PR:** plants and paint are still refused by `write_options` (a small follow-up lets them through with a
 `not_checked` line); steps, path, berm and wall stamp kinds; the TypeScript `specsFromDoc` and its parity fixture

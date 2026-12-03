@@ -52,7 +52,14 @@ from slopepack.grading import (
 )
 from slopepack.object_checks import check_objects
 from slopepack.option_summary import summarise
-from slopepack.options import Options, Terrace, Wall, load_options, refuse_unsaved_edits
+from slopepack.options import (
+    Options,
+    Terrace,
+    Wall,
+    load_options,
+    refuse_unsaved_edits,
+    stamp_terraces,
+)
 from slopepack.project import Lock, LotPaths, ProjectConfig, atomic_write, fingerprint, hash_files
 from slopepack.provenance import Provenance, RasterProvenance
 from slopepack.raster import NODATA
@@ -128,6 +135,7 @@ STAMP_METHOD = (
     "centre, so edges can be one cell off); no swell or compaction factor"
 )
 SURFACE_NOT_CHOSEN = "surface not chosen yet; counted as level usable ground (ADR 0028)"
+WALL_TYPE_NOT_CHOSEN = "wall type not chosen yet; the takeoff costs the walls as block"
 STAMPS_NOT_IN_DRAINAGE = (
     "Grading stamps reshape the ground; the drainage model reads only the existing ground and "
     "drawn terraces, so stamps are not in it."
@@ -251,12 +259,17 @@ def check(
         if stamps:  # loading refuses an option with drawn terraces or walls and stamps
             terraces, walls, parts, stamp_checks, concept_q = _stamp_option(surface, opt, stamps)
             method = STAMP_METHOD
+            keep_opt = (
+                None  # a stamp regrades what is under it: keep areas are findings, not cut-outs
+            )
         else:
+            keep_opt = keep_all
             parts = [cut_fill(surface, t, keep_all) for t in terraces]
         cut_q, cut_area = _volume_quantities(parts, "cut", method)
         fill_q, fill_area = _volume_quantities(parts, "fill", method)
         changed = sum(p.changed_area for p in parts)
         inferred = sum(p.inferred_area for p in parts)
+        no_volume = next((p for p in parts if stamps and p.cut is None), None)  # not a false 0
         terrace_checks = [
             TerraceCheck(
                 id=t.id,
@@ -265,7 +278,7 @@ def check(
                     t.level_m, "m", "designed", "level_m from options.gpkg (CGVD2013)", ["options"]
                 ),
                 area_m2=_q(
-                    effective_geometry(t, keep_all).area,
+                    effective_geometry(t, keep_opt).area,
                     "m2",
                     "designed",
                     "polygon area minus keep areas",
@@ -319,7 +332,7 @@ def check(
             )
         permit_rule = flat["retaining_wall.permit_height_m"]
         combine_rule = flat["retaining_wall.combine_within_m"]
-        wres = [wall_heights(surface, w, terraces, keep_all, permit_rule.value) for w in walls]
+        wres = [wall_heights(surface, w, terraces, keep_opt, permit_rule.value) for w in walls]
         comb = combine_walls(walls, wres, combine_rule.value, permit_rule.value)
         tk_rules = TakeoffRulesIn(
             flat["takeoff.block_course_m"].value,
@@ -394,7 +407,7 @@ def check(
         if stamps:
             drainage_model = _with_stamps(drainage_model)
         summary = summarise(
-            terraces=[(t.surface, effective_geometry(t, keep_all)) for t in terraces],
+            terraces=[(t.surface, effective_geometry(t, keep_opt)) for t in terraces],
             objects=option_objects,
             parcel=shape(site["parcel"]["geometry"]),
             roofs=unary_union(footprints) if footprints else None,
@@ -418,10 +431,18 @@ def check(
                 cut_m3=cut_q,
                 fill_m3=fill_q,
                 changed_area_m2=_q(
-                    changed, "m2", "designed", "area of the terraces that is reshaped"
+                    None if no_volume else changed,
+                    "m2",
+                    "designed",
+                    "area of the terraces that is reshaped",
+                    reason=no_volume.reason if no_volume else None,
                 ),
                 inferred_area_m2=_q(
-                    inferred, "m2", "inferred", "reshaped area under a roofline (inferred ground)"
+                    None if no_volume else inferred,
+                    "m2",
+                    "inferred",
+                    "reshaped area under a roofline (inferred ground)",
+                    reason=no_volume.reason if no_volume else None,
                 ),
                 walls=wall_checks,
                 conflicts=conflicts,
@@ -443,7 +464,7 @@ def check(
                         "id": t.id,
                         "level_m": t.level_m,
                         "surface": t.surface,
-                        "geometry": mapping(effective_geometry(t, keep_all)),
+                        "geometry": mapping(effective_geometry(t, keep_opt)),
                     }
                     for t in terraces
                 ],
@@ -500,26 +521,47 @@ def _with_stamps(model: Drainage) -> Drainage:
     )
 
 
+def _off_grid(specs: list[Any], grid: Any) -> bool:
+    """True when a pad reaches past the DEM grid: its volume would be a partial total."""
+    x1, y0 = grid.x0 + grid.nx * grid.cell, grid.y_top - grid.ny * grid.cell
+    return any(
+        not (grid.x0 <= x <= x1 and y0 <= y <= grid.y_top)
+        for spec in specs
+        if isinstance(spec, TerraceSpec)
+        for x, y in spec.ring
+    )
+
+
 def _stamp_option(
     surface: Surface, opt: str, stamps: list[Any]
 ) -> tuple[list[Terrace], list[Wall], list[VolumeResult], list[StampCheck], Quantity | None]:
     """The terraces, derived walls, cut/fill, per-stamp checks and concept area of an option that
-    uses Shape stamps. Pads become level terraces for the wall and area checks; the soil volumes
-    come from the whole rasterised design (pads, batters, then concept brushes)."""
+    uses Shape stamps. Volumes come from the designed stamps only (pads and batters); concept
+    brushes feed no check, so the ground they reshape is reported on its own as `concept_area_m2`
+    and a reason says that those cells are not in the numbers."""
     grid = grid_of(surface.transform, surface.z.shape)
     specs = specs_from_stamps(stamps, opt)
-    raster = rasterize_stamps(surface.z, grid, specs)
-    result = cut_fill_design(surface, raster.design, raster.role, raster.daylit)
-    concept_cells = int(result.details.get("concept_cells", 0.0))
-    if concept_cells and result.reason is None:  # volumes are real but leave concept cells out
-        result.reason = (
-            f"concept: {concept_cells} cells are concept ground and excluded from checks"
-        )
-    by_id = {s.id: s for s in stamps}
-    terraces: list[Terrace] = []
+    designed = [spec for spec in specs if spec.role == "designed"]
+    full = rasterize_stamps(surface.z, grid, specs)
+    raster = rasterize_stamps(surface.z, grid, designed)
+    concept_cells = int((full.role == ROLE_CONCEPT).sum())
+    if _off_grid(designed, grid):
+        result = VolumeResult(
+            None, None, None, None, None, None, 0.0, 0.0, 0.0,
+            reason="a stamp reaches past the DEM, so its volume is not known",
+        )  # fmt: skip
+    else:
+        result = cut_fill_design(surface, raster.design, raster.role, raster.daylit)
+        if concept_cells and result.reason is None:  # volumes are real but leave concept out
+            result.reason = (
+                f"concept: {concept_cells} cells are concept ground and excluded from checks"
+            )
+    daylit = {spec.id: raster.daylit[i] for i, spec in enumerate(designed)}
+    terraces = stamp_terraces(stamps, opt)
+    by_id = {t.id: t for t in terraces}
     walls: list[Wall] = []
     checks: list[StampCheck] = []
-    for index, spec in enumerate(specs):
+    for spec in specs:
         if not isinstance(spec, TerraceSpec):
             checks.append(
                 StampCheck(
@@ -530,13 +572,9 @@ def _stamp_option(
                 )  # fmt: skip
             )
             continue
-        item = by_id[spec.id]
-        terrace = Terrace(
-            spec.id, item.fid, opt, spec.level_m, "lawn", item.geometry, item.studio_id
-        )
-        terraces.append(terrace)
+        terrace = by_id[spec.id]
         walls += [
-            Wall(w.id, item.fid, opt, "block", LineString(w.line), item.studio_id)
+            Wall(w.id, terrace.fid, opt, "block", LineString(w.line), terrace.studio_id)
             for w in terrace_walls(spec)
         ]
         checks.append(
@@ -548,11 +586,11 @@ def _stamp_option(
                     spec.level_m, "m", "designed", "level_m of the stamp (CGVD2013)", ["options"]
                 ),
                 area_m2=_q(
-                    item.geometry.area, "m2", "designed", "area of the pad, before any batter",
+                    terrace.geometry.area, "m2", "designed", "area of the pad, before any batter",
                     ["options"],
                 ),
-                daylit=raster.daylit[index],
-                reason=SURFACE_NOT_CHOSEN,
+                daylit=daylit[spec.id],
+                reason=f"{SURFACE_NOT_CHOSEN}; {WALL_TYPE_NOT_CHOSEN}",
             )
         )  # fmt: skip
     concept_q = (
@@ -563,7 +601,7 @@ def _stamp_option(
             "ground reshaped by concept brushes; excluded from every check",
             ["options"],
         )
-        if int((raster.role == ROLE_CONCEPT).sum())
+        if concept_cells
         else None
     )
     return terraces, walls, [result], checks, concept_q

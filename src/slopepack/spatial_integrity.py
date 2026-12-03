@@ -8,7 +8,7 @@ import numpy as np
 from affine import Affine
 from rasterio.features import shapes
 from shapely.affinity import translate
-from shapely.geometry import GeometryCollection, Polygon, shape
+from shapely.geometry import GeometryCollection, MultiPoint, Polygon, shape
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
@@ -72,7 +72,7 @@ def grading_issues(
         if not overlap.is_empty:
             yield GradingIssue(obj.id, "protected", "intersects a protected roofline", overlap)
     support = supported_region(surface)
-    yield from stamp_issues(options, site, surface, selection)
+    yield from stamp_issues(options, site, surface, selection, support)
     for obj, footprint in footprints:
         if footprint.is_empty:
             continue
@@ -96,26 +96,30 @@ def grading_issues(
 
 
 def _batter_region(surface: Surface, spec: TerraceSpec) -> BaseGeometry:
-    """The batter of one terrace stamp as cell squares (judged by cell centre, so the edge can be
-    one cell off), or an empty geometry."""
+    """The batter of one terrace stamp as the centres of its cells (a cell is in the batter by
+    its centre, so the edge can be one cell off; a cell square would overstate it by half a cell
+    and refuse a design that is fine), or an empty geometry."""
     grid = grid_of(surface.transform, surface.z.shape)
     result = rasterize_stamps(surface.z, grid, [spec])
     mask = (result.role == ROLE_DESIGNED) & (result.owner == -1)
     if not mask.any():
         return GeometryCollection()
-    return unary_union(
-        [shape(g) for g, _ in shapes(mask.astype("uint8"), mask=mask, transform=surface.transform)]
-    )
+    x, y = grid.centres()
+    return MultiPoint(list(zip(x[mask].tolist(), y[mask].tolist(), strict=True)))
 
 
 def stamp_issues(
-    options: Options, site: dict, surface: Surface, selection: str | None = None
+    options: Options,
+    site: dict,
+    surface: Surface,
+    selection: str | None = None,
+    support: BaseGeometry | None = None,
 ) -> Iterable[GradingIssue]:
     """Terrace stamps (pad and batter) against the parcel, the rooflines, keep areas and the
     measured ground. Concept brushes make no issues: they feed no check."""
     parcel = shape(site["parcel"]["geometry"])
     roofs = unary_union([shape(f["geometry"]) for f in site["footprints"]])
-    support = supported_region(surface)
+    support = support if support is not None else supported_region(surface)
     for opt in OPTIONS:
         if selection is not None and opt != selection:
             continue
