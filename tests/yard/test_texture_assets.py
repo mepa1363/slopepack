@@ -57,28 +57,29 @@ def test_two_sky_placeholders_one_per_resolution() -> None:
         assert ktx2_header(ASSETS / a["path"])[0] == 97  # VK_FORMAT_R16G16B16A16_SFLOAT
 
 
-def test_placeholders_regenerate_byte_identically(tmp_path: Path) -> None:
-    generate(tmp_path / "assets")
-    mine = sorted(
-        p.relative_to(tmp_path / "assets") for p in (tmp_path / "assets").rglob("*") if p.is_file()
+def test_placeholder_generator_is_deterministic(tmp_path: Path) -> None:
+    generate(tmp_path / "a")
+    generate(tmp_path / "b")
+    files = sorted(
+        p.relative_to(tmp_path / "a") for p in (tmp_path / "a").rglob("*") if p.is_file()
     )
-    theirs = sorted(p.relative_to(ASSETS) for p in ASSETS.rglob("*") if p.is_file())
-    assert mine == theirs
-    for rel in mine:
-        assert (tmp_path / "assets" / rel).read_bytes() == (ASSETS / rel).read_bytes(), rel
+    assert files and files == sorted(
+        p.relative_to(tmp_path / "b") for p in (tmp_path / "b").rglob("*") if p.is_file()
+    )
+    for rel in files:
+        assert (tmp_path / "a" / rel).read_bytes() == (tmp_path / "b" / rel).read_bytes(), rel
 
 
-def test_ktx2_header_of_a_placeholder() -> None:
-    assert ktx2_header(ASSETS / "textures/realistic/1k/pavers_color.ktx2") == (
-        43,
-        4,
-        4,
-    )  # SRGB RGBA8
-    assert ktx2_header(ASSETS / "textures/realistic/1k/pavers_normal.ktx2") == (
-        37,
-        4,
-        4,
-    )  # UNORM RGBA8
+def test_the_committed_sets_are_the_real_downloads_and_fit_the_size_budget() -> None:
+    entries = json.loads((ASSETS / "manifest.json").read_text())["assets"]
+    textures = [a for a in entries if a.get("kind") in ("texture", "hdri")]
+    assert textures and not [a["path"] for a in textures if a["placeholder"]]
+    assert all(a["author"] and a["source_id"] for a in textures)
+    assert sum(a["bytes"] for a in textures) <= 30_000_000  # owner's size limit for M9 assets
+    # BasisLZ colour maps carry no VkFormat (0); the sky is raw RGBA16F (97)
+    assert ktx2_header(ASSETS / "textures/realistic/1k/pavers_color.ktx2")[0] == 0
+    assert ktx2_header(ASSETS / "textures/sky/1k/sky.ktx2") == (97, 1024, 512)
+    assert ktx2_header(ASSETS / "textures/sky/2k/sky.ktx2") == (97, 2048, 1024)
 
 
 def test_licence_other_than_cc0_fails(tmp_path: Path) -> None:
