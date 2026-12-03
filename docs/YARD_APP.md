@@ -32,7 +32,7 @@ interface Surface {
 }
 interface AppContext { store: Store; host: SceneHost; ground: Ground }
 // host   = { root: Group, invalidate(), setCameraEnabled(on) }
-// ground = { terrain, gpuTerrain, origin, camera, pick(e), setSun(isoDate, minutes) }   (see "Ground")
+// ground = { terrain, gpuTerrain, origin, sigmaV, camera, pick(e), setSun(isoDate, minutes) }   (see "Ground")
 ```
 
 Rules the registry and tests enforce:
@@ -64,6 +64,7 @@ app does not start until the project's site model is built (otherwise it says so
   ground. It returns a `GroundPoint`: `east`/`north` (projected EPSG:2955 metres, the document's
   coordinates), `x`/`y` (the same point, pack-local) and `h` (metres above the pack origin height).
   The render-only height exaggeration is divided out, so a pick is in true data units.
+- `sigmaV`: the DEM's vertical accuracy (1 sigma, m), the worst of its status classes, or `null` when the pack does not say. Contours, flow arrows and dig/fill are off without it.
 - `camera`: a getter. The rig swaps between perspective (Orbit, Walk) and orthographic (Plan), so read
   it when you use it; never keep it.
 - `setSun(isoDate, minutes)`: aim the sun for a Calgary-local date and minutes after midnight (one shadow
@@ -106,3 +107,11 @@ asks only after the app's edits have reached the engine (status `saved`), ties a
 made for (a slot that now exists, or another active option, drops it at once), ignores a late answer for an
 option that is no longer active, and turns a refused starter into a message, never a thrown error. The
 engine's label and reasons are shown as written. Op dates are the user's local calendar day (`localDay`).
+
+## Shape surface
+
+`surfaces/shape/` is verb 1: the level-terrace tool (drag or click corners, Enter closes), the rough-sketch tool
+(concept brush), the panel (level handle, edges, overlays, chips, "Check with the engine"), and a scene layer
+that grades the ground ghost on the main thread (`kernel/preview.ts`) and loads `render.ts` lazily. Numbers are
+previews (`~`) until `engine/checks.ts` has a `current` check for the saved design. Shared pieces live in
+`kernel/`, `interact/`, `engine/` and `hud/`, not in the folder, so no surface imports another's.
