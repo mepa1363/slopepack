@@ -24,7 +24,8 @@ test("runCheck posts the check job for the revision, then polls the job until it
 
 test("a failed job throws the engine's message unchanged", async () => {
   const { api } = fake([{ body: { id: "j", state: "failed", error: { message: "The pad reaches outside the parcel." } } }]);
-  await assert.rejects(api.runCheck(1), { message: "The pad reaches outside the parcel." });
+  const error = await api.runCheck(1).then(() => null, (e: unknown) => e);
+  assert.equal((error as Error).message, "The pad reaches outside the parcel.");
 });
 
 test("revision reads GET /design; checks reads GET /checks", async () => {

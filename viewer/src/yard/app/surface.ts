@@ -26,6 +26,8 @@ export interface Ground {
   readonly gpuTerrain: GpuTerrain;
   /** Pack origin (EPSG:2955 metres); local = projected - origin. */
   readonly origin: Pack["origin"];
+  /** The vertical accuracy (1 sigma, m) of the DEM, the worst of its status classes; null when the pack does not say. */
+  readonly sigmaV: number | null;
   /** The camera in use now: Orbit and Walk are perspective, Plan is orthographic. Read it at use, never keep it. */
   readonly camera: Camera;
   /** The ground point under a pointer (ray from the camera through the pointer to the terrain), or null off the ground. */

@@ -4,6 +4,7 @@ import { realisticAssets } from "./vite.realistic.mjs";
 
 export default defineConfig({
   plugins: [solid(), realisticAssets()], // APP-01: solid() compiles the lazy Yard app's .tsx; // M9-02: Studio loads the realistic look lazily, so it emits the transcoder beside its chunks
+  worker: { format: "es" }, // M3-11b: the wall-solids worker imports manifold lazily, which an iife worker cannot code-split
   build: {
     outDir: "studio-dist",
     target: "es2022",
