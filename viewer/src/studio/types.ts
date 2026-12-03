@@ -29,13 +29,23 @@ export interface DraftObject {
   provenance: { source: string; method: string; acquired: string; status: "designed"; sigma_v_m: number | null };
 }
 type Provenance = DraftObject["provenance"];
-/** A grading primitive (ADR 0029). Only the terrace exists; its one param is `level_m`. */
+/** A grading primitive (spec 5.1). The terrace has `level_m`, `edges` (one letter per outline edge, w wall or b batter) and `batter_ratio`. */
 export interface Stamp {
   id: string;
   kind: "terrace";
   option: Slot;
   geometry_projected: { type: "Polygon"; coordinates: Point[][] };
-  params: { level_m: ObjectParam };
+  params: { level_m: ObjectParam; edges: ObjectParam; batter_ratio: ObjectParam };
+  status: "designed";
+  provenance: Provenance;
+}
+/** One concept-brush stroke: raise or lower, radius and strength. It feeds no check. */
+export interface Brush {
+  id: string;
+  kind: "concept_brush";
+  option: Slot;
+  geometry_projected: { type: "LineString"; coordinates: Point[] };
+  params: { mode: ObjectParam; radius_m: ObjectParam; strength_m: ObjectParam };
   status: "designed";
   provenance: Provenance;
 }
@@ -61,6 +71,7 @@ export interface Draft {
   features: Feature[];
   objects: DraftObject[];
   stamps: Stamp[];
+  brushes: Brush[];
   plants: Plant[];
   paint: PaintRef | null;
   /** Ids that were removed and are never reused. */

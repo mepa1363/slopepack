@@ -139,6 +139,10 @@ def test_orbit_at_two_times_keeps_the_dots_under_the_clicks_and_the_heights_true
             arg=factor,
         )
         _camera_still(page, canvas)  # the camera glides to its new height first
+        page.keyboard.press(
+            "Escape"
+        )  # a fresh measurement: the last result must not be read as the new one
+        page.get_by_role("button", name="Measure").click()
         page.mouse.click(cx - 80, cy + 40)
         page.mouse.click(cx + 80, cy + 40)
         page.wait_for_function(

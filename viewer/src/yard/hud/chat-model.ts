@@ -16,7 +16,7 @@ export function chatVisibility(status: { available: boolean; reason: string | nu
 }
 
 const items = (doc: Doc): Map<string, string> =>
-  new Map([...doc.features, ...doc.objects, ...doc.stamps, ...doc.plants].map((i) => [i.id, canonicalJson(i)]));
+  new Map([...doc.features, ...doc.objects, ...doc.stamps, ...doc.brushes, ...doc.plants].map((i) => [i.id, canonicalJson(i)]));
 
 export class ChatSession {
   pending: Proposal | null = null;

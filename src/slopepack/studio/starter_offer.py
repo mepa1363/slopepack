@@ -18,7 +18,7 @@ from slopepack.studio.engine import state
 
 
 def _empty(draft: design.Draft, slot: str) -> bool:
-    items = (draft.features, draft.objects, draft.stamps, draft.plants)
+    items = (draft.features, draft.objects, draft.stamps, draft.brushes, draft.plants)
     return not any(i.option == slot for group in items for i in group)
 
 

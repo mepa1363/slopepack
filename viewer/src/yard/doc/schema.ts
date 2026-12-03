@@ -209,7 +209,7 @@ export const designOpsSchema = {
     },
     "AddOp": {
       "title": "AddOp",
-      "description": "Add a stamp, an object or a plant. It must carry its kind and geometry.",
+      "description": "Add a stamp, an object, a plant or a concept-brush stroke. It must carry its kind and geometry.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -245,7 +245,8 @@ export const designOpsSchema = {
           "enum": [
             "stamp",
             "object",
-            "plant"
+            "plant",
+            "brush"
           ]
         },
         "id": {
