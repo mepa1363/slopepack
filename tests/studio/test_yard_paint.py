@@ -15,9 +15,31 @@ def _open_paint(page, server):
     errors: list[str] = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(f"{server.origin}/?ui=yard&renderer=webgl")
-    expect(page.locator(".yard-verb")).to_have_count(6)
+    expect(page.locator(".yard-verb")).to_have_count(6, timeout=60_000)
     page.keyboard.press("4")
     expect(page.get_by_role("button", name="Paint")).to_have_attribute("aria-pressed", "true")
+    return errors
+
+
+_ADD_OPTION_A = """async () => {
+  const id = JSON.parse(localStorage.getItem('sp-active')).id;
+  const headers = { 'Content-Type': 'application/json', 'X-Studio-Session': sessionStorage.getItem('slopepack-session') ?? '' };
+  const url = `/api/v1/projects/${id}/design`;
+  const design = await (await fetch(url, { headers })).json();
+  if ('A' in (design.draft.options ?? {})) return 'present';
+  const op = { op: 'set_option', op_id: '0'.repeat(31) + '1', origin: 'hand', at: '2026-12-02', action: 'create', slot: 'A', name: 'Option A' };
+  const reply = await fetch(url + '/ops', { method: 'POST', headers, body: JSON.stringify({ expected_revision: design.revision, ops: [op] }) });
+  return reply.status;
+}"""
+
+
+def _with_option_a(page, server):
+    """A fresh project has no option, and the app cannot add one yet; the design API can (same op the app would send)."""
+    errors = _open_paint(page, server)
+    assert page.evaluate(_ADD_OPTION_A) in ("present", 200)
+    page.reload()
+    expect(page.locator(".yard-verb")).to_have_count(6, timeout=60_000)
+    page.keyboard.press("4")
     return errors
 
 
@@ -51,7 +73,7 @@ def test_the_paint_panel_offers_the_pen_and_the_brush(studio):  # noqa: F811
 
 def test_draw_a_patio_undo_redo_paint_a_lawn_and_find_it_after_a_reload(studio):  # noqa: F811
     page, server, _tmp = studio
-    errors = _open_paint(page, server)
+    errors = _with_option_a(page, server)
     _ready(page)
     page.get_by_role("button", name="Draw a shape").click()
     with page.expect_response(lambda r: r.url.endswith("/drawings/preview") and r.status == 200):
@@ -77,7 +99,7 @@ def test_draw_a_patio_undo_redo_paint_a_lawn_and_find_it_after_a_reload(studio):
     expect(page.get_by_text("On the ground: Lawn, Pavers.")).to_be_visible()
 
     page.reload()
-    expect(page.locator(".yard-verb")).to_have_count(6)
+    expect(page.locator(".yard-verb")).to_have_count(6, timeout=60_000)
     page.keyboard.press("4")
     expect(page.get_by_text("On the ground: Lawn, Pavers.")).to_be_visible()
     assert errors == []

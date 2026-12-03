@@ -21,21 +21,20 @@ unless the row says it was measured on real hardware.
 |---|---|
 | `viewer/tests/yard/paint-surface.test.ts` (10 tests, passing) | closed stroke offers exactly patio and lawn, open one nothing; report says "This can be a patio or lawn."; a patio is one batch (2 ops), 2,400 pavers cells for a 4 x 6 m ring, one history entry, one undo returns the document byte for byte, redo restores it; 1.0 m lawn disk = 316 cells, 0.5 m = 80 cells in 10 runs; preview retries once with the engine's revision after a 409; engine words carried on a refusal |
 | `tests/studio/test_yard_paint.py::test_the_paint_panel_offers_the_pen_and_the_brush` (passing, forced `?renderer=webgl`) | the panel, both tools, the six classes and radii |
-| `tests/studio/test_yard_paint.py::test_draw_a_patio_undo_redo_paint_a_lawn_and_find_it_after_a_reload` | **written, not run.** It needs `ctx.ground` (below) |
+| `tests/studio/test_yard_paint.py::test_draw_a_patio_undo_redo_paint_a_lawn_and_find_it_after_a_reload` (passing twice in a row, forced `?renderer=webgl`) | draw a closed stroke on the real ground, see the engine's report ("This can be a patio or lawn."), choose Patio (On the ground: Pavers), `z` removes it, `Shift+Z` restores it, paint a 2 m lawn disk with the brush, wait for the autosave, reload, find "Lawn, Pavers" |
 
-Run so far: `npm test` 572 passed; `tsc` clean; `ruff format --check` and `ruff check` clean; `test_hud_copy`, `test_yard_app_layering`,
-`test_node_test_coverage`, `test_bundle_budget`, `test_rule_wording`, `test_frozen_boundary`, `test_yard_app` passed. The strict full suite
-was **not run** on this branch.
+Run so far: `npm test` 582 passed; `tsc` clean; `ruff format --check` and `ruff check` clean; `test_hud_copy`, `test_yard_app_layering`,
+`test_node_test_coverage`, `test_bundle_budget`, `test_rule_wording`, `test_frozen_boundary`, `test_yard_app` passed. The Paint and app Playwright journeys pass. The strict full suite result is in the PR.
 
 ## Not done, and why
 
-- **`ctx.ground` is not on `main`.** The surface reads the ground only through `ground.ts` (`groundOf(ctx)`: terrain, GPU terrain, camera, pack origin,
-  `pick(e)` in EPSG:2955). Until the app core publishes it, `session.ground` is null: the tools refuse to start and the panel says the ground is
-  loading. So the Playwright journey (draw, patio, report, undo, redo, lawn disk, reload) and any 3D pixel check could not run. Strict mode turns a skip
-  into a failure, so the journey is not marked skipped; the PR waits for the ground PR. Shape assumed: `{ terrain, gpuTerrain, camera, target?, origin: {e, n, h}, pick(e) }`.
-  If the real shape differs, only `ground.ts` changes.
+- **A project with no option cannot take a drawn shape.** The engine's `/drawings/preview` (and a patio or lawn op) needs an option slot, and a fresh
+  project's draft has none; the app cannot add one yet (`canAdd={false}`). The journey adds option A through the design API with the same `set_option`
+  op the app would send. The app needs an "add option" step before Paint can be the first thing an owner does.
+- **First preview costs a 409.** The surface does not know the Studio project revision (it is not in `AppContext`), so it asks with 0, reads `current`
+  from the engine's stale answer and asks again. Exposing the revision would save a round trip.
 - **Wind clock.** `SceneHost` gives no access to `loop.ambientMs`, so grass has the shared wind field's shape but no animation yet.
-- **Grass follows edits, not the camera.** Blades are placed when paint changes, around the camera target (when `ground.target` exists, else the camera).
+- **Grass follows edits, not the camera.** Blades are placed when paint changes, around the camera position (the app core publishes no orbit target).
 - **Tool lifecycle tests** (down, cancel, second pointer, the stale review answer) have no node test yet. The stale answer is guarded by a session-level counter.
 
 ## Gate (M5)
@@ -43,7 +42,7 @@ was **not run** on this branch.
 | Budget | Result |
 |---|---|
 | Phone orbit budget with grass on at `medium` | **unknown.** No phone was run. |
-| Laptop orbit with grass | **not run** on this surface (no ground, so no grass drawn). The M5 render-only measurement (Apple M1, 60 fps, one run each backend, no headroom) is in `yard-m5.md`; it is not a number for this surface. |
+| Laptop orbit with grass | **not run** on this surface (the ground exists now, but no run was done on it). The M5 render-only measurement (Apple M1, 60 fps, one run each backend, no headroom) is in `yard-m5.md`; it is not a number for this surface. |
 | Bundle | `npm run build` passes. The mount chunk is 31,940 B gzip level 9 (budget 200,000 B); the splat, grass and render code are a lazy `import()`. `test_bundle_budget.py` passes. |
 
 ## Open decisions
