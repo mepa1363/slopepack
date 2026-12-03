@@ -4,5 +4,7 @@
   "initial_gzip_bytes": 308000,
   "lazy_gzip_bytes": 200000,
   "decision": "docs/adr/0029-yard-designer-stack-and-budgets.md decision D8 (locked at measured + 10 %: 279,756 B gzip at M0)",
-  "first_frame_entry": "src/studio/scene3d.ts"
+  "first_frame_entry": "src/studio/scene3d.ts",
+  "wasm_gzip_bytes": 230000,
+  "wasm_note": "manifold-3d WASM (lazy, fetched on the first wall commit): measured 208,680 B gzip level 9 at M3-06, locked at measured + 10 %"
 }
