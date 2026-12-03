@@ -86,6 +86,12 @@ export function createBuildController(deps: BuildDeps) {
       store.dispatch(op);
       return true;
     },
+    /** Drop a drag without an op (Escape, or the browser took the pointer). */
+    abortHandle(): void {
+      if (!gesturing) return;
+      gesturing = false;
+      gesture.end(meta());
+    },
     remove(id: string): void {
       find(id);
       store.dispatch({ op: "remove", op_id: mint(), origin: "hand", at: today(), id });

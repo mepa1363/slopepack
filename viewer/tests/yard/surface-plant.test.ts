@@ -31,7 +31,7 @@ test("a single plant is one add; undo leaves no plants", async () => {
   plant.pick("brandon_cedar");
   plant.single([705002, 5659003]);
   assert.equal(store.state.doc.plants.length, 1);
-  assert.equal(store.state.doc.plants[0].kind, "brandon_cedar");
+  assert.equal(store.state.doc.plants[0].species, "brandon_cedar");
   store.undo();
   assert.equal(store.state.doc.plants.length, 0);
 });

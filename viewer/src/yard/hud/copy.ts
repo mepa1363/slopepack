@@ -225,3 +225,30 @@ export const appNoProject = "Open a project in Studio first, then come back to t
 export const appVerbComingSoon = "This part of the yard is not ready yet.";
 export const appLoadFailed = "The design could not be loaded.";
 export const lightPanelPlaceholder = "Light settings arrive here.";
+
+// Build and Plant surfaces (SURF-build)
+export const placeKind = (name: string): string => `Place ${name.toLowerCase()}`;
+export const ghostHint = "Drag on the yard to move it, R to turn it, Enter to place it.";
+export const ghostCancel = "Cancel";
+export const buildPickPrompt = "Pick something from the list, then drag on the yard.";
+export const siteNotLoaded = "The yard is not loaded yet, so nothing can be placed.";
+export const designListLabel = "In your design";
+export const designRowObject = (name: string, option: string): string => `${name}, option ${option}`;
+export const designRowPlants = (name: string, count: number): string => `${name}: ${count} planted`;
+export const removeItem = "Remove";
+export const plantModeLabel = "How to plant";
+export const plantOne = "One plant";
+export const plantHedge = "Hedge along a line";
+export const plantFillBed = "Fill a planting bed";
+export const plantPickPrompt = "Pick a plant from the list first.";
+export const plantHedgeHint = "Drag a line on the yard.";
+export const plantOneHint = "Tap the yard to plant one.";
+export const plantBedHint = "Tap a planting bed to fill it.";
+export const plantBedNone = "Place a planting bed in Build first.";
+export const plantSpacingNote = (spacing: string): string => `Starts at ${spacing} apart. This is a starting size, not a rule.`;
+export const sunMapShow = "Show hours of sun";
+export const sunMapWorking = "Working out the sun…";
+export const sunMapHouseUnknown = "Not known: the height of the house is missing, so the sun map cannot run.";
+export const sunMapFailed = "The sun map did not run.";
+export const plantSunChip = (name: string): string => `Sun fit for ${name}`;
+export const preciseOpen = "Exact numbers";
