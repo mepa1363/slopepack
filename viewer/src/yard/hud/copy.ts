@@ -84,3 +84,12 @@ export const undo = "Undo";
 export const redo = "Redo";
 export const exportForContractor = "Export for a contractor";
 export const wordmark = "slopepack";
+
+// Drawing review (M5-01). The correction sentences themselves come from the engine and are shown as written.
+export const drawUseCleaned = "Use cleaned shape";
+export const drawKeepStroke = "Keep my stroke";
+export const drawChanges = "What I changed";
+export const drawNoChanges = "Your stroke needed no clean-up.";
+export const drawKeptRaw = "Showing your stroke exactly as drawn.";
+export const drawHintClosed = "A closed shape can be a deck, pergola, fire pit or planting bed. Sizes come from your drawing.";
+export const drawHintOpen = (gap: string): string => `The ends are ${gap} apart, so this stays a line: a fence or a path.`;

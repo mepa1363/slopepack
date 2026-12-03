@@ -51,3 +51,58 @@ export function strokeVerdict(hits: number, misses: number): string | null {
 export function previewPoints(g: DrawPreview["geometry"]): Point[] {
   return g.type === "Polygon" ? g.coordinates[0].slice(0, -1) : g.coordinates;
 }
+
+export interface Ink<E> {
+  /** Press: starts a stroke when none is under way and the pointer is the primary one. */
+  down(e: E): boolean;
+  /** Move: extends the stroke (primary pointer only). */
+  move(e: E): void;
+  /** Release: takes a last sample and ends the stroke; null when none was under way. */
+  up(e: E): { points: Point[]; misses: number } | null;
+  /** Abandon the stroke without reporting it (Escape, tool change). */
+  cancel(): void;
+  readonly active: boolean;
+  readonly points: readonly Point[];
+}
+
+/**
+ * The stroke state machine: no DOM, no three.js. `pick` turns a pointer event into a ground point (a ray
+ * cast to the terrain), or null when the ray misses; a miss is counted, never guessed. A second finger
+ * (a pinch) cannot start or extend a stroke.
+ */
+export function createInk<E extends { isPrimary: boolean }>(pick: (e: E) => Point | null): Ink<E> {
+  let stroke: { points: Point[]; misses: number } | null = null;
+  const sample = (e: E): void => {
+    if (!stroke) return;
+    const p = pick(e);
+    if (p) addSample(stroke.points, p);
+    else stroke.misses++;
+  };
+  return {
+    down(e) {
+      if (stroke || !e.isPrimary) return false;
+      stroke = { points: [], misses: 0 };
+      sample(e);
+      return true;
+    },
+    move(e) {
+      if (stroke && e.isPrimary) sample(e);
+    },
+    up(e) {
+      if (!stroke) return null;
+      sample(e);
+      const done = stroke;
+      stroke = null;
+      return done;
+    },
+    cancel() {
+      stroke = null;
+    },
+    get active() {
+      return stroke !== null;
+    },
+    get points() {
+      return stroke?.points ?? [];
+    },
+  };
+}
