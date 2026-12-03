@@ -30,7 +30,7 @@ The full design is in [YARD_DESIGNER_SPEC.md](../YARD_DESIGNER_SPEC.md).
    `WebGLRenderer`, and this ADR records the numbers.
 3. **Bundle budget.** Retire the 540 kB three-chunk ceiling and the strict-xfail in
    `tests/viewer/test_bundle_size.py`. Replace them with gzip budgets: an initial budget
-   (provisional ≤ 300 kB, locked at measured + 10 % in M0) and per-lazy-chunk budgets
+   (provisional ≤ 300 kB, locked at 308,000 B by D8) and per-lazy-chunk budgets
    (≤ 200 kB). A budget is raised only by editing this ADR.
    M0-02 (three r187, 591,287 B raw) raised the old ceiling to 592,000 B for one step; M0-03
    deleted it. The initial set is the Studio entry plus its static imports (Vite manifest). It
@@ -98,13 +98,15 @@ priority 1) and the smallest change to built work.
 
 ### M0 gate decisions (owner delegated: "take the lead", 2026-12-02)
 
+D5 to D9 were **approved by the owner 2026-12-03**.
+
 | # | Decision | Why |
 | --- | --- | --- |
-| D5 | **The decision-2 comparator is WebGPURenderer on its WebGL 2 backend**, not the classic `WebGLRenderer`. If WebGPU is more than 10 % worse on frame time on any test phone, the default becomes `forceWebGL` on the same renderer. | Spec §8.1 writes every new shader in TSL. Classic `WebGLRenderer` cannot run TSL node materials, so it cannot be the fallback without a second shader path for everything. The WebGL 2 backend is also exactly what a phone without WebGPU gets. Veto this if you want the classic renderer measured as well. |
-| D6 | **The bake-off terrain stays a synthetic slope.** The owner's lot terrain arrives with M2-01. | The bake-off measures rendering cost at 512 x 512 cells; the cost does not depend on the lot's shape. The scene is identical on every device, which a per-lot terrain would not be. |
-| D7 | **GPU memory is an estimate** (buffer sizes, shadow map, render targets), plus the JS heap where the browser offers it. Frame time decides the 10 % rule. | A page cannot read device GPU memory. The estimate is the same on both backends by construction, so it cannot separate them; it is there to catch growth, not to pick a backend. |
-| D8 | **The initial budget is locked at 308,000 B gzip** (measured 279,756 B + 10 %), on the **first-3D-frame set**: the Studio entry, its static imports, and the 3D scene's chunk with its static imports. The lazy budget stays 200,000 B per chunk. | Spec §9.1 budgets what is downloaded before the first terrain frame, not just the entry. Counting only the entry (101 kB) would hide the 167 kB renderer chunk the first frame needs. |
-| D9 | **Only Studio's scene moves renderer in M0.** The packaged viewer and the golden renderer stay on `WebGLRenderer` until M2-09. | They rely on `readPixels`, local clip planes and `ShaderMaterial`. Moving the packaged viewer is its own task, because phones get it. |
+| D5 | *(approved by the owner 2026-12-03)* **The decision-2 comparator is WebGPURenderer on its WebGL 2 backend**, not the classic `WebGLRenderer`. If WebGPU is more than 10 % worse on frame time on any test phone, the default becomes `forceWebGL` on the same renderer. | Spec §8.1 writes every new shader in TSL. Classic `WebGLRenderer` cannot run TSL node materials, so it cannot be the fallback without a second shader path for everything. The WebGL 2 backend is also exactly what a phone without WebGPU gets. Veto this if you want the classic renderer measured as well. |
+| D6 | *(approved by the owner 2026-12-03)* **The bake-off terrain stays a synthetic slope.** The owner's lot terrain arrives with M2-01. | The bake-off measures rendering cost at 512 x 512 cells; the cost does not depend on the lot's shape. The scene is identical on every device, which a per-lot terrain would not be. |
+| D7 | *(approved by the owner 2026-12-03)* **GPU memory is an estimate** (buffer sizes, shadow map, render targets), plus the JS heap where the browser offers it. Frame time decides the 10 % rule. | A page cannot read device GPU memory. The estimate is the same on both backends by construction, so it cannot separate them; it is there to catch growth, not to pick a backend. |
+| D8 | *(approved by the owner 2026-12-03)* **The initial budget is locked at 308,000 B gzip** (measured 279,756 B + 10 %), on the **first-3D-frame set**: the Studio entry, its static imports, and the 3D scene's chunk with its static imports. The lazy budget stays 200,000 B per chunk. | Spec §9.1 budgets what is downloaded before the first terrain frame, not just the entry. Counting only the entry (101 kB) would hide the 167 kB renderer chunk the first frame needs. |
+| D9 | *(approved by the owner 2026-12-03)* **Only Studio's scene moves renderer in M0.** The packaged viewer and the golden renderer stay on `WebGLRenderer` until M2-09. | They rely on `readPixels`, local clip planes and `ShaderMaterial`. Moving the packaged viewer is its own task, because phones get it. |
 
 Backend default: **not decided.** On an Apple M1 laptop (headed, real GPU) WebGPU was not worse
 than the WebGL 2 backend at any load tried (see `docs/verification/yard-bakeoff.md`), so there is
@@ -143,13 +145,28 @@ words) stays in `editops.py`/`grounding.py`, and the M1-07 compile step is where
 
 | # | Decision | Why |
 | --- | --- | --- |
-| D16 | **Proposed, needs the owner's OK (M2-01 follows it; reverting means moving one dynamic import):** `three-mesh-bvh` and `camera-controls` load as lazy chunks (natural code-splitting from a dynamic import; a manual `yard-interact` group was tried and pulled three's core into a statically imported chunk, so it was removed) right after the first terrain frame, not in the initial set as spec §10 says. `suncalc` (about 3 kB) stays initial. | The first-frame set is 280,153 B of the 308,000 B budget (D8), so 27.8 kB is left. `three-mesh-bvh` measured 15.0 kB gzip tree-shaken in its own chunk (M2-01; the 64 kB figure is the untreeshaken file) and `camera-controls` is about 12 kB, so both would fit, but only about 1 kB of headroom would remain for M2-05 to M2-11. Picking waits about one frame (M2-01 builds the mirror after the first frame); cameras follow the same rule in M2-04. The alternative is loading them initially, which fits today but leaves little headroom. M2-01 imports `three-mesh-bvh` (lazy); `camera-controls` arrives in M2-04. |
+| D16 | **Accepted** (owner, via the delegating session; see the M2-13 notes below). Originally proposed in M2-01; reverting means moving one dynamic import: `three-mesh-bvh` and `camera-controls` load as lazy chunks (natural code-splitting from a dynamic import; a manual `yard-interact` group was tried and pulled three's core into a statically imported chunk, so it was removed) right after the first terrain frame, not in the initial set as spec §10 says. `suncalc` (about 3 kB) stays initial. | The first-frame set is 280,153 B of the 308,000 B budget (D8), so 27.8 kB is left. `three-mesh-bvh` measured 15.0 kB gzip tree-shaken in its own chunk (M2-01; the 64 kB figure is the untreeshaken file) and `camera-controls` is about 12 kB, so both would fit, but only about 1 kB of headroom would remain for M2-05 to M2-11. Picking waits about one frame (M2-01 builds the mirror after the first frame); cameras follow the same rule in M2-04. The alternative is loading them initially, which fits today but leaves little headroom. M2-01 imports `three-mesh-bvh` (lazy); `camera-controls` arrives in M2-04. |
 
 ### M8 decisions (owner delegated: start all remaining milestones, 2026-12-02)
+
+Numbering note: the M8 decision below and the first decision of the M7 table (further down) were
+both written as D17. They are different decisions. Cite them with the milestone: **M8 D17** (Spark)
+and **M7 D17** (browser-rendered passes). M7 D18 to D20 follow the M7 D17 line.
 
 | # | Decision | Why |
 | --- | --- | --- |
 | D17 | **Accepted by the owner for M8-02 (install requested 2026-12-03).** Spark 2.4.0 (npm, MIT licence, peer `three >=0.180.0`, no runtime dependencies, WebGL 2 only) is allowed for the M8-02 reality view only. Registry facts: unpacked 17,189,886 B; the minified module `dist/spark.module.min.js` is 2,852,378 B raw and **981,097 B gzip** (measured on a scratch install outside the repo). That is five times the 200,000 B lazy budget, so the reality view is built as its own page (`viewer/reality.html`, `vite.reality.config.ts`, `reality-dist`), like the bake-off page: it is never in Studio's initial set, never in a Studio lazy chunk, and nothing under `viewer/src` outside `yard/reality/` imports it (`tests/viewer/test_yard_reality.py`). First real build (measured): page chunk 136,100 B gzip, `spark-backend` chunk 954,780 B gzip (whole module, nothing tree-shaken away). Its own budget, enforced by `tests/viewer/test_yard_reality.py`, is measured + 10 %: page 150,000 B, Spark chunk 1,050,000 B. Studio's 308,000 B and 200,000 B are unchanged. Spark's shaders are not TSL; that is the one place the TSL rule (spec §8.1) is waived, limited to the WebGL-only reality view. | Spec §10 lists Spark as excluded until M8. The plan asks for ExtSplats (float32 centres) in a separate WebGL-only view. Float16 centres quantise at about 6 cm 100 m from the splat origin, which is why ExtSplats are used. The size differs from the spec's lazy-chunk assumption: this is recorded here, and the owner accepted a page of about 1 MB gzip for an optional backdrop. |
+
+## Owner approvals of 2026-12-03
+
+| Item | Status |
+| --- | --- |
+| D5 to D9 (M0 gate decisions) | Approved. |
+| Fonts: Young Serif and Atkinson Hyperlegible (SIL OFL), self-hosted as woff2 | Approved. Not yet downloaded: `tokens.css` still falls back to Georgia and `system-ui` (M2-10 notes). |
+| Spark 2 (`@sparkjsdev/spark` 2.4.0) for the M8-02 reality view | Approved (M8 D17). Installed in `viewer/package.json`; built as its own page, never in Studio's chunks. |
+| Asset downloads for M4 (props, plants) and M9 (realistic textures, HDRI sky) | Approved. Not yet done: every file in `assets/manifest.json` is still a generated placeholder (`placeholder: true`). |
+| Phone bake-off | **On hold.** The backend default of decision 2 stays undecided until phones are measured. |
+| KTX-Software `ktx` CLI (build-time tool for KTX2 textures, M9-01) | **Not yet approved.** No KTX2 file is built from a real source until it is. |
 
 ## Unfreezing schedule (ADR 0021 boundary)
 
@@ -336,6 +353,8 @@ Owner decisions needed:
 - **Candidates** (nothing downloaded; owner to OK): see `docs/verification/yard-m4.md`, "Assets for the owner to OK".
 
 ### M7 decisions (Make it real, 2026-12-02)
+
+Cited as M7 D17 to M7 D20 (M8 also has a D17, above).
 
 | # | Decision | Why |
 | --- | --- | --- |
