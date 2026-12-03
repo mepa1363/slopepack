@@ -14,7 +14,8 @@
     "build:reality": "tsc --noEmit && vite build --config vite.reality.config.ts",
     "build:yardtest": "tsc --noEmit && vite build --config vite.yardtest.config.ts",
     "build:hatchtest": "tsc --noEmit && vite build --config vite.hatchtest.config.ts",
-    "gen:ops": "node scripts/gen-ops.mjs"
+    "gen:ops": "node scripts/gen-ops.mjs",
+    "gen:thumbs": "node scripts/gen-thumbs.mjs"
   },
   "dependencies": {
     "@solidjs/web": "2.0.4",
