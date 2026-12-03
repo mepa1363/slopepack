@@ -2,7 +2,8 @@
 // plus selection, active verb and tool, look and tier. Plain TypeScript so node can test it; the
 // HUD wraps `subscribe` in a Solid signal. Every number in `doc` is the engine's or a labelled preview.
 import { emptyDoc, liveIds, type Doc } from "../doc/document.ts";
-import type { Sync } from "../engine/sync.ts";
+import { activeAfter, type Slot } from "../hud/options-model.ts";
+import type { Status, Sync } from "../engine/sync.ts";
 import type { VerbId } from "../hud/keys.ts";
 import type { Look } from "../render/post-plan.ts";
 import type { Tier } from "../render/tiers.ts";
@@ -12,6 +13,10 @@ export interface AppState {
   readonly doc: Doc;
   /** Bumps on every change, so a layer can tell whether it is up to date. */
   readonly version: number;
+  /** The option being edited (null before load). */
+  readonly active: Slot | null;
+  /** Sync's save status: saved, dirty, saving, retrying or offline. */
+  readonly saveStatus: Status;
   readonly verb: VerbId;
   readonly selection: readonly string[];
   readonly tool: string | null;
@@ -30,6 +35,8 @@ export interface Store {
   /** Re-read the document from Sync after it changed without us (a rebase). */
   refresh(): void;
   setVerb(verb: VerbId): void;
+  /** Switch option; clears the selection (items of another option are not edited together). */
+  setActive(slot: Slot): void;
   select(ids: readonly string[]): void;
   setTool(tool: string | null): void;
   /** Leave the armed tool: runs the cancel hook (see `bindTools`), then clears it. No-op when none is armed. */
@@ -42,7 +49,7 @@ export interface Store {
 
 export function createStore(sync: Sync, tier: Tier): Store {
   let state: AppState = {
-    ready: false, doc: emptyDoc(), version: 0, verb: "shape", selection: [], tool: null, look: "stylized", tier,
+    ready: false, doc: emptyDoc(), version: 0, active: null, saveStatus: "saved", verb: "shape", selection: [], tool: null, look: "stylized", tier,
   };
   const listeners = new Set<() => void>();
   let cancelHook: (() => void) | null = null;
@@ -54,7 +61,7 @@ export function createStore(sync: Sync, tier: Tier): Store {
   const fromSync = (): Partial<AppState> => {
     const doc = sync.history.doc;
     const live = liveIds(doc);
-    return { doc, selection: state.selection.filter((id) => live.has(id)) };
+    return { doc, active: activeAfter(doc, state.active), saveStatus: sync.status, selection: state.selection.filter((id) => live.has(id)) };
   };
   const mine = (fn: () => void): void => {
     busy = true;
@@ -83,6 +90,7 @@ export function createStore(sync: Sync, tier: Tier): Store {
     redo() { mine(() => sync.redo()); set(fromSync()); },
     refresh() { set(fromSync()); },
     setVerb(verb) { disarm(); set({ verb, tool: null }); },
+    setActive(slot) { disarm(); set({ active: slot, selection: [] }); },
     select(ids) { set({ selection: [...ids] }); },
     setTool(tool) { set({ tool }); },
     disarm,

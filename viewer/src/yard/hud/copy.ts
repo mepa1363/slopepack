@@ -226,6 +226,30 @@ export const appVerbComingSoon = "This part of the yard is not ready yet.";
 export const appSiteNotReady = "Build this project's site model in Studio first, then come back to the yard.";
 export const appLoadFailed = "The design could not be loaded.";
 export const lightPanelPlaceholder = "Light settings arrive here.";
+export const optionRenamePrompt = "Name this option";
+
+// Yard app: save status and starters (APP-02)
+export const saveSaved = "Saved";
+export const saveDirty = "Changes waiting";
+export const saveSaving = "Saving";
+export const saveRetrying = "Trying again";
+export const saveOffline = "Offline. Your changes are kept on this computer.";
+export const starterHeading = "Ideas to start from";
+export const starterUse = "Use this idea";
+export const starterFailed = "That idea no longer fits this option. Ask again for fresh ideas.";
+export const starterSkip = "Start from nothing";
+
+// Compare surface (SURF-compare): the verb panel that holds Compare, History and Chat.
+export const compareChecksMissing = "These options have not been checked yet.";
+export const compareChecksStale = "The design changed after these numbers were worked out. Run the checks again for new numbers.";
+export const compareNeedTwo = "Add a second option to compare.";
+export const compareLeft = "First option";
+export const compareRight = "Second option";
+export const compareChecksFailed = "The check numbers could not be loaded.";
+export const chatWorking = "Working on your change";
+export const chatTimedOut = "The change took too long to work out. Try again.";
+export const chatFailed = "The change could not be worked out. Nothing was changed.";
+export const chatChecking = "Checking whether chat is available";
 
 // Build and Plant surfaces (SURF-build)
 export const placeKind = (name: string): string => `Place ${name.toLowerCase()}`;
