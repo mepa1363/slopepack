@@ -1,5 +1,6 @@
 // The wind field of wind.ts as TSL nodes. Import only from lazy chunks (it loads three/tsl).
-import { Fn, float, sin, uniform, vec2, vec3 } from "three/tsl";
+import type { Node } from "three/webgpu";
+import { Fn, sin, uniform, vec2, vec3 } from "three/tsl";
 import { WIND_DEFAULT } from "./wind.ts";
 
 /** Update `time.value` from loop.ambientMs each frame, so the wind freezes with the loop when idle. */
@@ -12,7 +13,7 @@ const dirLen = Math.hypot(WIND_DEFAULT.dirX, WIND_DEFAULT.dirZ) || 1;
 const dir = vec2(WIND_DEFAULT.dirX / dirLen, WIND_DEFAULT.dirZ / dirLen);
 
 /** Offset (x, 0, z) to add to a vertex at ground position `base` (world x, y, z); scaled by heightFrac 0..1 so roots stay put. */
-export const windOffset = Fn(([base, heightFrac]: [ReturnType<typeof vec3>, ReturnType<typeof float>]) => {
+export const windOffset = Fn(([base, heightFrac]: [Node<"vec3">, Node<"float">]) => {
   const u = base.x.mul(dir.x).add(base.z.mul(dir.y));
   const s = sin(u.mul(WIND_DEFAULT.k1).sub(windUniforms.time.mul(WIND_DEFAULT.w1))).mul(WIND_DEFAULT.a1)
     .add(sin(u.mul(WIND_DEFAULT.k2).sub(windUniforms.time.mul(WIND_DEFAULT.w2))).mul(WIND_DEFAULT.a2));
