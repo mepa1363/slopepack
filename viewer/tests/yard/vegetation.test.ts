@@ -70,3 +70,20 @@ test("dispose frees the instance buffers and detaches the group", () => {
   layer.dispose();
   assert.equal(layer.group.parent, null);
 });
+
+test("setGrowIn scales only the named plants and returns them to full size at k = 1", () => {
+  const layer = createPlantLayer([{ id: "a", species: "brandon_cedar", x: 0, y: 0 }, { id: "b", species: "brandon_cedar", x: 3, y: 0 }], { ground: () => 0, crown: new THREE.MeshBasicMaterial(), trunk: new THREE.MeshBasicMaterial() });
+  layer.setYears(10);
+  const full = layer.heightOf("a")!;
+  layer.setGrowIn(new Set(["a"]), 0.5);
+  const crown = layer.group.children.find((c) => c.name.startsWith("crowns")) as THREE.InstancedMesh;
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3();
+  crown.getMatrixAt(0, m); m.decompose(p, q, sc);
+  const half = sc.y;
+  crown.getMatrixAt(1, m); m.decompose(p, q, sc);
+  assert.ok(Math.abs(half / sc.y - 0.5) < 1e-9);
+  layer.setGrowIn(new Set(["a"]), 1);
+  crown.getMatrixAt(0, m); m.decompose(p, q, sc);
+  assert.ok(Math.abs(sc.y - half * 2) < 1e-9);
+  assert.equal(layer.heightOf("a"), full);
+});

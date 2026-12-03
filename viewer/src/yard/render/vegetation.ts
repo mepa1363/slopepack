@@ -22,6 +22,8 @@ export interface PlantLayer {
   setYears(years: number): void;
   /** 0 = January. */
   setMonth(month: number): void;
+  /** Show the plants in `ids` at `k` (0..1) of their size: the grow-in of new plants. Writes instances only. */
+  setGrowIn(ids: ReadonlySet<string>, k: number): void;
   drawCalls(): number;
   scaleOf(id: string): number | undefined;
   heightOf(id: string): number | undefined;
@@ -51,7 +53,7 @@ function unitCrown(form: Form): THREE.BufferGeometry {
 }
 const unitTrunk = (): THREE.BufferGeometry => new THREE.CylinderGeometry(0.5, 0.5, 1, 6).translate(0, 0.5, 0);
 
-interface Entry { input: PlantInput; species: Species; form: Form; index: number; baseY: number; scale: number; colour: THREE.Color }
+interface Entry { input: PlantInput; species: Species; form: Form; index: number; baseY: number; scale: number; /** 1 once grown in; below 1 during the grow-in of a new plant. */ grow: number; colour: THREE.Color }
 
 export function createPlantLayer(plants: PlantInput[], opts: PlantLayerOptions): PlantLayer {
   const group = new THREE.Group();
@@ -62,7 +64,7 @@ export function createPlantLayer(plants: PlantInput[], opts: PlantLayerOptions):
     if (!species) throw new Error(`\`${input.species}\` is not in the species catalogue.`);
     const list = byForm.get(species.form) ?? [];
     const entry: Entry = {
-      input, species, form: species.form, index: list.length, baseY: opts.ground(input.x, input.y), scale: 1,
+      input, species, form: species.form, index: list.length, baseY: opts.ground(input.x, input.y), scale: 1, grow: 1,
       colour: new THREE.Color(species.seasonal_colour[0]),
     };
     list.push(entry); byForm.set(species.form, list); byId.set(input.id, entry);
@@ -85,13 +87,15 @@ export function createPlantLayer(plants: PlantInput[], opts: PlantLayerOptions):
   }
 
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  let currentYears = 0;
   function setYears(years: number): void {
+    currentYears = years;
     for (const [form, list] of byForm) {
       const crown = crowns.get(form)!, trunk = trunks.get(form);
       for (const e of list) {
         const s = growthScale(years, e.species.years_to_mature, e.species.sapling_fraction);
         e.scale = s;
-        const h = e.species.mature_height_m * s, w = e.species.mature_spread_m * s;
+        const h = e.species.mature_height_m * s * e.grow, w = e.species.mature_spread_m * s * e.grow;
         const clear = trunk ? h * TRUNK_SHARE : 0;
         p.set(e.input.x, e.baseY + clear, -e.input.y);
         crown.setMatrixAt(e.index, m.compose(p, q, sc.set(w, h - clear, w)));
@@ -114,9 +118,13 @@ export function createPlantLayer(plants: PlantInput[], opts: PlantLayerOptions):
       crown.instanceColor!.needsUpdate = true;
     }
   }
+  function setGrowIn(ids: ReadonlySet<string>, k: number): void {
+    for (const id of ids) { const e = byId.get(id); if (e) e.grow = k; }
+    setYears(currentYears);
+  }
   setYears(0); setMonth(0);
   return {
-    group, setYears, setMonth,
+    group, setYears, setMonth, setGrowIn,
     drawCalls: () => crowns.size + trunks.size,
     scaleOf: (id) => byId.get(id)?.scale,
     heightOf: (id) => { const e = byId.get(id); return e && e.species.mature_height_m * e.scale; },

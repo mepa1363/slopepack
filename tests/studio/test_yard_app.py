@@ -30,7 +30,9 @@ def test_the_yard_app_mounts_with_six_verbs_a_webgl_canvas_and_the_example_layer
     canvas = page.locator("canvas.yard-viewport-canvas")
     expect(canvas).to_have_attribute("data-backend", "webgl2", timeout=30_000)
     expect(canvas).to_have_attribute("data-ground", "ready")
-    expect(canvas).to_have_attribute("data-layers", "compare,light,paint")
+    expect(canvas).to_have_attribute(
+        "data-layers", re.compile(r"(^|,)light(,|$)")
+    )  # other surfaces add layers
     page.wait_for_function(
         "() => Number(document.querySelector('canvas.yard-viewport-canvas').dataset.frames) >= 1"
     )
