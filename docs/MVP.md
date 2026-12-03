@@ -8,7 +8,7 @@ Each gate is a separate verdict. Passing one never implies the next.
 
 - On a fresh clone, `ruff check`, `ruff format --check`, `tsc` and `pytest` pass in CI with `SLOPEPACK_STRICT_TESTS=1`: 0 failures, and no skips other than `optional_tool` tests.
 - T01–T11 pass on a recorded main commit. The T12 measurement harness runs and its results are recorded.
-- The Studio first-3D-frame JavaScript set is at most 308,000 B gzip and each lazy chunk at most 200 kB gzip (`viewer/bundle-budget.json`, ADR 0029; this replaces the earlier raw 540 kB three.js ceiling). The portable pack is at most 2 MB on the synthetic lot.
+- The Studio first-3D-frame JavaScript set is at most 308,000 B gzip and each lazy chunk at most 200,000 B gzip (`viewer/bundle-budget.json`, ADR 0029; this replaces the earlier raw 540 kB three.js ceiling). The portable pack is at most 2 MB on the synthetic lot.
 - No Studio module and no pipeline step imports a frozen R&D module (see below). `tests/test_frozen_boundary.py` checks this. Known exception: `cli.py` imports the frozen `scene` and `identity` commands at module level, and the test pins the exact frozen modules it reaches. Follow-up: make those imports lazy. The private-deck replay adapter lives outside `src` and the test does not guard it.
 - `docs/verification/STUDIO_V0_REPORT.md` names the verified commit SHA.
 
