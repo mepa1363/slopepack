@@ -1,4 +1,4 @@
-"""`specs_from_stamps` on a stored design; the fixture is shared with the viewer test (specs.test.ts)."""
+"""`specs_from_stamps` on a stored design (the fixture is shared with the viewer)."""
 
 import json
 from dataclasses import asdict
