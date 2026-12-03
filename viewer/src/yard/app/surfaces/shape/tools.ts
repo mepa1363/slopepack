@@ -28,7 +28,7 @@ export function commitPad(ring: Pt[], ctx: AppContext): void {
     const problem = ringProblem(ring);
     if (problem) throw new Error(problem);
     const level = padLevel(ring, heightAtProjected(ctx.ground, heightAt));
-    if (level === null) throw new Error("There is no ground under that shape to level a terrace on.");
+    if (level === null) throw new Error(copy.shapeNoGroundUnder);
     const id = mintId();
     store.dispatch(padOp(ring, level, id, { option: active, at: today(), opId: mintId() }));
     store.select([id]);

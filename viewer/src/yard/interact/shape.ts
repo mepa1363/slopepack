@@ -1,6 +1,7 @@
 // Shape verb: pure pointer-to-geometry logic (M3-11). No DOM, no renderer. The ghost is previewed with
 // the grading kernel and replaced by the engine's value; nothing here is a number the user is shown as measured.
 
+import * as copy from "../hud/copy.ts";
 import { MAX_BRUSH_POINTS, MAX_EDGES } from "../doc/stamps.ts";
 import { meanGround, type HeightAt } from "./drawn-ops.ts";
 
@@ -134,14 +135,14 @@ export function ringArea(ring: readonly Pt[]): number {
 
 /** Why a pad outline cannot be stored, in a sentence, or null. `ring` is open (no repeated first point). */
 export function ringProblem(ring: readonly Pt[]): string | null {
-  if (ring.length < 3) return "A terrace needs at least three corners.";
-  if (ring.length > MAX_EDGES) return "Simplify the outline: a terrace has at most 80 edges.";
-  if (Math.abs(ringArea(ring)) < 1e-6) return "That outline has no area.";
+  if (ring.length < 3) return copy.shapeProblemCorners;
+  if (ring.length > MAX_EDGES) return copy.shapeProblemSimplify;
+  if (Math.abs(ringArea(ring)) < 1e-6) return copy.shapeProblemNoArea;
   const n = ring.length;
   for (let i = 0; i < n; i++)
     for (let j = i + 1; j < n; j++) {
       if (j === i + 1 || (i === 0 && j === n - 1)) continue; // neighbours share a corner
-      if (segmentsCross(ring[i]!, ring[(i + 1) % n]!, ring[j]!, ring[(j + 1) % n]!)) return "That outline crosses itself.";
+      if (segmentsCross(ring[i]!, ring[(i + 1) % n]!, ring[j]!, ring[(j + 1) % n]!)) return copy.shapeProblemCrosses;
     }
   return null;
 }
@@ -226,7 +227,7 @@ export interface BrushValues { mode: "raise" | "lower"; radius_m: number; streng
 
 /** One concept-brush stroke (raise or lower; smooth is not built). Values the user did not choose are labelled `default`. */
 export function brushOp(points: readonly Pt[], v: BrushValues, id: string, m: OpMeta & { option: string }): unknown {
-  if (points.length < 2) throw new Error("Draw a longer stroke: a brush stroke needs at least two points.");
+  if (points.length < 2) throw new Error(copy.shapeTooShort);
   const line = simplifyStroke(points);
   const src = (touched: boolean) => (touched ? "user" : "default");
   return {

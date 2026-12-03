@@ -3,13 +3,12 @@
 import type { Surface } from "../../surface.ts";
 import { Panel } from "./Panel.tsx";
 import { shapeLayer } from "./layer.ts";
-import { brushTool, finishPad, padTool } from "./tools.ts";
+import { brushTool, padTool } from "./tools.ts";
 
 const surface: Surface = {
   verb: "shape",
   Panel,
   sceneLayer: shapeLayer,
   tools: [padTool, brushTool],
-  keys: { Enter: (ctx) => finishPad(ctx) },
 };
 export default surface;

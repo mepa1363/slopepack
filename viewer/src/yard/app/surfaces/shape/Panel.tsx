@@ -11,7 +11,7 @@ import { edgeNames, edgesOp, LevelDrag, levelStepOp, mintId, today } from "../..
 import type { Stamp } from "../../../../studio/types.ts";
 import type { AppContext } from "../../surface.ts";
 import { BRUSH_RADII, BRUSH_STRENGTHS, currentEngine, sessionOf } from "./session.ts";
-import { BRUSH_TOOL, PAD_TOOL } from "./tools.ts";
+import { BRUSH_TOOL, finishPad, PAD_TOOL, padTool } from "./tools.ts";
 import "./shape.css";
 
 const LEVEL_PX_M = 0.01; // one pixel of the drag strip is a centimetre
@@ -30,8 +30,9 @@ export function Panel(props: { ctx: AppContext }) {
   // read from the store at the moment of use: two quick clicks must not act on a stale pad
   const padsNow = (): Stamp[] => store.state.doc.stamps.filter((s) => s.option === store.state.active);
   const selected = (): Stamp | null => { tick(); const id = store.state.selection[0]; const all = padsNow(); return all.find((s) => s.id === id) ?? all[0] ?? null; };
+  const selectedId = createMemo((): string | null => selected()?.id ?? null);
   const meta = () => ({ at: today(), opId: mintId() });
-  const level = (s: Stamp): number => (session.override?.id === s.id ? session.override.level : Number(s.params.level_m.value));
+  const level = (s: Stamp): number => (tick(), session.override?.id === s.id ? session.override.level : Number(s.params.level_m.value));
   const ring = (s: Stamp): [number, number][] => s.geometry_projected.coordinates[0]!.slice(0, -1) as [number, number][];
   const dispatch = (op: unknown): void => {
     try { store.dispatch(op); session.message = null; } catch (error) { if (!(error instanceof Error)) throw error; session.message = error.message; }
@@ -73,19 +74,25 @@ export function Panel(props: { ctx: AppContext }) {
   const stale = (): boolean => { tick(); return session.engine.reply !== null && !checked() && !session.engine.running; };
   const canCheck = (): boolean => { tick(); return pads().length + store.state.doc.brushes.filter((b) => b.option === store.state.active).length > 0 && !session.engine.running; };
 
+  const projectId = activeProjectId(localStorage) ?? ""; // the project this app mounted on, read once
   const runCheck = async (): Promise<void> => {
     const e = session.engine;
     if (e.running) return;
     e.running = true; e.error = null; session.notify();
     try {
-      const projectId = activeProjectId(localStorage) ?? "";
+      
       const api = checksApi({ fetchImpl: (url, init) => fetch(url, init), projectId, headers: { "X-Studio-Session": sessionStorage.getItem("slopepack-session") ?? "" } });
       store.sync.flush();
       await store.sync.whenIdle();
+      if (store.sync.status !== "saved") throw new Error(copy.shapeSaveFirst);
       const doc = store.state.doc;
-      await api.runCheck(await api.revision());
-      e.reply = await api.checks();
+      const revision = await api.revision();
+      await api.runCheck(revision);
+      const reply = await api.checks();
+      if (store.state.doc !== doc) throw new Error(copy.shapeStaleCheck);
+      e.reply = reply;
       e.checkedDoc = doc;
+      e.checkedRevision = revision;
     } catch (error) {
       if (!(error instanceof Error)) throw error;
       e.error = error.message;
@@ -95,7 +102,7 @@ export function Panel(props: { ctx: AppContext }) {
     session.requestPreview(); session.notify();
   };
 
-  const setTool = (id: string): void => { session.pending = null; store.setTool(id); session.notify(); };
+  const setTool = (id: string): void => { padTool.cancel?.(props.ctx); session.pending = null; store.setTool(id); session.notify(); };
   const choose = (patch: (b: typeof session.brush) => void): void => { patch(session.brush); session.notify(); };
   const overlay = (name: "slope" | "cutfill", on: boolean): void => { session.overlay = on ? name : "none"; session.requestPreview(); session.notify(); };
   const toggle = (name: "contours" | "flow", on: boolean): void => { session[name] = on; session.requestPreview(); session.notify(); };
@@ -108,7 +115,10 @@ export function Panel(props: { ctx: AppContext }) {
           <button type="button" aria-pressed={tool() === PAD_TOOL ? "true" : "false"} onClick={() => setTool(PAD_TOOL)}>{copy.shapeToolPad}</button>
           <button type="button" aria-pressed={tool() === BRUSH_TOOL ? "true" : "false"} onClick={() => setTool(BRUSH_TOOL)}>{copy.shapeToolBrush}</button>
         </div>
-        <Show when={tool() === PAD_TOOL}><p class="shape-note">{copy.shapePadHint}</p></Show>
+        <Show when={tool() === PAD_TOOL}>
+          <p class="shape-note">{copy.shapePadHint}</p>
+          <button type="button" onClick={() => finishPad(props.ctx)}>{copy.shapeFinish}</button>
+        </Show>
         <Show when={tool() === BRUSH_TOOL}>
           <p class="shape-note">{copy.shapeBrushHint}</p>
           <div role="group" aria-label={copy.shapeBrushModeLabel} class="shape-row">
@@ -136,7 +146,7 @@ export function Panel(props: { ctx: AppContext }) {
           </div>
         </Show>
 
-        <Show when={selected()} keyed>{(pad) => (
+        <Show when={selectedId()} keyed>{(_id) => { const pad = selected()!; return (
           <>
             <div role="group" aria-label={copy.shapeLevelLabel} class="shape-row" onKeyDown={(e) => onKey(e, selected()!)}>
               <button type="button" aria-label={copy.shapeLevelDown} onClick={() => dispatch(levelStepOp(selected()!, -1, meta()))}>−</button>
@@ -157,7 +167,7 @@ export function Panel(props: { ctx: AppContext }) {
               }}</For>
             </div>
           </>
-        )}</Show>
+        ); }}</Show>
 
         <div role="group" aria-label={copy.shapeOverlaysLabel} class="shape-row">
           <label><input type="checkbox" checked={live().overlay === "slope"} onChange={(e) => overlay("slope", e.currentTarget.checked)} />{copy.showSteep}</label>

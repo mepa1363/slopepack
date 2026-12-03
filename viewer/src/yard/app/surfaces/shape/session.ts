@@ -26,7 +26,7 @@ export interface ShapeSession {
   /** The corners of the outline being drawn (projected metres), or null. */
   pending: Pt[] | null;
   preview: GradePreview | null;
-  engine: { reply: ChecksReply | null; checkedDoc: Doc | null; running: boolean; error: string | null };
+  engine: { reply: ChecksReply | null; checkedDoc: Doc | null; checkedRevision: number | null; running: boolean; error: string | null };
   ground: Ground | null;
   message: string | null;
   /** Set by the scene layer: draw the newest state on the next frame. */
@@ -45,7 +45,7 @@ export function sessionOf(store: Store): ShapeSession {
   session = {
     brush: { mode: "raise", radius: DEFAULT_RADIUS_M, strength: DEFAULT_STRENGTH_M, touched: { radius: false, strength: false } },
     overlay: "none", contours: false, flow: false, override: null, pending: null, preview: null,
-    engine: { reply: null, checkedDoc: null, running: false, error: null },
+    engine: { reply: null, checkedDoc: null, checkedRevision: null, running: false, error: null },
     ground: null, message: null, onRequest: null,
     requestPreview() { this.onRequest?.(); },
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
@@ -57,8 +57,10 @@ export function sessionOf(store: Store): ShapeSession {
 
 /** The engine's numbers for the active option, only when they are current: the check ran on this very document, it is saved and the engine says "current". */
 export function currentEngine(store: Store, session: ShapeSession): OptionCheck | null {
-  const { reply, checkedDoc } = session.engine;
+  const { reply, checkedDoc, checkedRevision } = session.engine;
   const { doc, active, saveStatus } = store.state;
   if (!reply || reply.status !== "current" || !reply.document || checkedDoc !== doc || saveStatus !== "saved" || active === null) return null;
+  if (session.override !== null) return null; // a level being dragged is not the design that was checked
+  if (reply.revision !== undefined && reply.revision !== checkedRevision) return null;
   return reply.document.options.find((o) => o.option === active) ?? null;
 }

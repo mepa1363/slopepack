@@ -46,7 +46,7 @@ export function shapeNumbers(preview: GradePreview | null, engine: OptionCheck |
   const walls: WallValue[] = [];
   if (preview && prefix !== null)
     for (const [id, w] of preview.walls)
-      if (id.startsWith(prefix)) walls.push({ id, edge: edgeOf(id), q: { ...fromPreview(w.maxHeight, "m", null), reason: w.maxHeight === null ? "no ground data along this edge" : undefined }, preview: true, permit: null });
+      if (id.startsWith(prefix)) walls.push({ id, edge: edgeOf(id), q: { ...fromPreview(w.maxHeight, "m", null), reason: w.maxHeight === null ? copy.shapeEdgeNoData : undefined }, preview: true, permit: null });
   return {
     cut: { q: fromPreview(preview?.cut ?? null, "m³", preview?.reason ?? null), preview: true },
     fill: { q: fromPreview(preview?.fill ?? null, "m³", preview?.reason ?? null), preview: true },

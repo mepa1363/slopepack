@@ -71,7 +71,7 @@ export function createShapeDraw(host: SceneHost, ground: Ground): ShapeDraw {
   let ease: { from: Float32Array; to: Float32Array; start: number } | null = null;
   let token = 0;
   let frame = 0;
-  const canvas = (): HTMLElement | null => document.querySelector("canvas");
+  const canvas = (): HTMLElement | null => document.querySelector("canvas.yard-viewport-canvas");
 
   const applyHeights = (): void => { ground.gpuTerrain.setHeights(shown); host.invalidate(); };
   const stepEase = (): void => {
@@ -140,7 +140,8 @@ export function createShapeDraw(host: SceneHost, ground: Ground): ShapeDraw {
       group.add(lines); dynamic.push(lines);
     }
 
-    const lift = (x: number, y: number): number => { const z = sampleBilinear(Float64Array.from(t.z), g, x, y); return (Number.isFinite(z) ? z : 0) + 0.08; };
+    const zLocal = Float64Array.from(t.z);
+    const lift = (x: number, y: number): number => { const z = sampleBilinear(zLocal, g, x, y); return (Number.isFinite(z) ? z : 0) + 0.08; };
     if (input.pending && input.pending.length >= 2) {
       const pts = input.pending.map(([e, n]) => [e - ground.origin.e, n - ground.origin.n] as Pt);
       const flat: number[] = [];
@@ -198,7 +199,7 @@ export function createShapeDraw(host: SceneHost, ground: Ground): ShapeDraw {
           holder.userData.cached = true;
           holder.position.set(pose.position[0], pose.position[1], pose.position[2]);
           holder.rotation.y = pose.rotationY;
-          group.remove(box); dynamic = dynamic.filter((o) => o !== box);
+          group.remove(box); box.geometry.dispose(); dynamic = dynamic.filter((o) => o !== box);
           group.add(holder); dynamic.push(holder);
           solidCount++;
           const el = canvas();
@@ -230,6 +231,8 @@ export function createShapeDraw(host: SceneHost, ground: Ground): ShapeDraw {
       clearDynamic();
       ground.gpuTerrain.setHeights(t.z);
       ground.gpuTerrain.setOverlay(null);
+      for (const p of solidCache.values()) void p.then((geometry) => { geometry.dispose(); }, () => undefined);
+      solidCache.clear();
       solids.dispose();
       for (const m of Object.values(materials)) m.dispose();
       solidMaterial.dispose(); boxMaterial.dispose();

@@ -38,8 +38,10 @@ export function shapeLayer(host: SceneHost, ctx: AppContext): () => void {
       if (!alive || !drawn) return;
       session.preview = drawn.update(input());
       performance.measure("shape-ghost", "shape-start");
+      performance.clearMarks("shape-start");
     } catch (error) {
       if (!(error instanceof Error)) throw error;
+      session.preview = null; // a design that failed to grade shows no preview numbers
       session.message = error.message; // for example a stamp stored without its edges
     }
     session.notify();

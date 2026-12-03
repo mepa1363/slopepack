@@ -61,5 +61,5 @@ test("brushOp labels untouched values default and refuses a point", () => {
   const op = brushOp([[0, 0], [5, 0]], v, "b".repeat(32), meta) as any;
   assert.equal(op.target, "brush");
   assert.deepEqual(op.values, { mode: { v: "raise", src: "user" }, radius_m: { v: 1, src: "default" }, strength_m: { v: 0.3, src: "user" } });
-  assert.throws(() => brushOp([[0, 0]], v, "b".repeat(32), meta), /at least two points/);
+  assert.throws(() => brushOp([[0, 0]], v, "b".repeat(32), meta), /longer stroke/);
 });
