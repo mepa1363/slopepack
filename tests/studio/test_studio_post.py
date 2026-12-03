@@ -1,4 +1,4 @@
-"""M2-14: Studio draws through the post pipeline (GTAO, ink outline), loaded after the first frame."""
+"""M2-14: Studio draws through the post pipeline (GTAO, ink), loaded after the first frame."""
 
 import json
 
@@ -86,8 +86,10 @@ def test_from_above_rebuilds_post_for_the_orthographic_camera(studio):  # noqa: 
 def test_post_is_rebuilt_on_the_recovered_renderer(studio):  # noqa: F811
     page, _server, _tmp = studio
     canvas = _canvas(page)
+    expect(canvas).to_have_attribute("data-camera-rig", "ready", timeout=30_000)
     expect(canvas).to_have_attribute("data-post", "gtao+outline", timeout=30_000)
     builds = int(canvas.get_attribute("data-post-builds"))
+    generation = int(canvas.get_attribute("data-post-adapter") or 0)
     page.evaluate(
         """() => {
           const c = document.querySelector('canvas.three-map');
@@ -103,6 +105,8 @@ def test_post_is_rebuilt_on_the_recovered_renderer(studio):  # noqa: F811
         "(n) => +document.querySelector('canvas.three-map').dataset.postBuilds > n", arg=builds
     )
     expect(canvas).to_have_attribute("data-post", "gtao+outline")
+    adopted = int(canvas.get_attribute("data-post-adapter"))
+    assert adopted == generation + 1  # a new renderer was adopted
 
 
 def test_a_post_chunk_that_fails_to_load_falls_back_to_plain_rendering(open_studio):
