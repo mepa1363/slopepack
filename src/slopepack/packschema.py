@@ -134,6 +134,32 @@ class AlignmentScan(_M):
     rms_limit_m: float = Field(gt=0)
 
 
+class FittedScanPose(_M):
+    """The four solved parameters: world easting, northing, height and heading. No scale or tilt."""
+
+    x: float
+    y: float
+    z: float
+    heading_deg: float
+
+
+class FittedScan(_M):
+    """A scan placed by the 4-parameter fit (ADR 0012), in the pack-local metre frame."""
+
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    points: list[tuple[float, float, float]] = Field(min_length=3, max_length=MAX_PREVIEW_POINTS)
+    frame: Literal["pack-local"] = "pack-local"
+    status: Literal["measured"] = "measured"
+    source: str
+    acquired: str
+    sigma_v_m: float = Field(gt=0)
+    sigma_h_m: float = Field(gt=0)
+    parameters: FittedScanPose
+    registration_rms_m: float = Field(ge=0)
+    independent_accuracy_status: Literal["pass", "unknown"]
+    method: str
+
+
 class ExplorationLayout(_M):
     """Curated draft objects in the existing pack's local metric frame."""
 
@@ -301,6 +327,7 @@ class Pack(_M):
     provenance: dict[str, dict[str, Provenance]]
     class_buffers: dict[str, ClassBuffer]  # raster layer -> its class buffer
     alignment_scan: AlignmentScan | None = None
+    fitted_scan: FittedScan | None = None
     exploration: ExplorationLayout | None = None
     observations: SurfaceObservations | None = None
     structures: Structures | None = None

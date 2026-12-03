@@ -13,6 +13,7 @@ import { buildOptionGroups, buildScene, toThree } from "../scene";
 import type { Site, Slot } from "./types";
 import type { Visibility, Layer } from "./spatial";
 import { el } from "./ui";
+import { scanPositions } from "../yard/scene/scan.ts";
 import { createLoop } from "../yard/render/loop";
 import { createRenderer, rendererChoice, type RenderAdapter } from "../yard/render/adapter";
 import { createRecovery } from "./recovery";
@@ -95,6 +96,12 @@ export async function renderScene(
       labelLayer.append(node);
       massingLabels.push({ label, node });
     }
+  }
+  // M8-01: the scan placed by the 4-parameter fit, drawn as points. It never feeds the design.
+  if (pack.fitted_scan && visibility.scan) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.BufferAttribute(scanPositions(pack.fitted_scan.points), 3));
+    built.scene.add(new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xe88137, size: 3, sizeAttenuation: false })));
   }
   const groundAt = (x: number, y: number) => relativeHeightAt(site.terrain, x, y);
   const placed = objectScene

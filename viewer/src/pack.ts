@@ -128,6 +128,22 @@ export interface AlignmentScan {
   rms_limit_m: number;
 }
 
+/** The scan placed by the 4-parameter fit (ADR 0012): x, y, z, heading only, no scale or tilt. */
+export interface FittedScan {
+  sha256: string;
+  points: [number, number, number][];
+  frame: "pack-local";
+  status: "measured";
+  source: string;
+  acquired: string;
+  sigma_v_m: number;
+  sigma_h_m: number;
+  parameters: { x: number; y: number; z: number; heading_deg: number };
+  registration_rms_m: number;
+  independent_accuracy_status: "pass" | "unknown";
+  method: string;
+}
+
 export interface Pack {
   version: 1;
   origin: { e: number; n: number; h: number; crs: string; vdatum: string; method: string };
@@ -145,6 +161,7 @@ export interface Pack {
   provenance: Record<string, Record<string, Prov>>;
   class_buffers: Record<string, ClassBuffer>;
   alignment_scan?: AlignmentScan | null;
+  fitted_scan?: FittedScan | null;
   observations?: { project: string; acquisition: string; attribution: string; paired_cells: number;
     missing_cells: number; negative_cells: number };
   exploration?: ExplorationLayout | null;

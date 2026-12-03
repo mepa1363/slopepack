@@ -5,7 +5,7 @@ import type { Feature, Geometry, Site, Slot } from "./types";
 import type { DesignIssue, IssueGeometry } from "./types";
 import { el, svg } from "./ui";
 
-export type Layer = "terrain" | "contours" | "parcel" | "buildings" | "flow" | "spots" | "house" | "trees" | "neighbourTrees" | "fences";
+export type Layer = "terrain" | "contours" | "parcel" | "buildings" | "flow" | "spots" | "house" | "trees" | "neighbourTrees" | "fences" | "scan";
 /** Layers drawn only in 3D, from the pack's structures section. */
 export const structureLayers: Layer[] = ["house", "trees", "neighbourTrees", "fences"];
 export const layers: [Layer, string][] = [
@@ -13,11 +13,12 @@ export const layers: [Layer, string][] = [
   ["buildings", "Building outlines"], ["flow", "Modeled flow"], ["spots", "Spot heights"],
   ["house", "House (3D)"], ["trees", "Trees (3D, estimated)"],
   ["neighbourTrees", "Trees with centre off the parcel (3D)"], ["fences", "Fences (3D)"],
+  ["scan", "Fitted scan (3D)"],
 ];
 export type Visibility = Record<Layer, boolean>;
 export const defaultLayers: Visibility = {
   terrain: true, contours: true, parcel: true, buildings: true, flow: false, spots: false,
-  house: true, trees: true, neighbourTrees: false, fences: true,
+  house: true, trees: true, neighbourTrees: false, fences: true, scan: true,
 };
 
 export function rings(geometry: IssueGeometry): Point[][] {
