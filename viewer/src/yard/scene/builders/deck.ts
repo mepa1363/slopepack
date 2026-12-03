@@ -37,39 +37,40 @@ export interface DeckLayout {
 }
 
 const mid = (a: Point, b: Point): Point => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-const parallelTo = (a: Point, b: Point, d: Point): boolean =>
-  Math.abs((b[0] - a[0]) * d[1] - (b[1] - a[1]) * d[0]) < 1e-3 * Math.hypot(b[0] - a[0], b[1] - a[1]);
 const finite = (v: number): number | null => (Number.isFinite(v) ? v : null);
 
 export function deckLayout(i: DeckInput, ground: Ground): DeckLayout {
   const n = i.ring.length;
   const edges: [Point, Point][] = i.ring.map((p, k) => [p, i.ring[(k + 1) % n]]);
   const heights = edges.map(([a, b]) => { const m = mid(a, b); return ground(m[0], m[1]); });
-  let ref = 0;
-  heights.forEach((h, k) => { if (h > heights[ref]) ref = k; });
-  const far = (ref + n / 2) % n;
-  const base = finite(heights[ref]);
-  const floor = i.floorLevel ?? (base ?? 0) + i.topAboveGround;
-  const farGround = finite(heights[far]);
+  // The uphill edge: the highest midpoint among those with a known ground height.
+  let ref = -1;
+  heights.forEach((h, k) => { if (Number.isFinite(h) && (ref < 0 || h > heights[ref])) ref = k; });
+  const base = ref < 0 ? null : heights[ref];
+  if (i.floorLevel == null && base == null) throw new Error("The ground under the deck is not known, so its level cannot be set.");
+  const floor = i.floorLevel ?? base! + i.topAboveGround;
+  const refEdge = edges[Math.max(ref, 0)];
+  const far = ref < 0 || n !== 4 ? -1 : (ref + 2) % 4;
+  const farGround = far < 0 ? null : finite(heights[far]);
 
-  const h = i.headingDeg * Math.PI / 180, d: Point = [Math.sin(h), Math.cos(h)];
+  // Posts go along the two longest opposite edges (the long sides of the deck).
+  const lens = edges.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]));
+  const longest = n === 4 ? (lens[0] + lens[2] >= lens[1] + lens[3] ? [0, 2] : [1, 3]) : [];
   const posts: DeckPost[] = [];
   const joists: [Point, Point][] = [];
-  for (const [a, b] of edges) {
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  for (const k of n === 4 ? longest : edges.keys()) {
+    const [a, b] = edges[k], len = lens[k];
     if (len === 0) continue;
-    if (!parallelTo(a, b, d)) continue; // posts go along the edges parallel to the heading
     const spans = Math.max(1, Math.ceil(len / DECK_POST_SPACING_M - 1e-9));
     for (let s = 0; s <= spans; s++) {
       const t = s / spans, x = a[0] + t * (b[0] - a[0]), y = a[1] + t * (b[1] - a[1]);
       posts.push({ x, y, base: finite(ground(x, y)), top: floor - DECK_THICKNESS_M });
     }
   }
-  const parallel = edges.filter(([a, b]) => parallelTo(a, b, d));
-  if (parallel.length === 2) {
-    const [p, q] = parallel;
+  if (longest.length === 2) {
+    const p = edges[longest[0]], q = edges[longest[1]];
     const len = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]);
-    const count = Math.max(1, Math.floor(len / DECK_JOIST_SPACING_M));
+    const count = Math.max(1, Math.ceil(len / DECK_JOIST_SPACING_M));
     // Walk the first edge; the second runs the other way round the ring.
     for (let s = 0; s <= count; s++) {
       const t = s / count;
@@ -79,7 +80,7 @@ export function deckLayout(i: DeckInput, ground: Ground): DeckLayout {
     }
   }
   return {
-    floor, referenceEdge: edges[ref], clearanceFarEnd: farGround == null ? null : floor - farGround,
+    floor, referenceEdge: refEdge, clearanceFarEnd: farGround == null ? null : floor - farGround,
     posts, joists, railTop: i.rail ? floor + i.railHeight : null,
   };
 }

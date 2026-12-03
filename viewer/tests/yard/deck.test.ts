@@ -42,3 +42,21 @@ test("rail adds a top at floor + rail height", () => {
   assert.ok(Math.abs(l.railTop! - 1.8) < 1e-9);
   assert.equal(deckLayout(input, ground).railTop, null);
 });
+
+test("a NaN ground height at one edge does not hide the others", () => {
+  const g = (_x: number, y: number): number => (y === 0 ? NaN : 0.2 * y);
+  const l = deckLayout(input, (x, y) => (y === 0 && x === 2 ? NaN : g(x, y)));
+  assert.ok(Math.abs(l.floor - 0.9) < 1e-9);
+  assert.equal(l.clearanceFarEnd, null);
+});
+
+test("with no known ground and no engine floor the deck level is refused, not guessed", () => {
+  assert.throws(() => deckLayout(input, () => NaN), /not known/);
+});
+
+test("posts follow the long sides even when width > length", () => {
+  const tall: Point[] = [[0, 0], [3, 0], [3, 4], [0, 4]];
+  const l = deckLayout({ ...input, ring: tall, headingDeg: 0 }, ground);
+  assert.equal(l.posts.length, 8);
+  assert.ok(l.posts.every(p => p.x === 0 || p.x === 3));
+});

@@ -29,7 +29,6 @@ export interface LocalObject {
 /** The rotate handle sits this far beyond the object's long end (m). A drawing size, not a rule. */
 export const ROTATE_HANDLE_OFFSET_M = 0.7;
 /** Drawing sizes (m): none is a measurement or a rule. */
-export const DECK_THICKNESS_M = 0.18;
 export const POST_RADIUS_M = 0.07;
 export const RAIL_POST_SPACING_M = 1.2;
 export const FENCE_POST_SPACING_M = 2.4;
@@ -181,11 +180,17 @@ function deckGroup(o: LocalObject, ground: Ground, floors: Record<string, number
     ring, headingDeg: o.heading_deg, topAboveGround: num(o, "top_m_above_ground", 0), floorLevel: floors[o.id],
     rail: o.params.rail?.value === true, railHeight: num(o, "rail_height_m", 0.9),
   };
-  const layout = deckLayout(input, ground);
+  let layout;
+  try {
+    layout = deckLayout(input, ground);
+  } catch {
+    // The ground under the deck is not known: draw nothing for it rather than a deck at a guessed level.
+    return 0;
+  }
   const floor = layout.floor;
   const built = buildDeck(input, layout);
-  const slab = new THREE.Mesh(built.parts[0].geometry, solid(COLORS.deck));
-  const cap = new THREE.Mesh(built.parts[1].geometry, solid(COLORS.deck));
+  const slab = new THREE.Mesh(built.parts.find(p => p.name === "floor")!.geometry, solid(COLORS.deck));
+  const cap = new THREE.Mesh(built.parts.find(p => p.name === "top")!.geometry, solid(COLORS.deck));
   slab.name = "floor";
   g.add(slab, cap, outline(slab.geometry));
   const edge = ring.flatMap((p, i) => spans(p, ring[(i + 1) % ring.length], RAIL_POST_SPACING_M).slice(0, -1));
