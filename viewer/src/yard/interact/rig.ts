@@ -1,6 +1,9 @@
 // Orbit / Plan / Walk cameras on camera-controls (spec §8.5). Import this module lazily
 // (`await import("./rig.ts")`): camera-controls stays out of the first-frame chunk (ADR 0029 D16, accepted).
-import * as THREE from "three";
+// Named imports only: `import * as THREE` (or destructuring it) keeps the whole library in the shared chunk.
+import {
+  Box3, Matrix4, OrthographicCamera, PerspectiveCamera, Quaternion, Raycaster, Sphere, Spherical, Vector2, Vector3, Vector4,
+} from "three";
 import CameraControls from "camera-controls";
 import { MAX_POLAR, MIN_POLAR, orbitStart, planCamera, planFrame, TRANSITION_MS, walkEye, type Box2 } from "./frames.ts";
 
@@ -9,7 +12,6 @@ export type CameraMode = "orbit" | "plan" | "walk";
 let installed = false;
 function install(): void {
   if (installed) return;
-  const { Vector2, Vector3, Vector4, Quaternion, Matrix4, Spherical, Box3, Sphere, Raycaster } = THREE;
   CameraControls.install({ THREE: { Vector2, Vector3, Vector4, Quaternion, Matrix4, Spherical, Box3, Sphere, Raycaster } });
   installed = true;
 }
@@ -24,11 +26,11 @@ export interface RigOptions {
 
 export class CameraRig {
   mode: CameraMode = "orbit";
-  camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
-  private readonly perspective = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
+  camera: PerspectiveCamera | OrthographicCamera;
+  private readonly perspective = new PerspectiveCamera(42, 1, 0.1, 5000);
   private controls: CameraControls;
   private readonly keys = new Set<string>();
-  private walkAt = new THREE.Vector3();
+  private walkAt = new Vector3();
   private heading = 0;
   private readonly onKey = (down: boolean) => (e: KeyboardEvent) => {
     const k = e.key.toLowerCase();
@@ -73,8 +75,8 @@ export class CameraRig {
     this.mode = mode;
     this.keys.clear();
     // The up-space changes with the camera swap: re-store the pose before moving on.
-    const pos = this.camera.position.clone(), look = this.controls.getTarget(new THREE.Vector3());
-    const swap = (camera: THREE.PerspectiveCamera | THREE.OrthographicCamera): void => {
+    const pos = this.camera.position.clone(), look = this.controls.getTarget(new Vector3());
+    const swap = (camera: PerspectiveCamera | OrthographicCamera): void => {
       this.camera = camera;
       this.controls.camera = camera;
       void this.controls.setLookAt(...pos.toArray(), ...look.toArray(), false);
@@ -114,7 +116,7 @@ export class CameraRig {
   private async placeWalker(animate: boolean): Promise<void> {
     const g = this.o.groundAt(this.walkAt.x, this.walkAt.z);
     const eye = walkEye(this.walkAt.x, this.walkAt.z, Number.isFinite(g) ? g : 0);
-    const ahead = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading)).multiplyScalar(1e-3);
+    const ahead = new Vector3(Math.sin(this.heading), 0, Math.cos(this.heading)).multiplyScalar(1e-3);
     await this.controls.setLookAt(...eye.toArray(), ...eye.clone().add(ahead).toArray(), animate);
   }
 
@@ -123,8 +125,8 @@ export class CameraRig {
     if (this.mode === "walk" && this.keys.size) {
       this.heading = this.controls.azimuthAngle + Math.PI; // the eye sits behind the 1 mm look-ahead
       const step = 1.4 * Math.min(dt, 0.1); // walking pace, m/s
-      const fwd = new THREE.Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
-      const right = new THREE.Vector3(-fwd.z, 0, fwd.x); // facing north (-z), right is east (+x)
+      const fwd = new Vector3(Math.sin(this.heading), 0, Math.cos(this.heading));
+      const right = new Vector3(-fwd.z, 0, fwd.x); // facing north (-z), right is east (+x)
       if (this.keys.has("w")) this.walkAt.addScaledVector(fwd, step);
       if (this.keys.has("s")) this.walkAt.addScaledVector(fwd, -step);
       if (this.keys.has("d")) this.walkAt.addScaledVector(right, step);
@@ -146,7 +148,7 @@ export class CameraRig {
 
   /** Orbit pose as [x, y, z, targetX, targetY, targetZ] (three.js axes), for saving and restoring. */
   pose(): number[] {
-    const t = this.controls.getTarget(new THREE.Vector3());
+    const t = this.controls.getTarget(new Vector3());
     return [...this.camera.position.toArray(), ...t.toArray()];
   }
 
