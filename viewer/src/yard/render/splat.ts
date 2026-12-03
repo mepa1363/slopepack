@@ -4,7 +4,7 @@
 // never moves a height. Loads three/webgpu, so import it dynamically, only when the draft has paint.
 import * as THREE from "three";
 import { MeshLambertNodeMaterial } from "three/webgpu";
-import { attribute, float, ivec2, mix, normalWorld, positionWorld, select, textureLoad, vec3, vec4, mx_noise_float, vertexColor } from "three/tsl";
+import { attribute, float, ivec2, mix, normalWorld, positionLocal, positionWorld, select, textureLoad, vec3, vec4, mx_noise_float, vertexColor } from "three/tsl";
 import type { GpuTerrain } from "./terrain.ts";
 import type { PaintWindow } from "./paint-texture.ts";
 import { TRIPLANAR_ABOVE_PCT } from "./paint-texture.ts";
@@ -26,6 +26,7 @@ export interface Splat {
 
 export function applySplat(terrain: GpuTerrain, win: PaintWindow | null, view: SplatView = "final"): Splat {
   const material = terrain.mesh.material as MeshLambertNodeMaterial;
+  const before = { vertexColors: material.vertexColors, colorNode: material.colorNode, outputNode: material.outputNode };
   const classes = new THREE.DataTexture(win ? win.data : new Uint8Array([0]), win ? win.w : 1, win ? win.h : 1, THREE.RedFormat, THREE.UnsignedByteType);
   classes.minFilter = classes.magFilter = THREE.NearestFilter;
   classes.needsUpdate = true;
@@ -44,8 +45,8 @@ export function applySplat(terrain: GpuTerrain, win: PaintWindow | null, view: S
   };
   const paletteTex = mkTable(palette), idTex = mkTable(ids);
 
-  // Pack-local east/north of this fragment (world z is minus north).
-  const east = positionWorld.x, north = positionWorld.z.negate();
+  // Pack-local east/north of this fragment (mesh z is minus north). Local, not world: the window is in pack metres.
+  const east = positionLocal.x, north = positionLocal.z.negate();
   const w = win?.w ?? 1, h = win?.h ?? 1;
   const u = east.sub(win?.localX0 ?? 0).div(CELL_M).floor();
   const v = north.sub(win?.localY0 ?? 0).div(CELL_M).floor();
@@ -71,18 +72,16 @@ export function applySplat(terrain: GpuTerrain, win: PaintWindow | null, view: S
 
   const apply = (which: SplatView): void => {
     // With a colour node the material would multiply by the vertex colour again, so the node carries it.
-    material.vertexColors = which !== "final";
-    material.colorNode = which === "final" ? finalColour : null;
-    material.outputNode = which === "id" ? vec4(entry(idTex), 1) : which === "triplanar" ? vec4(select(steep, vec3(1, 1, 1), vec3(0, 0, 0)), 1) : null;
+    material.vertexColors = which === "final" ? false : before.vertexColors;
+    material.colorNode = which === "final" ? finalColour : before.colorNode;
+    material.outputNode = which === "id" ? vec4(entry(idTex), 1) : which === "triplanar" ? vec4(select(steep, vec3(1, 1, 1), vec3(0, 0, 0)), 1) : before.outputNode;
     material.needsUpdate = true;
   };
   apply(view);
   return {
     setView: apply,
     dispose() {
-      material.vertexColors = true;
-      material.colorNode = null;
-      material.outputNode = null;
+      Object.assign(material, before);
       material.needsUpdate = true;
       classes.dispose(); paletteTex.dispose(); idTex.dispose();
     },

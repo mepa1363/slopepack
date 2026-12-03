@@ -49,3 +49,17 @@ test("triplanar weights are |n| over the sum of |n|", () => {
   assert.deepEqual(flat, [0, 1, 0]);
   assert.deepEqual(triplanarWeights([0, -1, 0]), [0, 1, 0]);
 });
+
+test("rows run south to north and columns west to east: an asymmetric two-row window, whole array", () => {
+  const paint = { raster_sha256: "x", classes: ["lawn", "gravel"], cell_m: 0.1, runs: [[100, 50, 3, 0], [101, 52, 1, 2]] } as never;
+  const win = paintWindow(paint, 0, 0, 1024)!;
+  assert.equal(win.w, 3);
+  assert.equal(win.h, 2);
+  assert.deepEqual([...win.data], [1, 1, 1, 0, 0, 3]); // row 100 (south) first; gravel is class index 2 -> 3
+  assert.ok(Math.abs(win.localX0 - 5.0) < 1e-9 && Math.abs(win.localY0 - 10.0) < 1e-9);
+});
+
+test("a paint on another cell size is refused", () => {
+  const paint = { raster_sha256: "x", classes: ["lawn"], cell_m: 0.2, runs: [[1, 1, 1, 0]] } as never;
+  assert.throws(() => paintWindow(paint, 0, 0, 1024), /0\.2 m cell/);
+});

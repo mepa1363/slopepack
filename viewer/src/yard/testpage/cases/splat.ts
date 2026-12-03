@@ -58,18 +58,25 @@ export function run({ canvas, adapter, search }: CaseContext): CaseResult {
 
   const terrain = buildGpuTerrain(ground(() => 5), 256);
   scene.add(terrain.mesh);
-  const paint = paintStroke(null, [[ORIGIN_E + 3, ORIGIN_N + 2]], 1.0, "lawn");
+  // An asymmetric pair: a lawn disk at local (3, 2) and a small gravel disk at (1, 3), so a shift, a flip or swapped axes shows.
+  const paint = paintStroke(paintStroke(null, [[ORIGIN_E + 3, ORIGIN_N + 2]], 1.0, "lawn"), [[ORIGIN_E + 1, ORIGIN_N + 3]], 0.3, "gravel");
   const win = paintWindow(paint, ORIGIN_E, ORIGIN_N, 1024);
   const splat = applySplat(terrain, win, view);
   const data = shoot();
   if (view === "id") {
-    let lawn = 0, stray = 0;
+    type Box = { count: number; x0: number; x1: number; y0: number; y1: number };
+    const box = (): Box => ({ count: 0, x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity });
+    const lawn = box(), gravel = box();
+    let stray = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = (y * W + x) * 4, r = data[i], g = data[i + 1], b = data[i + 2];
-      if (r === 255 && g === 0 && b === 0) lawn++;
-      else if (!(r === 0 && g === 0 && b === 0) && !(r === 255 && g === 0 && b === 255)) stray++; // not terrain-black, not clear
+      const target = r === 255 && g === 0 && b === 0 ? lawn : r === 0 && g === 0 && b === 255 ? gravel : null;
+      if (target) {
+        target.count++; target.x0 = Math.min(target.x0, x); target.x1 = Math.max(target.x1, x);
+        target.y0 = Math.min(target.y0, y); target.y1 = Math.max(target.y1, y);
+      } else if (!(r === 0 && g === 0 && b === 0) && !(r === 255 && g === 0 && b === 255)) stray++; // not terrain-black, not clear
     }
-    return { lawnPixels: lawn, strayPixels: stray };
+    return { lawn, gravel, strayPixels: stray };
   }
   // final: the disk's middle differs from the unpainted corner, and the corner equals the unsplatted terrain.
   const at = (e: number, n: number, d: Uint8ClampedArray): string => {
