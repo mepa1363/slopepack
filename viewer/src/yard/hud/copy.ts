@@ -84,3 +84,10 @@ export const undo = "Undo";
 export const redo = "Redo";
 export const exportForContractor = "Export for a contractor";
 export const wordmark = "slopepack";
+
+// Growth ribbon (M4-09, UI guide §5.10)
+export const growthTitle = "See the plants";
+export const growthNow = "Now";
+export const growthYears = (years: number): string => `In ${years} years`;
+export const growthMonthLabel = "Month";
+export const growthNote = "Trees we measured stay as they are. Only the plants you add grow.";
