@@ -4,6 +4,8 @@
 import { createSignal } from "solid-js";
 import { render } from "@solidjs/web";
 import "../hud/tokens.css";
+import "../hud/fonts.css";
+import { loadYardFonts } from "../hud/fonts.ts";
 import "./app.css";
 import * as copy from "../hud/copy.ts";
 import { Sync } from "../engine/sync.ts";
@@ -40,6 +42,7 @@ const note = (root: HTMLElement, text: string): void => {
 export async function mountYardApp(root: HTMLElement): Promise<() => Promise<void>> {
   root.replaceChildren();
   root.className = "yard-app";
+  void loadYardFonts().then(r => { document.documentElement.dataset.yardFonts = r.status; });
   const projectId = activeProject();
   if (projectId === null) { note(root, copy.appNoProject); return async () => {}; }
   const stage = document.createElement("div");

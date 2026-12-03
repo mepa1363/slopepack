@@ -176,6 +176,12 @@ def generate(assets: Path = ROOT / "assets") -> None:
                 "placeholder": True,
             }
         )
+    # Font records (M2-17) are not generated here: keep them when regenerating the textures.
+    existing = assets / "manifest.json"
+    if existing.is_file():
+        entries += [
+            a for a in json.loads(existing.read_text())["assets"] if a.get("category") == "fonts"
+        ]
     entries.sort(key=lambda e: e["path"])
     manifest = {"version": 1, "assets": entries}
     (assets / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

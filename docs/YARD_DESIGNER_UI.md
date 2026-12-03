@@ -107,7 +107,7 @@ always carries its glyph (✓ ! ✕ ?) and words.
 | Small print (sources, hints) | Atkinson Hyperlegible | 12–13 px | 400 |
 
 Numbers use `font-variant-numeric: tabular-nums`. Sentence case everywhere. No all-caps
-labels. Both fonts are SIL OFL: self-host the woff2 files in `viewer/src/yard/hud/fonts/`
+labels. Both fonts are SIL OFL: self-host the woff2 files in `assets/fonts/<family>/` (with `OFL.txt`, listed in `assets/manifest.json`)
 with their `OFL.txt`, and list them in `assets/manifest.json` (ADR 0029 §9). System
 fallbacks: Georgia for Young Serif, `system-ui` for Atkinson.
 

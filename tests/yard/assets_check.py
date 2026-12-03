@@ -54,6 +54,9 @@ def check_manifest(root: Path) -> list[str]:
     textures = [
         a for a in data["assets"] if "res" in a or "kind" in a
     ]  # models have their own checks (M4-06)
+    manifest_paths = {
+        a.get("path") for a in data["assets"]
+    }  # fonts and models are checked elsewhere (M2-17, M4-06)
     listed: set[str] = set()
     base = root.resolve()
     for raw in textures:
@@ -98,6 +101,6 @@ def check_manifest(root: Path) -> list[str]:
         if p.is_file() and p.name != "manifest.json" and not p.name.startswith(".")
     ):
         rel = file.relative_to(root).as_posix()
-        if rel not in listed:
+        if rel not in listed and rel not in manifest_paths:
             failures.append(f"{rel}: not listed in the manifest")
     return failures
