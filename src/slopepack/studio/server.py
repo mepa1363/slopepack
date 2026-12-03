@@ -229,6 +229,7 @@ class MakeRealPrepareRequest(RevisionRequest):
     """The passes the browser rendered from the current camera, each base64 encoded."""
 
     option: design.Slot
+    sample: Annotated[int, Field(strict=True, ge=0, le=99)] = 0
     camera: Camera
     rgb_png: str
     clay_png: str
@@ -587,6 +588,7 @@ class Handler(BaseHTTPRequestHandler):
                     camera=req.camera.model_dump(mode="json"),
                     passes=passes,
                     objects=[item.model_dump() for item in req.objects],
+                    sample=req.sample,
                 )
             )
         elif tail == "/make-real/run" and method == "POST":

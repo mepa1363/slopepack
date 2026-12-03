@@ -281,3 +281,53 @@ def test_the_request_models_refuse_a_bad_hash_and_unknown_fields() -> None:
     with pytest.raises(ValidationError):
         MakeRealRunRequest(expected_revision=3, request_sha256="a" * 64, price=1)
     assert MakeRealRunRequest(expected_revision=3, request_sha256="a" * 64).acknowledged is False
+
+
+def test_a_replay_keeps_the_record_of_the_paid_run(lot) -> None:
+    info = prepared(lot)
+    args = dict(request_sha256=info["request_sha256"], acknowledged=True)
+    one = make_real.run(lot, job(lot), 3, provider=provider_for(lambda r: reply(picture())), **args)
+    make_real.run(lot, job(lot), 3, provider=provider_for(no_network), **args)
+    path = studio_dir(lot) / "make_real" / "records" / f"{one['image_sha256']}.json"
+    assert json.loads(path.read_text())["cost_microusd"] == 50_000
+
+
+def test_another_sample_of_the_same_view_is_a_new_priced_request(lot) -> None:
+    first = prepared(lot)
+    second = make_real.prepare(
+        lot, 3, option="A", camera=camera(), passes=passes(),
+        objects=[{"code": 1, "id": DECK, "kind": "deck"}], sample=1,
+    )  # fmt: skip
+    assert second["request_sha256"] != first["request_sha256"]
+
+
+def test_a_picture_that_cannot_be_marked_says_it_was_charged_and_is_not_kept(lot) -> None:
+    info = prepared(lot)
+    import struct
+    import zlib
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return (
+            struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+        )
+
+    sixteen = (  # 16-bit gray, right size, valid framing
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 16, 0, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(b"".join(b"\x00" + b"\x00" * 2 * W for _ in range(H))))
+        + chunk(b"IEND", b"")
+    )
+    with pytest.raises(StudioError) as err:
+        make_real.run(
+            lot, job(lot), 3, request_sha256=info["request_sha256"], acknowledged=True,
+            provider=provider_for(lambda r: reply(sixteen)),
+        )  # fmt: skip
+    assert err.value.code == "image_failed" and "charged" in str(err.value)
+    assert not list((studio_dir(lot) / "make_real" / "images").glob("*.png"))
+
+
+def test_a_changed_project_figure_moves_the_stored_cap(lot, monkeypatch) -> None:
+    prepared(lot)
+    assert make_real.status(lot)["pictures_left"] == 10
+    monkeypatch.setattr(make_real, "PROJECT_BUDGET_MICROUSD", 200_000)
+    assert make_real.status(lot)["pictures_left"] == 4

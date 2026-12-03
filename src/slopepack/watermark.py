@@ -58,6 +58,9 @@ def apply(data: bytes) -> bytes:
     pixels = png.decode(data).copy()
     if pixels.ndim == 2:
         pixels = np.stack([pixels] * 3, axis=2)
+    elif pixels.shape[2] == 2:  # gray with alpha
+        gray, alpha = pixels[..., 0], pixels[..., 1]
+        pixels = np.stack([gray, gray, gray, alpha], axis=2)
     height, width = pixels.shape[:2]
     x0, y0, x1, y1 = pill_box(width, height)
     if x1 > width or y0 < 0:

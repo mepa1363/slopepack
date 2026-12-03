@@ -475,7 +475,7 @@ the chat schema only when their checks exist.
 
 ### 7.5 Make it real (photoreal impression)
 
-- The browser renders the depth, object-ID, clay and colour passes from the current camera
+- The browser will render the depth, object-ID, clay and colour passes from the current camera
   (M7-02: `render_three.py` stays frozen, because it needs Playwright and a scene manifest that
   Studio does not build). The server stores them with `render_controls.save_controls`, the same
   canonical pass format, and hashes each one.
@@ -640,7 +640,7 @@ Excluded for now: React/R3F, Threlte, `solid-three`, pmndrs `postprocessing`, tr
   `D` designed, `~` preview, `?` unknown, plus a hover or long-press with its provenance.
 - Volumes always show value and low–high. Heights show ± sigma.
 - Decorative props, concept-brush ground and AI impressions (role `illustrative`, ADR 0026,
-  0027) carry the `decorative`, `concept` or `illustrative` role and are excluded from checks and quantities. The export marks them.
+  0027) carry the `decorative`, `concept` or `illustrative` role and are excluded from checks and quantities. Exports leave AI impressions out.
 - Float32 lives only in the renderer and the kernel previews. Op values, the document and
   the server use doubles. Kernel inputs are relative to the pack origin, so float32 error
   stays below 1 mm over a 200 m extent. A test asserts this.

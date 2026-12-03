@@ -67,3 +67,31 @@ def test_text_chunks_round_trip_with_an_em_dash() -> None:
     data = png.encode(np.zeros((2, 2), dtype=np.uint8), {"Comment": "AI impression — not to scale"})
     assert png.text_chunks(data) == {"Comment": "AI impression — not to scale"}
     assert png.text_chunks(png.encode(np.zeros((2, 2), dtype=np.uint8))) == {}
+
+
+def test_a_decompression_bomb_is_refused_before_it_is_inflated() -> None:
+    bomb = _png(2, 2, 0, 8, b"\x00" * 50_000_000)
+    with pytest.raises(ValueError, match="unsupported PNG"):
+        png.decode(bomb)
+
+
+def test_a_full_size_paeth_picture_decodes_exactly_and_quickly() -> None:
+    import time
+
+    rng = np.random.default_rng(3)
+    image = rng.integers(0, 256, (768, 1024, 3), dtype=np.uint8)
+    rows = bytearray()
+    prev = np.zeros(1024 * 3, dtype=np.int64)
+    for row in image.reshape(768, -1).astype(np.int64):
+        left = np.concatenate([[0, 0, 0], row[:-3]])
+        corner = np.concatenate([[0, 0, 0], prev[:-3]])
+        p = left + prev - corner
+        pa, pb, pc = abs(p - left), abs(p - prev), abs(p - corner)
+        pred = np.where((pa <= pb) & (pa <= pc), left, np.where(pb <= pc, prev, corner))
+        rows += b"\x04" + bytes(((row - pred) % 256).astype(np.uint8))
+        prev = row
+    data = _png(1024, 768, 2, 8, bytes(rows))
+    start = time.perf_counter()
+    out = png.decode(data)
+    assert np.array_equal(out, image)
+    assert time.perf_counter() - start < 5.0

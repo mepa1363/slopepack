@@ -10,7 +10,9 @@ never feeds a number, a check or an export.
 import hashlib
 import json
 import os
+import sqlite3
 from collections.abc import Callable
+from contextlib import closing
 from typing import Any, get_args
 
 import httpx
@@ -97,6 +99,10 @@ def _folder(lot: LotPaths):
 
 
 def _experiment(lot: LotPaths) -> ImageExperiment:
+    ledger = _folder(lot) / "experiment" / "budget.sqlite"
+    if ledger.is_file():  # the owner can change the project figure: move the stored cap to it
+        with closing(sqlite3.connect(ledger)) as db, db:
+            db.execute("UPDATE budget SET cap = ? WHERE id = 1", (PROJECT_BUDGET_MICROUSD,))
     return ImageExperiment(_folder(lot) / "experiment", Budget(PROJECT_BUDGET_MICROUSD))
 
 
@@ -163,6 +169,7 @@ def prepare(
     camera: dict,
     passes: dict[str, bytes],
     objects: list[dict],
+    sample: int = 0,
 ) -> dict:
     """Store the passes and the request; send nothing. Returns what the confirm panel shows."""
     trusted(lot)
@@ -241,6 +248,7 @@ def prepare(
         (Artifact(Control.reference_depth, _sha(control), control),),
         prompt,
         seed,
+        f"{option}:{sample}",
     )
     fingerprint = request.fingerprint()
     (_folder(lot) / "requests").mkdir(parents=True, exist_ok=True)
@@ -254,6 +262,7 @@ def prepare(
             "camera": camera_json,
             "prompt": prompt,
             "seed": seed,
+            "sample_id": f"{option}:{sample}",
         },
     )
     info = status(lot)
@@ -271,7 +280,9 @@ def prepare(
 
 def _load_request(lot: LotPaths, fingerprint: str) -> tuple[ImageRequest, dict]:
     path = _folder(lot) / "requests" / f"{fingerprint}.json"
-    if not path.is_file() or len(fingerprint) != 64 or not fingerprint.isalnum():
+    if len(fingerprint) != 64 or not all(c in "0123456789abcdef" for c in fingerprint):
+        raise StudioError("make_real_input", "Prepare the picture again.")
+    if not path.is_file():
         raise StudioError("make_real_input", "Prepare the picture again.")
     saved = json.loads(path.read_text())
     folder = _folder(lot) / "bundles" / saved["bundle"]
@@ -286,6 +297,7 @@ def _load_request(lot: LotPaths, fingerprint: str) -> tuple[ImageRequest, dict]:
         (Artifact(Control.reference_depth, _sha(control), control),),
         saved["prompt"],
         saved["seed"],
+        saved["sample_id"],
     )
     if request.fingerprint() != fingerprint:
         raise StudioError("make_real_input", "Prepare the picture again.")
@@ -334,7 +346,14 @@ def run(
             "image_failed", f"The picture service did not give a picture. {note} Try again.",
             retryable=True,
         )  # fmt: skip
-    marked = watermark.apply(result.content)
+    try:
+        marked = watermark.apply(result.content)
+    except ValueError:
+        raise StudioError(
+            "image_failed",
+            "The picture came back in a form that cannot be marked, so it was not kept. "
+            "The attempt was charged. Make another picture.",
+        ) from None
     sha = _sha(marked)
     folder = _folder(lot)
     (folder / "images").mkdir(parents=True, exist_ok=True)
@@ -362,7 +381,8 @@ def run(
         "from_cache": result.status == "cached",
     }
     (folder / "records").mkdir(parents=True, exist_ok=True)
-    write_json(folder / "records" / f"{sha}.json", record)
+    if not (folder / "records" / f"{sha}.json").exists():  # a replay keeps the paid record
+        write_json(folder / "records" / f"{sha}.json", record)
     return {
         "image_sha256": sha,
         "image": f"images/{sha}.png",

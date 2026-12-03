@@ -66,28 +66,33 @@ def _unfilter(raw: bytes, height: int, stride: int, bpp: int) -> np.ndarray:
         line = np.frombuffer(raw, dtype=np.uint8, count=stride, offset=base + 1).astype(np.int64)
         if kind == 0:
             cur = line
+        elif kind == 1:  # Sub: a running sum along each channel
+            cur = np.cumsum(line.reshape(-1, bpp), axis=0).reshape(-1) % 256
         elif kind == 2:
             cur = (line + prev) % 256
-        elif kind in (1, 3, 4):
-            cur = line.copy()
-            for i in range(stride):
-                left = cur[i - bpp] if i >= bpp else 0
-                up = prev[i]
-                if kind == 1:
-                    pred = left
-                elif kind == 3:
-                    pred = (left + up) // 2
-                else:
-                    corner = prev[i - bpp] if i >= bpp else 0
-                    p = left + up - corner
-                    pa, pb, pc = abs(p - left), abs(p - up), abs(p - corner)
-                    pred = left if pa <= pb and pa <= pc else (up if pb <= pc else corner)
-                cur[i] = (line[i] + pred) % 256
+        elif kind in (3, 4):
+            cur = _average_or_paeth(kind, line.tolist(), prev.tolist(), bpp)
         else:
             raise ValueError("unsupported PNG")
         out[y] = cur
-        prev = cur
+        prev = np.asarray(cur, dtype=np.int64)
     return out
+
+
+def _average_or_paeth(kind: int, line: list[int], prev: list[int], bpp: int) -> np.ndarray:
+    cur = line[:]
+    for i in range(len(cur)):
+        left = cur[i - bpp] if i >= bpp else 0
+        up = prev[i]
+        if kind == 3:
+            pred = (left + up) // 2
+        else:
+            corner = prev[i - bpp] if i >= bpp else 0
+            p = left + up - corner
+            pa, pb, pc = abs(p - left), abs(p - up), abs(p - corner)
+            pred = left if pa <= pb and pa <= pc else (up if pb <= pc else corner)
+        cur[i] = (line[i] + pred) & 255
+    return np.asarray(cur, dtype=np.int64)
 
 
 def decode(data: bytes) -> np.ndarray:
@@ -105,10 +110,14 @@ def decode(data: bytes) -> np.ndarray:
     if depth != 8 or color not in _CHANNELS or interlace != 0 or min(width, height) < 1:
         raise ValueError("unsupported PNG")
     channels = _CHANNELS[color]
+    expected = height * (width * channels + 1)
+    inflater = zlib.decompressobj()
     try:
-        raw = zlib.decompress(b"".join(idat))
+        raw = inflater.decompress(b"".join(idat), expected + 1)  # a bomb stops one byte over
     except zlib.error as err:
         raise ValueError("unsupported PNG") from err
+    if len(raw) != expected or inflater.unconsumed_tail:
+        raise ValueError("unsupported PNG")
     flat = _unfilter(raw, height, width * channels, channels)
     shape = (height, width) if channels == 1 else (height, width, channels)
     return flat.reshape(shape)

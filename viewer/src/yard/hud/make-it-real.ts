@@ -47,5 +47,5 @@ export function reduce(state: MakeItRealState, event: MakeItRealEvent): MakeItRe
 export function priceText(microusd: number): string {
   if (microusd <= 0) return "free";
   if (microusd < 10_000) return "less than $0.01";
-  return `$${(microusd / 1_000_000).toFixed(2)}`;
+  return `$${(Math.ceil(microusd / 10_000) / 100).toFixed(2)}`; // a price cap rounds up
 }
