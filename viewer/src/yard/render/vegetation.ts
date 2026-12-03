@@ -4,12 +4,12 @@
 // The caller passes the materials, so the MaterialRegistry stays the only place a look is chosen.
 // Local metres from the pack origin; three.js axes: x east, y up, z = -north.
 import * as THREE from "three";
-import { growthScale } from "../catalog/growth.ts";
+import { growthScale, GROWTH_YEARS } from "../catalog/growth.ts";
 import { speciesById, type Form, type Species } from "../catalog/species.ts";
 
-/** The Years ribbon steps (UI guide §5.10: Now, 3, 10, 20). */
-export const GROWTH_YEARS = [0, 3, 10, 20] as const;
+export { GROWTH_YEARS };
 
+/** Designed plants only: measured trees (P1b) are drawn by scene/massing and never grow. */
 export interface PlantInput { id: string; species: string; x: number; y: number }
 export interface PlantLayerOptions {
   /** Ground height at (east, north), local metres. */
@@ -101,7 +101,9 @@ export function createPlantLayer(plants: PlantInput[], opts: PlantLayerOptions):
         }
       }
       crown.instanceMatrix.needsUpdate = true;
-      if (trunk) trunk.instanceMatrix.needsUpdate = true;
+      // the cached bounding sphere was made for the old sizes: culling and picking use it
+      crown.computeBoundingSphere();
+      if (trunk) { trunk.instanceMatrix.needsUpdate = true; trunk.computeBoundingSphere(); }
     }
   }
   function setMonth(month: number): void {
@@ -119,6 +121,10 @@ export function createPlantLayer(plants: PlantInput[], opts: PlantLayerOptions):
     scaleOf: (id) => byId.get(id)?.scale,
     heightOf: (id) => { const e = byId.get(id); return e && e.species.mature_height_m * e.scale; },
     colourOf: (id) => byId.get(id)?.colour,
-    dispose() { for (const g of geometries) g.dispose(); },
+    dispose() {
+      for (const m of [...crowns.values(), ...trunks.values()]) m.dispose(); // GPU buffers of the instances; materials stay with the caller
+      for (const g of geometries) g.dispose();
+      group.removeFromParent();
+    },
   };
 }

@@ -2,7 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { createPlantLayer, GROWTH_YEARS } from "../../src/yard/render/vegetation.ts";
+import { createPlantLayer } from "../../src/yard/render/vegetation.ts";
+import { GROWTH_YEARS } from "../../src/yard/catalog/growth.ts";
 import { SPECIES, speciesById } from "../../src/yard/catalog/species.ts";
 
 const material = (): THREE.Material => ({ dispose() {} }) as unknown as THREE.Material;
@@ -52,4 +53,20 @@ test("an unknown species is refused, never drawn as a default", () => {
 
 test("the growth ribbon steps are Now, 3, 10 and 20 years", () => {
   assert.deepEqual(GROWTH_YEARS, [0, 3, 10, 20]);
+});
+
+test("the bounding sphere follows the growth, so grown crowns are not culled", () => {
+  const layer = createPlantLayer([{ id: "a", species: "brandon_elm", x: 0, y: 0 }], { ground, ...mats });
+  const crown = layer.group.children.find(c => c.name.startsWith("crowns-")) as THREE.InstancedMesh;
+  const small = crown.boundingSphere!.radius;
+  layer.setYears(30);
+  assert.ok(crown.boundingSphere!.radius > small * 3, `${crown.boundingSphere!.radius} vs ${small}`);
+});
+
+test("dispose frees the instance buffers and detaches the group", () => {
+  const layer = createPlantLayer([{ id: "a", species: "brandon_elm", x: 0, y: 0 }], { ground, ...mats });
+  const parent = new THREE.Group();
+  parent.add(layer.group);
+  layer.dispose();
+  assert.equal(layer.group.parent, null);
 });

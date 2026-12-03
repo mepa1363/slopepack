@@ -107,3 +107,6 @@ export function createDprController(range: DprRange): DprController {
     },
   };
 }
+
+/** Near-field grass radius around the camera target, in metres (spec §8.3, M5-04). */
+export const grassRadiusM = (phone: boolean): number => (phone ? 8 : 15);
