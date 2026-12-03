@@ -1,6 +1,6 @@
 # Yard Designer: status
 
-Written 2026-12-03 against `main` at the merge of PR #309 (APP-01). Every row was checked against the merged
+Written 2026-12-03 against `main` at the merge of PR #311 (M9-04). Every row was checked against the merged
 PRs and the code. Where nothing could be measured the row says `unknown`. Specification:
 [YARD_DESIGNER_SPEC.md](YARD_DESIGNER_SPEC.md) (its last section lists what changed from the first
 version). Plan: [YARD_DESIGNER_PLAN.md](YARD_DESIGNER_PLAN.md). Decisions and approvals:
@@ -24,8 +24,6 @@ PRs merged: where a report and this page disagree on a PR state, this page is ri
   Make it real and photos have HTTP routes in `src/slopepack/studio/server.py`. Built and HTTP-tested;
   the only one a Studio page calls today is `/chat` (it already compiles to design ops, M1-07), and
   the `?ui=yard` app calls the design routes through Sync.
-- Open PRs that change this page: #305 (M2-14, post-processing and ink outline in Studio) and #311
-  (M9-04, real CC0 texture sets). Neither was merged when this was written.
 - **No phone has been measured.** Every phone budget is `unknown`.
 
 ## Built, per milestone
@@ -36,7 +34,7 @@ PRs merged: where a report and this page disagree on a PR state, this page is ri
 | --- | --- | --- | --- |
 | M0 renderer and budgets | #135, #137, #139, #141, #143, #145, #147, #148, #150; also #166, #168, #170 | three r187; gzip budgets; WebGPU adapter with WebGL 2 fallback; on-demand frame loop; quality tiers and adaptive DPR; `?debug=perf`; bake-off page and harness; hatch pixel test; device-loss recovery | **Wired** into Studio's 3D scene. **Gate not passed:** the phone runs are on hold, the backend default is not decided. |
 | M1 document and ops | #158 to #164 | `schema/design_ops.schema.json`; Draft v3 and migration; apply in Python and TypeScript with parity fixtures; `History` and `optionView`; op-log API (ADR 0030); client sync; chat compiles to ops | Server routes built and HTTP-tested. The TypeScript client (`yard/doc`, `yard/engine`: `History`, `Sync`) is **wired** only into the `?ui=yard` skeleton; the Studio screens do not use it. Studio's chat panel already compiles to design ops (M1-07). |
-| M2 scene, cameras, HUD parts | #191, #199, #211, #213, #215, #217, #219, #221, #223, #225, #227, #229, #231, #277, #282, #287, #290, #293 (report #232) | material registry; GPU terrain with BVH raycast; copy and formatters; sun and time bar; `slopepack serve --lan`; massing port; Orbit, Plan and Walk cameras; measure maths; TruthChip and labels; HUD shell; post pipeline with 2 px selection outline; section faces; render-only height exaggeration; banded shading; ink outline | **Wired** in Studio: the legacy material upgrade with banded shading (`render/legacy.ts`, `bands.ts`), GPU terrain, sun and time bar, cameras (#293), exaggeration, massing. **Models:** the MaterialRegistry (Studio uses only its `textureRes`), TruthChip, labels, measure, post and ink (#305 open), section faces. The HUD shell is used by the `?ui=yard` skeleton. |
+| M2 scene, cameras, HUD parts | #191, #199, #211, #213, #215, #217, #219, #221, #223, #225, #227, #229, #231, #277, #282, #287, #290, #293, #305 (report #232) | material registry; GPU terrain with BVH raycast; copy and formatters; sun and time bar; `slopepack serve --lan`; massing port; Orbit, Plan and Walk cameras; measure maths; TruthChip and labels; HUD shell; post pipeline with 2 px selection outline; section faces; render-only height exaggeration; banded shading; ink outline | **Wired** in Studio: the legacy material upgrade with banded shading (`render/legacy.ts`, `bands.ts`), GPU terrain, sun and time bar, cameras (#293), exaggeration, massing. **Models:** the MaterialRegistry (Studio uses only its `textureRes`), TruthChip, labels, measure, section faces. Post (GTAO and the ink outline, a lazy import after the first frame) is **wired** into Studio since #305; the other post nodes (SMAA, TRAA, SSR) are not. The HUD shell is used by the `?ui=yard` skeleton. |
 | M3 Shape (grading) | #200 to #209, #259, #263, #266 | kernel worker; terrace, batter, cut and fill, wall check, steps, path, berm and swale in Python (authority) and TypeScript (preview); wall and step solids (manifold, lazy worker); overlays; Shape pad logic | **Models.** The document accepts only a `terrace` stamp with `level_m`, so the other stamps cannot be saved yet (follow-up M3-11a, issue #297). **Gate not met.** |
 | M4 Build and Plant | #193, #196, #197, #233, #261, #264, #265, #272, #274, #275, #276, #279 (report #280) | object kinds (engine); 41 species and growth curve; plant placement ops; deck builder; ghost and snapping; handles and Precise; sun hours; years slider; juice and sounds; catalogue drawer; asset pipeline | **Models.** Studio's deck uses the new deck builder (`studio/objects3d.ts`). **Gate not met:** nothing can be clicked end to end. |
 | M5 Paint and Draw | #189, #190, #192, #253, #260, #267, #273, #289 | paint raster op; freehand `createInk` and correction report; drawn patio and lawn become ops; wind with idle pause; splat and triplanar; near-field grass; bake-off `?grass=yard` | `createInk` is **wired** into Studio's drawing. The rest are **models** and test pages. |
@@ -44,7 +42,7 @@ PRs merged: where a report and this page disagree on a PR state, this page is ri
 | M7 Make it real, photo | #255, #268, #271 | unfreeze of the image modules; passes, prompt, fal FLUX depth adapter, watermark, budget gate; EXIF intrinsics and pose solve | Server routes built and HTTP-tested (`/make-real`, `/photos`); no page calls them. Browser pass capture and both panels are not built. |
 | M8 Reality | #281, #286, #298 | fitted LiDAR scan layer (4-parameter fit); splat reality view on Spark 2.4.0 as its own page | Scan layer **wired** into Studio and the packaged viewer. The reality page is a separate build; nothing links to it. |
 | APP-01 app skeleton | #309 | `?ui=yard`: surface registry, store, Sync, viewport, shell and the Light example surface ([YARD_APP.md](YARD_APP.md)) | **Wired** behind `?ui=yard`; surfaces for the other verbs come later. |
-| M9 Realistic tier | #284, #291, #296 | realistic material specs and KTX2 sets; HDRI sky, TRAA and SSR on paving; model build keeps texture records | Studio has a "Realistic look" toggle that swaps the **sky and environment only**. The textures on `main` are **placeholders** (below; #311 open). |
+| M9 Realistic tier | #284, #291, #296, #311 | realistic material specs and KTX2 sets; HDRI sky, TRAA and SSR on paving; model build keeps texture records | Studio has a "Realistic look" toggle that swaps the **sky and environment only**. The 50 texture and sky files are the real CC0 sets since #311 (19.7 MB; ambientCG and Poly Haven). Normal maps are shipped but not applied (triplanar needs a per-axis blend). |
 
 ## `unknown`, and why
 
@@ -58,10 +56,10 @@ PRs merged: where a report and this page disagree on a PR state, this page is ri
 | Splat alignment accuracy, reality-view frame time and memory (M8-02) | No real splat or survey, nothing measured on hardware. |
 | Live fal call: price, payload and quality (M7) | Never called. The endpoint id, payload fields, 50,000 microdollar price and 500,000 microdollar budget come from the plan. |
 | Photo-matching error on the owner's photos (ADR 0026 gate, 10 px) | No owner photos. Only synthetic cameras were tested. |
-| Real-map look, seams, GPU memory and frame time of the realistic tier | The textures are flat-colour placeholders. |
+| Real-map look, seams, GPU memory, decode time and frame time of the realistic tier | The real sets passed headless WebGL 2 loader tests only; nobody has looked at them in a browser or measured a device (yard-m9.md). |
 | Fonts | Approved 2026-12-03 but not downloaded. `tokens.css` falls back to Georgia and `system-ui`. |
-| Asset downloads for M4 and M9 | Approved 2026-12-03 but not done. No prop or plant is downloaded. All 50 entries in `assets/manifest.json` are generated placeholders. |
-| KTX2 from real sources | The KTX-Software `ktx` and `toktx` tools are **not yet approved** by the owner. |
+| Asset downloads for M4 | Approved 2026-12-03 but not done. No prop or plant is downloaded: `assets/manifest.json` holds only the 50 M9 texture and sky records, which are real since #311. |
+| KTX-Software tools | ADR 0029 records `ktx` and `toktx` as not yet approved. M9-04 ran `ktx` v4.4.2 from a scratch folder to build the real KTX2 files (`scripts/assets/convert.py`; not installed, not a dependency). The owner should confirm that and update the ADR. `toktx` (models, M4-06) has not been run. |
 
 ## Still to build
 
@@ -117,7 +115,8 @@ Add `--grass yard` for the real grass. The reality page builds with `npm run bui
 Assets and generated code:
 
 ```bash
-uv run python scripts/assets/placeholders.py     # regenerate the placeholder textures and manifest
+uv run python scripts/assets/placeholders.py     # flat-colour stand-in textures for tests (the committed files are the real sets)
+python scripts/assets/convert.py <zip_dir>       # rebuild the real KTX2 sets from the downloaded ambientCG/Poly Haven files; needs Pillow and `ktx`
 node viewer/scripts/assets/build.mjs [--src assets/src] [--out assets] [--size 1024] [--no-optimize]   # models to GLB; needs gltf-transform and toktx (not yet approved); --no-optimize needs --out
 npm run gen:ops --prefix viewer                  # TypeScript from schema/design_ops.schema.json (--check in CI)
 npm run gen:thumbs --prefix viewer               # catalogue thumbnails (--check in CI)

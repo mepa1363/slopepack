@@ -199,6 +199,34 @@ headless browser, software WebGL, CI, or a page that asked for WebGPU and fell b
 The commands, the device list and the results table are in
 [verification/yard-bakeoff.md](verification/yard-bakeoff.md).
 
+`--grass yard` draws the real near-field grass (medium tier cap, 50,000 blades over an all-lawn disk) in
+place of the synthetic patch; a page that did not report it is refused. `--device phone` uses the 8 m
+grass radius, a laptop 15 m. `--device phone` is accepted only with `--serve`; `--blades` overrides the 50,000 cap.
+
+## Reading tier and pixel ratio (Studio 3D)
+
+Open Studio with `?debug=perf` (any build). The line at the corner reads `tier <low|medium|high> · dpr <n> · <backend>`.
+The canvas carries the same values as `data-tier`, `data-dpr` and `data-backend` (plus `data-look` and `data-camera`).
+
+- **Tier** is `low` when `navigator.deviceMemory` is under 4 GB, otherwise `medium`. The start-up
+  micro-benchmark that could raise it to `high` or lower it to `low` is not wired (`microBenchMs` is
+  undefined), so `high` never appears yet. The tier numbers (shadow map 1024, 2048, 4096; grass caps 10,000,
+  50,000, 300,000 (grass is drawn only by the bake-off `--grass yard` so far, not by Studio); terrain cells 128, 256, 512) are provisional until phones are measured.
+- **DPR** starts at `min(devicePixelRatio, max)`, with max 2 on a laptop and 1.75 on a phone, minimum 1, in
+  steps of 0.25. It steps down after 30 frames averaging slower than 30 fps, and up after 120 frames
+  averaging under 20 ms. After a step up is undone by a step down, stepping up is blocked for 10 s, doubling on each repeat up to 300 s. DPR never rises above its starting value. "Phone" means a coarse pointer and a short side under 600 CSS px, so a tablet gets the laptop range. A run whose DPR moved is not a fixed-resolution run: report the DPR beside the fps.
+- **Backend** is `webgpu` or `webgl2`. `?renderer=webgl` forces the WebGL 2 backend. If you asked for WebGPU
+  and read `webgl2`, the browser had no usable adapter: the run is a WebGL 2 run.
+
+## Yard Designer pages and budgets
+
+- Studio's first-3D-frame set is budgeted at 308,000 B gzip and each lazy chunk at 200,000 B
+  (`viewer/bundle-budget.json`, `tests/viewer/test_bundle_budget.py -s` prints the measured sizes).
+- The splat reality view is a separate page (`viewer/reality.html`, `npm run build:reality`) with its own
+  budget (page 150,000 B, Spark chunk 1,050,000 B). It is not part of any Studio run. Nothing on it has
+  been timed on a device: frame time, memory and load time are `unknown`.
+- The bake-off and the pixel-test pages are not products: do not quote their fps as a Studio number.
+
 ## Frame-time tools: `?debug=perf` (development builds only)
 
 stats-gl (frame time, CPU and GPU panels) and the three.js Inspector load only in a development

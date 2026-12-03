@@ -262,8 +262,8 @@ Draft v3
 ├─ plants[]          species instances (§6.3)                        status: designed
 ├─ paint             class raster: {raster_sha256, classes[], cell_m, runs[]} (§6.5)
 ├─ options           { A: <name>, B: <name>, C: <name> }   (tags on items, ADR 0029 D10)
-├─ tombstones[]      ids that were removed and are never reused (ADR 0029 D15)
-└─ provenance[]      shared records, referenced by id
+└─ tombstones[]      ids that were removed and are never reused (ADR 0029 D15)
+   (provenance is a record on each item, not a shared list)
 ```
 
 Every geometric field is stored in EPSG:2955 doubles. The browser converts to float32 at
@@ -321,6 +321,14 @@ An `add` without geometry → reject. A chat-origin number not grounded per ADR 
   The client sends `expected_revision`. A conflict returns 409 with the current revision,
   and the client re-bases (ADR 0017 revision rules).
 
+**Ops endpoint (built, ADR 0030).** `POST /projects/<id>/design/ops` carries `expected_revision`.
+
+- A stale write returns 409 `{code: "stale_revision", current: <n>}` (ADR 0029 D12). A 409 `busy` is a different code and is retried without a rebase.
+- It runs **no checks** (D11). The response has `checks.status` `stale` and `engine_values: {}`; the Recalculate job runs the engine.
+- Undo and redo post `base_cursor`: the server log is cut to it, then the new ops are appended. The server log has no redo tail; redo lives in the client `History`.
+- An accepted post that changes the log is revision + 1, however many ops it holds, and a `batch` applies all or none. An op whose `op_id` is already in the log and equal is skipped; the same `op_id` with a different op is refused `id_reused`.
+- Origins: `hand` and `template` are open to the client (`template` since M6-03); `chat` only for a batch the server issued for the exact current draft (`.studio/design/issued.json`, M6-04). `checks.status` is `missing` when no check has ever run. A post whose ops are all skipped, without `base_cursor`, leaves the revision unchanged.
+
 ---
 
 ## 5. Shape: grading on slopes
@@ -339,13 +347,15 @@ Slopes are the reason this product exists. Homeowners do not push vertices. They
 | `berm` / `swale` | polyline, `height_m` (± for swale), `width_m` | Sweeps a cosine profile along the line. |
 | `concept_brush` | strokes, `raise \| lower \| smooth`, radius, strength | Labelled `concept`. Feeds no check, and the truth chips say so. |
 
+**Built differently (M3).** Draft v3 accepts only a `terrace` stamp with `level_m`; the other stamps exist in the engine (`grading.py`) and the kernel (`kernel/stamps.ts`) but cannot yet be saved in the document (follow-up M3-11a, issue #297). As built: `level_from` and a `wall` stamp with `top_m`/`face` do not exist (wall edges of a terrace are derived); a terrace's edges are one `edges` string; a swale is a `berm` with negative `height_m`; the steps parameter is `max_riser_m` (no default; 0.17 is the placeholder rule `steps.max_riser_m`); `regrade` flattens the ribbon (cross slope 0) and reports stretches over the long-slope limit, it does not cut or fill to it; concept is a stamp `role`, and `concept_brush` is proposed, not built (`docs/verification/yard-m3.md`).
+
 The step and path defaults are **geometry defaults, not rule claims**. Their rule
 checks (`steps.max_riser_m` and others) are added to `calgary.yaml` as `placeholder`,
 so they return `unknown` until confirmed (ADR 0023 pattern).
 
 ### 5.2 Order of application
 
-Stamps apply in document order. `terrace` and `path` set heights. `wall` resolves
+Stamps apply in document order (as built, berms add on top of terraces and paths whatever their order, and concept goes last; yard-m3.md decision 5). `terrace` and `path` set heights. `wall` resolves
 discontinuities. `berm`/`swale` add on top. `concept_brush` is last. The order is part of
 the parity fixtures.
 
@@ -414,7 +424,7 @@ small in code, and there is no GLB.
 - **Sun fit.** When the sun-hours map exists, each plant shows "gets about 5.5 h sun in
   July (needs full sun ≥6 h)" as a chip. This is `inferred` from the terrain, house and tree
   occluders, not a guarantee.
-- **Rendering.** `InstancedMesh2` per species and LOD level, with shadow LOD. Trees
+- **Rendering.** (As built: one `THREE.InstancedMesh` per form, not per species; `@three.ez/instanced-mesh` is installed and unused, ADR 0029 M2-03 note 1 and M4 notes.) First draft: `InstancedMesh2` per species and LOD level, with shadow LOD. Trees
   are baked offline from `ez-tree` presets into GLB LOD0/1/2 and a billboard LOD3.
 
 ### 6.4 Preview vs. authoritative values
@@ -422,7 +432,7 @@ small in code, and there is no GLB.
 ```
  user drag ─► kernel preview (Worker, <16 ms) ─► chip shows "~3.6 m³" (italic, preview badge)
                  │
- commit op ─► engine POST /design/ops ─► engine value 3.6 m³ (3.1–4.1) [designed] ─► chip solid
+ commit op ─► POST /design/ops (checks `stale`) ─► Recalculate job ─► engine value 3.6 m³ (3.1–4.1) [designed] ─► chip solid
 ```
 
 Tolerances: cut/fill within max(0.05 m³, 1 %); slope within 0.1 percentage points;
@@ -507,10 +517,10 @@ the chat schema only when their checks exist.
 ### 8.2 Terrain
 
 - A single parcel-plus-margin mesh: a `PlaneGeometry` grid at the design raster
-  resolution (a cap of 256×256 vertices on phones, 512×512 on laptops, resampled), with
+  resolution (a cap per tier, `terrainCells` 128, 256, 512 for low, medium, high; every vertex is a real source cell), with
   heights from a float texture in the TSL `positionNode`. An edit is a texture
   sub-update, not a geometry rebuild.
-- A context skirt of 30 m beyond the parcel from HRDEM at 2 m, darker and desaturated.
+- A context skirt of 30 m beyond the parcel from HRDEM at 2 m, darker and desaturated. (Not built: M2-01b, a data-pipeline change.)
 - A CPU mirror of heights is kept for the BVH raycast. The BVH is rebuilt in a Worker
   after a stamp commit, and the previous BVH is used until it is ready.
 
@@ -535,12 +545,21 @@ The sun rig is shared by both tiers, so shadow studies are identical across tier
 
 ### 8.4 Sun
 
-- `suncalc` gives the position. Its azimuth is measured from **south, positive toward
-  west**. Convert to ENU with `az_n = az_s + 180°` (clockwise from north), then
-  `dir = (sin az_n · cos alt, cos az_n · cos alt, sin alt)` in (E, N, U). Map to three.js
-  with the existing `toThree` axis transform only.
-- Use one directional light and one shadow map (2048² on phones, 4096² on laptops), with
-  an orthographic frustum fitted to the parcel bounding box.
+- `suncalc` **2.1.4** gives the position (1.9.0 was replaced: about 0.43° typical error against JPL
+  Horizons, 2.x about 0.08°). Its angles are in **degrees**, its azimuth is measured **clockwise
+  from north**, and its altitude is the **apparent** (refracted) altitude. So no south-to-north
+  conversion is needed: `dir = (sin az · cos alt, cos az · cos alt, sin alt)` in (E, N, U), with
+  `az` and `alt` converted to radians. Map to three.js with the existing `toThree` axis
+  transform only. The sun's stated sigma is `SUN_SIGMA_DEG = 0.1`. Below 10° apparent altitude the
+  time bar says shadow lengths are less certain; nothing is lit below the horizon. The Python
+  reference (`src/slopepack/sun.py`) offers both geometric and apparent altitude and the
+  parity test compares apparent to apparent. Local times use `America/Edmonton` through `Intl`,
+  so they follow the runtime's tzdata (Alberta stopped changing clocks in 2026).
+- Use one directional light and one shadow map, with an orthographic frustum fitted to the
+  parcel bounding box. The map size is set by the quality tier (`TIERS` in
+  `viewer/src/yard/render/tiers.ts`: 1024 low, 2048 medium, 4096 high). These numbers are
+  provisional until the phone runs exist (ADR 0029 M2-05 notes, M0 gate report); the first draft's
+  "2048² on phones" is not what the low tier uses.
 - Sun-hours map: a Worker or GPU pass accumulates visibility every 15 minutes from sunrise
   to sunset for a chosen day. Occluders are the terrain, house massing and tree crowns.
   The result is `inferred`.
@@ -556,11 +575,16 @@ backends and keep the bundle small. Do not use troika text.
 
 ### 9.1 Budgets (replace the 540 kB three-chunk ceiling)
 
-These are proposed. M0 measures them and records the final figures in ADR 0029.
+The two JS budgets are locked (ADR 0029 decision 3 and D8): **308,000 B gzip** for the first 3D
+frame set (the Studio entry, its static imports, and the 3D scene chunk with its static
+imports), and **200,000 B gzip** per lazy chunk. The manifold WASM has its own budget of 230,000 B
+gzip. They live in `viewer/bundle-budget.json` and are checked by
+`tests/viewer/test_bundle_budget.py`. The hardware rows below are still proposed: no phone has been
+measured, so every phone figure is `unknown`.
 
 | Budget | Phone | Laptop |
 | --- | --- | --- |
-| Initial JS (gzip) before the first terrain frame | ≤ 300 kB (provisional; M0 locks it at measured + 10 %) | same |
+| Initial JS (gzip) before the first terrain frame | ≤ 308 kB (locked, D8: first-3D-frame set) | same |
 | Each lazy chunk (gzip) | ≤ 200 kB, except manifold WASM (its own budget) | same |
 | First render (terrain + house, no plants) | ≤ 3 s on throttled 4G | ≤ 1.5 s |
 | Assets in the first 10 s | ≤ 3 MB | ≤ 8 MB |
@@ -585,11 +609,11 @@ plant LOD bias and terrain resolution.
 
 - Sources are CC0 only for bundled assets: Kenney, Poly Haven, ambientCG, and Quaternius
   packs whose page says CC0 (QAL packs are excluded). Poly Pizza only when the model is CC0.
-- The pipeline is `scripts/assets/build.mjs`: `gltf-transform optimize --compress meshopt
-  --texture-compress ktx2 --texture-size 1024` (2048 for the laptop tier). It writes
+- The pipeline is `viewer/scripts/assets/build.mjs`: `gltf-transform optimize --compress meshopt
+  --texture-compress ktx2 --texture-size 1024` (one `--size` for the run; no per-tier size). It writes
   `assets/manifest.json` with path, sha256, bytes, triangle count, licence, source URL and
   tier.
-- Standalone textures and the sky (no glTF around them) are compressed with the KTX-Software `ktx` CLI, a build-time system tool (ADR 0029, M9-01 notes); gltf-transform covers models.
+- Standalone textures and the sky (no glTF around them) are compressed with the KTX-Software `ktx` CLI, a build-time system tool that the owner has **not yet approved** (ADR 0029, M9-01 notes and the 2026-12-03 table); gltf-transform covers models, and needs `toktx` (also KTX-Software, also not yet approved). The files in `assets/` today are generated placeholders.
 - A CI test fails if any asset lacks a licence entry, or if its hash or bytes do not
   match the manifest. ADR 0015 asset hashing applies.
 - Loading is lazy per catalogue category, when the drawer first opens.
@@ -616,10 +640,10 @@ hardware budgets (the existing rule). Real-device runs are recorded in
 | Package | Use | Load |
 | --- | --- | --- |
 | `three@0.187.x` | Renderer, TSL | Initial |
-| `three-mesh-bvh` | Raycast, snap queries | Initial |
-| `camera-controls` | Orbit / plan / walk cameras | Initial |
+| `three-mesh-bvh` | Raycast, snap queries | Lazy, right after the first frame (D16) |
+| `camera-controls` 3.1.2 | Orbit / plan / walk cameras | Lazy, right after the first frame (D16) |
 | `@three.ez/instanced-mesh` | Plants: per-instance culling and LOD | Lazy (Plant) |
-| `suncalc` | Sun position | Initial |
+| `suncalc` 2.1.4 | Sun position | Initial |
 | `manifold-3d` | Wall and step solids (Worker) | Lazy (first wall or steps commit) |
 | `@dgreenheck/ez-tree` | **Build time only**: bake the species LODs | Not shipped |
 | `@gltf-transform/cli` | **Build time only**: asset pipeline | Not shipped |
@@ -631,7 +655,11 @@ The Python sun reference for parity tests is a small NOAA solar-position impleme
 in `src/slopepack/sun.py`, not a new dependency.
 
 Excluded for now: React/R3F, Threlte, `solid-three`, pmndrs `postprocessing`, troika,
-`three-bvh-csg` (manifold covers it), and Spark (until M8).
+`three-bvh-csg` (manifold covers it).
+
+Spark (`@sparkjsdev/spark` 2.4.0, MIT) was allowed for the M8-02 reality view only (ADR 0029 M8 D17). At
+981 kB gzip it does not fit the lazy budget, so it is built as its own page (`viewer/reality.html`)
+and is never in a Studio chunk. Its shaders are not TSL.
 
 ---
 
@@ -674,3 +702,27 @@ Excluded for now: React/R3F, Threlte, `solid-three`, pmndrs `postprocessing`, tr
 6. A chat request produces checked ops or a clear refusal, and never an ungrounded number.
 7. The export pack contains the option geometry, and DXF/PDF/GLB open and match the
    engine values.
+
+---
+
+## Changes from the first spec
+
+What the built code does differently from the first version of this document. Each line names its
+source.
+
+- **Options are tags, not branches.** One linear op log, global undo, `optionView` (§4.1, §4.4; ADR 0029 D10, ADR 0030; PRs #158 to #162).
+- **The ops endpoint runs no checks** and returns them `stale` (D11); one project revision with 409 `stale_revision` (D12); the server log has no redo tail (ADR 0030).
+- **Ids and ops:** 32-hex ids minted by the client, `op_id`, `origin` and `at` on every op, and an optional `note`; the union is `DesignOp` and `EditOp` stays the chat union (D14; #158). Removed ids go in `tombstones` (D15; #159).
+- **No new validator dependency:** a hand-written JSON Schema subset validator in TypeScript (D13; #158).
+- **Plant beds stay objects**; `plants` holds individual plants and starts empty (D2).
+- **True height scale by default;** exaggeration is a render-only view setting (D3; #277).
+- **Paint is stored as runs in the document**, not as a PNG with a sidecar: `{raster_sha256, classes, cell_m: 0.1, runs}` (ADR 0029 M5-03 notes; #189).
+- **Stamp parameters as built (M3; engine and kernel only, the document accepts just `terrace` with `level_m` so far):** a terrace's edge types are one `edges` string, one letter per ring edge (`w` wall, `b` batter), not per-edge objects; a swale is a `berm` with negative `height_m`; wall edges of a terrace are derived, never stored; `StepsSpec` defaults are width 1.0 and no landings (the table in §5.1 says 1.2 and 12); steepness overlay has the six classes of §5.4 (UI guide §2.2 has four); level handle step is 0.05 m (`docs/verification/yard-m3.md`; #201 to #209, #259, #266).
+- **Sun:** `suncalc` 2.1.4 with degrees, north-based azimuth and apparent altitude; `SUN_SIGMA_DEG = 0.1` (§8.4; ADR 0029 M2-05 notes; #215).
+- **Budgets locked:** 308,000 B gzip on the first-3D-frame set, 200,000 B per lazy chunk, manifold WASM 230,000 B (§9.1; ADR 0029 decision 3, D8; #139 introduced the budgets, #150 locked 308,000 B, #263 the WASM).
+- **Lazy loading:** `three-mesh-bvh` and `camera-controls` load after the first frame (D16; #211, #293).
+- **Renderer scope:** only Studio's 3D scene moved to the WebGPU adapter; the packaged viewer and the golden renderer stay on `WebGLRenderer` (D9). The comparator of the bake-off gate is WebGPURenderer's own WebGL 2 backend (D5). The backend default is not decided: the phone runs are on hold (ADR 0029, 2026-12-03 table).
+- **Make it real:** the passes are to be rendered in the browser, not by `render_three` (M7 D17, still awaiting the owner's OK); the server side takes them and browser capture (`passes.ts`) is not built; the AI picture role is `illustrative` (M7 D19); the watermark is drawn in the pixels by `slopepack.watermark`, with no Pillow (M7 D20); default provider `fal-ai/flux-pro/v1/depth`, unchecked against fal (M7 D18; #268).
+- **Spark** is allowed as its own page, not a lazy chunk (§10; M8 D17; #286, #298).
+- **Years slider** follows the UI guide (Now, 3, 10, 20), not §6.3's steps (`docs/verification/yard-m4.md`; #274).
+- **Realistic tier textures** use the KTX-Software `ktx` CLI at build time because `gltf-transform` compresses only textures inside glTF files; that tool is not yet approved by the owner (ADR 0029 M9-01 notes; #284).

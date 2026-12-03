@@ -17,10 +17,9 @@ export default defineConfig({
           // three.webgpu.js and three.tsl.js (WebGPURenderer, node materials) load only with the 3D
           // scene, so they get their own lazy chunk and stay out of the initial set.
           groups: [
-            // Lazy-only group (M2): must only ever be dynamically imported, or it joins the first-frame set.
-            // camera-controls, three-mesh-bvh and @three.ez/instanced-mesh get no group on purpose: a group
-            // pulled three's core into a statically imported chunk (M2-01); their dynamic imports split them.
-            { name: "three-post", test: /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]tsl[\\/](display|utils)[\\/]/, priority: 4 },
+            // No group for three/examples/jsm/tsl/display (GTAONode): a group named three-post pulled three's core into a
+            // statically imported chunk (M2-14). The dynamic import of render/post.ts splits it on its own.
+            // camera-controls, three-mesh-bvh and @three.ez/instanced-mesh get no group on purpose (M2-01) for the same reason.
             { name: "three", test: /node_modules[\\/]three[\\/]build[\\/]three\.(core|module)\.js$/, priority: 3 },
             { name: "three-webgpu", test: /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl)\.js$/, priority: 2 },
             // M9-01: KTX2Loader and its helpers are excluded from this catch-all on purpose. A group of their own pulled three's core
