@@ -86,6 +86,18 @@ export const redo = "Redo";
 export const exportForContractor = "Export for a contractor";
 export const wordmark = "slopepack";
 
+// Drawing review (M5-01). The engine writes the headline, the corrections and the flags: they are shown as written.
+export const drawReview = "Your drawing";
+export const drawChanges = "What the clean-up did";
+export const drawChoice = "Shape to use";
+export const drawUseCleaned = "Use cleaned shape";
+export const drawKeepStroke = "Keep my stroke";
+export const drawNoChanges = "The clean-up changed nothing.";
+export const drawKind = (kind: string): string =>
+  ({ deck: "deck", pergola: "pergola", fire_pit: "fire pit", planting: "planting bed", fence: "fence" })[kind] ?? kind.replaceAll("_", " ");
+/** `kinds` is the engine's allowed list, already turned into words by the caller ("deck, pergola or fence"). */
+export const drawCanBe = (kinds: string): string => `This can be a ${kinds}.`;
+
 // Sun hours and plant fit (M4-10). The hours are a model of the sun with crowns drawn opaque, so they are `inferred`.
 export const sunHoursTitle = "Hours of direct sun";
 export const sunHoursMethod = "Estimated from the sun's path on the chosen day in 15-minute steps. The ground, the house and the tree crowns block the sun; crowns are treated as solid, so leafy trees cast a little less shade than shown. Where the sun's path leaves the mapped area, we show a range.";

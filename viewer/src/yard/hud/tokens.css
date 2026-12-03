@@ -74,6 +74,16 @@
   .yard-viewport { height: min(60vh, 520px); }
 }
 
+/* Drawing review (M5-01) */
+.correction-report { background: var(--card); border: var(--line); border-radius: var(--radius-panel); padding: 14px 18px; color: var(--ink); display: flex; flex-direction: column; gap: 8px; }
+.correction-headline { margin: 0; font: 400 18px/1.25 var(--font-display); }
+.correction-changes { margin: 0; padding-left: 20px; }
+.correction-flag { margin: 0; color: var(--warn); font-weight: 700; }
+.correction-quiet { margin: 0; color: var(--ink-muted); font-size: 13px; }
+.correction-choice { display: flex; gap: 8px; flex-wrap: wrap; }
+.correction-choice button { min-height: 44px; min-width: 44px; font: inherit; color: inherit; border: var(--line); border-radius: var(--radius-pill); background: var(--card); padding: 0 16px; }
+.correction-choice button[aria-pressed="true"] { background: var(--gold); box-shadow: var(--ring-active); }
+
 /* History strip (M6-05) */
 .yard-history { display: grid; gap: 4px; }
 .yard-history .dots { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
