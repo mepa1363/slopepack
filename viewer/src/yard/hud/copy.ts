@@ -1,3 +1,4 @@
+import type { ObjectKind, PaintClass } from "../catalog/kinds.ts";
 // Every user-facing string of the Yard HUD, keyed (UI guide §7). A string the HUD shows that is not
 // here is a bug (tests/viewer/test_hud_copy.py scans the views). Sentence case, active verbs,
 // homeowner words: engine names stay in code and in the Precise panel. Functions take the variable
@@ -91,6 +92,62 @@ export const growthNow = "Now";
 export const growthYears = (years: number): string => `In ${years} years`;
 export const growthMonthLabel = "Month";
 export const growthNote = "Trees we measured stay as they are. Only the plants you add grow.";
+// Drawing review (M5-01). The engine writes the headline, the corrections and the flags: they are shown as written.
+export const drawReview = "Your drawing";
+export const drawChanges = "What the clean-up did";
+export const drawChoice = "Shape to use";
+export const drawUseCleaned = "Use cleaned shape";
+export const drawKeepStroke = "Keep my stroke";
+export const drawNoChanges = "The clean-up changed nothing.";
+export const drawKind = (kind: string): string =>
+  ({ deck: "deck", pergola: "pergola", fire_pit: "fire pit", planting: "planting bed", fence: "fence" })[kind] ?? kind.replaceAll("_", " ");
+/** `kinds` is the engine's allowed list, already turned into words by the caller ("deck, pergola or fence"). */
+export const drawCanBe = (kinds: string): string => `This can be a ${kinds}.`;
+
+// Sun hours and plant fit (M4-10). The hours are a model of the sun with crowns drawn opaque, so they are `inferred`.
+export const sunHoursTitle = "Hours of direct sun";
+export const sunHoursMethod = "Estimated from the sun's path on the chosen day in 15-minute steps. The ground, the house and the tree crowns block the sun; crowns are treated as solid, so leafy trees cast a little less shade than shown. Where the sun's path leaves the mapped area, we show a range.";
+export const sunFitPass = (hours: string, need: string): string => `About ${hours} of sun a day here, which suits a plant that wants ${need}. This is an estimate, not a guarantee.`;
+export const sunFitWarning = (hours: string, need: string): string => `About ${hours} of sun a day here, which does not suit a plant that wants ${need}. This is an estimate, not a guarantee.`;
+export const sunFitUnknown = "Not known: the sun at this spot is not certain enough to say.";
+export const sunNeedFull = "full sun";
+export const sunNeedPart = "part sun";
+export const sunNeedShade = "shade";
+// Photo overlay (M7-03, ADR 0026): the design drawn over the homeowner photo is an illustration
+export const photoIllustrative = "Illustrative";
+export const photoNoMatch = "The photo does not match the model well enough to draw the design over it.";
+
+// Chat (M6-04, UI guide §5.17)
+export const chatTitle = "Describe a change";
+export const chatOff = "Chat is off here.";
+export const chatStale = "That change no longer fits your design, so it was not applied. Ask again.";
+export const chatAccept = "Accept";
+export const chatReject = "Reject";
+export const chatGhostNote = "Shown as a ghost. Nothing changes until you accept.";
+export const chatNotChecked = "Not checked yet. Accept it, then run the checks.";
+export const chatSend = "Send";
+export const chatConsent = "Send my message to Anthropic to read it";
+export const chatPlaceholder = "Describe a change";
+export const chatChooseOption = "Choose an option first.";
+export const chatPending = (added: number, changed: number, removed: number): string =>
+  `This adds ${added}, changes ${changed} and removes ${removed}.`;
+// Height exaggeration (UI guide §3.4): the corner tag while it is on, and the view-menu control.
+export const heightsTag = (factor: number): string | null => (factor === 1 ? null : `heights × ${factor}`);
+export const exaggerationLabel = "Make slopes easier to see";
+
+
+// Precise panel (M4-05, UI guide §5.13)
+export const preciseTitle = "Precise";
+export const preciseEngineNotKnown = "the engine has not answered yet";
+export const preciseLabelSource = "Source";
+export const preciseLabelMethod = "Method";
+export const preciseLabelDate = "Date";
+export const preciseLabelStatus = "Status";
+export const preciseLabelSigma = "Height uncertainty";
+export const preciseApply = "Apply";
+export const handleRotate = "Turn it";
+export const handleResize = "Stretch this side";
+export const handleHeight = "Raise or lower it";
 
 
 
@@ -127,6 +184,31 @@ export const optionDeleted = (letter: string): string => `Option ${letter} delet
 export const optionUndoDelete = "Undo";
 export const optionCopyName = (name: string): string => Array.from(`${name} copy`).slice(0, 256).join("");
 export const optionNeedsName = "An option needs a name.";
+export const chatWhatIsSent = "What is sent";
+
+// Catalogue drawer (M4-01, UI guide §5.4)
+export const catalogueLabel = (verb: string): string => `${verb}: choose something to place`;
+export const catalogueEmptyLight = "Light has nothing to place. Use the sun bar to see where the shade falls.";
+export const catalogueEmptyCompare = "Compare has nothing to place. Pick two options to see them side by side.";
+export const startsAt = (size: string): string => `Starts at ${size}`;
+export const startsAtWide = (width: string): string => `Starts ${width} wide`;
+export const startsAtTall = (height: string): string => `Starts ${height} tall`;
+export const speciesDetail = (height: string, years: number, sun: string): string => `Grows to about ${height} tall in ${years} years. Likes ${sun}.`;
+export const catalogueSunFull = "full sun";
+export const catalogueSunPart = "part sun";
+export const catalogueSunShade = "shade";
+export const speciesStarterNote = "These plant sizes are starter values for sketching. Check them with a local nursery before you buy.";
+export const paintDetail = "Paint it on the ground";
+export const terraceDetail = "A level area cut into the slope";
+export const plantingBedName = "Planting bed";
+export const plantingBedDetail = "Soil laid over the ground, ready for plants";
+const KIND_NAMES: Record<ObjectKind | PaintClass, string> = {
+  deck: "Deck", pergola: "Pergola", fire_pit: "Fire pit", planting: "Planting bed", fence: "Fence", planter: "Planter",
+  bench: "Bench", shed_pad: "Shed pad", play_area: "Play area",
+  lawn: "Lawn", mulch: "Mulch", gravel: "Gravel", pavers: "Pavers", flagstone: "Flagstone", soil: "Bare soil",
+};
+/** The plain name of an object kind or paint class; an unlisted one shows as given, so a gap is visible. */
+export const kindName = (kind: string): string => (KIND_NAMES as Record<string, string>)[kind] ?? kind;
 
 // Sound toggle (M4-11)
 export const soundOn = "Sound on";
