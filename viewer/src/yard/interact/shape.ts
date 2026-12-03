@@ -1,6 +1,9 @@
 // Shape verb: pure pointer-to-geometry logic (M3-11). No DOM, no renderer. The ghost is previewed with
 // the grading kernel and replaced by the engine's value; nothing here is a number the user is shown as measured.
 
+import { MAX_BRUSH_POINTS, MAX_EDGES } from "../doc/stamps.ts";
+import { meanGround, type HeightAt } from "./drawn-ops.ts";
+
 export type Pt = [number, number];
 
 /** The default level step (plan M3-11). UI guide §5.8 suggests 0.10 m by default and 0.05 m with Shift: owner's call. */
@@ -94,4 +97,146 @@ export function easeLevel(from: number, to: number, ms: number, reducedMotion = 
   const t = Math.max(0, ms) / EASE_MS;
   const eased = t * t * (3 - 2 * t); // smoothstep
   return from + (to - from) * eased;
+}
+
+// ---- Op builders for the Shape surface (M3-11b). Pure: they build ops; the store applies them. ----
+
+export interface OpMeta {
+  option?: string;
+  /** YYYY-MM-DD */
+  at: string;
+  /** A fresh 32-hex id for the op (ADR 0029 D14). */
+  opId: string;
+}
+
+/** The pad's starting level: the mean existing ground under it, snapped to the level step; null with no ground. */
+export function padLevel(ring: readonly Pt[], heightAt: HeightAt): number | null {
+  const mean = meanGround(ring as [number, number][], heightAt);
+  return mean === null ? null : snapLevel(mean);
+}
+
+const cross = (o: Pt, a: Pt, b: Pt): number => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+
+function segmentsCross(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
+  const d1 = cross(a, b, c), d2 = cross(a, b, d), d3 = cross(c, d, a), d4 = cross(c, d, b);
+  return d1 * d2 < 0 && d3 * d4 < 0;
+}
+
+/** Signed area (m2); positive for a counter-clockwise ring. */
+export function ringArea(ring: readonly Pt[]): number {
+  let s = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+    s += a[0] * b[1] - b[0] * a[1];
+  }
+  return s / 2;
+}
+
+/** Why a pad outline cannot be stored, in a sentence, or null. `ring` is open (no repeated first point). */
+export function ringProblem(ring: readonly Pt[]): string | null {
+  if (ring.length < 3) return "A terrace needs at least three corners.";
+  if (ring.length > MAX_EDGES) return "Simplify the outline: a terrace has at most 80 edges.";
+  if (Math.abs(ringArea(ring)) < 1e-6) return "That outline has no area.";
+  const n = ring.length;
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) {
+      if (j === i + 1 || (i === 0 && j === n - 1)) continue; // neighbours share a corner
+      if (segmentsCross(ring[i]!, ring[(i + 1) % n]!, ring[j]!, ring[(j + 1) % n]!)) return "That outline crosses itself.";
+    }
+  return null;
+}
+
+const base = (m: OpMeta) => ({ op_id: m.opId, origin: "hand" as const, at: m.at });
+
+/** Add a terrace stamp. It carries no `edges` or `batter_ratio`: applying the op writes the defaults, labelled so. */
+export function padOp(ring: readonly Pt[], level: number, id: string, m: OpMeta & { option: string }): unknown {
+  const closed = [...ring.map((p) => [p[0], p[1]]), [ring[0]![0], ring[0]![1]]];
+  return {
+    op: "add", ...base(m), target: "stamp", id, kind: "terrace", option: m.option,
+    note: "drawn pad, level = mean of the existing ground snapped to 0.05 m (preview)",
+    geometry_projected: { type: "Polygon", coordinates: [closed] },
+    values: { level_m: { v: level, src: "default" } },
+  };
+}
+
+export interface StampLike { id: string; params: { level_m: { value: unknown }; edges: { value: unknown } } }
+
+/** One step up or down: a user-set level, so a single undo restores it. */
+export function levelStepOp(stamp: StampLike, dir: 1 | -1, m: OpMeta): unknown {
+  const level = snapLevel(Number(stamp.params.level_m.value) + dir * LEVEL_STEP_M);
+  return { op: "update", ...base(m), id: stamp.id, note: "level step", values: { level_m: { v: level, src: "user" } } };
+}
+
+/** Flip edge `k` between wall and batter. */
+export function edgesOp(stamp: StampLike, k: number, m: OpMeta): unknown {
+  const edges = toggleEdge(String(stamp.params.edges.value), k);
+  return { op: "update", ...base(m), id: stamp.id, note: "edge changed", values: { edges: { v: edges, src: "user" } } };
+}
+
+const compass = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"];
+
+/** A name for each edge: the compass side it faces (outward normal), numbered when two share a side. Orientation-aware. */
+export function edgeNames(ring: readonly Pt[]): string[] {
+  const sign = ringArea(ring) >= 0 ? 1 : -1;
+  const sides = ring.map((a, i) => {
+    const b = ring[(i + 1) % ring.length]!;
+    const nx = sign * (b[1] - a[1]), ny = -sign * (b[0] - a[0]); // outward for a counter-clockwise ring
+    const deg = (Math.atan2(nx, ny) * 180) / Math.PI;
+    return compass[Math.round(((deg + 360) % 360) / 45) % 8]!;
+  });
+  const seen = new Map<string, number>();
+  const total = new Map<string, number>();
+  for (const s of sides) total.set(s, (total.get(s) ?? 0) + 1);
+  return sides.map((s) => {
+    const k = (seen.get(s) ?? 0) + 1;
+    seen.set(s, k);
+    return total.get(s)! > 1 ? `${s} ${k}` : s;
+  });
+}
+
+function dpKeep(points: readonly Pt[], tol: number): Pt[] {
+  const keep = new Array<boolean>(points.length).fill(false);
+  keep[0] = keep[points.length - 1] = true;
+  const stack: [number, number][] = [[0, points.length - 1]];
+  while (stack.length) {
+    const [lo, hi] = stack.pop()!;
+    let far = -1, best = tol;
+    const a = points[lo]!, b = points[hi]!;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (let i = lo + 1; i < hi; i++) {
+      const p = points[i]!;
+      const d = len === 0 ? Math.hypot(p[0] - a[0], p[1] - a[1]) : Math.abs(cross(a, b, p)) / len;
+      if (d > best) { best = d; far = i; }
+    }
+    if (far >= 0) { keep[far] = true; stack.push([lo, far], [far, hi]); }
+  }
+  return points.filter((_, i) => keep[i]);
+}
+
+/** Douglas-Peucker from 1 cm, doubling the tolerance until the stroke has at most `max` points. Ends are kept. */
+export function simplifyStroke(points: readonly Pt[], max = MAX_BRUSH_POINTS): Pt[] {
+  if (points.length <= 2) return points.map((p) => [p[0], p[1]]);
+  let tol = 0.01;
+  let out = dpKeep(points, tol);
+  while (out.length > max) out = dpKeep(points, (tol *= 2));
+  return out;
+}
+
+export interface BrushValues { mode: "raise" | "lower"; radius_m: number; strength_m: number; touched: { radius: boolean; strength: boolean } }
+
+/** One concept-brush stroke (raise or lower; smooth is not built). Values the user did not choose are labelled `default`. */
+export function brushOp(points: readonly Pt[], v: BrushValues, id: string, m: OpMeta & { option: string }): unknown {
+  if (points.length < 2) throw new Error("Draw a longer stroke: a brush stroke needs at least two points.");
+  const line = simplifyStroke(points);
+  const src = (touched: boolean) => (touched ? "user" : "default");
+  return {
+    op: "add", ...base(m), target: "brush", id, kind: "concept_brush", option: m.option,
+    note: "rough sketch stroke (idea only, excluded from checks)",
+    geometry_projected: { type: "LineString", coordinates: line },
+    values: {
+      mode: { v: v.mode, src: "user" },
+      radius_m: { v: v.radius_m, src: src(v.touched.radius) },
+      strength_m: { v: v.strength_m, src: src(v.touched.strength) },
+    },
+  };
 }
