@@ -82,7 +82,7 @@ export function sessionRemember(key: string, value: unknown): void {
 const session = new URLSearchParams(location.hash.slice(1)).get("session");
 if (session) {
   sessionStorage.setItem("slopepack-session", session);
-  history.replaceState(null, "", location.pathname);
+  history.replaceState(null, "", location.pathname + location.search); // keep ?ui=yard and ?renderer=
 }
 
 export class StudioRequestError extends Error {

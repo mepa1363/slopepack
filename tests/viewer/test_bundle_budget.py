@@ -153,6 +153,10 @@ def test_studio_build_is_inside_its_budgets() -> None:
     assert in_first_frame == [], f"the KTX2 loader is in the first-frame set: {in_first_frame}"
     for entry in ("src/yard/render/materials/realistic.ts", "src/yard/render/sky.ts"):
         assert manifest[entry].get("isDynamicEntry"), f"{entry} must be a dynamic entry"
+    # APP-01: the Yard app (?ui=yard) is one lazy entry; Studio's first frame never loads it.
+    app = manifest.get("src/yard/app/mount.ts")
+    assert app is not None and app.get("isDynamicEntry"), "the Yard app must be a dynamic entry"
+    assert app["file"] not in first_frame, "the Yard app chunk is in the first-frame set"
     # The picking module is a dynamic entry and nothing static reaches its chunk or its imports.
     raycast = manifest.get("src/yard/interact/raycast.ts")
     if raycast is not None:
