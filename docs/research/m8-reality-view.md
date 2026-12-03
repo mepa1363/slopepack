@@ -25,10 +25,11 @@ origin, in a view separate from the WebGPU Studio scene, without ever touching t
 Four surveyed points (EPSG:2955 / CGVD2013, survey sigma 0.02 m) and a splat generated from them with a
 known pose (x 12.5, y 9.75, z 1.2, heading 30°) and vertical offsets of ±0.01 m:
 
-- pose recovered to within 1e-9 (m and degrees);
+- pose recovered to within 1e-9 (m and degrees); the implied horizontal scale is 1 (a diagnostic, never fitted);
 - residuals: zero horizontally, exactly the ±0.01 m offsets vertically;
-- **RMS 0.0100 m, sigma0 0.00707 m, 8 degrees of freedom** (3 × 4 − 4);
-- a copy of the splat scaled by 0.8 is refused (`unknown`, "not metric"); it is never rescaled;
+- **RMS 0.0100 m, sigma0 0.00707 m (pooled, 8 degrees of freedom = 3 × 4 − 4), vertical sigma 0.01155 m** (z residuals only, n − 1); the survey sigma (0.02 m) is recorded beside them, not added to them;
+- a copy of the splat scaled by 0.8 is refused (`unknown`, "not metric"), and so is a 2 % scale error that the 0.10 m RMS gate alone would miss (limit 1 %); it is never rescaled. Tilt is not checked: the splat must already be gravity-aligned;
+- control points that still carry absolute coordinates (translation over 10 km) and points with a missing or non-numeric coordinate are refused;
 - four points that sit within 1 m of each other are refused (`unknown`, heading not observable).
 
 These figures show the arithmetic is right. They say **nothing** about how well a real splat of the lot
@@ -48,7 +49,7 @@ the pack origin first: a point 200 m from the origin keeps better than 1 mm. Spa
 centres as float32 (its type declarations list `extArrays: [Uint32Array, Uint32Array]` and
 `SplatMesh({ extSplats })`), unlike the default packed encoding, whose float16 centres quantise at about
 6 cm 100 m from the splat's own origin (my arithmetic, not a Spark measurement). The alignment is applied
-as the mesh transform (translation and heading), so the splat's own centres stay small.
+as the mesh transform (translation and heading, one placement path), so the splat's own centres stay small.
 
 ## Sizes
 
@@ -62,8 +63,10 @@ as the mesh transform (translation and heading), so the splat's own centres stay
 
 ## What worked
 
-- The read-only boundary: the session type has no write path; a frozen document and an unchanged terrain
-  hash prove it; a Python test fails if the reality module imports an op, engine, kernel or WebGPU module.
+- The read-only boundary is structural: the session has no write path and the backend never receives the
+  document or terrain. The frozen-document and unchanged-hash test is a regression guard (the session does not
+  read them today, so it cannot fail now); a Python test fails if the reality module imports an op, engine,
+  kernel or WebGPU module.
 - Keeping Spark behind `SplatBackend` and a glob lookup: the page builds and says `unknown` ("Spark 2 is
   not installed in this build") instead of failing or guessing.
 
@@ -78,13 +81,19 @@ as the mesh transform (translation and heading), so the splat's own centres stay
 - The spec's assumption of a lazy chunk under 200 kB does not hold for Spark (about 1 MB gzip for the
   whole module).
 
+## Known gaps
+
+- The page draws the parcel outline, not the design (it passes an empty document), so "behind the design" is not shown yet.
+- Splat files in a Y-up or Y-down (COLMAP) frame are not converted or refused: `centres()` is assumed Z-up. `frame.zUp` exists and is tested but is not wired in.
+- `viewer/vite.reality.config.ts` is not in `tsconfig.json` `include`; `reality-dist` has no gzip budget until Spark is installed.
+
 ## Recommendation
 
 1. Owner decides whether an optional backdrop is worth a page of up to about 1 MB gzip. If not, stop here:
    the alignment, session and boundary code stay useful for any other backdrop.
 2. If yes, in a normal terminal: `cd viewer && npm i -E @sparkjsdev/spark@2.4.0`, then add
    `viewer/src/yard/reality/spark-backend.ts` exporting `createBackend()`: a `THREE.WebGLRenderer`,
-   `new SparkRenderer({ renderer })`, load with `SplatMesh({ fileBytes, extSplats: true })`, and in `show`
+   `new SparkRenderer({ renderer })` (the view passes `{ renderer, scene, camera }` to `createBackend`, and runs a frame loop once a splat is shown), load with `SplatMesh({ fileBytes, extSplats: true })`, and in `show`
    set `mesh.position` to the pack-local translation (three axes `[x, z, -y]`) and rotate by the heading
    about up. Measure the chunk, write its budget in `bundle-budget.json` and ADR 0029 D17.
 3. Real inputs the owner must supply: a metric, gravity-aligned (LiDAR) splat of the lot (`.spz`, `.ply`,

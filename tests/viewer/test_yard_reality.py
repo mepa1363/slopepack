@@ -16,7 +16,7 @@ VIEWER = ROOT / "viewer"
 REALITY = VIEWER / "src" / "yard" / "reality"
 FIXTURE = ROOT / "tests" / "fixtures" / "yard" / "reality_align.json"
 FORBIDDEN = re.compile(
-    r"""from\s+["'][^"']*(doc/(apply|history|branches|ops)|/engine/|/kernel/|three/webgpu)[^"']*["']"""
+    r"""(?:from|import)\s*\(?\s*["'][^"']*(doc/(apply|history|branches|ops|plants)|/engine/|/kernel/|three/webgpu)[^"']*["']"""
 )
 TESTS = [
     "tests/yard/reality-align.test.ts",
@@ -54,7 +54,9 @@ def test_studio_and_the_packaged_viewer_never_import_the_reality_view() -> None:
     for file in (VIEWER / "src").rglob("*.ts*"):
         if REALITY in file.parents:
             continue
-        assert "yard/reality" not in file.read_text(), f"{file} pulls the reality view in"
+        assert not re.search(r"""["'][^"']*reality/[^"']*["']""", file.read_text()), (
+            f"{file} pulls the reality view in"
+        )
 
 
 def test_studio_build_contains_no_spark() -> None:
@@ -65,10 +67,17 @@ def test_studio_build_contains_no_spark() -> None:
         assert "SparkRenderer" not in file.read_text(errors="ignore"), file
 
 
+def test_the_forbidden_pattern_catches_dynamic_and_side_effect_imports() -> None:
+    assert FORBIDDEN.search('const m = await import("../doc/apply.ts")')
+    assert FORBIDDEN.search('import "../doc/plants.ts"')
+    assert FORBIDDEN.search('import { x } from "three/webgpu"')
+    assert not FORBIDDEN.search('import { emptyDoc } from "../doc/document.ts"')
+
+
 def test_the_fixture_uses_scan_fits_rotation_convention() -> None:
     data = json.loads(FIXTURE.read_text())
     pose = Pose(**data["pose"])
     placed = pose.forward(np.array(data["splat"]))
-    expected = np.array(data["surveyed"]) - data["origin"] - [0, 0, 0]
+    expected = np.array(data["surveyed"]) - data["origin"]
     expected[:, 2] -= data["delta_z_m"]
     assert np.allclose(placed, expected, atol=1e-9)

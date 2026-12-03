@@ -21,11 +21,11 @@ test("a full session leaves the design document and the terrain unchanged", asyn
   const doc = deepFreeze(emptyDoc({ A: "Option A", B: "Option B" }));
   const terrain = Object.freeze({ heights: new Float32Array([1, 2, 3, 4]) }); // typed arrays cannot be frozen: the hash proves it
   const before = { doc: sha256Hex(canonicalJson(doc)), terrain: sha256Hex(Array.from(terrain.heights).join(",")) };
-  const shown: Float32Array[] = [];
+  const shown: object[] = [];
   const backend: SplatBackend = {
     name: "fake",
     async load() { return { count: 4, centres: () => new Float32Array(12) }; },
-    show(placement) { shown.push(placement.centres); },
+    show(placement) { shown.push(placement.pose); },
     hide() {},
     dispose() {},
   };
@@ -38,6 +38,7 @@ test("a full session leaves the design document and the terrain unchanged", asyn
   session.hide();
   session.close();
   assert.equal(shown.length, 1);
+  assert.ok(Math.abs((shown[0] as { heading_deg: number }).heading_deg - 30) < 1e-9);
   assert.deepEqual({ doc: sha256Hex(canonicalJson(doc)), terrain: sha256Hex(Array.from(terrain.heights).join(",")) }, before);
 });
 

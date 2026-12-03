@@ -3,14 +3,16 @@
 // { align, show, hide, close }, and a test freezes the document and terrain to prove they are unchanged.
 import type { Doc } from "../doc/document.ts";
 import { fitControlPoints, type ControlPair, type Pose4, type RealityFit } from "./align.ts";
-import { localCentres } from "./frame.ts";
 
 export interface SplatHandle {
   count: number;
-  /** Centres in the splat's own metric Z-up frame, flat x, y, z. */
+  /** Centres in the splat's own metric Z-up frame, flat x, y, z. A Y-up or Y-down file is not converted here. */
   centres(): ArrayLike<number>;
 }
-export interface Placement { pose: Pose4; centres: Float32Array }
+/** One placement path: the pose, applied by the backend as the splat mesh transform (float64 on the CPU). */
+export interface Placement { pose: Pose4 }
+/** What a backend may draw into. The view owns the renderer, scene and frame loop. */
+export interface BackendContext { renderer: unknown; scene: unknown; camera: unknown }
 export interface SplatBackend {
   readonly name: string;
   load(file: Uint8Array | ArrayBuffer): Promise<SplatHandle>;
@@ -32,13 +34,15 @@ export function openRealitySession(read: {
   let fit: RealityFit | null = null;
   return {
     async align({ file, pairs, survey_sigma_m }) {
-      handle = await read.backend.load(file);
-      fit = fitControlPoints(pairs, { survey_sigma_m });
-      return fit;
+      const next = fitControlPoints(pairs, { survey_sigma_m, date: new Date().toISOString().slice(0, 10) });
+      const loaded = await read.backend.load(file);
+      handle = loaded;
+      fit = next;
+      return next;
     },
     async show() {
       if (!handle || !fit?.pose) throw new Error("the splat is not aligned: it cannot be shown");
-      read.backend.show({ pose: fit.pose, centres: localCentres(handle.centres(), fit.pose) }, handle);
+      read.backend.show({ pose: fit.pose }, handle);
     },
     hide() { read.backend.hide(); },
     close() { read.backend.hide(); read.backend.dispose(); handle = null; fit = null; },
