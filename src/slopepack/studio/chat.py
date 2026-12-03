@@ -36,7 +36,7 @@ from slopepack.grounding import GroundingError
 from slopepack.project import LotPaths
 from slopepack.rules_model import load_rules
 from slopepack.sources import llm
-from slopepack.studio import design
+from slopepack.studio import design, oplog
 from slopepack.studio.core import Job, StudioError, studio_dir, trusted, write_json
 from slopepack.studio.design import Draft, Slot, imported_options, read_draft, rules_file
 from slopepack.studio.engine import require_revision, state
@@ -568,6 +568,7 @@ def run_chat(
     today: date | None = None,
     new_id: Callable[[], str] = lambda: uuid4().hex,
     new_op_id: Callable[[], str] = lambda: uuid4().hex,
+    propose: bool = False,
 ) -> dict:
     if not acknowledged:
         raise StudioError(
@@ -604,6 +605,8 @@ def run_chat(
             "rules": [r.model_dump() for r in extra.pop("rules", [])],
             "objects": extra.pop("objects", []),
         }
+        if "batch" in extra:  # a proposal: the batch the client may post, nothing is published
+            reply["batch"] = extra.pop("batch")
         _log(lot, {"at": at, "message": message, **reply})
         return reply
 
@@ -628,6 +631,26 @@ def run_chat(
     )
     touched: list[dict] = []
     batch: list[dict] = []
+    if propose:
+        try:
+            proposal = compile_resolved(
+                draft.model_dump(mode="json"), resolved, facts=facts, slot=option, parcel=parcel,
+                roofs=roofs, day=day, new_id=new_id, new_op_id=new_op_id, touched=touched,
+            )  # fmt: skip
+            after = Draft.model_validate(design_ops.apply(draft.model_dump(mode="json"), proposal))
+        except (object_edits.EditRefused, design_ops.OpRefused) as err:
+            bad = [Refusal(code="engine_refused", message=str(err).rstrip("."))]
+            return finish("refused", _refused(bad), refusals=bad)
+        oplog.issue(lot, design_ops.validate(proposal))
+        text = reply_text(touched, after, option, None, after.options[option])
+        note = "Not checked yet: accept it, then run the checks."
+        return finish(
+            "proposed",
+            " ".join(t for t in (text, answer_text, note) if t),
+            rules=answers,
+            objects=[t["id"] for t in touched],
+            batch=proposal,
+        )
     before = design.log_before(lot, current)
 
     def change(d: Draft, surface: object) -> Draft:

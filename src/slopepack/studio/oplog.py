@@ -58,3 +58,37 @@ def write_log(lot: LotPaths, ops: list[dict]) -> str:
         raise ValueError("the op log folder must not be a link")
     atomic_write(path, _text(ops))
     return log_sha(ops)
+
+
+ISSUED_KEEP = 50
+
+
+def issued_path(lot: LotPaths) -> Path:
+    return studio_dir(lot) / "design" / "issued.json"
+
+
+def op_digest(op: dict) -> str:
+    """The hash of an op as the server will store it."""
+    return hashlib.sha256(dumps(op).encode()).hexdigest()
+
+
+def issued(lot: LotPaths) -> frozenset[str]:
+    """Hashes of the non-hand ops this server proposed (a chat batch). Only these may be posted
+    with a `chat` origin: the client cannot invent an op the model never emitted (ADR 0025)."""
+    try:
+        return frozenset(json.loads(issued_path(lot).read_text()))
+    except (OSError, ValueError):
+        return frozenset()
+
+
+def issue(lot: LotPaths, op: dict) -> str:
+    """Record that the server proposed `op`; keeps the last ISSUED_KEEP."""
+    digest = op_digest(op)
+    path = issued_path(lot)
+    try:
+        old = json.loads(path.read_text())
+    except (OSError, ValueError):
+        old = []
+    path.parent.mkdir(exist_ok=True)
+    atomic_write(path, json.dumps([*[d for d in old if d != digest], digest][-ISSUED_KEEP:]))
+    return digest

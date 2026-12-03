@@ -827,6 +827,7 @@ def post_ops(
     base_cursor: int | None = None,
     *,
     origins: tuple[str, ...] = ("hand",),
+    issued: frozenset[str] = frozenset(),
 ) -> dict:
     """Append design ops to the log and make the result the draft, as revision + 1. All of the
     ops apply or none do. `base_cursor` first drops the ops after it (undo, redo). An op whose
@@ -844,7 +845,7 @@ def post_ops(
     for raw in raw_ops:
         try:
             op = design_ops.validate(raw)
-            if op["origin"] not in origins:
+            if op["origin"] not in origins and oplog.op_digest(op) not in issued:
                 raise StudioError(
                     "origin", f"This endpoint accepts only {', '.join(origins)} ops.", status=422
                 )

@@ -84,3 +84,18 @@ export const undo = "Undo";
 export const redo = "Redo";
 export const exportForContractor = "Export for a contractor";
 export const wordmark = "slopepack";
+
+// Chat (M6-04, UI guide §5.17)
+export const chatTitle = "Describe a change";
+export const chatOff = "Chat is off here.";
+export const chatStale = "That change no longer fits your design, so it was not applied. Ask again.";
+export const chatAccept = "Accept";
+export const chatReject = "Reject";
+export const chatGhostNote = "Shown as a ghost. Nothing changes until you accept.";
+export const chatNotChecked = "Not checked yet. Accept it, then run the checks.";
+export const chatSend = "Send";
+export const chatConsent = "Send my message to Anthropic to read it";
+export const chatPlaceholder = "Describe a change";
+export const chatChooseOption = "Choose an option first.";
+export const chatPending = (added: number, changed: number, removed: number): string =>
+  `This adds ${added}, changes ${changed} and removes ${removed}.`;
