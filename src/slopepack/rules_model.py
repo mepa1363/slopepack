@@ -116,6 +116,8 @@ class StepsRules(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     max_riser_m: RuleValue
+
+
 class FenceRules(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
