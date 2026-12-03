@@ -3,6 +3,8 @@
 Forced WebGL 2 (`?renderer=webgl`). Strict mode (`CI`) fails a missing build instead of skipping.
 """
 
+import re
+
 import pytest
 from playwright.sync_api import expect
 from tests.studio.test_accessibility import studio  # noqa: F401
@@ -30,7 +32,7 @@ def test_the_yard_app_mounts_with_six_verbs_a_webgl_canvas_and_the_example_layer
     canvas = page.locator("canvas.yard-viewport-canvas")
     expect(canvas).to_have_attribute("data-backend", "webgl2", timeout=30_000)
     expect(canvas).to_have_attribute("data-ground", "ready")
-    expect(canvas).to_have_attribute("data-layers", "light")
+    expect(canvas).to_have_attribute("data-layers", re.compile(r"(^|,)light(,|$)"))  # other surfaces add layers
     page.wait_for_function(
         "() => Number(document.querySelector('canvas.yard-viewport-canvas').dataset.frames) >= 1"
     )

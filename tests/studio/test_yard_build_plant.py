@@ -1,4 +1,4 @@
-"""SURF-build: place a deck and a hedge with pointer events and no typed numbers, undo, redo, reload.
+"""SURF-build: a deck and a hedge by pointer, no typed numbers; undo, redo, reload.
 
 Forced WebGL 2 (`?renderer=webgl`); software GL is fine for behaviour. Strict mode (`CI`) fails a
 missing build instead of skipping, and nothing here skips.
@@ -12,7 +12,7 @@ pytestmark = pytest.mark.viewer
 
 
 def _drag(page, canvas, start, end):
-    # a click on a panel button scrolls an ancestor of the canvas: put every ancestor back at the top
+    # a click on a panel button scrolls an ancestor of the canvas: scroll them back to the top
     canvas.evaluate("e => { for (let n = e; n; n = n.parentElement) n.scrollTop = 0; }")
     box = canvas.bounding_box()
     assert box is not None
