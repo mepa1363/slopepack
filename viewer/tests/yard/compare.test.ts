@@ -56,3 +56,7 @@ test("the rows come in spec order and a missing option is refused", () => {
   assert.deepEqual(rows.map((r) => r.key), ["soil", "usable", "checks", "cut", "fill", "wallLength", "wallHeight", "wallFace", "steps"]);
   assert.throws(() => compareRows(checks, ["A", "C"]), /Option C/);
 });
+
+test("an option with no walls shows an exact zero tallest wall, not an uncertain one", () => {
+  assert.equal(row("wallHeight").cells[1]!.text, "0.00 ± 0.00 m");
+});

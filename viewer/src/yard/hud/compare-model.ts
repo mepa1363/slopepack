@@ -4,7 +4,7 @@
 import type { ChecksDoc, OptionCheck, Quantity } from "../../pack.ts";
 import { statusBadge, type Badge } from "./badges.ts";
 import * as copy from "./copy.ts";
-import { areaInt, height1, heightSigma, rangeLine, unknown, volume } from "./format.ts";
+import { areaInt, length1, heightSigma, rangeLine, unknown, volume } from "./format.ts";
 
 export interface Cell { slot: string; text: string; badge: Badge; quantities: Quantity[] }
 export interface Row { key: string; label: string; cells: Cell[] }
@@ -41,7 +41,7 @@ function cellFor(key: Key, slot: string, option: OptionCheck): Cell {
     case "checks": return counts(slot, option);
     case "cut": return one(slot, option.cut_m3, vol);
     case "fill": return one(slot, option.fill_m3, vol);
-    case "wallLength": return one(slot, s?.wall_length_m, (q) => height1(q.value));
+    case "wallLength": return one(slot, s?.wall_length_m, (q) => length1(q.value));
     case "wallHeight": return one(slot, s?.wall_max_height_m, (q) => heightSigma(q.value, q.sigma));
     case "wallFace": return unknownCell(slot, copy.wallFaceNotComputed);
     case "steps": return unknownCell(slot, copy.stepsNotChecked);

@@ -12,12 +12,12 @@ from slopepack.checkschema import ChecksDoc
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "yard" / "compare" / "checks.json"
 
 
-def q(value, unit="m", low=None, high=None, status="designed", reason=None):
+def q(value, unit="m", low=None, high=None, status="designed", reason=None, sigma=None):
     return {
         "value": value,
         "low": low,
         "high": high,
-        "sigma": None,
+        "sigma": sigma,
         "unit": unit,
         "status": status if value is not None else "unknown",
         "prov": ["options"],
@@ -69,7 +69,9 @@ def option(slot, cut, fill, walls, soil, usable, passed, failed, unknown):
                 "placeholder": q(0, "count"),
             },
             "wall_length_m": q(sum(w["length_m"]["value"] for w in walls)),
-            "wall_max_height_m": max(heights, key=lambda h: h["value"]) if heights else q(0.0),
+            "wall_max_height_m": max(heights, key=lambda h: h["value"])
+            if heights
+            else q(0.0, sigma=0.0, low=0.0, high=0.0),
         },
     }
 

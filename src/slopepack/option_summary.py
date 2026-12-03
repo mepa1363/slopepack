@@ -65,16 +65,28 @@ def wall_totals(walls: Sequence[WallCheck], prov: list[str]) -> tuple[Quantity, 
     """Total wall length and the tallest wall's height, from the walls' own quantities."""
     if not walls:
         none = "no walls in this option"
-        zero = dict(value=0.0, status="designed", prov=prov, method=none)
-        return Quantity(unit="m", **zero), Quantity(unit="m", **zero)
-    keys = list(dict.fromkeys(k for w in walls for k in (*w.length_m.prov, *w.max_height_m.prov)))
-    length = Quantity(
-        value=sum(w.length_m.value or 0.0 for w in walls),
-        unit="m",
-        status="designed",
-        prov=keys,
-        method="sum of the drawn wall lengths",
-    )
+        zero = dict(value=0.0, sigma=0.0, low=0.0, high=0.0, status="designed", prov=prov)
+        return (
+            Quantity(unit="m", method=none, **zero),
+            Quantity(unit="m", method=none, **zero),
+        )
+    keys = list(dict.fromkeys(k for w in walls for k in w.max_height_m.prov))
+    lengths = [w.length_m for w in walls]
+    length_keys = list(dict.fromkeys(k for q in lengths for k in q.prov))
+    if any(q.value is None for q in lengths):
+        reason = "; ".join(dict.fromkeys(q.reason or "no data" for q in lengths if q.value is None))
+        length = Quantity(
+            value=None, unit="m", status="unknown", prov=length_keys,
+            method="sum of the drawn wall lengths", reason=reason,
+        )  # fmt: skip
+    else:
+        length = Quantity(
+            value=sum(q.value for q in lengths),  # type: ignore[misc]
+            unit="m",
+            status="designed",
+            prov=length_keys,
+            method="sum of the drawn wall lengths",
+        )
     heights = [w.max_height_m for w in walls]
     unknown = [h for h in heights if h.value is None]
     if unknown:

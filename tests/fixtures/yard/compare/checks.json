@@ -490,14 +490,14 @@
      "value": 0
     },
     "wall_max_height_m": {
-     "high": null,
-     "low": null,
+     "high": 0.0,
+     "low": 0.0,
      "method": "fixture",
      "prov": [
       "options"
      ],
      "reason": null,
-     "sigma": null,
+     "sigma": 0.0,
      "status": "designed",
      "unit": "m",
      "value": 0.0
