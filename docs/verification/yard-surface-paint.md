@@ -50,3 +50,15 @@ Run so far: `npm test` 582 passed; `tsc` clean; `ruff format --check` and `ruff 
 1. Offering bed, path and fence needs the M3 path stamp and the drawn-object route; until then they are disabled with a sentence.
 2. The patio level is a preview default (mean ground under the shape); the engine's grading check replaces it.
 3. Grass re-placement as the camera moves, and the wind clock, need hooks from the app core.
+
+## Strict full suite
+
+`SLOPEPACK_STRICT_TESTS=1 uv run pytest -q --ignore=.claude tests` on this branch (merged with `main` after #320): **1882 passed, 6 skipped, 6 failed** (1 h 23 m).
+`npm test` 582 passed; `ruff format --check` clean; `ruff check` had 4 long lines in `test_yard_paint.py`, fixed after the run.
+The 5 other failures are in files this branch does not touch and were not run on `main` for comparison, so **I do not know whether `main` has them**:
+
+- `tests/studio/test_adopt_journey.py` (2 tests): "Prepare for Studio" stays Queued, "Revision 1" never shows.
+- `tests/studio/test_eave_journey.py` (2 tests): the eave confirmation is "not applied" and cannot be removed.
+- `tests/viewer/test_yard_realistic.py::test_pavers_material_loads_its_ktx2_maps_and_draws` (1024 where 4 is expected) and
+  `test_yard_realistic_post.py::test_sky_loads_samples_linearly_and_clear_restores_the_scene` (1024 where 8): the texture is already the real map, not the placeholder.
+  The M5 report read the first four studio failures as load flakes at load average ~50; here a re-run alone repeated them, so they are not load.

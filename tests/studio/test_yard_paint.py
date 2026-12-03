@@ -23,18 +23,23 @@ def _open_paint(page, server):
 
 _ADD_OPTION_A = """async () => {
   const id = JSON.parse(localStorage.getItem('sp-active')).id;
-  const headers = { 'Content-Type': 'application/json', 'X-Studio-Session': sessionStorage.getItem('slopepack-session') ?? '' };
+  const session = sessionStorage.getItem('slopepack-session') ?? '';
+  const headers = { 'Content-Type': 'application/json', 'X-Studio-Session': session };
   const url = `/api/v1/projects/${id}/design`;
   const design = await (await fetch(url, { headers })).json();
   if ('A' in (design.draft.options ?? {})) return 'present';
-  const op = { op: 'set_option', op_id: '0'.repeat(31) + '1', origin: 'hand', at: '2026-12-02', action: 'create', slot: 'A', name: 'Option A' };
-  const reply = await fetch(url + '/ops', { method: 'POST', headers, body: JSON.stringify({ expected_revision: design.revision, ops: [op] }) });
+  const op = {
+    op: 'set_option', op_id: '0'.repeat(31) + '1', origin: 'hand', at: '2026-12-02',
+    action: 'create', slot: 'A', name: 'Option A',
+  };
+  const body = JSON.stringify({ expected_revision: design.revision, ops: [op] });
+  const reply = await fetch(url + '/ops', { method: 'POST', headers, body });
   return reply.status;
 }"""
 
 
 def _with_option_a(page, server):
-    """A fresh project has no option, and the app cannot add one yet; the design API can (same op the app would send)."""
+    """A fresh project has no option and the app cannot add one yet; the design API can."""
     errors = _open_paint(page, server)
     assert page.evaluate(_ADD_OPTION_A) in ("present", 200)
     page.reload()
