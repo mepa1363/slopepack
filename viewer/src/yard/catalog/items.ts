@@ -21,6 +21,8 @@ export interface CatalogueItem {
   detail: string;
   /** Inline SVG path data (viewBox 0 0 48 48) drawn at build time, or null. */
   thumb: string | null;
+  /** Where the starting numbers come from: always a default, never a rule or a measurement. */
+  source: "default";
 }
 
 function objectDetail(kind: ObjectKind): string {
@@ -30,23 +32,25 @@ function objectDetail(kind: ObjectKind): string {
   return copy.startsAtTall(height1(p.height_m as number));
 }
 
+const SUN_WORDS = { full: copy.catalogueSunFull, part: copy.catalogueSunPart, shade: copy.catalogueSunShade } as const;
+
 export function catalogue(verb: VerbId): CatalogueItem[] {
   switch (verb) {
     case "shape":
-      return [{ id: "stamp:terrace", group: "stamp", kind: "terrace", name: copy.toolTerrace, detail: copy.terraceDetail, thumb: null }];
+      return [{ id: "stamp:terrace", group: "stamp", kind: "terrace", name: copy.toolTerrace, detail: copy.terraceDetail, thumb: null, source: "default" }];
     case "build":
       return OBJECT_KINDS.filter(k => k !== "planting").map((k): CatalogueItem => ({
-        id: `object:${k}`, group: "object", kind: k, name: copy.kindName(k), detail: objectDetail(k), thumb: THUMBS[k] ?? null,
+        id: `object:${k}`, group: "object", kind: k, name: copy.kindName(k), detail: objectDetail(k), thumb: THUMBS[k] ?? null, source: "default",
       }));
     case "plant":
       return [
-        { id: "bed:planting", group: "bed", kind: "planting", name: copy.plantingBedName, detail: copy.plantingBedDetail, thumb: THUMBS.planting ?? null },
+        { id: "bed:planting", group: "bed", kind: "planting", name: copy.plantingBedName, detail: copy.plantingBedDetail, thumb: THUMBS.planting ?? null, source: "default" },
         ...SPECIES.map((s): CatalogueItem => ({
-          id: `plant:${s.id}`, group: "plant", kind: s.id, name: s.common, detail: copy.matureSize(height1(s.mature_height_m)), thumb: null,
+          id: `plant:${s.id}`, group: "plant", kind: s.id, name: s.common, detail: copy.speciesDetail(height1(s.mature_height_m), s.years_to_mature, SUN_WORDS[s.sun]), thumb: null, source: "default",
         })),
       ];
     case "paint":
-      return PAINT_CLASSES.map((c): CatalogueItem => ({ id: `paint:${c}`, group: "paint", kind: c, name: copy.kindName(c), detail: copy.paintDetail, thumb: null }));
+      return PAINT_CLASSES.map((c): CatalogueItem => ({ id: `paint:${c}`, group: "paint", kind: c, name: copy.kindName(c), detail: copy.paintDetail, thumb: null, source: "default" }));
     default:
       return [];
   }

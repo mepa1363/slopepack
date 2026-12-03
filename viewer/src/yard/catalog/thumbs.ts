@@ -1,7 +1,8 @@
-// Build-time thumbnails (plan M4-01): an isometric outline of each object at its starting size, as SVG
+// Build-time thumbnails (plan M4-01): drawn from the starting sizes, not from the 3D builders (only the deck
+// builder exists so far; switching to the builders is a follow-up). an isometric outline of each object at its starting size, as SVG
 // path data in a 48 x 48 box. Pure and deterministic: `npm run gen:thumbs` writes thumbs.generated.ts
 // from this, and a test fails when the committed file is out of date.
-import { OBJECT_DEFAULTS } from "./defaults.ts";
+import { FENCE_DEFAULT_LENGTH_M, OBJECT_DEFAULTS } from "./defaults.ts";
 import type { ObjectKind } from "./kinds.ts";
 
 type P3 = [number, number, number];
@@ -23,8 +24,8 @@ function cylinderEdges(d: number, h: number): [P3, P3][] {
   return e;
 }
 function fenceEdges(h: number): [P3, P3][] {
-  const len = 3, e: [P3, P3][] = [];
-  for (const x of [0, 1, 2, 3]) e.push([[x, 0, 0], [x, 0, h]]);
+  const len = FENCE_DEFAULT_LENGTH_M, e: [P3, P3][] = [];
+  for (const x of [0, 1, 2, 3].map(i => (i * len) / 3)) e.push([[x, 0, 0], [x, 0, h]]);
   e.push([[0, 0, h * 0.3], [len, 0, h * 0.3]], [[0, 0, h * 0.8], [len, 0, h * 0.8]]);
   return e;
 }
