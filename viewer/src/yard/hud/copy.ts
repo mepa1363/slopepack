@@ -338,7 +338,7 @@ export const shapeLevelLabel = "Terrace level";
 export const shapeLevelUp = "Raise the terrace 5 cm";
 export const shapeLevelDown = "Lower the terrace 5 cm";
 export const shapeLevelDrag = "Drag to set the level";
-export const shapeLevelReadout = (metres: string): string => `Level ${metres} m`;
+export const shapeLevelReadout = (height: string): string => `Level ${height}`;
 export const shapeEdgesLabel = "Edges";
 export const shapeEdgeWall = (name: string): string => `${name} edge: retaining wall`;
 export const shapeEdgeSlope = (name: string): string => `${name} edge: gentle slope`;

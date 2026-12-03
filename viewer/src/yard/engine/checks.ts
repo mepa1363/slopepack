@@ -40,3 +40,12 @@ export function checksApi(o: ChecksOptions) {
     },
   };
 }
+
+/** The project the Studio last opened (the key the app mount also reads), or null. */
+export function activeProjectId(storage: { getItem(key: string): string | null }): string | null {
+  try {
+    return (JSON.parse(storage.getItem("sp-active") ?? "null") as { id?: string } | null)?.id ?? null;
+  } catch {
+    return null;
+  }
+}
