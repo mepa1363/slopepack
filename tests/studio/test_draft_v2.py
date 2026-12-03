@@ -122,7 +122,7 @@ def test_a_design_of_only_objects_is_written_a_design_of_nothing_is_not(tmp_path
     )
     loaded, _ = design.write_options(tmp_path / "options.gpkg", only)
     assert loaded.terraces == [] and len(loaded.objects) == 1
-    with pytest.raises(StudioError, match="terrace or an object"):
+    with pytest.raises(StudioError, match="terrace, an object or a grading stamp"):
         design.write_options(tmp_path / "empty.gpkg", design.Draft.model_validate({"version": 3}))
 
 
