@@ -212,3 +212,35 @@ def test_a_glb_source_gets_its_triangle_count(tmp_path: Path) -> None:
     )
     assert _manifest(out)["assets"][0]["triangles"] == 1
     assert check_manifest(out / "manifest.json", out) == []
+
+
+def test_a_model_build_keeps_the_texture_records_already_in_the_manifest(tmp_path: Path) -> None:
+    """build.mjs writes the models; the texture/HDRI records (M9) must survive a rebuild."""
+    out = _build(tmp_path)
+    doc = _manifest(out)
+    tex = out / "textures/realistic/1k"
+    tex.mkdir(parents=True)
+    (tex / "t_color.ktx2").write_bytes(b"x")
+    doc["assets"].append(
+        {
+            "id": "textures/realistic/1k/t_color",
+            "path": "textures/realistic/1k/t_color.ktx2",
+            "sha256": hashlib.sha256(b"x").hexdigest(),
+            "bytes": 1,
+            "triangles": 0,
+            "licence": "CC0-1.0",
+            "source_url": "https://ambientcg.com/view?id=X",
+            "author": None,
+            "category": "textures",
+            "tier": "low",
+        }
+    )
+    (out / "manifest.json").write_text(json.dumps(doc))
+    subprocess.run(
+        ["node", str(BUILD), "--no-optimize", "--src", str(tmp_path / "src"), "--out", str(out)],
+        check=True,
+        capture_output=True,
+    )
+    ids = [a["id"] for a in _manifest(out)["assets"]]
+    assert "textures/realistic/1k/t_color" in ids and len(ids) == 2
+    assert check_manifest(out / "manifest.json", out) == []

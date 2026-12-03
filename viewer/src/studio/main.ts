@@ -10,6 +10,7 @@ import type { Candidate, Checks, Delivery, Draft, DraftState, Job, Project, Site
 import type { DesignIssue } from "./types";
 import { StudioRequestError, action, chip, el, field, formAction, input, json, remember, replace, request, select, showError,
   statusChip, store } from "./ui";
+import { isYardUi } from "../yard/app/route";
 import "./studio.css";
 
 const STEPS: StepName[] = ["Site", "Design", "Compare", "Deliver"];
@@ -648,4 +649,7 @@ function toggleLocal(label: string) {
   return { control, label: el("label", "toggle", control, el("span", "", label)) };
 }
 
-void new Studio().init();
+// The Yard app (APP-01) is a lazy chunk: Studio's ordinary views never load it.
+if (isYardUi(location.search)) void import("../yard/app/mount").then(m => m.mountYardApp(document.querySelector<HTMLElement>("#app")!))
+    .catch(error => console.error("Yard app failed to start", error));
+else void new Studio().init();

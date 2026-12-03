@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import type { CameraMode, CameraRig } from "../yard/interact/rig";
+import type { Post } from "../yard/render/post";
 import type { Pack, Point } from "../pack";
 import { designHeightAt } from "../options";
 import { formatHeight, relativeHeightAt } from "../probe";
 import { buildMassing, type MassingLabel, type MassingLayer } from "../yard/scene/massing.ts";
 import {
-  buildObjects, CLICK_DRAG_M, headingToward, objectCentre, rotatePointsAbout, translatePoints,
+  buildObjects, CLICK_DRAG_M, headingToward, markSelected, objectCentre, rotatePointsAbout, translatePoints,
   type LocalObject, type ObjectScene,
 } from "./objects3d.ts";
 import { createInk } from "./drawing.ts";
@@ -291,6 +292,34 @@ export async function renderScene(
   const setControlsEnabled = (on: boolean) => { manual.enabled = on; if (rig) rig.enabled = on; };
   const compass = el("div", "north-indicator", "↑ N");
   container.append(compass);
+  // The post pipeline (GTAO, ink outline: a lazy chunk) arrives after the first frame and is rebuilt when the
+  // renderer, the camera or the pixel ratio changes. Until then, and if it cannot load, the scene draws plain.
+  let postModule: typeof import("../yard/render/post") | null = null;
+  let post: Post | null = null;
+  let postKey: { adapter: RenderAdapter; camera: THREE.Camera; step: number } | null = null;
+  let postBuilds = 0, postRequested = false, adapterGeneration = 0;
+  const dropPost = () => { post?.dispose(); post = null; postKey = null; };
+  const failPost = (error: unknown) => {
+    console.error("post-processing is unavailable; drawing without it", error);
+    dropPost();
+    postModule = null;
+    canvas.dataset.post = "failed";
+  };
+  const ensurePost = () => {
+    if (!postModule) return;
+    // Wait for the camera rig (or its failure) so the pipeline is not built for the throwaway pre-rig camera.
+    if (!canvas.dataset.cameraRig) return;
+    const dpr = dprControl.dpr, step = Math.max(1, Math.round(dpr)); // the ink step is the DPR rounded: a finer DPR step must not rebuild
+    if (postKey && postKey.adapter === adapter && postKey.camera === camera && postKey.step === step) return;
+    dropPost();
+    try {
+      post = postModule.createPost(adapter.renderer, built.scene, camera, tier, { ink: true, dpr });
+    } catch (error) { failPost(error); return; }
+    postKey = { adapter, camera, step };
+    canvas.dataset.post = post.nodes.includes("gtao") ? "gtao+outline" : "outline";
+    canvas.dataset.postCamera = camera.type;
+    canvas.dataset.postBuilds = String(++postBuilds);
+  };
   let lost = false, drawn = 0, sizedW = 0, sizedH = 0, sizedBy: RenderAdapter | null = null;
   let ratioBy: RenderAdapter | null = null, ratioApplied = 0;
   const drawFrame = (_now: number, dt: number) => {
@@ -318,9 +347,22 @@ export async function renderScene(
       rig?.resize(canvas.clientWidth, canvas.clientHeight);
       sizedBy = adapter; sizedW = canvas.clientWidth; sizedH = canvas.clientHeight;
     }
-    adapter.render(built.scene, camera);
+    ensurePost();
+    if (post) {
+      try { post.render(); canvas.dataset.postFrom ??= String(drawn + 1); }
+      catch (error) { failPost(error); adapter.renderer.setRenderTarget(null); adapter.render(built.scene, camera); }
+    } else adapter.render(built.scene, camera);
     perf?.update();
     canvas.dataset.frames = String(++drawn);
+    if (!postRequested) {
+      postRequested = true;
+      void import("../yard/render/post").then(m => {
+        if (disposed) return;
+        if (placed) markSelected(placed.group, objectScene?.selected ?? null, m.SELECTION_LAYER);
+        postModule = m;
+        render();
+      }).catch(error => { if (!disposed) failPost(error); });
+    }
     canvas.dataset.cameraPose = camera.position.toArray().map(n => n.toFixed(2)).join(",");
     if (cameraMode === "plan" && camera instanceof THREE.OrthographicCamera) {
       // Where the terrain box lands on the canvas, for the Plan framing test.
@@ -442,6 +484,8 @@ export async function renderScene(
       if (sunOk) fresh.renderer.shadowMap.enabled = true; // a recovered renderer keeps its shadows
       watch(fresh);
       void perf?.rebind(fresh.renderer);
+      canvas.dataset.postAdapter = String(++adapterGeneration);
+      dropPost(); // the pipeline belongs to the renderer that is gone; the next frame builds a new one
       void stale.dispose({ releaseContext: false });
       lost = false;
       failure.remove();
@@ -633,6 +677,7 @@ export async function renderScene(
       object.geometry.dispose();
       for (const material of Array.isArray(object.material) ? object.material : [object.material]) material.dispose();
     });
+    dropPost();
     void adapter.dispose();
   } };
 }
