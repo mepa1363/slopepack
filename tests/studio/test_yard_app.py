@@ -30,7 +30,7 @@ def test_the_yard_app_mounts_with_six_verbs_a_webgl_canvas_and_the_example_layer
     canvas = page.locator("canvas.yard-viewport-canvas")
     expect(canvas).to_have_attribute("data-backend", "webgl2", timeout=30_000)
     expect(canvas).to_have_attribute("data-ground", "ready")
-    expect(canvas).to_have_attribute("data-layers", "compare,light,paint")
+    expect(canvas).to_have_attribute("data-layers", "compare,light,paint,shape")
     page.wait_for_function(
         "() => Number(document.querySelector('canvas.yard-viewport-canvas').dataset.frames) >= 1"
     )
@@ -44,7 +44,7 @@ def test_pressing_5_opens_the_light_surface_panel(studio):  # noqa: F811
     page.keyboard.press("5")
     expect(page.get_by_role("button", name="Light")).to_have_attribute("aria-pressed", "true")
     expect(page.get_by_role("heading", name="Make it real")).to_be_visible()
-    page.keyboard.press("1")  # Shape has no surface yet: the honest placeholder
+    page.keyboard.press("2")  # Build has no surface yet: the honest placeholder
     expect(page.get_by_text("This part of the yard is not ready yet.")).to_be_visible()
 
 
