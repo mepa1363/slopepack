@@ -69,6 +69,6 @@ def test_the_line_is_in_ink_and_wobbles() -> None:
     ink = np.array(data["ink"]).reshape(h, w) > 127
     final = np.array(data["final"]).reshape(h, w)
     assert np.abs(final[ink].astype(int) - 0x23).mean() < 40, "ink pixels are --ink"
-    # Wobble: the line leaves the straight edge by 1 to 1.5 px in places (not all on it, not all far).
+    # Wobble: the line leaves the straight edge by 1 to 1.5 px in places.
     offset = ink & ~_within(_id_edges(ident), 0.5)
     assert 0.05 < offset.sum() / ink.sum() < 0.8, "wobble moves part of the line off the exact edge"
