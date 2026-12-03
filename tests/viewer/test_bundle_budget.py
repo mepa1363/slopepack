@@ -137,7 +137,9 @@ def test_studio_build_is_inside_its_budgets() -> None:
     pulled = sorted(
         f
         for f in first_frame
-        if Path(f).name.startswith(("three-post", "yard-interact", "instanced-mesh", "raycast"))
+        if Path(f).name.startswith(
+            ("three-post", "three-realistic", "yard-interact", "instanced-mesh", "raycast")
+        )
     )
     assert pulled == [], f"lazy-only chunks are in the first-frame set: {pulled}"
     # The picking module is a dynamic entry and nothing static reaches its chunk or its imports.

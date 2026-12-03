@@ -18,6 +18,8 @@ export default defineConfig({
             // camera-controls, three-mesh-bvh and @three.ez/instanced-mesh get no group on purpose: a group
             // pulled three's core into a statically imported chunk (M2-01); their dynamic imports split them.
             { name: "three-post", test: /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]tsl[\\/]display[\\/]/, priority: 4 },
+            // M9-01: KTX2Loader and its libs, loaded only with the realistic look. Without this group they fall into "three".
+            { name: "three-realistic", test: /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/](loaders[\\/]KTX2Loader|math[\\/]ColorSpaces|libs[\\/](ktx-parse|zstddec)|utils[\\/]WorkerPool)/, priority: 5 },
             { name: "three", test: /node_modules[\\/]three[\\/]build[\\/]three\.(core|module)\.js$/, priority: 3 },
             { name: "three-webgpu", test: /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl)\.js$/, priority: 2 },
             { name: "three", test: /node_modules[\\/]three[\\/]/, priority: 1 },
