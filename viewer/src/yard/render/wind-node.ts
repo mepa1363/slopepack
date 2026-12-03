@@ -8,7 +8,7 @@ export const windUniforms = {
   strength: uniform(WIND_DEFAULT.strength),
 };
 
-const dirLen = Math.hypot(WIND_DEFAULT.dirX, WIND_DEFAULT.dirZ);
+const dirLen = Math.hypot(WIND_DEFAULT.dirX, WIND_DEFAULT.dirZ) || 1;
 const dir = vec2(WIND_DEFAULT.dirX / dirLen, WIND_DEFAULT.dirZ / dirLen);
 
 /** Offset (x, 0, z) to add to a vertex at ground position `base` (world x, y, z); scaled by heightFrac 0..1 so roots stay put. */
@@ -19,3 +19,5 @@ export const windOffset = Fn(([base, heightFrac]: [ReturnType<typeof vec3>, Retu
   const f = s.mul(windUniforms.strength).mul(heightFrac);
   return vec3(f.mul(dir.x), 0, f.mul(dir.y));
 });
+// Known limit: `time` is raw ms in float32; on a mediump GPU the phase loses accuracy after ~17 min awake.
+// If a device shows steppy sway, upload the two phases reduced mod 2*pi instead.

@@ -1,6 +1,7 @@
-// One global wind field (spec §9, M5-05), shared by grass, shrubs and trees so they sway together.
+// One global wind field (spec §8.1, M5-05), shared by grass, shrubs and trees so they sway together.
 // A pure function of position and time: no randomness, so a test can state exact values. wind-node.ts
 // is the same formula in TSL for the GPU; keep the two in step.
+// The GPU copy bakes in WIND_DEFAULT (only `strength` is a uniform): tuning other params here does not move it.
 
 export interface WindParams {
   /** Peak horizontal offset scale, metres at full height factor. 0 = no wind. */

@@ -147,7 +147,15 @@ test("input() restarts the idle window and ambient time counts only drawn frames
   assert.equal(clock.pending, 1);
   clock.tick(16);
   assert.equal(clock.pending, 1);
-  assert.equal(loop.ambientMs, 10_000 + 16 + 16);
+  assert.equal(loop.ambientMs, 10_000 + 16);
+});
+
+test("a frame whose render takes time still advances the wind clock by the frame interval", () => {
+  const clock = new FakeClock();
+  const loop = createLoop(() => { clock.t += 8; }, clock); // each render burns 8 ms of wall time
+  loop.setAmbient(true);
+  for (let i = 0; i < 3; i++) { const t = clock.t; clock.tick(16); clock.t = Math.max(clock.t, t + 16); }
+  assert.ok(loop.ambientMs >= 16 * 3 - 8, `ambientMs ${loop.ambientMs}`);
 });
 
 test("ambient off: a frame never reschedules itself", () => {

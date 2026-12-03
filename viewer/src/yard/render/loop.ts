@@ -31,8 +31,9 @@ function browserClock(): FrameClock {
   };
 }
 
-/** Ambient motion stops requesting frames after this long without input (spec §9, M5-05). */
+/** Ambient motion stops requesting frames after this long without input (spec §8.1, M5-05). */
 export const IDLE_MS = 10_000;
+const MAX_AMBIENT_STEP_MS = 100;
 
 export function createLoop(
   render: (now: number, dt: number) => void,
@@ -48,9 +49,9 @@ export function createLoop(
   let ambientMs = 0;
   const tweens = new Set<(now: number) => boolean>();
 
-  const schedule = (): void => {
+  const schedule = (at: number = clock.now()): void => {
     if (id === null && !disposed) {
-      requestedAt = clock.now();
+      requestedAt = at;
       id = clock.request(frame);
     }
   };
@@ -59,11 +60,16 @@ export function createLoop(
     id = null;
     for (const step of [...tweens]) if (!step(now)) tweens.delete(step);
     // The wait since the frame was asked for, so idle time before a request never counts.
-    render(now, now - Math.max(last, requestedAt));
-    if (ambient) ambientMs += now - Math.max(last, requestedAt);
+    const dt = now - Math.max(last, requestedAt);
+    render(now, dt);
+    // The wind clock moves only while awake (the previous frame was inside the idle window), so a
+    // tween after 10 s idle cannot make plants sway and freeze in a new pose. Clamped so a hidden
+    // tab or an input handler that runs after the frame stamp cannot jump or reverse it.
+    if (ambient && last - lastInput < IDLE_MS) ambientMs += Math.min(Math.max(dt, 0), MAX_AMBIENT_STEP_MS);
     last = now;
     frames++;
-    if (tweens.size > 0 || (ambient && now - lastInput < IDLE_MS)) schedule();
+    // A frame that follows on from this one starts at this frame's stamp, not after its render time.
+    if (tweens.size > 0 || (ambient && now - lastInput < IDLE_MS)) schedule(now);
   }
 
   return {
