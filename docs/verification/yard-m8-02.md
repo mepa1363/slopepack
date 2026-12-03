@@ -1,0 +1,16 @@
+# Yard Designer M8-02: reality view spike (verification)
+
+| Check | Result |
+| --- | --- |
+| Alignment from four surveyed points (synthetic): RMS and sigma reported | **pass**: RMS 0.0100 m, sigma0 0.00707 m, 8 dof |
+| Non-metric splat (scaled 0.8) | refused, `unknown` |
+| Heading not observable | refused, `unknown` |
+| Design document and terrain unchanged after a session | **pass** (frozen document, sha256 before and after) |
+| Reality module has no write path and no WebGPU import | **pass** (`tests/viewer/test_yard_reality.py`) |
+| Studio and the packaged viewer never import the reality view; Studio build contains no Spark | pass |
+| Spark 2 installed and a splat rendered | **not done**: install was denied by the permission classifier |
+| Alignment accuracy on the owner's lot | **`unknown`**: no real splat or survey |
+| Frame time, memory and load time on a phone or laptop | **`unknown`**: nothing was measured on hardware |
+
+See `docs/research/m8-reality-view.md` for the finding, sizes and what the owner must supply, and
+ADR 0029 D17 for the proposed Spark entry (awaiting the owner's OK).
