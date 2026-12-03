@@ -718,9 +718,22 @@ class BakeoffReport(Strict):
 
 
 def bakeoff_report(
-    raw: dict[str, Any], *, device: DeviceClass, headless: bool, real_device: bool
+    raw: dict[str, Any],
+    *,
+    device: DeviceClass,
+    headless: bool,
+    real_device: bool,
+    expect_grass: str | None = None,
 ) -> BakeoffReport:
-    """Turn the page's own numbers into a verdict. Hardware budgets stay `unknown` off real GPUs."""
+    """Turn the page's own numbers into a verdict. Hardware budgets stay `unknown` off real GPUs.
+
+    `expect_grass` is what the run asked for (`--grass`): a page that did not draw it (an old
+    build ignores the option) is refused, never reported as a pass for the wrong scene.
+    """
+    if expect_grass is not None and raw.get("scene", {}).get("grass") != expect_grass:
+        raise ValueError(
+            f"the page did not draw the asked-for grass ({expect_grass!r}); rebuild the viewer"
+        )
     measured = BakeoffMeasured(
         backend=raw["backend"], seconds=raw["seconds"], frames=raw["frames"], fps=raw["fps"],
         frame_ms_p50=raw["frameMsP50"], frame_ms_p95=raw["frameMsP95"],
@@ -847,9 +860,27 @@ def _static_server(
     return server
 
 
-def _bakeoff_url(base: str, renderer: str, seconds: float, blades: int | None) -> str:
+def _bakeoff_url(
+    base: str,
+    renderer: str,
+    seconds: float,
+    blades: int | None,
+    grass: str | None = None,
+    radius_m: float | None = None,
+) -> str:
     url = f"{base}?renderer={renderer}&seconds={seconds:g}"
-    return url if blades is None else f"{url}&blades={blades}"
+    url = url if blades is None else f"{url}&blades={blades}"
+    if grass is None:
+        return url
+    url = f"{url}&grass={grass}"
+    return url if radius_m is None else f"{url}&r={radius_m:g}"
+
+
+def _grass_radius(args: argparse.Namespace) -> float | None:
+    """The grass radius for the device class (8 m phone, 15 m laptop); None without --grass."""
+    if not args.grass:
+        return None
+    return 8.0 if args.device == "phone" else 15.0
 
 
 def measure_bakeoff(args: argparse.Namespace) -> BakeoffReport | None:
@@ -862,6 +893,8 @@ def measure_bakeoff(args: argparse.Namespace) -> BakeoffReport | None:
         args.renderer,
         args.orbit_seconds,
         args.blades,
+        args.grass,
+        _grass_radius(args),
     )
     try:
         with sync_playwright() as pw:
@@ -889,7 +922,11 @@ def measure_bakeoff(args: argparse.Namespace) -> BakeoffReport | None:
         return None
     try:
         return bakeoff_report(
-            state["result"], device="laptop", headless=not args.headed, real_device=True
+            state["result"],
+            device="laptop",
+            headless=not args.headed,
+            real_device=True,
+            expect_grass=args.grass,
         )
     except (KeyError, TypeError, ValueError, ValidationError) as err:
         print(f"measure_perf: the bake-off page sent a bad result: {err}", file=sys.stderr)
@@ -929,6 +966,7 @@ def serve_bakeoff(args: argparse.Namespace) -> int:
             device=args.device,
             headless="HeadlessChrome" in agent,
             real_device=args.real_device,
+            expect_grass=args.grass,
         )
         saved += 1
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
@@ -944,8 +982,9 @@ def serve_bakeoff(args: argparse.Namespace) -> int:
     scheme = "https" if tls else "http"
     base = f"{scheme}://{where}:{server.server_address[1]}/bakeoff.html"
     print("Open on the device under test, one run each:")
-    print(f"  {base}?renderer=webgpu&token={token}")
-    print(f"  {base}?renderer=webgl&token={token}")
+    extra = f"&grass={args.grass}&r={_grass_radius(args):g}" if args.grass else ""
+    print(f"  {base}?renderer=webgpu&token={token}{extra}")
+    print(f"  {base}?renderer=webgl&token={token}{extra}")
     if not tls and args.lan:
         print(
             "Note: over plain http a phone hides WebGPU (it needs a secure context), so the\n"
@@ -986,6 +1025,12 @@ def _parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--blades", type=int, help="Bake-off: grass blades (default 50000), to add load."
+    )
+    p.add_argument(
+        "--grass",
+        choices=["yard"],
+        help="Bake-off: draw the real Yard Designer grass (lawn cells, tier cap) instead of the "
+        "synthetic M0 patch.",
     )
     p.add_argument("--lan", action="store_true", help="With --serve: listen on the local network.")
     p.add_argument("--cert", type=Path, help="With --serve: TLS certificate (WebGPU needs https).")
