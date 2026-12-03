@@ -185,6 +185,8 @@ class OptionSummary(_M):
     soil_to_add_m3: Quantity
     usable_area_m2: Quantity
     checks: CheckCounts
+    wall_length_m: Quantity | None = None  # Compare (spec 7.1); absent in packs made before v8
+    wall_max_height_m: Quantity | None = None
 
 
 class OptionChecks(_M):
