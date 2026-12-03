@@ -400,7 +400,8 @@ export async function renderScene(
   });
   canvas.addEventListener("pointerup", e => {
     if (ink.active && draw) {
-      const done = ink.up(e)!;
+      const done = ink.up(e);
+      if (!done) return; // a second finger lifting: the stroke goes on
       suppressClick = true;
       endInk();
       draw.onStroke(done.points, done.misses);

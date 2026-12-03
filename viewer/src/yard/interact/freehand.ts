@@ -57,7 +57,7 @@ export interface Ink<E> {
   down(e: E): boolean;
   /** Move: extends the stroke (primary pointer only). */
   move(e: E): void;
-  /** Release: takes a last sample and ends the stroke; null when none was under way. */
+  /** Release of the primary pointer: takes a last sample and ends the stroke; null when none was under way. */
   up(e: E): { points: Point[]; misses: number } | null;
   /** Abandon the stroke without reporting it (Escape, tool change). */
   cancel(): void;
@@ -89,7 +89,7 @@ export function createInk<E extends { isPrimary: boolean }>(pick: (e: E) => Poin
       if (stroke && e.isPrimary) sample(e);
     },
     up(e) {
-      if (!stroke) return null;
+      if (!stroke || !e.isPrimary) return null; // a second finger lifting does not end the stroke
       sample(e);
       const done = stroke;
       stroke = null;

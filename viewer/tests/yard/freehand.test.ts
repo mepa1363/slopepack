@@ -78,3 +78,11 @@ test("ink: cancel gives no stroke, and a move or release with no stroke does not
   ink.move(ev(2));
   assert.deepEqual(ink.points, []);
 });
+
+test("ink: a second finger lifting does not end the stroke", () => {
+  const ink = createInk(pick);
+  ink.down(ev(0));
+  assert.equal(ink.up(ev(3, false)), null);
+  assert.equal(ink.active, true);
+  assert.equal(ink.up(ev(1))!.points.length, 2);
+});

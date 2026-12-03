@@ -85,11 +85,14 @@ export const redo = "Redo";
 export const exportForContractor = "Export for a contractor";
 export const wordmark = "slopepack";
 
-// Drawing review (M5-01). The correction sentences themselves come from the engine and are shown as written.
+// Drawing review (M5-01). The engine writes the headline, the corrections and the flags: they are shown as written.
+export const drawReview = "Your drawing";
+export const drawChanges = "What the clean-up did";
+export const drawChoice = "Shape to use";
 export const drawUseCleaned = "Use cleaned shape";
 export const drawKeepStroke = "Keep my stroke";
-export const drawChanges = "What I changed";
-export const drawNoChanges = "Your stroke needed no clean-up.";
-export const drawKeptRaw = "Showing your stroke exactly as drawn.";
-export const drawHintClosed = "A closed shape can be a deck, pergola, fire pit or planting bed. Sizes come from your drawing.";
-export const drawHintOpen = (gap: string): string => `The ends are ${gap} apart, so this stays a line: a fence or a path.`;
+export const drawNoChanges = "The clean-up changed nothing.";
+export const drawKind = (kind: string): string =>
+  ({ deck: "deck", pergola: "pergola", fire_pit: "fire pit", planting: "planting bed", fence: "fence" })[kind] ?? kind.replaceAll("_", " ");
+/** `kinds` is the engine's allowed list, already turned into words by the caller ("deck, pergola or fence"). */
+export const drawCanBe = (kinds: string): string => `This can be a ${kinds}.`;

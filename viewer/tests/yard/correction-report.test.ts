@@ -1,38 +1,42 @@
 // Run with: node --test tests/yard/correction-report.test.ts
+// The reports are the engine's real output (tests/test_yard_drawing_fixture.py keeps the file current).
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { reportModel } from "../../src/yard/hud/correction-report-model.ts";
-import type { DrawReport } from "../../src/yard/interact/freehand.ts";
 import * as copy from "../../src/yard/hud/copy.ts";
-import { length1 } from "../../src/yard/hud/format.ts";
 
-const report: DrawReport = {
-  headline: "Cleaned up a closed shape, 4.0 m by 6.0 m.",
-  closed: true, gap_m: 0.1, kept_raw: false, total_change_m: 0.18,
-  corrections: [{ step: "smooth", words: "Smoothed the wobble (up to 0.12 m).", size_m: 0.12 }, { step: "square", words: "Squared the corners.", size_m: 0.06 }],
-  flags: ["A corner is 4° off square, so I left it."],
-};
+const fixture = JSON.parse(readFileSync(new URL("../../../tests/fixtures/yard/drawing/reports.json", import.meta.url), "utf8"));
 
-test("the engine's words pass through untouched, in order", () => {
-  const m = reportModel(report);
-  assert.equal(m.headline, report.headline);
-  assert.deepEqual(m.changes, ["Smoothed the wobble (up to 0.12 m).", "Squared the corners."]);
-  assert.deepEqual(m.flags, report.flags);
+test("the engine's headline, corrections and flags pass through untouched, in order", () => {
+  const p = fixture.closed_cleaned;
+  const m = reportModel(p);
+  assert.equal(m.headline, "Your sketch is 4.1 m wide. We cleaned the edges.");
+  assert.deepEqual(m.changes, p.report.corrections.map((c: { words: string }) => c.words));
+  assert.equal(m.changes.length, 4);
+  assert.deepEqual(m.flags, p.report.flags);
+  assert.equal(m.noChanges, null);
 });
 
-test("a stroke that needed no correction says so in the house words, not in an empty list", () => {
-  const m = reportModel({ ...report, corrections: [], flags: [] });
-  assert.deepEqual(m.changes, []);
-  assert.equal(m.noChanges, copy.drawNoChanges);
+test("what the shape can become comes from the engine's allowed kinds", () => {
+  assert.equal(reportModel(fixture.closed_cleaned).canBe, "This can be a deck, pergola, fire pit or planting bed.");
+  assert.equal(reportModel(fixture.open_line).canBe, "This can be a fence.");
 });
 
-test("a kept raw stroke says so; a closed shape and an open line get their own hint", () => {
-  assert.equal(reportModel({ ...report, kept_raw: true }).keptRaw, copy.drawKeptRaw);
-  assert.equal(reportModel(report).keptRaw, null);
-  assert.equal(reportModel(report).hint, copy.drawHintClosed);
-  assert.equal(reportModel({ ...report, closed: false }).hint, copy.drawHintOpen(length1(0.1)));
+test("a kept stroke shows the engine's headline and its one correction, and no invented lines", () => {
+  const m = reportModel(fixture.closed_kept_raw);
+  assert.equal(m.headline, "Your sketch is 4.1 m wide. We kept your stroke as you drew it.");
+  assert.deepEqual(m.changes, ["Closed a 0.22 m gap between your start and finish."]);
+  assert.equal(m.noChanges, null);
 });
 
-test("the open-line hint carries the engine's gap, formatted once", () => {
-  assert.equal(copy.drawHintOpen("0.6 m"), "The ends are 0.6 m apart, so this stays a line: a fence or a path.");
+test("the clean-up found nothing to change: said once, in house words", () => {
+  const p = JSON.parse(JSON.stringify(fixture.closed_cleaned));
+  p.report.corrections = [];
+  assert.equal(reportModel(p).noChanges, copy.drawNoChanges);
+});
+
+test("an unknown kind still reads as words", () => {
+  const p = { report: fixture.open_line.report, allowed_kinds: ["play_area", "bench"] };
+  assert.equal(reportModel(p).canBe, "This can be a play area or bench.");
 });
