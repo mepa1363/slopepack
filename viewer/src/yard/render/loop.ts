@@ -12,6 +12,8 @@ export interface FrameLoop {
   invalidate(): void;
   /** Run `step(now)` every frame until it returns false. Returns a canceller. */
   tween(step: (now: number) => boolean): () => void;
+  /** Draw `n` more frames, then idle (TRAA converges over several frames after the last change). */
+  settle(n: number): void;
   /** Keep drawing every frame for ambient motion (wind) until IDLE_MS passes with no `input()`. */
   setAmbient(on: boolean): void;
   /** The user did something (pointer, wheel, key). Restarts the idle window; wakes ambient motion. */
@@ -48,6 +50,7 @@ export function createLoop(
   let lastInput = last;
   let ambientMs = 0;
   const tweens = new Set<(now: number) => boolean>();
+  let settling = 0;
 
   const schedule = (at: number = clock.now()): void => {
     if (id === null && !disposed) {
@@ -69,11 +72,17 @@ export function createLoop(
     last = now;
     frames++;
     // A frame that follows on from this one starts at this frame's stamp, not after its render time.
-    if (tweens.size > 0 || (ambient && now - lastInput < IDLE_MS)) schedule(now);
+    if (settling > 0) settling--;
+    if (tweens.size > 0 || settling > 0 || (ambient && now - lastInput < IDLE_MS)) schedule(now);
   }
 
   return {
     invalidate: schedule,
+    settle(n) {
+      if (n <= 0) return;
+      settling = Math.max(settling, n);
+      schedule();
+    },
     setAmbient(on) {
       ambient = on;
       if (on) {

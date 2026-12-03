@@ -528,6 +528,28 @@
       "source_id": "WoodFloor041",
       "source_url": "https://ambientcg.com/view?id=WoodFloor041",
       "placeholder": true
+    },
+    {
+      "path": "yard/sky/1k/sky.ktx2",
+      "sha256": "3e24858a06cde3825af55c5645d94b2e28794b3eb361e3280b4333eb483cfd94",
+      "bytes": 456,
+      "res": "1k",
+      "kind": "hdri",
+      "licence": "CC0-1.0",
+      "source_id": "kloofendal_48d_partly_cloudy_puresky",
+      "source_url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+      "placeholder": true
+    },
+    {
+      "path": "yard/sky/2k/sky.ktx2",
+      "sha256": "3e24858a06cde3825af55c5645d94b2e28794b3eb361e3280b4333eb483cfd94",
+      "bytes": 456,
+      "res": "2k",
+      "kind": "hdri",
+      "licence": "CC0-1.0",
+      "source_id": "kloofendal_48d_partly_cloudy_puresky",
+      "source_url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+      "placeholder": true
     }
   ]
 }

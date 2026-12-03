@@ -1,13 +1,15 @@
-// Post (spec §8.2, M2-06): GTAO at half resolution, a selection outline, and SMAA. The `low` tier
-// keeps only the outline. SMAA is imported lazily so it stays out of the first-frame chunk.
+// Post (spec §8.2, M2-06, M9-02): GTAO at half resolution, a selection outline, and SMAA. The `low` tier
+// keeps only the outline. SMAA, and in the realistic look TRAA and SSR, are imported lazily so they stay
+// out of the first-frame chunk. `nodes` is post-plan.ts's list for the look and tier.
 //
 // The outline is a mask pass (selected objects only, on SELECTION_LAYER, drawn flat white) dilated
 // by exactly OUTLINE_PX with a disc kernel, minus the object itself. dilate.ts is its CPU reference.
 import * as THREE from "three";
 import { MeshBasicNodeMaterial, RenderPipeline, type WebGPURenderer } from "three/webgpu";
-import { builtinAOContext, float, mrt, normalView, pass, screenSize, screenUV, vec2, vec3, vec4 } from "three/tsl";
+import { builtinAOContext, colorToDirection, directionToColor, float, metalness, mrt, normalView, output, pass, roughness, screenSize, screenUV, vec2, vec3, vec4, velocity } from "three/tsl";
 import { ao } from "three/examples/jsm/tsl/display/GTAONode.js";
 import { TIERS, type Tier } from "./tiers";
+import { DEFAULT_LOOK, TRAA_SETTLE_FRAMES, postNodes, type Look, type PostNode } from "./post-plan";
 
 export const SELECTION_LAYER = 1;
 export const OUTLINE_PX = 2;
@@ -20,10 +22,17 @@ export interface Post {
   /** Debug and test views of the intermediate passes. */
   setView(view: PostView): void;
   enableSmaa(): Promise<void>;
+  /** The realistic look's TRAA (and SSR on the high tier), imported lazily. A no-op in the stylized look and on the low tier. Call before the first render. */
+  enableRealistic(): Promise<void>;
+  /** The node list this pipeline is built from (post-plan.ts). */
+  readonly nodes: PostNode[];
+  /** Frames to draw after the last change so TRAA converges; 0 without TRAA. */
+  settleFrames(): number;
   dispose(): void;
 }
 
-export function createPost(renderer: WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, tier: Tier): Post {
+export function createPost(renderer: WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, tier: Tier, look: Look = DEFAULT_LOOK): Post {
+  const nodes = postNodes(look, tier);
   const settings = TIERS[tier];
   const pipeline = new RenderPipeline(renderer);
 
@@ -85,14 +94,51 @@ export function createPost(renderer: WebGPURenderer, scene: THREE.Scene, camera:
     outline: vec4(ring, ring, ring, 1),
   };
   let finalOutput: unknown = views.final;
+  let realistic = false;
+  const reflective: (THREE.Material & { mrtNode?: unknown })[] = []; // materials given an SSR metalness output; undone on dispose
   pipeline.outputNode = finalOutput as never;
   const disposables: { dispose?: () => void }[] = [scenePass, maskPass, maskMaterial, ...preDisposables];
 
   return {
     render() { pipeline.render(); },
     setView(view) { pipeline.outputNode = (view === "final" ? finalOutput : views[view]) as never; pipeline.needsUpdate = true; },
+    nodes,
+    settleFrames: () => (realistic ? TRAA_SETTLE_FRAMES : 0),
+    async enableRealistic() {
+      if (look !== "realistic" || tier === "low" || realistic) return;
+      const withSsr = nodes.includes("ssr");
+      const [{ traa }, ssrModule] = await Promise.all([
+        import("three/examples/jsm/tsl/display/TRAANode.js"),
+        withSsr ? import("three/examples/jsm/tsl/display/SSRNode.js") : null,
+      ]);
+      // One scene pass writes colour and velocity (TRAA), plus normal, metalness and roughness for SSR.
+      // Only materials that set `mrtNode` metalness (pavers) reflect; the rest write their own metalness, 0.
+      if (withSsr) scene.traverse(o => {
+        const m = o instanceof THREE.Mesh && !Array.isArray(o.material) ? (o.material as THREE.Material & { mrtNode?: unknown }) : null;
+        if (m?.userData.ssr && !reflective.includes(m)) { m.mrtNode = mrt({ metalness: float(1) }); m.needsUpdate = true; reflective.push(m); }
+      });
+      scenePass.setMRT(mrt(withSsr
+        ? { output, velocity, normal: directionToColor(normalView), metalness, roughness }
+        : { output, velocity }));
+      let beauty: unknown = scenePass.getTextureNode();
+      if (ssrModule) {
+        const reflections = ssrModule.ssr(
+          scenePass.getTextureNode(), scenePass.getTextureNode("depth"), colorToDirection(scenePass.getTextureNode("normal")),
+          { metalnessNode: scenePass.getTextureNode("metalness").r, roughnessNode: scenePass.getTextureNode("roughness").r, camera: camera as never },
+        );
+        disposables.push(reflections as never);
+        beauty = (beauty as { add(n: unknown): unknown }).add(reflections);
+      }
+      const resolved = traa(beauty as never, scenePass.getTextureNode("depth"), scenePass.getTextureNode("velocity"), camera as never);
+      disposables.push(resolved as never);
+      views.final = composite(resolved);
+      finalOutput = views.final;
+      pipeline.outputNode = finalOutput as never;
+      pipeline.needsUpdate = true;
+      realistic = true;
+    },
     async enableSmaa() {
-      if (tier === "low") return; // low tier: no SMAA
+      if (tier === "low" || look === "realistic") return; // low tier: no SMAA; TRAA replaces it in the realistic look
       const { smaa } = await import("three/examples/jsm/tsl/display/SMAANode.js");
       const node = smaa(views.final as never);
       disposables.push(node as never);
@@ -100,6 +146,10 @@ export function createPost(renderer: WebGPURenderer, scene: THREE.Scene, camera:
       pipeline.outputNode = node as never;
       pipeline.needsUpdate = true;
     },
-    dispose() { for (const d of disposables) d.dispose?.(); pipeline.dispose(); },
+    dispose() {
+      for (const m of reflective) { m.mrtNode = undefined; m.needsUpdate = true; }
+      for (const d of disposables) d.dispose?.();
+      pipeline.dispose();
+    },
   };
 }

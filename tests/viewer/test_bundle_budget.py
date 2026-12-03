@@ -138,10 +138,15 @@ def test_studio_build_is_inside_its_budgets() -> None:
         f
         for f in first_frame
         if Path(f).name.startswith(
-            ("three-post", "three-realistic", "yard-interact", "instanced-mesh", "raycast")
+            ("three-post", "yard-interact", "instanced-mesh", "raycast")
         )
     )
     assert pulled == [], f"lazy-only chunks are in the first-frame set: {pulled}"
+    # M9-01/M9-02: the KTX2 loader (realistic textures and sky) is lazy; no first-frame chunk may contain it.
+    in_first_frame = [f for f in sorted(first_frame) if "THREE.KTX2Loader" in (STUDIO / f).read_text()]
+    assert in_first_frame == [], f"the KTX2 loader is in the first-frame set: {in_first_frame}"
+    for entry in ("src/yard/render/materials/realistic.ts", "src/yard/render/sky.ts"):
+        assert manifest[entry].get("isDynamicEntry"), f"{entry} must be a dynamic entry"
     # The picking module is a dynamic entry and nothing static reaches its chunk or its imports.
     raycast = manifest.get("src/yard/interact/raycast.ts")
     if raycast is not None:

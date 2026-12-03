@@ -70,7 +70,9 @@ test("switching back restores the very same stylized material and background, su
 test("a failed load leaves the stylized look in place and says why", async () => {
   const r = rig();
   const failing = createLook({ scene: r.scene, invalidate() {}, loadMaterials: async () => { throw new Error("no ktx2"); }, loadSky: async () => { throw new Error("unused"); } });
-  await assert.rejects(failing.set("realistic"), /no ktx2/);
+  let message = "";
+  await failing.set("realistic").catch((e: Error) => { message = e.message; });
+  assert.match(message, /no ktx2/);
   assert.equal(failing.current, "stylized");
   assert.equal(r.mesh.material, r.stylized);
 });

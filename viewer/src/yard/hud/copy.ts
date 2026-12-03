@@ -111,3 +111,8 @@ export const optionDeleted = (letter: string): string => `Option ${letter} delet
 export const optionUndoDelete = "Undo";
 export const optionCopyName = (name: string): string => Array.from(`${name} copy`).slice(0, 256).join("");
 export const optionNeedsName = "An option needs a name.";
+// Look toggle (M9-02): Stylized is the default; the realistic look is an owner choice
+export const lookRealistic = "Realistic look";
+export const lookGroupLabel = "Look";
+export const lookLoading = "Loading the realistic look…";
+export const lookFailed = "The realistic look did not load. Staying with the stylized look.";

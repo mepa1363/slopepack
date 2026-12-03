@@ -10,13 +10,13 @@ test("stylized is the default look", () => {
 
 test("the low tier has neither TRAA nor SSR, in either look", () => {
   for (const look of ["stylized", "realistic"] as const) {
-    assert.deepEqual(postNodes(look, "low"), ["scene", "mask", "outline"], look);
+    assert.deepEqual(postNodes(look, "low"), ["scene", "mask", "outline"]);
   }
 });
 
 test("stylized medium and high keep GTAO and SMAA", () => {
   for (const tier of ["medium", "high"] as const) {
-    assert.deepEqual(postNodes("stylized", tier), ["scene", "gtao", "mask", "outline", "smaa"], tier);
+    assert.deepEqual(postNodes("stylized", tier), ["scene", "gtao", "mask", "outline", "smaa"]);
   }
 });
 
