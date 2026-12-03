@@ -21,7 +21,17 @@ type Slot = "A" | "B" | "C";
 /** The option being edited: the app's `active` when it has one, else A. */
 export function activeOption(store: Store): Slot {
   const a = (store.state as unknown as { active?: Slot }).active;
-  return a ?? "A";
+  if (a) return a;
+  const first = (["A", "B", "C"] as const).find((k) => Object.hasOwn(store.state.doc.options, k));
+  return first ?? "A";
+}
+/** A design with no option yet gets option A, so the first placement works. Returns the slot to use. */
+export function ensureOption(store: Store, mint: () => string, at: string): Slot {
+  const slot = activeOption(store);
+  if (!Object.hasOwn(store.state.doc.options, slot)) {
+    store.dispatch({ op: "set_option", op_id: mint(), origin: "hand", at, action: "create", slot, name: `Option ${slot}` });
+  }
+  return slot;
 }
 
 export function createBuildController(deps: BuildDeps) {
@@ -60,7 +70,8 @@ export function createBuildController(deps: BuildDeps) {
     place(): string {
       if (!ghost || !moved) throw new Error("Move the pointer over the yard before placing.");
       const id = mint();
-      const op = ghost.commit({ option: activeOption(store), at: today(), id, opId: mint() });
+      const option = ensureOption(store, mint, today());
+      const op = ghost.commit({ option, at: today(), id, opId: mint() });
       store.dispatch(op);
       store.select([id]);
       return id;

@@ -22,12 +22,24 @@ export function defaultDensity(spread: number): number {
   return 1 / (spread * spread);
 }
 
+/** The option being edited: the app's `active` when it has one, else the first that exists, else A. */
+export function activeOption(store: Store): Slot {
+  const a = (store.state as unknown as { active?: Slot }).active;
+  return a ?? ((["A", "B", "C"] as const).find((k) => Object.hasOwn(store.state.doc.options, k)) ?? "A");
+}
+
 export function createPlantController(deps: PlantDeps) {
   const { store, mint, today } = deps;
   let species: string | null = null;
   let mode: PlantMode = "single";
   const meta = () => ({ origin: "hand", at: today() });
-  const option = (): Slot => ((store.state as unknown as { active?: Slot }).active ?? "A");
+  const option = (): Slot => {
+    const a = activeOption(store);
+    if (!Object.hasOwn(store.state.doc.options, a)) {
+      store.dispatch({ op: "set_option", op_id: mint(), origin: "hand", at: today(), action: "create", slot: a, name: `Option ${a}` });
+    }
+    return a;
+  };
   const need = (): string => {
     if (!species) throw new Error("Pick a plant first.");
     return species;

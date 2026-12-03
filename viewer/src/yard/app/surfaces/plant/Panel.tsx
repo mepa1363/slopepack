@@ -89,7 +89,7 @@ export function Panel(props: { ctx: AppContext }) {
   });
 
   return (
-    <div class="yard-plant-panel">
+    <div class="yard-plant-panel" style={{ "max-width": "26rem", "max-height": "calc(100vh - 8rem)", "overflow-y": "auto" }}>
       <Catalogue verb="plant" picked={species() && armed() ? `plant:${species()}` : null} onPick={onPick} />
       <Show when={!species()}><p class="hint">{copy.plantPickPrompt}</p></Show>
       <div role="group" aria-label={copy.plantModeLabel} class="yard-plant-modes">

@@ -36,7 +36,7 @@ export function Panel(props: { ctx: AppContext }) {
   const cancel = (): void => { session.ctl.cancel(); setPicked(null); store.disarm(); };
 
   return (
-    <div class="yard-build-panel">
+    <div class="yard-build-panel" style={{ "max-width": "26rem", "max-height": "calc(100vh - 8rem)", "overflow-y": "auto" }}>
       <Catalogue verb="build" picked={ghostOn() ? picked() : null} onPick={onPick} />
       <Show when={ghostOn()} fallback={<p class="hint">{copy.buildPickPrompt}</p>}>
         <div class="yard-ghost-bar">

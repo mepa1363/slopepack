@@ -32,6 +32,24 @@ function tweenLoop(host: SceneHost): FrameLoop {
   } as unknown as FrameLoop;
 }
 
+/** The WebGPU renderer draws no `LineLoop`: close each one into a `Line` (the Studio builders use loops for outlines). */
+function closeLoops(root: THREE.Object3D): void {
+  const loops: THREE.LineLoop[] = [];
+  root.traverse((o) => { if ((o as THREE.LineLoop).isLineLoop) loops.push(o as THREE.LineLoop); });
+  for (const loop of loops) {
+    const pos = loop.geometry.getAttribute("position");
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i < pos.count; i++) pts.push(new THREE.Vector3().fromBufferAttribute(pos, i));
+    if (pts.length > 0) pts.push(pts[0].clone());
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), loop.material);
+    line.position.copy(loop.position); line.quaternion.copy(loop.quaternion); line.scale.copy(loop.scale);
+    line.userData = loop.userData;
+    loop.geometry.dispose();
+    loop.parent?.add(line);
+    loop.parent?.remove(loop);
+  }
+}
+
 /** Remove everything in `g` and free its geometry and materials. */
 const own = <T extends THREE.Object3D>(o: T): T => { o.userData.ownGeometry = true; return o; };
 function clear(g: THREE.Object3D, shared = false): void {
@@ -80,6 +98,7 @@ export function buildLayer(host: SceneHost, ctx: AppContext): () => void {
     const supported = new Set(["deck", "pergola", "fire_pit", "planting", "fence"]);
     const local = toLocalObjects(doc.objects.filter((o) => supported.has(o.kind)), ground.origin, slot);
     const built = buildObjects(local, (x, y) => ground.height(x, y), { selected: null, floors: {} });
+    closeLoops(built.group);
     cancelPop?.(); cancelPop = null;
     clear(objects);
     objects.add(built.group);
@@ -111,7 +130,7 @@ export function buildLayer(host: SceneHost, ctx: AppContext): () => void {
     const ring = session.ctl.ghostFootprint();
     if (ring) {
       const pts = ring.map((p) => { const [x, y] = toLocal(ground, p); return toThree(x, y, ground.height(x, y) + 0.1); });
-      overlay.add(own(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), ghostMat)));
+      overlay.add(own(new THREE.Line(new THREE.BufferGeometry().setFromPoints([...pts, pts[0]]), ghostMat))); // Line, not LineLoop: the WebGPU renderer has no LineLoop
     }
     const id = ctx.store.state.selection[0];
     if (id && ctx.store.state.doc.objects.some((o) => o.id === id && o.option === activeOption(ctx.store))) {
@@ -123,7 +142,7 @@ export function buildLayer(host: SceneHost, ctx: AppContext): () => void {
             const px = x + h.radius * Math.cos(a), py = y + h.radius * Math.sin(a);
             return toThree(px, py, ground.height(px, py) + 0.1);
           });
-          overlay.add(own(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), ringMat)));
+          overlay.add(own(new THREE.Line(new THREE.BufferGeometry().setFromPoints([...pts, pts[0]]), ringMat)));
         } else {
           const m = new THREE.Mesh(dot, handleMat);
           m.position.copy(toThree(x, y, ground.height(x, y) + 0.35));

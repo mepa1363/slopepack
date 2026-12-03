@@ -7,6 +7,7 @@ import { getMaterial } from "../../../render/materials/stylized.ts";
 import { createPlantLayer, type PlantLayer } from "../../../render/vegetation.ts";
 import { animateGrowIn, prefersReducedMotion } from "../../../render/juice.ts";
 import type { FrameLoop } from "../../../render/loop.ts";
+import { activeOption } from "./controller.ts";
 import { plantSession } from "./session.ts";
 import { toLocal } from "./ground.ts";
 
@@ -39,7 +40,7 @@ export function plantLayer(host: SceneHost, ctx: AppContext): () => void {
     },
   } as unknown as FrameLoop;
 
-  const option = (): string => ((ctx.store.state as unknown as { active?: string }).active ?? "A");
+  const option = (): string => activeOption(ctx.store);
   const mine = () => ctx.store.state.doc.plants.filter((p) => p.option === option());
   const keyOf = (plants: ReturnType<typeof mine>): string => plants.map((p) => `${p.id}:${p.species}:${p.geometry_projected.coordinates.join(",")}`).join("|");
 

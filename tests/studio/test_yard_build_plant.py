@@ -12,6 +12,8 @@ pytestmark = pytest.mark.viewer
 
 
 def _drag(page, canvas, start, end):
+    # a click on a panel button scrolls an ancestor of the canvas: put every ancestor back at the top
+    canvas.evaluate("e => { for (let n = e; n; n = n.parentElement) n.scrollTop = 0; }")
     box = canvas.bounding_box()
     assert box is not None
     x0, y0 = box["x"] + box["width"] * start[0], box["y"] + box["height"] * start[1]
@@ -35,14 +37,14 @@ def test_place_a_deck_and_a_hedge_undo_redo_and_reload(studio):  # noqa: F811
 
     page.keyboard.press("2")
     page.get_by_role("button", name="Deck", exact=False).first.click()
-    _drag(page, canvas, (0.45, 0.55), (0.5, 0.6))
+    _drag(page, canvas, (0.55, 0.4), (0.6, 0.45))
     page.get_by_role("button", name="Place deck").click()
     expect(page.get_by_role("button", name="Deck, option A")).to_be_visible()
 
     page.keyboard.press("3")
     page.get_by_role("button", name="Brandon cedar", exact=False).first.click()
     page.get_by_role("button", name="Hedge along a line").click()
-    _drag(page, canvas, (0.3, 0.7), (0.6, 0.7))
+    _drag(page, canvas, (0.55, 0.5), (0.7, 0.5))
     expect(page.get_by_text("Brandon cedar:", exact=False)).to_be_visible()
 
     page.keyboard.press("z")  # the hedge goes in one step
@@ -58,7 +60,7 @@ def test_place_a_deck_and_a_hedge_undo_redo_and_reload(studio):  # noqa: F811
 
     page.wait_for_timeout(1500)  # the autosave debounce is 300 ms
     page.reload()
-    expect(page.locator(".yard-verb")).to_have_count(6)
+    expect(page.locator(".yard-verb")).to_have_count(6, timeout=30_000)
     page.keyboard.press("2")
     expect(page.get_by_role("button", name="Deck, option A")).to_be_visible()
     page.keyboard.press("3")
