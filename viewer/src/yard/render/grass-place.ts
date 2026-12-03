@@ -50,10 +50,11 @@ function hash01(a: number, b: number, c: number): number {
 }
 
 function* diskCells(ci: number, cj: number, radiusM: number): Generator<[number, number]> {
-  const R = Math.round((2 * radiusM) / CELL_M);
+  const R = Math.round((2 * radiusM) / CELL_M); // radius in half cells
   const R2 = R * R;
-  for (let dj = -R; dj < R; dj++)
-    for (let di = -R; di < R; di++)
+  const reach = Math.ceil(R / 2); // cells; the cell test below is in half cells
+  for (let dj = -reach; dj < reach; dj++)
+    for (let di = -reach; di < reach; di++)
       if ((2 * di + 1) ** 2 + (2 * dj + 1) ** 2 <= R2) yield [ci + di, cj + dj];
 }
 
@@ -74,7 +75,7 @@ export function placeBlades(o: PlaceOptions): BladeSet {
       const h = o.groundAt(le, ln);
       if (!Number.isFinite(h)) { dropped++; continue; }
       base[count * 3] = le; base[count * 3 + 1] = h; base[count * 3 + 2] = -ln;
-      seed[count] = hash01(i, j, 1000 + m);
+      seed[count] = hash01(i, j, 0x40000000 + m);
       count++;
     }
     lawnCells++;

@@ -36,10 +36,10 @@ export function createGrass(capacity: number, view: GrassView = "final"): Grass 
   const b = attribute("base", "vec3"), s = attribute("seed", "float");
   const hf = positionGeometry.y.div(BLADE.height); // 0 at the root, 1 at the tip
   const angle = s.mul(Math.PI * 2);
-  const length = s.mul(7.31).fract().mul(0.6).add(0.7); // 0.7..1.3 of the nominal length is capped below by the lean bound
+  const length = s.mul(7.31).fract().mul(0.3).add(0.7); // 0.7..1.0 of the nominal blade height
   const lean = s.mul(3.7).fract().mul(0.6).add(0.4).mul(BLADE.leanMax).mul(hf).mul(hf);
   const c = cos(angle), sn = sin(angle);
-  const local = vec3(positionGeometry.x.mul(c).sub(lean.mul(sn)), positionGeometry.y.mul(length.min(1)), positionGeometry.x.mul(sn).add(lean.mul(c)));
+  const local = vec3(positionGeometry.x.mul(c).sub(lean.mul(sn)), positionGeometry.y.mul(length), positionGeometry.x.mul(sn).add(lean.mul(c)));
   material.positionNode = b.add(local).add(windOffset(b, hf.mul(hf)));
   const dark = new THREE.Color(getSpec("lawn_steep", "stylized").base).multiplyScalar(0.7);
   const light = new THREE.Color(getSpec("lawn_level", "stylized").base);
