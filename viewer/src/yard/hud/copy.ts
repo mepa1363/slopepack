@@ -84,3 +84,7 @@ export const undo = "Undo";
 export const redo = "Redo";
 export const exportForContractor = "Export for a contractor";
 export const wordmark = "slopepack";
+
+// Height exaggeration (UI guide §3.4): the corner tag while it is on, and the view-menu control.
+export const heightsTag = (factor: number): string | null => (factor === 1 ? null : `heights × ${factor}`);
+export const exaggerationLabel = "Make slopes easier to see";
