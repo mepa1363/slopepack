@@ -172,3 +172,43 @@ def test_the_sun_time_changes_the_sun_and_the_ground_pick_reads_the_terrain(stud
     assert (
         abs(float(picked.get_attribute("data-h"))) < 50
     )  # metres above the pack origin: the lot's ground
+
+
+def test_journey_open_orbit_sun_edit_undo_redo_reload(studio):  # noqa: F811
+    """The whole loop of the spec's first acceptance journey, on forced WebGL 2."""
+    page, server, _tmp = studio
+    errors = _open_yard(page, server)
+    canvas = _canvas(page)
+    page.get_by_role("button", name="Start from nothing").click()
+    # orbit
+    before = canvas.get_attribute("data-camera-pose")
+    box = canvas.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x - 120, y + 30, steps=8)
+    page.mouse.up()
+    page.wait_for_function(
+        "(was) => document.querySelector('canvas.yard-viewport-canvas').dataset.cameraPose !== was",
+        arg=before,
+    )
+    # sun
+    page.keyboard.press("5")
+    page.get_by_label("Time of day").fill("600")
+    expect(canvas).to_have_attribute("data-sun-altitude", re.compile(r"^-?\d+\.\d$"))
+    # edit, undo, redo
+    page.get_by_role("button", name="New option").click()
+    page.get_by_role("button", name="New option").click()
+    _tabs(page, ["AOption A", "BOption B"])
+    page.keyboard.press("z")
+    _tabs(page, ["AOption A"])
+    page.keyboard.press("Shift+Z")
+    _tabs(page, ["AOption A", "BOption B"])
+    _saved(page)
+    # reload: the same options, the same active tab, no errors
+    page.reload()
+    expect(page.locator(".yard-verb")).to_have_count(6, timeout=30_000)
+    _tabs(page, ["AOption A", "BOption B"])
+    page.keyboard.press("z")  # the reloaded history is the server's: undo still works
+    _tabs(page, ["AOption A"])
+    assert errors == []
