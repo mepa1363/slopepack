@@ -85,6 +85,21 @@ export const redo = "Redo";
 export const exportForContractor = "Export for a contractor";
 export const wordmark = "slopepack";
 
+// Precise panel (M4-05, UI guide §5.13)
+export const preciseTitle = "Precise";
+export const preciseEngineNotKnown = "the engine has not answered yet";
+export const preciseLabelSource = "Source";
+export const preciseLabelMethod = "Method";
+export const preciseLabelDate = "Date";
+export const preciseLabelStatus = "Status";
+export const preciseLabelSigma = "Height uncertainty";
+export const preciseApply = "Apply";
+export const handleRotate = "Turn it";
+export const handleResize = "Stretch this side";
+export const handleHeight = "Raise or lower it";
+
+
+
 // History scrubber (M6-05, UI guide §5.14)
 export const historyLabel = "History";
 export const historyDot = (n: number, who: string, applied: boolean): string => `Change ${n}, ${who}${applied ? "" : ", undone"}`;
