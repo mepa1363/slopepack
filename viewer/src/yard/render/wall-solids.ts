@@ -33,10 +33,15 @@ export class WallSolids {
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute("position", new THREE.BufferAttribute(res.mesh.positions, 3));
       geometry.setIndex(new THREE.BufferAttribute(res.mesh.indices, 1));
-      geometry.computeVertexNormals();
-      p.resolve({ info: res.info, geometry });
+      const flat = geometry.toNonIndexed(); // corners are shared by 3 faces: split them so each face keeps its own normal
+      flat.computeVertexNormals();
+      geometry.dispose();
+      p.resolve({ info: res.info, geometry: flat });
     };
-    w.onerror = (e) => this.rejectAll(new Error(`solids worker failed: ${e.message}`));
+    w.onerror = (e) => {
+      this.rejectAll(new Error(`solids worker failed: ${e.message}`));
+      this.dispose(); // a dead worker never answers: the next request starts a fresh one
+    };
     w.onmessageerror = () => this.rejectAll(new Error("solids worker reply could not be decoded"));
     this.worker = w;
     return w;
@@ -51,12 +56,17 @@ export class WallSolids {
     return new Promise((resolve, reject) => {
       const id = this.next++;
       this.pending.set(id, { resolve, reject });
-      this.start().postMessage({ v: SOLIDS_PROTOCOL_VERSION, id, op: "wall", length, thickness, height });
+      try {
+        this.start().postMessage({ v: SOLIDS_PROTOCOL_VERSION, id, op: "wall", length, thickness, height });
+      } catch (e) {
+        this.pending.delete(id);
+        reject(e instanceof Error ? e : new Error(String(e)));
+      }
     });
   }
 
   dispose(): void {
-    this.rejectAll(new Error("disposed"));
+    this.rejectAll(new Error("solids worker stopped"));
     this.worker?.terminate();
     this.worker = null;
   }

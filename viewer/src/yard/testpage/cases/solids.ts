@@ -10,7 +10,7 @@ export function run({ canvas, adapter }: CaseContext): CaseResult {
   const sun = new THREE.DirectionalLight(0xffffff, 1);
   sun.position.set(3, 4, 5);
   scene.add(sun, new THREE.AmbientLight(0xffffff, 0.5));
-  const preview = new THREE.Mesh(new THREE.BoxGeometry(5, 1, 0.2), new THREE.MeshBasicMaterial({ color: 0xaaaaff, transparent: true, opacity: 0.5 }));
+  const preview = new THREE.Mesh(new THREE.BoxGeometry(5, 1, 0.2).translate(2.5, 0.5, 0.1), new THREE.MeshBasicMaterial({ color: 0xaaaaff, transparent: true, opacity: 0.5 }));
   preview.name = "preview";
   scene.add(preview);
   const camera = new THREE.PerspectiveCamera(40, canvas.width / canvas.height, 0.1, 50);
@@ -29,7 +29,7 @@ export function run({ canvas, adapter }: CaseContext): CaseResult {
     scene.remove(preview);
     scene.add(mesh);
     adapter.render(scene, camera);
-    Object.assign(out, { phase: "solid", started: solids.started, info: solid.info });
+    Object.assign(out, { phase: "solid", started: solids.started, info: solid.info, meshes: scene.children.filter((c) => c.name).map((c) => c.name) });
   };
   return { phase: "preview", started: solids.started, meshes: scene.children.filter((c) => c.name).map((c) => c.name) };
 }

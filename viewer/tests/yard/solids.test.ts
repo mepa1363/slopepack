@@ -61,4 +61,7 @@ test("the solids handler answers with a coded error, never a throw", async () =>
   const ok = await handleSolids({ v: SOLIDS_PROTOCOL_VERSION, id: 9, op: "wall", length: 5, thickness: 0.2, height: 1 });
   assert.equal(ok.res.ok, true);
   assert.equal(ok.transfer.length, 2, "both mesh buffers are transferred, not copied");
+  const clone = structuredClone(ok.res, { transfer: ok.transfer }) as typeof ok.res & { mesh: { positions: Float32Array } };
+  assert.equal((ok.res as { mesh: { positions: Float32Array } }).mesh.positions.byteLength, 0, "the sender's buffer is detached");
+  assert.ok(clone.mesh.positions.byteLength > 0);
 });

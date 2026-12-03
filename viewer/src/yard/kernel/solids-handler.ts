@@ -36,6 +36,9 @@ export async function handleSolids(req: SolidsRequest): Promise<{ res: SolidsRes
       };
     }
     if (req.op === "steps") {
+      const s = req.steps;
+      if (!s || ![s.riser_m, s.tread_m, s.width_m].every((v) => Number.isFinite(v) && v > 0) || !Number.isInteger(s.risers) || s.risers < 2)
+        return fail(id, "bad_request", "steps need 2+ whole risers and sizes above 0");
       const info = await stepsSolid(req.steps);
       return { res: { v: SOLIDS_PROTOCOL_VERSION, id, ok: true, info, mesh: null }, transfer: [] };
     }
@@ -48,6 +51,11 @@ export async function handleSolids(req: SolidsRequest): Promise<{ res: SolidsRes
 export function bindSolids(port: PortLike): void {
   port.onmessage = async (e) => {
     const { res, transfer } = await handleSolids(e.data as SolidsRequest);
-    port.postMessage(res, transfer);
+    try {
+      port.postMessage(res, transfer);
+    } catch (err) {
+      const id = typeof res.id === "number" ? res.id : -1;
+      port.postMessage(fail(id, "internal", err instanceof Error ? err.message : String(err)).res); // e.g. a DataCloneError
+    }
   };
 }
