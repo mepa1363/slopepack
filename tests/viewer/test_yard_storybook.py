@@ -21,15 +21,15 @@ def test_two_renders_of_a_still_camera_are_identical() -> None:
     assert data["digPx"] > 2000 and data["identical"] is True
 
 
-def test_studio_lambert_objects_are_banded_after_the_upgrade_pass() -> None:
-    """M2-11d: a Lambert sphere (massing, objects) shows 3 bands, not a smooth gradient."""
+def test_studio_lambert_objects_are_banded_under_studios_own_lights() -> None:
+    """A Lambert sphere (massing, objects) under sun plus hemisphere fill shows 3 bands."""
     data = run_case("banded", query="what=sphere")
     assert data["distinctColours"] == 3, data["colours"]
 
 
 def test_the_gpu_terrain_is_banded() -> None:
-    """Ground and a lit object over it: at most 3 shades each (the terrain colour is uniform)."""
-    data = run_case("banded", query="what=terrain")
-    assert 2 <= data["distinctColours"] <= 6, data[
-        "colours"
-    ]  # terrain: <= 3 bands, sphere: <= 3 bands
+    """Curved ground under Studio's lights: at most 3 shades; the same ground smooth: many."""
+    banded = run_case("banded", query="what=terrain")
+    smooth = run_case("banded", query="what=terrain&lambert=1")
+    assert 2 <= banded["distinctColours"] <= 3, banded["colours"]
+    assert smooth["distinctColours"] > 12, smooth["colours"]

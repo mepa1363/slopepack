@@ -109,6 +109,7 @@ export function buildGpuTerrain(t: Terrain, capPerSide: number): GpuTerrain {
   const ov = textureLoad(overlay, ivec2(attribute("texel", "vec2").add(0.5))) // fragment stage: the varying is interpolated, round it;
   material.colorNode = vec3(float(1).sub(ov.a));
   material.emissiveNode = ov.rgb.mul(ov.a);
+  material.userData.lit = true;
   const mesh = new THREE.Mesh(geometry, material);
   mesh.raycast = () => {}; // the undisplaced grid is flat: picking uses the CPU mirror
   mesh.name = "terrain";
