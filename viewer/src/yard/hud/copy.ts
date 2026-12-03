@@ -233,3 +233,14 @@ export const measureDistanceMethod = "Straight line between the two points you p
 export const measureReadoutFailed = "The measurement readout could not load.";
 export const measureRiseMethod = "Point B minus point A, bilinear on the full-resolution ground; uncertainty is the root sum of the two ends";
 export const measureSlopeMethod = "Rise divided by the straight horizontal distance; uncertainty from the rise";
+// Yard app (APP-01)
+export const appNoProject = "Open a project in Studio first, then come back to the yard.";
+export const appVerbComingSoon = "This part of the yard is not ready yet.";
+export const appSiteNotReady = "Build this project's site model in Studio first, then come back to the yard.";
+export const appLoadFailed = "The design could not be loaded.";
+export const lightPanelPlaceholder = "Light settings arrive here.";
+
+// Yard app ground (APP-03)
+export const probeArm = "Pick a spot on the ground";
+export const probeLabel = "Picked ground";
+export const probeNone = "Nothing picked yet.";

@@ -3,7 +3,7 @@ import solid from "@solidjs/vite-plugin";
 import { realisticAssets } from "./vite.realistic.mjs";
 
 export default defineConfig({
-  plugins: [solid(), realisticAssets()], // M9-02: Studio loads the realistic look lazily, so it emits the transcoder beside its chunks
+  plugins: [solid(), realisticAssets()], // APP-01: solid() compiles the lazy Yard app's .tsx; // M9-02: Studio loads the realistic look lazily, so it emits the transcoder beside its chunks
   build: {
     outDir: "studio-dist",
     target: "es2022",
