@@ -7,9 +7,8 @@ only after the owner approves the download. Output is deterministic.
 
     python scripts/assets/placeholders.py [assets_dir]
 
-It rewrites assets/manifest.json whole, in the M4-06 schema (version 1, category `textures`).
-Run the model build (viewer/scripts/assets/build.mjs) into a different `--out`, or merge its
-records, rather than letting it overwrite the texture records.
+It writes the `textures` records of assets/manifest.json (M4-06 schema, version 1). The model build
+(viewer/scripts/assets/build.mjs) keeps those records when it rewrites the manifest.
 """
 
 from __future__ import annotations
