@@ -1,8 +1,10 @@
 """M4-06: the asset manifest is honest: CC0 only, every file present with its sha256 and bytes."""
 
+import base64
 import hashlib
 import json
 import shutil
+import struct
 import subprocess
 from pathlib import Path
 
@@ -46,8 +48,14 @@ def check_manifest(manifest: Path, root: Path) -> list[str]:
             )
         if a.get("source_url") and not str(a["source_url"]).startswith("https://"):
             problems.append(f"{name}: source_url must be https")
-        path = root / a.get("path", "")
-        if not a.get("path") or not path.is_file():
+        rel = str(a.get("path", ""))
+        path = (root / rel).resolve()
+        if not rel or not path.is_relative_to(root.resolve()) or ".." in Path(rel).parts:
+            problems.append(f"{name}: path {rel!r} leaves the assets folder")
+            continue
+        if not rel.startswith(f"{a.get('category')}/") or name != str(Path(rel).with_suffix("")):
+            problems.append(f"{name}: id and path must be <category>/<name>")
+        if not path.is_file():
             problems.append(f"{name}: file {a.get('path')!r} is missing")
             continue
         data = path.read_bytes()
@@ -55,6 +63,12 @@ def check_manifest(manifest: Path, root: Path) -> list[str]:
             problems.append(f"{name}: sha256 does not match the file")
         if len(data) != a.get("bytes"):
             problems.append(f"{name}: bytes does not match the file")
+    listed = {str(a.get("path")) for a in doc["assets"]}
+    for f in root.rglob("*"):
+        rel = f.relative_to(root)
+        if f.is_file() and rel.parts[0] != "src" and str(rel) != "manifest.json":
+            if str(rel) not in listed:
+                problems.append(f"{rel}: file is not in the manifest (no licence record)")
     return problems
 
 
@@ -137,3 +151,64 @@ def test_the_real_manifest_is_clean() -> None:
     manifest = ROOT / "assets/manifest.json"
     assert manifest.is_file()
     assert check_manifest(manifest, ROOT / "assets") == []
+
+
+def _manifest(out: Path) -> dict:
+    return json.loads((out / "manifest.json").read_text())
+
+
+def _write(out: Path, doc: dict) -> list[str]:
+    (out / "manifest.json").write_text(json.dumps(doc))
+    return check_manifest(out / "manifest.json", out)
+
+
+def test_a_path_outside_the_assets_folder_fails(tmp_path: Path) -> None:
+    out = _build(tmp_path)
+    doc = _manifest(out)
+    outside = tmp_path / "outside.glb"
+    outside.write_bytes(b"x")
+    doc["assets"][0]["path"] = "../outside.glb"
+    doc["assets"][0]["sha256"] = hashlib.sha256(b"x").hexdigest()
+    doc["assets"][0]["bytes"] = 1
+    assert any("leaves the assets folder" in p for p in _write(out, doc))
+
+
+def test_a_file_missing_from_the_manifest_fails(tmp_path: Path) -> None:
+    out = _build(tmp_path)
+    (out / "props" / "stray.glb").write_bytes(b"x")
+    assert any("not in the manifest" in p for p in check_manifest(out / "manifest.json", out))
+
+
+def test_duplicate_ids_and_http_urls_fail(tmp_path: Path) -> None:
+    out = _build(tmp_path)
+    doc = _manifest(out)
+    doc["assets"].append(dict(doc["assets"][0]))
+    doc["assets"][0]["source_url"] = "http://x.test/a"
+    problems = _write(out, doc)
+    assert any("duplicate id" in p for p in problems) and any("https" in p for p in problems)
+
+
+def test_a_glb_source_gets_its_triangle_count(tmp_path: Path) -> None:
+    """The GLB branch is the one real output uses: one chunk of JSON, one of binary."""
+    gltf = json.loads((FIXTURE / "src/props/triangle.gltf").read_text())
+    blob = base64.b64decode(gltf["buffers"][0]["uri"].split(",", 1)[1])
+    del gltf["buffers"][0]["uri"]
+    js = json.dumps(gltf).encode()
+    js += b" " * (-len(js) % 4)
+    blob += b"\0" * (-len(blob) % 4)
+    total = 12 + 8 + len(js) + 8 + len(blob)
+    glb = struct.pack("<4sII", b"glTF", 2, total)
+    glb += struct.pack("<II", len(js), 0x4E4F534A) + js
+    glb += struct.pack("<II", len(blob), 0x004E4942) + blob
+    src = tmp_path / "src/props"
+    src.mkdir(parents=True)
+    (src / "t.glb").write_bytes(glb)
+    shutil.copy(FIXTURE / "src/props/triangle.gltf.meta.json", src / "t.glb.meta.json")
+    out = tmp_path / "o"
+    subprocess.run(
+        ["node", str(BUILD), "--no-optimize", "--src", str(tmp_path / "src"), "--out", str(out)],
+        check=True,
+        capture_output=True,
+    )
+    assert _manifest(out)["assets"][0]["triangles"] == 1
+    assert check_manifest(out / "manifest.json", out) == []

@@ -44,3 +44,20 @@ test("a failed fetch rejects and is retried on the next open", async () => {
 test("an unknown manifest version is refused", async () => {
   await assert.rejects(loadManifest(fake({ version: 2, assets: [] }).fn), /unsupported/);
 });
+
+test("the default fetch is shared, so the production path fetches once", async () => {
+  const calls: string[] = [];
+  const g = globalThis as unknown as { fetch: FetchLike };
+  const real = g.fetch;
+  g.fetch = async (url) => {
+    calls.push(url);
+    return { ok: true, status: 200, json: async () => MANIFEST };
+  };
+  try {
+    await loadCategory("props");
+    await loadCategory("plants");
+  } finally {
+    g.fetch = real;
+  }
+  assert.equal(calls.length, 1);
+});

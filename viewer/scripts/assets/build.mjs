@@ -19,6 +19,7 @@ const src = resolve(arg("--src", join(here, "../../../assets/src")));
 const out = resolve(arg("--out", join(here, "../../../assets")));
 const size = arg("--size", "1024");
 const optimize = !flag("--no-optimize");
+if (!optimize && !process.argv.includes("--out")) { console.error("assets: --no-optimize needs an explicit --out, so it cannot overwrite the real manifest"); process.exit(1); }
 const CATEGORIES = ["props", "plants", "sounds", "textures", "fonts"];
 const TIERS = ["low", "medium", "high"];
 
@@ -68,15 +69,18 @@ if (optimize) {
 }
 
 const assets = [];
+const ids = new Set();
 for (const file of walk(src)) {
   const metaPath = `${file}.meta.json`;
   if (!existsSync(metaPath)) fail(`${relative(src, file)} has no ${basename(metaPath)} sidecar: a licence is required`);
   const meta = JSON.parse(readFileSync(metaPath, "utf8"));
   if (!meta.licence) fail(`${relative(src, file)}: the sidecar has no licence`);
-  if (!meta.source_url) fail(`${relative(src, file)}: the sidecar has no source_url`);
+  if (!String(meta.source_url ?? "").startsWith("https://")) fail(`${relative(src, file)}: the sidecar needs an https source_url`);
   if (!CATEGORIES.includes(meta.category)) fail(`${relative(src, file)}: category must be one of ${CATEGORIES.join(", ")}`);
   if (!TIERS.includes(meta.tier)) fail(`${relative(src, file)}: tier must be one of ${TIERS.join(", ")}`);
   const stem = basename(file, extname(file));
+  if (ids.has(`${meta.category}/${stem}`)) fail(`${relative(src, file)}: duplicate id ${meta.category}/${stem}`);
+  ids.add(`${meta.category}/${stem}`);
   const ext = optimize ? ".glb" : extname(file);
   const rel = `${meta.category}/${stem}${ext}`;
   const dest = join(out, rel);

@@ -28,6 +28,7 @@ export type FetchLike = (url: string) => Promise<{ ok: boolean; status: number; 
 /** Where the built manifest and models are served from (ADR 0029, M4 notes). */
 export const ASSET_BASE = "yard-assets/";
 
+const defaultFetch: FetchLike = (u) => fetch(u);
 const cache = new Map<FetchLike, Promise<AssetManifest>>();
 
 function parse(raw: unknown): AssetManifest {
@@ -37,7 +38,7 @@ function parse(raw: unknown): AssetManifest {
 }
 
 /** Fetch the manifest once per fetch function; a failed fetch is not cached, so a later open retries. */
-export function loadManifest(fetchFn: FetchLike = (u) => fetch(u)): Promise<AssetManifest> {
+export function loadManifest(fetchFn: FetchLike = defaultFetch): Promise<AssetManifest> {
   let p = cache.get(fetchFn);
   if (!p) {
     p = fetchFn(`${ASSET_BASE}manifest.json`)
