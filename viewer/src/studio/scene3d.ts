@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import type { CameraMode, CameraRig } from "../yard/interact/rig";
 import type { Pack, Point } from "../pack";
 import { designHeightAt } from "../options";
 import { formatHeight, relativeHeightAt } from "../probe";
@@ -231,7 +231,10 @@ export async function renderScene(
     refitSun();
     // Keep the user's framing: only heights change, so scale the camera's and the target's height.
     const k = factor / before;
-    if (k !== 1) { camera.position.y *= k; controls.target.y *= k; controls.update(); }
+    if (k !== 1) {
+      if (rig && cameraMode === "orbit") { const q = rig.pose(); q[1]! *= k; q[4]! *= k; void rig.setPose(q); }
+      else if (!rig) { camera.position.y *= k; manual.target.y *= k; }
+    }
     render();
   };
   exaggerationSelect.addEventListener("change", () => setExaggerationFactor(Number(exaggerationSelect.value)));
@@ -249,8 +252,14 @@ export async function renderScene(
     if (stats) stats.textContent = `tier ${tier} · dpr ${dprControl.dpr} · ${adapter.backend}`;
   };
   container.append(labelLayer, noteList);
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
-  const controls = new OrbitControls(camera, canvas);
+  // The camera is a plain perspective camera until the rig (camera-controls, a lazy chunk, ADR 0029 D16)
+  // arrives about one frame later and takes over; then `camera` is whichever the mode needs.
+  let camera: THREE.PerspectiveCamera | THREE.OrthographicCamera = new THREE.PerspectiveCamera(42, 1, 0.1, 5000);
+  const manual = { target: new THREE.Vector3(), enabled: true };
+  let rig: CameraRig | null = null;
+  let cameraMode: CameraMode = "orbit";
+  canvas.dataset.camera = "orbit";
+  const setControlsEnabled = (on: boolean) => { manual.enabled = on; if (rig) rig.enabled = on; };
   const compass = el("div", "north-indicator", "↑ N");
   container.append(compass);
   let lost = false, drawn = 0, sizedW = 0, sizedH = 0, sizedBy: RenderAdapter | null = null;
@@ -265,16 +274,29 @@ export async function renderScene(
     }
     describe();
     if (!canvas.clientWidth || !canvas.clientHeight) return;
-    camera.aspect = canvas.clientWidth / canvas.clientHeight;
-    camera.updateProjectionMatrix();
+    if (rig) {
+      if (rig.update(dt / 1000)) render(); // still settling: another frame
+      camera = rig.camera;
+    }
+    if (camera instanceof THREE.PerspectiveCamera) {
+      camera.aspect = canvas.clientWidth / canvas.clientHeight;
+      camera.updateProjectionMatrix();
+    }
     // Resizing rebuilds the GPU targets, so only when the size or the adapter changed.
     if (sizedBy !== adapter || sizedW !== canvas.clientWidth || sizedH !== canvas.clientHeight) {
       adapter.setSize(canvas.clientWidth, canvas.clientHeight);
+      rig?.resize(canvas.clientWidth, canvas.clientHeight);
       sizedBy = adapter; sizedW = canvas.clientWidth; sizedH = canvas.clientHeight;
     }
     adapter.render(built.scene, camera);
     perf?.update();
     canvas.dataset.frames = String(++drawn);
+    canvas.dataset.cameraPose = camera.position.toArray().map(n => n.toFixed(2)).join(",");
+    if (cameraMode === "plan" && camera instanceof THREE.OrthographicCamera) {
+      // Where the terrain box lands on the canvas, for the Plan framing test.
+      canvas.dataset.planCorners = JSON.stringify([[box.minX, box.minZ], [box.maxX, box.minZ], [box.maxX, box.maxZ], [box.minX, box.maxZ]]
+        .map(([x, z]) => { const p = new THREE.Vector3(x, 0, z).project(camera); return [(p.x + 1) / 2 * canvas.clientWidth, (1 - p.y) / 2 * canvas.clientHeight]; }));
+    }
     const centre = built.center.clone().applyMatrix4(world.matrixWorld);
     const a = centre.clone().project(camera);
     const b = centre.clone().add(new THREE.Vector3(0, 0, -10)).project(camera);
@@ -291,25 +313,73 @@ export async function renderScene(
   const loop = createLoop(drawFrame);
   const render = () => loop.invalidate();
   applyInitialSun();
-  const position = (north: boolean) => {
+  const orbitPose = (north: boolean): number[] => {
     const centre = built.center.clone().applyMatrix4(world.matrixWorld);
-    controls.target.copy(centre);
-    camera.position.copy(centre).addScaledVector(
-      new THREE.Vector3(north ? 0 : -0.7, 0.95, 1.15).normalize(), built.radius * 2.92);
-    controls.update();
+    const eye = centre.clone().addScaledVector(new THREE.Vector3(north ? 0 : -0.7, 0.95, 1.15).normalize(), built.radius * 2.92);
+    return [...eye.toArray(), ...centre.toArray()];
+  };
+  const position = (north: boolean) => {
+    const pose = orbitPose(north);
+    if (rig) { if (cameraMode !== "orbit") switchCamera("orbit", false); void rig.setPose(pose); }
+    else { camera.position.set(pose[0]!, pose[1]!, pose[2]!); manual.target.set(pose[3]!, pose[4]!, pose[5]!); camera.lookAt(manual.target); }
     render();
   };
   position(false);
   if (rememberedExaggeration !== 1) setExaggerationFactor(rememberedExaggeration); // drawn before the saved camera returns
-  if (savedCamera?.length === 6) {
-    camera.position.set(savedCamera[0], savedCamera[1], savedCamera[2]);
-    controls.target.set(savedCamera[3], savedCamera[4], savedCamera[5]);
-    controls.update();
-  }
-  controls.addEventListener("change", () => {
-    onCamera?.([...camera.position.toArray(), ...controls.target.toArray()]);
+  const initialPose = savedCamera?.length === 6 ? savedCamera : orbitPose(false);
+  if (!rig) { camera.position.set(initialPose[0]!, initialPose[1]!, initialPose[2]!); manual.target.set(initialPose[3]!, initialPose[4]!, initialPose[5]!); camera.lookAt(manual.target); }
+  // Terrain bounds as the camera box (x east, z = -north): the Plan frame and the Walk start.
+  const t = site.terrain;
+  const box = { minX: t.x0, maxX: t.x0 + (t.width - 1) * t.cell, minZ: -t.y0, maxZ: -(t.y0 - (t.height - 1) * t.cell) };
+  canvas.dataset.planBox = JSON.stringify(box);
+  const drawnGround = (x: number, z: number): number => relativeHeightAt(site.terrain, x, -z) * exaggeration;
+  const settle = (mode: CameraMode) => {
+    canvas.dataset.cameraSettled = "false";
+    window.setTimeout(() => {
+      if (disposed) return;
+      canvas.dataset.cameraSettled = "true";
+      if (mode === "walk") {
+        const g = drawnGround(camera.position.x, camera.position.z);
+        canvas.dataset.eyeAboveGround = ((camera.position.y - g) / exaggeration).toFixed(3);
+      }
+      render();
+    }, 500);
+  };
+  const switchCamera = (mode: CameraMode, animate = true) => {
+    if (!rig) return;
+    cameraMode = mode;
+    canvas.dataset.camera = mode;
+    for (const b of cameraButtons) b.setAttribute("aria-pressed", String(b.dataset.mode === mode));
+    void rig.setMode(mode, animate).then(() => { camera = rig!.camera; render(); });
+    settle(mode);
     render();
-  });
+  };
+  const cameraButtons: HTMLButtonElement[] = [];
+  const cameraGroup = el("div", "camera-switch");
+  cameraGroup.setAttribute("role", "group");
+  cameraGroup.setAttribute("aria-label", copy.cameraSwitchLabel);
+  for (const [mode, label] of [["orbit", copy.cameraOrbit], ["plan", copy.cameraPlan], ["walk", copy.cameraWalk]] as const) {
+    const b = el("button", "", label) as HTMLButtonElement;
+    b.type = "button";
+    b.dataset.mode = mode;
+    b.setAttribute("aria-pressed", String(mode === "orbit"));
+    b.addEventListener("click", () => switchCamera(mode));
+    cameraButtons.push(b);
+    cameraGroup.append(b);
+  }
+  container.append(cameraGroup);
+  void import("../yard/interact/rig").then(m => {
+    if (disposed) return;
+    rig = new m.CameraRig({ canvas, box, groundAt: drawnGround, onChange: () => {
+      render();
+      if (rig && cameraMode === "orbit") onCamera?.(rig.pose()); // the rig reports once while it is being built
+    } });
+    rig.enabled = manual.enabled;
+    void rig.setPose(initialPose.slice(0, 6));
+    camera = rig.camera;
+    canvas.dataset.cameraRig = "ready";
+    render();
+  }).catch(error => { console.error("camera controls are unavailable", error); canvas.dataset.cameraRig = "failed"; });
   const observer = new ResizeObserver(render);
   observer.observe(container);
   const placeMarker = (p: Point) => {
@@ -433,7 +503,7 @@ export async function renderScene(
       Boolean(d.object!.ring));
     render();
   };
-  const endDrag = () => { drag = null; controls.enabled = true; clearGhost(); render(); };
+  const endDrag = () => { drag = null; setControlsEnabled(true); clearGhost(); render(); };
   canvas.addEventListener("pointerdown", e => {
     down = [e.clientX, e.clientY];
     suppressClick = false;
@@ -441,7 +511,7 @@ export async function renderScene(
     if (draw?.active) {
       if (ink || !e.isPrimary) return; // a second finger (a pinch) must not restart the stroke
       ink = { points: [], misses: 0 };
-      controls.enabled = false;
+      setControlsEnabled(false);
       canvas.setPointerCapture(e.pointerId);
       sample(e);
       return;
@@ -457,9 +527,9 @@ export async function renderScene(
           offset: [p[0] - objectCentre(object)[0], p[1] - objectCentre(object)[1]] };
       }
     }
-    if (drag) { controls.enabled = false; canvas.setPointerCapture(e.pointerId); }
+    if (drag) { setControlsEnabled(false); canvas.setPointerCapture(e.pointerId); }
   });
-  const endInk = () => { ink = null; controls.enabled = true; clearGhost(); render(); };
+  const endInk = () => { ink = null; setControlsEnabled(true); clearGhost(); render(); };
   canvas.addEventListener("pointermove", e => {
     if (ink) { if (e.isPrimary) sample(e); return; }
     if (!drag) return;
@@ -508,6 +578,7 @@ export async function renderScene(
   return { exaggeration: () => exaggeration, setExaggeration: setExaggerationFactor, fit: () => position(false), north: () => position(true), dispose: () => {
     disposed = true;
     timeBar?.dispose();
+    cameraGroup.remove();
     exaggerationBox.remove();
     heightsTagEl.remove();
     gpuTerrain.dispose(); // the cached ground mirror belongs to the terrain, not to this scene
@@ -523,7 +594,7 @@ export async function renderScene(
     canvas.remove();
     loop.dispose();
     observer.disconnect();
-    controls.dispose();
+    rig?.dispose();
     built.scene.traverse(object => {
       if (object instanceof Sprite) { (object.material as THREE.Material).dispose(); return; } // its geometry is shared
       if (!(object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points)) return;

@@ -1,6 +1,5 @@
-// Orbit / Plan / Walk cameras on camera-controls (spec §8.5). Import this module lazily, if the
-// owner accepts ADR 0029 D16 (still proposed)
-// (`await import("./rig.ts")`): camera-controls stays out of the first-frame chunk (ADR 0029 D16).
+// Orbit / Plan / Walk cameras on camera-controls (spec §8.5). Import this module lazily
+// (`await import("./rig.ts")`): camera-controls stays out of the first-frame chunk (ADR 0029 D16, accepted).
 import * as THREE from "three";
 import CameraControls from "camera-controls";
 import { MAX_POLAR, MIN_POLAR, orbitStart, planCamera, planFrame, TRANSITION_MS, walkEye, type Box2 } from "./frames.ts";
@@ -49,6 +48,8 @@ export class CameraRig {
     this.controls.minPolarAngle = MIN_POLAR;
     this.controls.maxPolarAngle = MAX_POLAR;
     this.controls.addEventListener("update", () => o.onChange?.());
+    // Input arrived: an on-demand loop must draw a frame (and call update) to apply it.
+    for (const type of ["controlstart", "control", "controlend"] as const) this.controls.addEventListener(type, () => o.onChange?.());
     addEventListener("keydown", this.kd);
     addEventListener("keyup", this.ku);
     addEventListener("blur", this.clearKeys);
@@ -94,7 +95,7 @@ export class CameraRig {
       swap(ortho);
       this.controls.minPolarAngle = this.controls.maxPolarAngle = 0; // straight down, no tilt
       this.controls.azimuthRotateSpeed = this.controls.polarRotateSpeed = 0; // Plan pans and zooms only
-      await this.controls.setLookAt(cx, 200, cz - 1e-3, cx, 0, cz, false);
+      await this.controls.setLookAt(cx, 200, cz + 1e-3, cx, 0, cz, false); // a hair south of the target: the screen's up is north
     } else {
       swap(this.perspective);
       this.controls.minPolarAngle = 0;
@@ -138,6 +139,21 @@ export class CameraRig {
   press(key: string | null): void { if (key && this.mode === "walk") this.keys.add(key); else this.keys.clear(); }
 
   polar(): number { return this.controls.polarAngle; }
+
+  /** Pointer and touch input on or off (a drag on an object must not also orbit). */
+  get enabled(): boolean { return this.controls.enabled; }
+  set enabled(on: boolean) { this.controls.enabled = on; }
+
+  /** Orbit pose as [x, y, z, targetX, targetY, targetZ] (three.js axes), for saving and restoring. */
+  pose(): number[] {
+    const t = this.controls.getTarget(new THREE.Vector3());
+    return [...this.camera.position.toArray(), ...t.toArray()];
+  }
+
+  setPose(pose: number[], animate = false): Promise<void> {
+    if (pose.length !== 6) throw new Error("a camera pose has six numbers");
+    return this.controls.setLookAt(pose[0]!, pose[1]!, pose[2]!, pose[3]!, pose[4]!, pose[5]!, animate);
+  }
 
   dispose(): void {
     removeEventListener("keydown", this.kd);
