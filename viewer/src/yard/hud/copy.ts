@@ -84,3 +84,7 @@ export const undo = "Undo";
 export const redo = "Redo";
 export const exportForContractor = "Export for a contractor";
 export const wordmark = "slopepack";
+
+// Photo overlay (M7-03, ADR 0026): the design drawn over the homeowner photo is an illustration
+export const photoIllustrative = "Illustrative";
+export const photoNoMatch = "The photo does not match the model well enough to draw the design over it.";

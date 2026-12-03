@@ -24,7 +24,7 @@ from slopepack import objects as design_objects
 from slopepack.options import OptionsError
 from slopepack.pack_structures import MAX_EAVE_M, MIN_EAVE_M
 from slopepack.sources import llm
-from slopepack.studio import capture, chat, delivery, design, engine, options_edit
+from slopepack.studio import capture, chat, delivery, design, engine, options_edit, photos
 from slopepack.studio import drawing as studio_drawing
 from slopepack.studio import objects as studio_objects
 from slopepack.studio.core import (
@@ -231,6 +231,25 @@ class DrawnObjectRequest(DrawingPreviewRequest):
     kind: design_objects.Kind
 
 
+Height = Annotated[float, Field(ge=-1000, le=10_000)]
+
+
+class PosePair(Request):
+    """An image point (pixels, in the displayed photo) and the model point it shows (EPSG:2955,
+    CGVD2013 height)."""
+
+    u: Annotated[float, Field(ge=0, le=100_000)]
+    v: Annotated[float, Field(ge=0, le=100_000)]
+    point: tuple[Easting, Northing, Height]
+
+
+class PhotoPoseRequest(Request):
+    """Match a stored photo to the model and draw this option over it."""
+
+    option: design.Slot
+    pairs: list[PosePair] = Field(max_length=50)
+
+
 class DeliveryRequest(RevisionRequest):
     options: list[design.Slot] = Field(default_factory=list, max_length=3)
     formats: list[delivery.Format] = Field(min_length=1, max_length=4)
@@ -408,6 +427,23 @@ class Handler(BaseHTTPRequestHandler):
             name = self.headers.get("X-Studio-File-Name", "")
             size = self._size(capture.MAX_UPLOAD)
             self._json(capture.store_upload(lot, role, name, size, self.rfile), HTTPStatus.CREATED)
+        elif tail == "/photos" and method == "POST":
+            if self.headers.get_content_type() != "image/jpeg":
+                raise StudioError("content_type", "Send an image/jpeg request.", status=400)
+            size = self._size(photos.MAX_PHOTO)
+            if size == 0:
+                raise StudioError("size", "The photo is empty.", status=400)
+            self._json(photos.store_photo(lot, self.rfile.read(size)), HTTPStatus.CREATED)
+        elif method == "GET" and (
+            match := re.fullmatch(rf"/photos/({photos.PHOTO_ID})\.jpg", tail)
+        ):
+            self._file(photos.photo_path(lot, match[1]))
+        elif method == "POST" and (
+            match := re.fullmatch(rf"/photos/({photos.PHOTO_ID})/pose", tail)
+        ):
+            req = self._body(PhotoPoseRequest)
+            pairs = [p.model_dump() for p in req.pairs]
+            self._json(photos.pose(lot, match[1], req.option, pairs))
         elif tail == "/surfaces/mask" and method == "GET":
             self._json(capture.surface_mask(lot))
         elif tail == "/surfaces" and method == "GET":
