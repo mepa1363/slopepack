@@ -5,6 +5,7 @@ import * as copy from "../../../hud/copy.ts";
 import type { AppContext, Tool } from "../../surface.ts";
 import type { Store } from "../../store.ts";
 import { brushOp, mintId, today } from "./brush.ts";
+import { groundOf, pickPoint } from "./ground.ts";
 import { sessionOf } from "./session.ts";
 import { activeOption, createPreviewClient, PreviewError } from "./preview.ts";
 
@@ -52,10 +53,11 @@ function makeTool(id: string, onStroke: (points: [number, number][], misses: num
     id,
     down(e, ctx) {
       const session = sessionOf(ctx.store);
-      const ground = session.ground;
+      const ground = groundOf(ctx);
+      session.ground = ground;
       if (!ground) { session.message = copy.paintNoGround; session.notify(); return false; }
       current = session;
-      ink = createInk<PointerEvent>((ev) => ground.pick(ev));
+      ink = createInk<PointerEvent>((ev) => pickPoint(ground, ev));
       session.review = null; session.message = null;
       return ink.down(e);
     },

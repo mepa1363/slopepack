@@ -38,8 +38,8 @@ export function drawPaint(doc: Doc, ground: PaintGround, host: SceneHost, tier: 
     const lawn = (i: number, j: number): boolean => cells.get(`${i},${j}`) === 0; // class 0 is lawn
     if (paint.classes.includes("lawn")) {
       const cap = TIERS[tier].grassBlades;
-      // The disk stands around what the camera looks at, not under the eye.
-      const cam = ground.target ?? ground.camera.position;
+      // The disk is placed under the camera for now; the app core does not publish the orbit target yet.
+      const cam = ground.camera.position;
       const centreE = ground.origin.e + cam.x, centreN = ground.origin.n - cam.z;
       const set = placeBlades({
         lawnAt: lawn, centreE, centreN, radiusM: grassRadiusM(phone), cap,
