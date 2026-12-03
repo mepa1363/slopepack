@@ -86,6 +86,15 @@ export const redo = "Redo";
 export const exportForContractor = "Export for a contractor";
 export const wordmark = "slopepack";
 
+// Sun hours and plant fit (M4-10). The hours are a model of the sun with crowns drawn opaque, so they are `inferred`.
+export const sunHoursTitle = "Hours of direct sun";
+export const sunHoursMethod = "Estimated from the sun's path on the chosen day in 15-minute steps. The ground, the house and the tree crowns block the sun; crowns are treated as solid, so leafy trees cast a little less shade than shown. Where the sun's path leaves the mapped area, we show a range.";
+export const sunFitPass = (hours: string, need: string): string => `About ${hours} of sun a day here, which suits a plant that wants ${need}. This is an estimate, not a guarantee.`;
+export const sunFitWarning = (hours: string, need: string): string => `About ${hours} of sun a day here, which does not suit a plant that wants ${need}. This is an estimate, not a guarantee.`;
+export const sunFitUnknown = "Not known: the sun at this spot is not certain enough to say.";
+export const sunNeedFull = "full sun";
+export const sunNeedPart = "part sun";
+export const sunNeedShade = "shade";
 // Photo overlay (M7-03, ADR 0026): the design drawn over the homeowner photo is an illustration
 export const photoIllustrative = "Illustrative";
 export const photoNoMatch = "The photo does not match the model well enough to draw the design over it.";
