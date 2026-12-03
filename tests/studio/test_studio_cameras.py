@@ -54,7 +54,7 @@ def _expected_corners(box, width, height, margin=0.05):
 
 def test_the_switch_offers_three_cameras_and_orbit_is_the_default(studio):  # noqa: F811
     page, _server, _tmp = studio
-    canvas = _ready(page)
+    _ready(page)
     group = page.get_by_role("group", name="Camera")
     for name in ("Look around", "From above", "Walk"):
         expect(group.get_by_role("button", name=name)).to_be_visible()
