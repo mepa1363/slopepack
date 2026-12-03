@@ -78,18 +78,17 @@ def test_the_time_bar_moves_the_sun_and_a_winter_dawn_has_none(studio, monkeypat
     assert all(u.startswith(server.origin) for u in requests)
 
 
-def test_the_look_toggle_is_stylized_by_default_and_never_breaks_the_page(studio):  # noqa: F811
+def test_the_look_toggle_is_stylized_by_default_and_switches_to_realistic(studio):  # noqa: F811
     page, server, _tmp = studio
     errors, _requests = _open_light(page, server)
     box = page.get_by_label("Realistic look")
     expect(box).not_to_be_checked()
     box.click()  # not check(): the failed load puts the box back at once
-    # The viewport offers no renderer yet, so the realistic assets cannot load.
-    # The page says so and stays stylized.
+    # The viewport publishes its renderer, so the realistic assets load (lazy) and the box stays on.
+    expect(box).to_be_checked(timeout=60_000)
     expect(
         page.get_by_text("The realistic look did not load. Staying with the stylized look.")
-    ).to_be_visible(timeout=30_000)
-    expect(box).not_to_be_checked()
+    ).to_have_count(0)
     assert errors == []
 
 
