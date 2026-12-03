@@ -1,6 +1,6 @@
 # M8-02: splat "reality view" spike (finding)
 
-Status: spike, partly built. Spark itself is **not installed** in this branch (see "What did not work").
+Status: spike. Spark 2.4.0 is installed and the backend renders a synthetic splat; nothing is measured on real hardware or a real splat.
 Everything that does not need Spark is built and tested. No real splat, scan or survey exists in this
 repository, so every accuracy figure below comes from synthetic data and is labelled so.
 
@@ -55,11 +55,11 @@ as the mesh transform (translation and heading, one placement path), so the spla
 
 - Spark 2.4.0, MIT licence, peer `three >=0.180.0`, no runtime dependencies.
 - Registry unpacked size 17,189,886 B.
-- `dist/spark.module.min.js`: 2,852,378 B raw, **981,097 B gzip** (scratch install outside the repo). A
-  tree-shaken chunk will be smaller; how much is unknown until it is installed and built.
-- Without Spark, the reality page builds to one chunk of 532 kB raw, **132 kB gzip** (three's core).
+- `dist/spark.module.min.js`: 2,852,378 B raw, **981,097 B gzip** (scratch install outside the repo). The
+  built chunk is 2,696,530 B raw, **954,780 B gzip**: nothing meaningful is tree-shaken away.
+- The reality page chunk is 543 kB raw, **136,100 B gzip** (three's core and the page). Budget: 150,000 B page, 1,050,000 B Spark chunk (ADR 0029 D17).
 - The 200,000 B lazy budget cannot hold Spark. The view is its own page, so Studio's budgets are untouched.
-  ADR 0029 D17 records this and waits for the owner.
+  ADR 0029 D17 records this; the owner accepted it.
 
 ## What worked
 
@@ -72,10 +72,8 @@ as the mesh transform (translation and heading, one placement path), so the spla
 
 ## What did not work
 
-- **Spark was not installed.** The permission classifier denied `npm i -E @sparkjsdev/spark@2.4.0` in the
-  repository, so `spark-backend.ts` does not exist, nothing was rendered, and no splat was drawn. I read
-  the 2.4.0 type declarations from a scratch install outside the repo (`ExtSplats`, `SplatMesh`,
-  `SparkRenderer({ renderer })`), but have not run any of them.
+- Spark's first install attempt was denied by the permission classifier; the owner then asked for the install, which succeeded. The backend ran in the in-app browser (WebGL 2) with a 445-splat synthetic `.splat`: the four red control splats and a grid drew in place, the page reported RMS 0.010 m, sigma 0.007 m, 8 dof. That is a smoke check on synthetic data, not an accuracy result.
+- Spark cannot infer the file type from bytes, so the backend reads it from the header (`splat-type.ts`; `.ply`, `.spz`, `.splat`). KSPLAT is refused.
 - No real splat, survey or device was available, so there are no frame-time, memory, load-time or phone
   numbers. Hardware budgets are `unknown`.
 - The spec's assumption of a lazy chunk under 200 kB does not hold for Spark (about 1 MB gzip for the
@@ -85,17 +83,13 @@ as the mesh transform (translation and heading, one placement path), so the spla
 
 - The page draws the parcel outline, not the design (it passes an empty document), so "behind the design" is not shown yet.
 - Splat files in a Y-up or Y-down (COLMAP) frame are not converted or refused: `centres()` is assumed Z-up. `frame.zUp` exists and is tested but is not wired in.
-- `viewer/vite.reality.config.ts` is not in `tsconfig.json` `include`; `reality-dist` has no gzip budget until Spark is installed.
+- `viewer/vite.reality.config.ts` is not in `tsconfig.json` `include`.
 
 ## Recommendation
 
 1. Owner decides whether an optional backdrop is worth a page of up to about 1 MB gzip. If not, stop here:
    the alignment, session and boundary code stay useful for any other backdrop.
-2. If yes, in a normal terminal: `cd viewer && npm i -E @sparkjsdev/spark@2.4.0`, then add
-   `viewer/src/yard/reality/spark-backend.ts` exporting `createBackend()`: a `THREE.WebGLRenderer`,
-   `new SparkRenderer({ renderer })` (the view passes `{ renderer, scene, camera }` to `createBackend`, and runs a frame loop once a splat is shown), load with `SplatMesh({ fileBytes, extSplats: true })`, and in `show`
-   set `mesh.position` to the pack-local translation (three axes `[x, z, -y]`) and rotate by the heading
-   about up. Measure the chunk, write its budget in `bundle-budget.json` and ADR 0029 D17.
+2. Done in this branch: Spark is installed, `spark-backend.ts` places the mesh (float64 transform: heading about the splat's Z, then translation, inside a Z-up to Y-up group) and its budget is in ADR 0029 D17.
 3. Real inputs the owner must supply: a metric, gravity-aligned (LiDAR) splat of the lot (`.spz`, `.ply`,
    `.splat` or `.ksplat`); four points surveyed in EPSG:2955 / CGVD2013 with their sigma; the same four
    points picked in the splat (`{ "pairs": [{ "splat": [x,y,z], "surveyed": [x,y,z] }], "survey_sigma_m": 0.02 }`,
