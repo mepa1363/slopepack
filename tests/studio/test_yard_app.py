@@ -15,7 +15,7 @@ def _open_yard(page, server, extra=""):
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(f"{server.origin}/?ui=yard&renderer=webgl{extra}")
     expect(page.locator(".yard-app")).to_be_visible()
-    expect(page.locator(".yard-verb")).to_have_count(6)  # the design has loaded
+    expect(page.locator(".yard-verb")).to_have_count(6, timeout=30_000)  # site and design loaded
     return errors
 
 
@@ -27,6 +27,7 @@ def test_the_yard_app_mounts_with_six_verbs_a_webgl_canvas_and_the_example_layer
     expect(page.locator(".yard-verb")).to_have_count(6)
     canvas = page.locator("canvas.yard-viewport-canvas")
     expect(canvas).to_have_attribute("data-backend", "webgl2", timeout=30_000)
+    expect(canvas).to_have_attribute("data-ground", "ready")
     expect(canvas).to_have_attribute("data-layers", "light")
     page.wait_for_function(
         "() => Number(document.querySelector('canvas.yard-viewport-canvas').dataset.frames) >= 1"
@@ -53,3 +54,47 @@ def test_without_ui_yard_studio_is_the_contractor_ui_and_never_loads_the_app(stu
     expect(page.get_by_role("navigation", name="Workspaces")).to_be_visible()
     expect(page.locator(".yard-app")).to_have_count(0)
     assert [u for u in requested if "mount" in u] == []
+
+
+def _canvas(page):
+    canvas = page.locator("canvas.yard-viewport-canvas")
+    expect(canvas).to_have_attribute("data-camera-rig", "ready", timeout=30_000)
+    expect(canvas).to_have_attribute("data-ground", "ready")
+    return canvas
+
+
+def test_the_viewport_draws_the_terrain_and_orbit_moves_the_camera(studio):  # noqa: F811
+    page, server, _tmp = studio
+    errors = _open_yard(page, server)
+    canvas = _canvas(page)
+    page.wait_for_function(
+        "() => Number(document.querySelector('canvas.yard-viewport-canvas').dataset.frames) >= 2"
+    )
+    before = canvas.get_attribute("data-camera-pose")
+    box = canvas.bounding_box()
+    x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 140, y + 40, steps=8)
+    page.mouse.up()
+    page.wait_for_function(
+        "(was) => document.querySelector('canvas.yard-viewport-canvas').dataset.cameraPose !== was",
+        arg=before,
+    )
+    assert errors == []
+
+
+def test_the_sun_time_changes_the_sun(studio):  # noqa: F811
+    page, server, _tmp = studio
+    _open_yard(page, server)
+    canvas = _canvas(page)
+    page.keyboard.press("5")
+    four_pm = float(canvas.get_attribute("data-sun-altitude"))
+    page.get_by_label("Time of day").fill("720")
+    page.wait_for_function(
+        "(was) => document.querySelector('canvas.yard-viewport-canvas')"
+        ".dataset.sunAltitude !== was",
+        arg=f"{four_pm:.1f}",
+    )
+    noon = float(canvas.get_attribute("data-sun-altitude"))
+    assert noon > four_pm > 0  # solstice: the sun is higher at noon than at four

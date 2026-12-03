@@ -24,7 +24,7 @@ export function Panel(props: { ctx: AppContext }) {
   onSettled(() => {
     if (!controller) return;
     const timeBar = createTimeBar((isoDate, minutes) => controller.setTime(isoDate, minutes));
-    const lookToggle = createLookToggle((look) => controller.setLook(look));
+    const lookToggle = createLookToggle((look) => controller.setLook(look), props.ctx.store.state.look);
     bar.append(timeBar.element);
     toggle.append(lookToggle.element);
     const stop = controller.subscribe(() => { setReading(controller.reading()); setKnown(controller.placeKnown()); });
@@ -35,7 +35,7 @@ export function Panel(props: { ctx: AppContext }) {
       <div ref={bar} />
       <Show when={known()} fallback={<p role="status">{copy.sunPlaceUnknown}</p>}>
         <output data-sun-altitude={reading()?.altitudeDeg.toFixed(1) ?? ""} data-sun-azimuth={reading()?.azimuthDeg.toFixed(1) ?? ""}>
-          {reading() ? copy.sunAt(reading()!.altitudeDeg.toFixed(1), reading()!.azimuthDeg.toFixed(1)) : ""}
+          {reading() && reading()!.up ? copy.sunAt(reading()!.altitudeDeg.toFixed(1), reading()!.azimuthDeg.toFixed(1)) : ""}
         </output>
         <p role="status">{note()}</p>
       </Show>

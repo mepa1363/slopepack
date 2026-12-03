@@ -12,7 +12,7 @@ export interface PhotoInfo {
 
 export async function uploadPhoto(api: LightApi, bytes: ArrayBuffer): Promise<PhotoInfo> {
   const reply = await api.post("photos", bytes, "image/jpeg");
-  const body = (await reply.json()) as PhotoInfo & { message?: string };
-  if (!reply.ok) throw new Error(body.message ?? `upload failed (${reply.status})`);
+  const body = (await reply.json().catch(() => null)) as (PhotoInfo & { message?: string }) | null;
+  if (!reply.ok || body === null) throw new Error(body?.message ?? `upload failed (${reply.status})`);
   return body;
 }

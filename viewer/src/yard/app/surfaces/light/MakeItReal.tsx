@@ -1,7 +1,7 @@
 // Make it real (M7-02, UI guide 5.16): ask, show the price, agree, make, show the picture as an impression.
 // The state machine is hud/make-it-real.ts; the calls are make-real-client.ts. The picture is a view:
 // it is never written to the design, and it carries the "AI impression" pill.
-import { createSignal, Show } from "solid-js";
+import { createSignal, onSettled, Show } from "solid-js";
 import * as copy from "../../../hud/copy.ts";
 import { initial, priceText, reduce, type MakeItRealEvent } from "../../../hud/make-it-real.ts";
 import type { LightApi } from "./env.ts";
@@ -12,30 +12,45 @@ export function MakeItReal(props: { api: LightApi; passes?: PassSource; option: 
   const [refusal, setRefusal] = createSignal("");
   const [agreed, setAgreed] = createSignal(false);
   const [picture, setPicture] = createSignal("");
+  const [busy, setBusy] = createSignal(false);
   let sample = 0;
+  let gone = false;
+  onSettled(() => () => { gone = true; revoke(); });
   const client = createMakeRealClient({
     option: props.option,
     passes: props.passes ?? unavailablePasses,
     call: async (method, path, body) => {
       const reply = method === "GET" ? await props.api.get(path) : await props.api.post(path, JSON.stringify(body));
-      const json = await reply.json();
+      const json = await reply.json().catch(() => null); // a proxy's HTML error is not for the homeowner
       if (!reply.ok) throw new Error(typeof json?.message === "string" ? json.message : copy.makeRealFailed);
+      if (json === null) throw new Error(copy.makeRealFailed);
       return json;
     },
   });
+  const revoke = (): void => { if (picture() !== "") URL.revokeObjectURL(picture()); setPicture(""); };
   const send = (event: MakeItRealEvent): void => { setState(reduce(state(), event)); };
   const ask = async (): Promise<void> => {
+    if (busy()) return;
+    setBusy(true);
     setRefusal("");
     setAgreed(false);
-    const answer = await client.ask(sample);
-    if (answer.ok) send({ type: "open", info: answer.info });
-    else setRefusal(answer.reason);
+    revoke();
+    send({ type: "optionChanged" }); // back to idle first: a stale confirm, error or done state has no arrow to a new one
+    try {
+      const answer = await client.ask(sample);
+      if (gone) return;
+      if (answer.ok) send({ type: "open", info: answer.info });
+      else setRefusal(answer.reason);
+    } finally {
+      setBusy(false);
+    }
   };
   const start = async (): Promise<void> => {
     const s = state();
     if (s.name !== "confirm") return;
     send({ type: "start" });
-    const made = await client.make(s.info);
+    const made = await client.make(s.info, () => gone);
+    if (gone) return;
     if (!made.ok) return send({ type: "fail", reason: made.reason });
     try {
       const reply = await props.api.get(made.image);
@@ -43,7 +58,7 @@ export function MakeItReal(props: { api: LightApi; passes?: PassSource; option: 
       setPicture(URL.createObjectURL(await reply.blob()));
       send({ type: "result", image: made.image });
     } catch {
-      send({ type: "fail", reason: copy.makeRealFailed });
+      send({ type: "fail", reason: copy.makeRealFailedAfterSend });
     }
   };
   return (
@@ -51,7 +66,7 @@ export function MakeItReal(props: { api: LightApi; passes?: PassSource; option: 
       <h3>{copy.makeItRealTitle}</h3>
       <p class="muted small">{copy.makeItRealIntro}</p>
       <Show when={state().name === "idle" || state().name === "error"}>
-        <button type="button" onClick={() => { sample = 0; void ask(); }}>{copy.makeItRealAsk}</button>
+        <button type="button" disabled={busy()} onClick={() => { sample = 0; void ask(); }}>{copy.makeItRealAsk}</button>
       </Show>
       <Show when={refusal() !== ""}><p role="status" data-refusal>{refusal()}</p></Show>
       {(() => {
@@ -74,7 +89,7 @@ export function MakeItReal(props: { api: LightApi; passes?: PassSource; option: 
             <figure data-role="illustrative">
               <img src={picture()} alt={copy.makeRealImageAlt} />
               <figcaption><span class="badge">{copy.badgeAiImpression}</span></figcaption>
-              <button type="button" onClick={() => { sample += 1; send({ type: "again" }); void ask(); }}>{copy.tryAnotherPicture}</button>
+              <button type="button" onClick={() => { sample += 1; void ask(); }}>{copy.tryAnotherPicture}</button>
             </figure>
           );
         }

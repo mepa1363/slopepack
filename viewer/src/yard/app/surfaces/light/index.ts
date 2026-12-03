@@ -3,22 +3,18 @@
 import type { Surface } from "../../surface.ts";
 import { createLightController } from "./controller.ts";
 import { setController } from "./controllers.ts";
-import { activeProjectId, createApi, rendererOf } from "./env.ts";
+import { rendererOf } from "./env.ts";
 import { Panel } from "./Panel.tsx";
-import { loadPlace } from "./place.ts";
 
 const surface: Surface = {
   verb: "light",
   Panel,
   sceneLayer(host, ctx) {
     const controller = createLightController({
-      host, store: ctx.store, renderer: rendererOf(ctx), phone: matchMedia("(pointer: coarse)").matches,
+      host, store: ctx.store, setSun: (d, m) => ctx.ground.setSun(d, m), renderer: rendererOf(ctx),
+      phone: matchMedia("(pointer: coarse)").matches,
     });
     setController(ctx.store, controller);
-    const id = activeProjectId();
-    if (id !== null) {
-      loadPlace(createApi(id)).then((place) => controller.setPlace(place), () => controller.setPlace({ reason: "the lot's place could not be read" }));
-    }
     return () => { setController(ctx.store, null); controller.dispose(); };
   },
 };

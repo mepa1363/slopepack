@@ -31,12 +31,8 @@ export function activeProjectId(): string | null {
   }
 }
 
-/** The renderer when the app offers one (needed for shadows and the realistic look's KTX2 support). */
-export interface LightRenderer {
-  shadowMap: { enabled: boolean };
-  [key: string]: unknown;
-}
+/** The renderer, if the app ever publishes one on `ctx.ground`; it does not today, and the look then says so. */
+export interface LightRenderer { [key: string]: unknown }
 export function rendererOf(ctx: AppContext): LightRenderer | undefined {
-  const ground = (ctx as { ground?: { renderer?: LightRenderer } }).ground;
-  return ground?.renderer;
+  return (ctx.ground as { renderer?: LightRenderer }).renderer;
 }

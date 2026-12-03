@@ -164,9 +164,9 @@ and **M7 D17** (browser-rendered passes). M7 D18 to D20 follow the M7 D17 line.
 | D5 to D9 (M0 gate decisions) | Approved. |
 | Fonts: Young Serif and Atkinson Hyperlegible (SIL OFL), self-hosted as woff2 | Approved. Not yet downloaded: `tokens.css` still falls back to Georgia and `system-ui` (M2-10 notes). |
 | Spark 2 (`@sparkjsdev/spark` 2.4.0) for the M8-02 reality view | Approved (M8 D17). Installed in `viewer/package.json`; built as its own page, never in Studio's chunks. |
-| Asset downloads for M4 (props, plants) and M9 (realistic textures, HDRI sky) | Approved. Not yet done: no M4 prop or plant is downloaded, and the manifest lists only the 50 M9 entries, all generated placeholders (`placeholder: true`). |
+| Asset downloads for M4 (props, plants) and M9 (realistic textures, HDRI sky) | Approved. M9 done in #311 (48 textures and 2 sky files, CC0, 19.7 MB, fetched 2026-12-03). M4 not done: no prop or plant is downloaded. |
 | Phone bake-off | **On hold.** The backend default of decision 2 stays undecided until phones are measured. |
-| KTX-Software `ktx` CLI (M9-01) and `toktx` (M4-06 `build.mjs`), build-time tools for KTX2 | **Not yet approved.** No KTX2 file is built from a real source until they are. |
+| KTX-Software `ktx` CLI (M9-01) and `toktx` (M4-06 `build.mjs`), build-time tools for KTX2 | **Not yet approved as tools.** M9-04 ran `ktx` v4.4.2 from a scratch folder (not installed, not a dependency) to build the real texture and sky files, so the owner is asked to confirm that use; `toktx` has not been run. |
 
 ## Unfreezing schedule (ADR 0021 boundary)
 

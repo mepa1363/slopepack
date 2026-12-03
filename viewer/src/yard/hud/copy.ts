@@ -223,11 +223,12 @@ export const lookFailed = "The realistic look did not load. Staying with the sty
 // Yard app (APP-01)
 export const appNoProject = "Open a project in Studio first, then come back to the yard.";
 export const appVerbComingSoon = "This part of the yard is not ready yet.";
+export const appSiteNotReady = "Build this project's site model in Studio first, then come back to the yard.";
 export const appLoadFailed = "The design could not be loaded.";
 
 // Light verb (SURF-light): sun readout, Make it real and the photo overlay
 export const sunAt = (altitude: string, azimuth: string): string => `Sun ${altitude}° above the horizon, ${azimuth}° clockwise from north.`;
-export const sunPlaceUnknown = "The sun cannot be placed: this lot's location is not known.";
+export const sunPlaceUnknown = timeBarNoSun;
 export const makeItRealTitle = "Make it real";
 export const makeItRealIntro = "Make one AI picture of this view. It is an impression: it never changes your plan, checks or exports.";
 export const makeItRealAsk = "Make it real…";
@@ -240,6 +241,7 @@ export const makeRealNoPictures = "This project has no pictures left. Nothing wa
 export const makeRealNoPasses = "Making a picture needs depth and object passes drawn from this view, which are not built yet. Nothing was sent.";
 export const makeRealNotIllustrative = "The picture did not come back marked as an impression, so it is not shown.";
 export const makeRealFailed = "The picture could not be made. Nothing was sent.";
+export const makeRealFailedAfterSend = "The picture could not be shown. It may have been made and charged: check the pictures left before trying again.";
 export const makeRealSends = "Sent to the picture service: a depth drawing, a short description of the objects and the camera view.";
 export const makeRealAgree = "I agree to send this";
 export const makeRealImageAlt = "AI impression of the design, not to scale";

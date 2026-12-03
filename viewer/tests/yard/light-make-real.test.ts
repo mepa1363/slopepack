@@ -92,3 +92,23 @@ test("a failed job shows the engine's message", async () => {
     .make({ requestSha256: SHA, priceMicrousd: 50_000, picturesLeft: 0 });
   assert.deepEqual(r, { ok: false, reason: "This project has no pictures left. Nothing was sent." });
 });
+
+// The panel resets to idle before every ask: an error, done or stale confirm state has no arrow to a new confirm.
+test("after a failure or a picture, Ask resets to idle and the new request reaches confirm", () => {
+  const first = { requestSha256: SHA, priceMicrousd: 50_000, picturesLeft: 9 };
+  const second = { requestSha256: "c".repeat(64), priceMicrousd: 50_000, picturesLeft: 8 };
+  let s = reduce(initial, { type: "open", info: first });
+  s = reduce(reduce(s, { type: "start" }), { type: "fail", reason: "x" });
+  assert.equal(reduce(s, { type: "open", info: second }), s); // no arrow: the bug a reset avoids
+  s = reduce(s, { type: "optionChanged" });
+  assert.deepEqual(reduce(s, { type: "open", info: second }), { name: "confirm", info: second });
+  let d = reduce(reduce(reduce(initial, { type: "open", info: first }), { type: "start" }), { type: "result", image: "i" });
+  d = reduce(d, { type: "optionChanged" });
+  assert.deepEqual(reduce(d, { type: "open", info: second }), { name: "confirm", info: second });
+});
+
+test("a failure after the run was accepted does not claim nothing was sent", async () => {
+  const e = fakeEngine(ok, { state: "succeeded", result: { image: "not-a-path", role: "illustrative" } });
+  const r = await createMakeRealClient({ call: e.call, passes, option: "A", pollMs: 0 }).make({ requestSha256: SHA, priceMicrousd: 50_000, picturesLeft: 9 });
+  assert.deepEqual(r, { ok: false, reason: copy.makeRealFailedAfterSend });
+});

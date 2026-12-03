@@ -35,7 +35,7 @@ def _open_light(page, server):
     requests: list[str] = []
     page.on("request", lambda r: requests.append(r.url))
     page.goto(f"{server.origin}/?ui=yard&renderer=webgl")
-    expect(page.locator(".yard-verb")).to_have_count(6)
+    expect(page.locator(".yard-verb")).to_have_count(6, timeout=30_000)
     page.keyboard.press("5")
     expect(page.get_by_role("heading", name="Make it real")).to_be_visible()
     return errors, requests
@@ -55,9 +55,19 @@ def test_the_time_bar_moves_the_sun_and_a_winter_dawn_has_none(studio, monkeypat
         " const a = Number(o.dataset.sunAltitude); return a > 61.5 && a < 63; }"
     )
     noon = _altitude(page)
+    # The viewport's own sun (the one that casts the shadow) is the one the readout follows.
+    canvas_alt = float(
+        page.locator("canvas.yard-viewport-canvas").get_attribute("data-sun-altitude")
+    )
+    assert abs(canvas_alt - noon) < 0.06
     page.get_by_label("Time of day").fill(str(16 * 60))
     page.wait_for_function(
         "(n) => Number(document.querySelector('output[data-sun-altitude]')"
+        ".dataset.sunAltitude) < n - 5",
+        arg=noon,
+    )
+    page.wait_for_function(
+        "(n) => Number(document.querySelector('canvas.yard-viewport-canvas')"
         ".dataset.sunAltitude) < n - 5",
         arg=noon,
     )

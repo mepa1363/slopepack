@@ -29,7 +29,8 @@ export type Made = { ok: true; image: string } | { ok: false; reason: string };
 
 export interface MakeRealClient {
   ask(sample: number): Promise<Asked>;
-  make(info: PriceInfo): Promise<Made>;
+  /** `cancelled()` true stops the polling (the panel went away); the request may still complete on the server. */
+  make(info: PriceInfo, cancelled?: () => boolean): Promise<Made>;
 }
 
 const message = (error: unknown, fallback: string): string => (error instanceof Error && error.message ? error.message : fallback);
@@ -60,27 +61,30 @@ export function createMakeRealClient(opts: { call: Call; passes: PassSource; opt
         return { ok: false, reason: message(error, copy.makeRealFailed) };
       }
     },
-    async make(info) {
+    async make(info, cancelled = () => false) {
+      let sent = false;
       try {
         const started = await call("POST", "make-real/run", {
           expected_revision: await revision(), request_sha256: info.requestSha256, acknowledged: true,
         });
+        sent = true;
         for (;;) {
           const jobs = (await call("GET", "jobs")) as { id: string; state: string; result?: { image: string; role: string }; error?: { message?: string } }[];
           const job = jobs.find((j) => j.id === started.id);
-          if (!job) return { ok: false, reason: copy.makeRealFailed };
+          if (!job) return { ok: false, reason: copy.makeRealFailedAfterSend };
           if (job.state === "succeeded") {
             if (job.result?.role !== "illustrative") return { ok: false, reason: copy.makeRealNotIllustrative };
             const sha = /^images\/([a-f0-9]{64})\.png$/.exec(job.result.image)?.[1];
-            return sha ? { ok: true, image: `make-real/images/${sha}.png` } : { ok: false, reason: copy.makeRealFailed };
+            return sha ? { ok: true, image: `make-real/images/${sha}.png` } : { ok: false, reason: copy.makeRealFailedAfterSend };
           }
           if (job.state === "failed" || job.state === "cancelled" || job.state === "interrupted") {
             return { ok: false, reason: job.error?.message ?? copy.makeRealFailed };
           }
+          if (cancelled()) return { ok: false, reason: copy.makeRealFailedAfterSend };
           await new Promise((resolve) => setTimeout(resolve, opts.pollMs ?? 1000));
         }
       } catch (error) {
-        return { ok: false, reason: message(error, copy.makeRealFailed) };
+        return { ok: false, reason: message(error, sent ? copy.makeRealFailedAfterSend : copy.makeRealFailed) };
       }
     },
   };
