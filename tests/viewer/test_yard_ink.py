@@ -89,7 +89,7 @@ def test_the_wobble_moves_the_line_and_a_zero_wobble_does_not() -> None:
 
 
 def test_a_depth_step_alone_draws_ink() -> None:
-    """Two quads share ID, colour and normal: only depth tells them apart (the camera's near and far matter)."""
+    """Two quads share ID, colour and normal: only depth tells them apart."""
     data = run_case("ink", query="what=depth", viewport=(400, 300))
     w, h = data["width"], data["height"]
     ident = np.array(data["id"]).reshape(h, w)
