@@ -16,7 +16,7 @@ export const VERBS: { id: Verb; label: string; icon: string }[] = [
 ];
 
 export function AppHeader(props: {
-  title: string; fact: string; tabs: Tab[]; canAdd?: boolean;
+  title: string; fact: string; tabs: Tab[]; canAdd: boolean;
   onRenameOption?: (slot: Slot) => void; onDuplicateOption?: (slot: Slot) => void; onDeleteOption?: (slot: Slot) => void;
   onUndo?: () => void; onRedo?: () => void; onExport?: () => void; onPickOption?: (slot: Slot) => void; onNewOption?: () => void;
 }) {
@@ -24,7 +24,7 @@ export function AppHeader(props: {
     <header class="yard-header">
       <span class="yard-wordmark">{copy.wordmark}</span>
       <div class="yard-title"><strong>{props.title}</strong><span class="yard-fact">{props.fact}</span></div>
-      <OptionRibbons tabs={props.tabs} canAdd={props.canAdd ?? true} onPick={props.onPickOption} onNew={props.onNewOption}
+      <OptionRibbons tabs={props.tabs} canAdd={props.canAdd} onPick={props.onPickOption} onNew={props.onNewOption}
         onRename={props.onRenameOption} onDuplicate={props.onDuplicateOption} onDelete={props.onDeleteOption} />
       <span class="spacer" />
       <button type="button" class="yard-round" aria-label={copy.undo} onClick={() => props.onUndo?.()}>↶</button>

@@ -72,3 +72,11 @@ test("after deleting the active option the first remaining one is active", () =>
   assert.equal(activeAfter(h.doc, "B"), "A");
   assert.equal(activeAfter(h.doc, "A"), "A");
 });
+
+test("a long name is cut to 256 code points; deleting the last option leaves none active", () => {
+  const h = setup();
+  h.push(renameOptionOp("A", "😀".repeat(300), meta(10)));
+  assert.equal(Array.from(h.doc.options.A!).length, 256);
+  h.push(deleteOptionOp("A", meta(11)));
+  assert.equal(activeAfter(h.doc, "A"), null);
+});

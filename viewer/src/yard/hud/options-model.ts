@@ -23,18 +23,21 @@ export function freeSlot(doc: Doc): Slot | null {
   return SLOTS.find((s) => doc.options[s] === undefined) ?? null;
 }
 
+/** The schema allows 256 characters (code points). */
+const clip = (name: string): string => Array.from(name).slice(0, 256).join("");
+
 const leaf = (meta: Meta, fields: Record<string, unknown>): DesignOp => ({ op: "set_option", ...meta, ...fields }) as DesignOp;
 
 /** A new empty option in the first free slot. Refused (throws) when A, B and C all exist. */
 export function createOptionOp(doc: Doc, meta: Meta, name?: string): { slot: Slot; op: DesignOp } {
   const slot = freeSlot(doc);
   if (slot === null) throw new RangeError(copy.optionNoFreeSlot);
-  return { slot, op: leaf(meta, { action: "create", slot, name: name?.trim() || copy.optionName(slot) }) };
+  return { slot, op: leaf(meta, { action: "create", slot, name: clip(name?.trim() || copy.optionName(slot)) }) };
 }
 
 export function renameOptionOp(slot: Slot, name: string, meta: Meta): DesignOp {
-  if (!name.trim()) throw new RangeError("An option needs a name.");
-  return leaf(meta, { action: "rename", slot, name: name.trim() });
+  if (!name.trim()) throw new RangeError(copy.optionNeedsName);
+  return leaf(meta, { action: "rename", slot, name: clip(name.trim()) });
 }
 
 export function deleteOptionOp(slot: Slot, meta: Meta): DesignOp {

@@ -93,4 +93,5 @@ export const optionDelete = "Delete";
 export const optionNoFreeSlot = "There are already three options (A, B and C). Delete one first.";
 export const optionDeleted = (letter: string): string => `Option ${letter} deleted.`;
 export const optionUndoDelete = "Undo";
-export const optionCopyName = (name: string): string => `${name} copy`.slice(0, 256);
+export const optionCopyName = (name: string): string => Array.from(`${name} copy`).slice(0, 256).join("");
+export const optionNeedsName = "An option needs a name.";

@@ -16,7 +16,7 @@ export async function run({ canvas }: CaseContext): Promise<CaseResult> {
   stage.className = "yard-stage";
   stage.innerHTML = '<div class="yard-viewport"></div>';
   render(() => [
-    AppHeader({ title: "My backyard", fact: "20 × 32 m", tabs: [{ letter: "A", name: "Terraces", active: true }, { letter: "B", name: "Patio", active: false }] }),
+    AppHeader({ title: "My backyard", fact: "20 × 32 m", canAdd: true, tabs: [{ letter: "A", name: "Terraces", active: true }, { letter: "B", name: "Patio", active: false }] }),
   ], host);
   host.appendChild(body);
   const rail = document.createElement("div");
