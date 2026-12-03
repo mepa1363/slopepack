@@ -43,3 +43,19 @@ def test_stamp_kinds_match_design_py() -> None:
 def test_feature_materials_match_design_py() -> None:
     material = design.Feature.model_fields["material"].annotation
     assert _catalogue()["FEATURE_MATERIALS"] == list(typing.get_args(material))
+
+
+def test_object_defaults_match_objects_py() -> None:
+    out = subprocess.run(
+        [
+            "node",
+            "--input-type=module",
+            "-e",
+            "import('./src/yard/catalog/defaults.ts').then(m=>console.log(JSON.stringify(m.OBJECT_DEFAULTS)))",
+        ],
+        cwd=VIEWER,
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    assert json.loads(out) == objects._PARAMS  # noqa: SLF001
