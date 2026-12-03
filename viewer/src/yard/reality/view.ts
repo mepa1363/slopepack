@@ -60,6 +60,7 @@ byId<HTMLButtonElement>("go").addEventListener("click", async () => {
     say(`Aligned (inferred, illustrative). RMS ${fit.rms_m.toFixed(3)} m, sigma ${fit.sigma0_m.toFixed(3)} m, ${fit.dof} degrees of freedom. Backdrop only.`);
     draw();
   } catch (error) {
-    say(`Unknown: ${(error as Error).message}`);
+    console.error(error);
+    say(`Unknown: ${error instanceof Error ? error.message : String(error)}`);
   }
 });
