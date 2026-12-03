@@ -251,6 +251,34 @@ export const chatTimedOut = "The change took too long to work out. Try again.";
 export const chatFailed = "The change could not be worked out. Nothing was changed.";
 export const chatChecking = "Checking whether chat is available";
 
+// Light verb (SURF-light): sun readout, Make it real and the photo overlay
+export const sunAt = (altitude: string, azimuth: string): string => `Sun ${altitude}° above the horizon, ${azimuth}° clockwise from north.`;
+export const sunPlaceUnknown = timeBarNoSun;
+export const makeItRealTitle = "Make it real";
+export const makeItRealIntro = "Make one AI picture of this view. It is an impression: it never changes your plan, checks or exports.";
+export const makeItRealAsk = "Make it real…";
+export const makeItRealPrice = (price: string, left: number): string => `This picture costs ${price}. Pictures left in this project: ${left}.`;
+export const makeItRealConfirm = "Make the picture";
+export const notNow = "Not now";
+export const tryAnotherPicture = "Try another picture";
+export const makeItRealMaking = "Making the picture…";
+export const makeRealNoPictures = "This project has no pictures left. Nothing was sent and nothing was charged.";
+export const makeRealNoPasses = "Making a picture needs depth and object passes drawn from this view, which are not built yet. Nothing was sent.";
+export const makeRealNotIllustrative = "The picture did not come back marked as an impression, so it is not shown.";
+export const makeRealFailed = "The picture could not be made. Nothing was sent.";
+export const makeRealFailedAfterSend = "The picture could not be shown. It may have been made and charged: check the pictures left before trying again.";
+export const makeRealSends = "Sent to the picture service: a depth drawing, a short description of the objects and the camera view.";
+export const makeRealAgree = "I agree to send this";
+export const makeRealImageAlt = "AI impression of the design, not to scale";
+export const photoAdd = "Add a photo of the yard";
+export const photoTitle = "Photo overlay";
+export const photoFocalUnknown = "The photo does not say what lens took it, so the view cannot be matched yet.";
+export const photoFocal = (px: string): string => `Lens from the photo: about ${px} pixels.`;
+export const photoUltraWide = "This looks like an ultra-wide lens, which cannot be matched.";
+export const photoNeedsPoints = "To draw the design over the photo, match points on the photo to points on the model. That needs the 3D ground, which is not here yet.";
+export const photoHeldOut = (error: string, gate: string): string => `Held-out error ${error} px; the limit is ${gate} px.`;
+export const photoNotUsable = "The photo could not be read. Choose a JPEG photo.";
+export const photoStatusUnknown = "Not known";
 // Paint surface (SURF-paint). Engine sentences (the drawing report, a refusal) are shown as the engine wrote them.
 export const paintToolsLabel = "Paint tools";
 export const paintToolDraw = "Draw a shape";

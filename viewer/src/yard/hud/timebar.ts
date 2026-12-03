@@ -18,6 +18,9 @@ const DEFAULT_DATE = "2026-06-21", DEFAULT_MINUTES = 16 * 60;
 let remembered = { isoDate: DEFAULT_DATE, minutes: DEFAULT_MINUTES };
 const dayLabel = (iso: string): string => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 
+/** The date and minutes the bar will show next, so the sun can start where the bar starts. */
+export const rememberedTime = (): { isoDate: string; minutes: number } => ({ ...remembered });
+
 export function createTimeBar(onChange: (isoDate: string, minutes: number) => void): TimeBar {
   const slots = studySlots();
   const element = document.createElement("div");
