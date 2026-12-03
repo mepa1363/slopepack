@@ -6,6 +6,10 @@ The files are 4x4 uncompressed RGBA8 KTX2 images filled with a flat colour, so e
 only after the owner approves the download. Output is deterministic.
 
     python scripts/assets/placeholders.py [assets_dir]
+
+It rewrites assets/manifest.json whole, in the M4-06 schema (version 1, category `textures`).
+Run the model build (viewer/scripts/assets/build.mjs) into a different `--out`, or merge its
+records, rather than letting it overwrite the texture records.
 """
 
 from __future__ import annotations
@@ -77,7 +81,7 @@ def _texture_files() -> dict[str, tuple[bytes, str, str]]:
     files: dict[str, tuple[bytes, str, str]] = {}
     for res in RESOLUTIONS:
         for name, ((r, g, b), rough, source) in TEXTURE_SETS.items():
-            base = f"yard/realistic/{res}/{name}"
+            base = f"textures/realistic/{res}/{name}"
             files[f"{base}_color.ktx2"] = (ktx2((r, g, b, 255), True), res, source)
             files[f"{base}_normal.ktx2"] = (ktx2((128, 128, 255, 255), False), res, source)
             files[f"{base}_orm.ktx2"] = (
@@ -96,18 +100,25 @@ def generate(assets: Path = ROOT / "assets") -> None:
         target.write_bytes(data)
         entries.append(
             {
+                # The M4-06 record (assets/manifest.json, version 1) ...
+                "id": path.removesuffix(".ktx2"),
                 "path": path,
                 "sha256": hashlib.sha256(data).hexdigest(),
                 "bytes": len(data),
+                "triangles": 0,
+                "licence": "CC0-1.0",
+                "source_url": f"https://ambientcg.com/view?id={source}",
+                "author": None,
+                "category": "textures",
+                "tier": "low" if res == "1k" else "medium",
+                # ... plus what a texture needs (M9-01)
                 "res": res,
                 "kind": "texture",
-                "licence": "CC0-1.0",
                 "source_id": source,
-                "source_url": f"https://ambientcg.com/view?id={source}",
                 "placeholder": True,
             }
         )
-    manifest = {"schema": 1, "assets": entries}
+    manifest = {"version": 1, "assets": entries}
     (assets / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 
 

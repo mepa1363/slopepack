@@ -1,0 +1,146 @@
+{
+ "closed_cleaned": {
+  "allowed_kinds": [
+   "deck",
+   "pergola",
+   "fire_pit",
+   "planting"
+  ],
+  "closed": true,
+  "report": {
+   "attached": [],
+   "closed": true,
+   "constants": {
+    "attach_m": 0.2,
+    "close_gap_m": 0.5,
+    "flag_m": 0.25,
+    "grid_m": 0.25,
+    "simplify_m": 0.1,
+    "square_deg": 7.5
+   },
+   "corrections": [
+    {
+     "size_m": 0.1010250090015367,
+     "step": "simplify",
+     "words": "Dropped 197 points that were within 0.10 m of a straight edge (largest move 0.10 m)."
+    },
+    {
+     "size_m": 0.2236067975417289,
+     "step": "close",
+     "words": "Closed a 0.22 m gap between your start and finish. Ignored the last 2 points, drawn at or past your start."
+    },
+    {
+     "size_m": 0.0,
+     "step": "square",
+     "words": "Not squared: no house outline was found for this lot."
+    },
+    {
+     "size_m": 0.03286779899841564,
+     "step": "snap",
+     "words": "Moved corners onto a 0.25 m grid lined up with north (largest move 0.03 m)."
+    }
+   ],
+   "flags": [],
+   "gap_m": 0.2236067975417289,
+   "headline": "Your sketch is 4.1 m wide. We cleaned the edges.",
+   "kept_raw": false,
+   "points_dropped": 197,
+   "points_in": 201,
+   "simplify_tolerance_m": 0.1,
+   "sketch_width_m": 4.059970850368729,
+   "snap_max_m": 0.03286779899841564,
+   "squared_edges": [],
+   "total_change_m": 0.1299999998882413
+  }
+ },
+ "closed_kept_raw": {
+  "allowed_kinds": [
+   "deck",
+   "pergola",
+   "fire_pit",
+   "planting"
+  ],
+  "closed": true,
+  "report": {
+   "attached": [],
+   "closed": true,
+   "constants": {
+    "attach_m": 0.2,
+    "close_gap_m": 0.5,
+    "flag_m": 0.25,
+    "grid_m": 0.25,
+    "simplify_m": 0.1,
+    "square_deg": 7.5
+   },
+   "corrections": [
+    {
+     "size_m": 0.2236067975417289,
+     "step": "close",
+     "words": "Closed a 0.22 m gap between your start and finish."
+    }
+   ],
+   "flags": [],
+   "gap_m": 0.2236067975417289,
+   "headline": "Your sketch is 4.1 m wide. We kept your stroke as you drew it.",
+   "kept_raw": true,
+   "points_dropped": 0,
+   "points_in": 201,
+   "simplify_tolerance_m": 0.0,
+   "sketch_width_m": 4.059970850368729,
+   "snap_max_m": 0.0,
+   "squared_edges": [],
+   "total_change_m": 0.0
+  }
+ },
+ "open_line": {
+  "allowed_kinds": [
+   "fence"
+  ],
+  "closed": false,
+  "report": {
+   "attached": [],
+   "closed": false,
+   "constants": {
+    "attach_m": 0.2,
+    "close_gap_m": 0.5,
+    "flag_m": 0.25,
+    "grid_m": 0.25,
+    "simplify_m": 0.1,
+    "square_deg": 7.5
+   },
+   "corrections": [
+    {
+     "size_m": 0.05927866195647514,
+     "step": "simplify",
+     "words": "Dropped 87 points that were within 0.10 m of a straight edge (largest move 0.06 m)."
+    },
+    {
+     "size_m": 0.0,
+     "step": "close",
+     "words": "Left open: the ends are 8.0 m apart, more than 0.5 m, so this is a line."
+    },
+    {
+     "size_m": 0.0,
+     "step": "square",
+     "words": "Not squared: no house outline was found for this lot."
+    },
+    {
+     "size_m": 0.08359374671809315,
+     "step": "snap",
+     "words": "Moved corners onto a 0.25 m grid lined up with north (largest move 0.08 m)."
+    }
+   ],
+   "flags": [],
+   "gap_m": 8.029960494774448,
+   "headline": "Your sketch is 9.2 m long. We cleaned the edges.",
+   "kept_raw": false,
+   "points_dropped": 87,
+   "points_in": 91,
+   "simplify_tolerance_m": 0.1,
+   "sketch_width_m": 0.9194408874779182,
+   "snap_max_m": 0.08359374671809315,
+   "squared_edges": [],
+   "total_change_m": 0.08359374671809315
+  }
+ }
+}

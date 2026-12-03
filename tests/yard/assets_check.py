@@ -20,14 +20,21 @@ MAX_EDGE = {"1k": 1024, "2k": 2048}
 class AssetEntry(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    # the M4-06 record
+    id: str
     path: str
     sha256: str
     bytes: int
+    triangles: int
+    licence: str
+    source_url: str
+    author: str | None
+    category: str
+    tier: Literal["low", "medium", "high"]
+    # what a texture adds (M9-01)
     res: Literal["1k", "2k"]
     kind: Literal["texture", "hdri"]
-    licence: str
     source_id: str
-    source_url: str
     placeholder: bool
 
 
@@ -44,9 +51,12 @@ def ktx2_header(path: Path) -> tuple[int, int, int]:
 def check_manifest(root: Path) -> list[str]:
     failures: list[str] = []
     data = json.loads((root / "manifest.json").read_text())
+    textures = [
+        a for a in data["assets"] if "res" in a or "kind" in a
+    ]  # models have their own checks (M4-06)
     listed: set[str] = set()
     base = root.resolve()
-    for raw in data["assets"]:
+    for raw in textures:
         path = str(raw.get("path", "?"))
         if path in listed:
             failures.append(f"{path}: listed twice")
