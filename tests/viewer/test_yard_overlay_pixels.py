@@ -21,3 +21,10 @@ def test_overlay_pixels_equal_the_palette_and_clearing_restores_the_ground() -> 
     assert near(data["right"], data["expectRight"]), data
     assert not near(data["cleared"], data["expectLeft"], 20), data
     assert near(data["before"], data["cleared"], 2), data
+
+
+def test_the_overlay_is_not_shifted_by_half_a_cell() -> None:
+    """Cell 10 spans east 9.5-10.5: the slope colour ends at 10.5, the fill colour starts there."""
+    data = run_case("overlay", viewport=(480, 480))
+    assert near(data["edgeIn"], data["expectLeft"]), data
+    assert near(data["edgeOut"], data["expectRight"]), data

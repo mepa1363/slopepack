@@ -57,6 +57,7 @@ export const CUTFILL_WHITE = 0; // within sigma, or not designed: no change can 
 export const CUTFILL_CUT = 1; // ground is above the design
 export const CUTFILL_FILL = 2; // design is above the ground
 export const CUTFILL_NODATA = 3;
+export const CUTFILL_INHERITED = 5; // not designed: no class
 export const ROLE_CLASS_CONCEPT = 4; // concept ground: shown, never counted
 
 /** Per-cell class of design minus existing ground. Only designed cells are coloured. */
@@ -65,7 +66,7 @@ export function cutFillClass(existing: HeightArray, design: HeightArray, role: U
   const out = new Uint8Array(role.length);
   for (let i = 0; i < role.length; i++) {
     if (role[i] === ROLE_CONCEPT) { out[i] = ROLE_CLASS_CONCEPT; continue; }
-    if (role[i] !== ROLE_DESIGNED) continue;
+    if (role[i] !== ROLE_DESIGNED) { out[i] = CUTFILL_INHERITED; continue; }
     const dz = design[i]! - existing[i]!;
     if (!Number.isFinite(dz)) out[i] = CUTFILL_NODATA;
     else if (Math.abs(dz) <= sigmaV + 1e-12) out[i] = CUTFILL_WHITE;
@@ -77,14 +78,16 @@ export function cutFillClass(existing: HeightArray, design: HeightArray, role: U
 export interface ContourSegment { level: number; x0: number; y0: number; x1: number; y1: number }
 
 /** Marching squares over the lattice of cell centres. A value equal to the level counts as above it. */
-export function contourSegments(z: HeightArray, g: Grid, interval: number): ContourSegment[] {
+export function contourSegments(z: HeightArray, g: Grid, interval: number, sigmaV: number): ContourSegment[] {
   if (!(interval > 0)) throw new Error("contour interval must be above 0");
+  if (!(Number.isFinite(sigmaV) && sigmaV >= 0) || interval < 2 * sigmaV - 1e-12)
+    throw new Error("contour interval must be at least 2 x sigma (use pickInterval, and draw none when it returns null)");
   let lo = Infinity, hi = -Infinity;
   for (let i = 0; i < z.length; i++) { const v = z[i]!; if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } }
   const out: ContourSegment[] = [];
   if (!Number.isFinite(lo)) return out;
   for (let k = Math.ceil(lo / interval); k <= Math.floor(hi / interval); k++) {
-    const level = k * interval;
+    const level = Math.round(k * interval * 1e9) / 1e9; // no float noise in the level
     for (let r = 0; r < g.ny - 1; r++)
       for (let c = 0; c < g.nx - 1; c++) {
         const tl = z[r * g.nx + c]!, tr = z[r * g.nx + c + 1]!, bl = z[(r + 1) * g.nx + c]!, br = z[(r + 1) * g.nx + c + 1]!;
@@ -154,19 +157,26 @@ export const SLOPE_PALETTE: readonly (readonly [number, number, number])[] = [
 export const CUT_RGB: readonly [number, number, number] = [0xb0, 0x7a, 0x4e]; // brown
 export const FILL_RGB: readonly [number, number, number] = [0x6e, 0xa3, 0xcf]; // blue
 export const CONCEPT_RGB: readonly [number, number, number] = [0xa8, 0xa8, 0xa0];
-export const OVERLAY_ALPHA = 200;
+export const NODATA_RGB: readonly [number, number, number] = [0x58, 0x67, 0x70]; // --unknown
+export const OVERLAY_ALPHA = 255; // opaque: the rendered pixels equal the palette
 
 function put(out: Uint8Array, i: number, rgb: readonly [number, number, number], a = OVERLAY_ALPHA): void {
   out[i * 4] = rgb[0]; out[i * 4 + 1] = rgb[1]; out[i * 4 + 2] = rgb[2]; out[i * 4 + 3] = a;
 }
 
 /** Slope heat-map of a height raster. Cells with no slope (border, no data) stay transparent. */
-export function slopeOverlay(z: HeightArray, g: Grid): Uint8Array {
+export function slopeOverlay(z: HeightArray, g: Grid, status?: Uint8Array, deriveStatus?: Uint8Array): Uint8Array {
   const out = new Uint8Array(g.nx * g.ny * 4);
-  const pct = hornSlopePct(z, g);
+  // cells with status 0 (outside the data) are not valid, as terrain.horn_gradient's mask
+  const masked = status ? Float64Array.from(z, (v, i) => (status[i]! > 0 ? v : NaN)) : z;
+  const pct = hornSlopePct(masked, g);
   for (let i = 0; i < pct.length; i++) {
     const k = slopeClass(pct[i]!);
-    if (k >= 0) put(out, i, SLOPE_PALETTE[k]!);
+    if (k < 0) continue;
+    const [r, gr, b] = SLOPE_PALETTE[k]!;
+    // inferred (status 2, e.g. under a building): washed toward grey, as the base mesh does
+    if (deriveStatus?.[i] === 2) { const m = (r + gr + b) / 3; put(out, i, [(r + m) / 2, (gr + m) / 2, (b + m) / 2 + 20].map(Math.round) as [number, number, number]); }
+    else put(out, i, [r, gr, b]);
   }
   return out;
 }
@@ -176,8 +186,9 @@ export function cutFillOverlay(existing: HeightArray, design: HeightArray, role:
   const out = new Uint8Array(g.nx * g.ny * 4);
   const cls = cutFillClass(existing, design, role, sigmaV);
   for (let i = 0; i < cls.length; i++) {
-    if (role[i] === 0) continue; // not designed: nothing to show
-    if (cls[i] === CUTFILL_WHITE) put(out, i, [255, 255, 255]);
+    if (cls[i] === CUTFILL_INHERITED) continue; // not designed: nothing to show
+    if (cls[i] === CUTFILL_NODATA) put(out, i, NODATA_RGB); // a designed cell the ground data cannot judge stays visible
+    else if (cls[i] === CUTFILL_WHITE) put(out, i, [255, 255, 255]);
     else if (cls[i] === CUTFILL_CUT) put(out, i, CUT_RGB);
     else if (cls[i] === CUTFILL_FILL) put(out, i, FILL_RGB);
     else if (cls[i] === ROLE_CLASS_CONCEPT) put(out, i, CONCEPT_RGB, 120);

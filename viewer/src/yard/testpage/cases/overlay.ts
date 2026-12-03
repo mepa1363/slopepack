@@ -31,7 +31,7 @@ export function run({ canvas, adapter }: CaseContext): CaseResult {
   const shoot = (): void => { adapter.render(scene, camera); context.drawImage(canvas, 0, 0); };
   const rgba = new Uint8Array(N * N * 4);
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-    const i = (r * N + c) * 4, rgb = c < 10 ? SLOPE_PALETTE[3]! : FILL_RGB;
+    const i = (r * N + c) * 4, rgb = c < 11 ? SLOPE_PALETTE[3]! : FILL_RGB;
     rgba.set([rgb[0], rgb[1], rgb[2], 255], i);
   }
   const left = [Math.floor(W / 2 - 4 * W / 24), Math.floor(H / 2)], right = [Math.floor(W / 2 + 4 * W / 24), Math.floor(H / 2)];
@@ -39,7 +39,8 @@ export function run({ canvas, adapter }: CaseContext): CaseResult {
   const before = pixel(left[0]!, left[1]!);
   terrain.setOverlay(rgba);
   shoot();
-  const out = { left: pixel(left[0]!, left[1]!), right: pixel(right[0]!, right[1]!), before };
+  const edge = (m: number): number[] => pixel(Math.floor(W / 2 + (m - 10) * W / 24), left[1]!);
+  const out = { edgeIn: edge(10.3), edgeOut: edge(10.7), left: pixel(left[0]!, left[1]!), right: pixel(right[0]!, right[1]!), before };
   terrain.setOverlay(null);
   shoot();
   return { ...out, cleared: pixel(left[0]!, left[1]!), expectLeft: [...SLOPE_PALETTE[3]!], expectRight: [...FILL_RGB] };

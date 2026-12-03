@@ -102,7 +102,7 @@ export function buildGpuTerrain(t: Terrain, capPerSide: number): GpuTerrain {
   const height = textureLoad(heights, ivec2(attribute("texel", "vec2"))).r;
   material.positionNode = vec3(positionLocal.x, height, positionLocal.z);
   // Where the overlay has alpha the base colour goes to black and the overlay colour is emitted: it is not shaded.
-  const ov = textureLoad(overlay, ivec2(attribute("texel", "vec2")));
+  const ov = textureLoad(overlay, ivec2(attribute("texel", "vec2").add(0.5))) // fragment stage: the varying is interpolated, round it;
   material.colorNode = vec3(float(1).sub(ov.a));
   material.emissiveNode = ov.rgb.mul(ov.a);
   const mesh = new THREE.Mesh(geometry, material);
