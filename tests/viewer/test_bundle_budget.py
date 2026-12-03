@@ -140,6 +140,10 @@ def test_studio_build_is_inside_its_budgets() -> None:
         if Path(f).name.startswith(("three-post", "yard-interact", "instanced-mesh", "raycast"))
     )
     assert pulled == [], f"lazy-only chunks are in the first-frame set: {pulled}"
+    # M2-14: the post pipeline (GTAO, ink) is a dynamic entry that no first-frame chunk contains.
+    post = manifest["src/yard/render/post.ts"]
+    assert post.get("isDynamicEntry"), "render/post.ts must stay a lazy chunk"
+    assert post["file"] not in first_frame
     # M9: the KTX2 loader (realistic textures, sky) is lazy; no first-frame chunk may hold it.
     in_first_frame = [
         f for f in sorted(first_frame) if "THREE.KTX2Loader" in (STUDIO / f).read_text()
