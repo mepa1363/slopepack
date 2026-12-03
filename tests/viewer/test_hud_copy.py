@@ -63,6 +63,10 @@ def test_the_scan_passes_copy_expressions_and_plain_typescript() -> None:
 
 
 def test_hud_views_hold_no_literal_words() -> None:
-    views = sorted(HUD.rglob("*.tsx")) + sorted(HUD.rglob("labels*.ts"))
+    views = (
+        sorted(HUD.rglob("*.tsx"))
+        + sorted(HUD.rglob("labels*.ts"))
+        + sorted(HUD.parent.joinpath("app").rglob("*.tsx"))  # APP-01: the app's panels too
+    )
     offenders = {p.name: found for p in views if (found := offending_strings(p.read_text()))}
     assert offenders == {}
