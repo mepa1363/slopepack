@@ -39,7 +39,10 @@ SIZE = 4  # placeholder edge in pixels
 def _dfd(srgb: bool) -> bytes:
     """Basic data format descriptor for RGBA8 (Khronos data format spec 1.3, KTX2 spec 3.10)."""
     samples = b"".join(
-        struct.pack("<HBBIII", 8 * i, 7, channel, 0, 0, 255)  # R, G, B, A (channel type 15)
+        # R, G, B, A (type 15); in an sRGB file alpha is flagged linear (0x10)
+        struct.pack(
+            "<HBBIII", 8 * i, 7, channel | (0x10 if srgb and channel == 15 else 0), 0, 0, 255
+        )
         for i, channel in enumerate((0, 1, 2, 15))
     )
     block = struct.pack("<II", 0, 2 | (24 + len(samples)) << 16)  # basic block, version 2, size

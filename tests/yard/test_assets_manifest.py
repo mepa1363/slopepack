@@ -6,10 +6,13 @@ tampered copies built in tmp_path, each of which must fail exactly once.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import struct
+from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 from scripts.assets.placeholders import generate
@@ -25,7 +28,7 @@ def _copy(tmp_path: Path) -> Path:
     return dest
 
 
-def _edit(root: Path, fn) -> None:
+def _edit(root: Path, fn: Callable[[list[dict[str, Any]]], object]) -> None:
     path = root / "manifest.json"
     data = json.loads(path.read_text())
     fn(data["assets"])
@@ -83,6 +86,27 @@ def test_hash_mismatch_fails(tmp_path: Path) -> None:
     assert failure.startswith(f"{_first(root)}: sha256 mismatch")
 
 
+def test_truncated_ktx2_is_a_named_failure_not_a_crash(tmp_path: Path) -> None:
+    root = _copy(tmp_path)
+    rel = _first(root)
+    blob = b"short"
+    (root / rel).write_bytes(blob)
+    _edit(root, lambda a: a[0].update(sha256=hashlib.sha256(blob).hexdigest(), bytes=len(blob)))
+    assert check_manifest(root) == [f"{rel}: {root / rel}: not a KTX2 file"]
+
+
+def test_a_path_that_leaves_the_folder_fails(tmp_path: Path) -> None:
+    root = _copy(tmp_path)
+    _edit(root, lambda a: a[0].__setitem__("path", "../outside.ktx2"))
+    assert "../outside.ktx2: path leaves the assets folder" in check_manifest(root)
+
+
+def test_a_duplicate_entry_fails(tmp_path: Path) -> None:
+    root = _copy(tmp_path)
+    _edit(root, lambda a: a.append(dict(a[0])))
+    assert check_manifest(root) == [f"{_first(root)}: listed twice"]
+
+
 def test_missing_file_fails(tmp_path: Path) -> None:
     root = _copy(tmp_path)
     (root / _first(root)).unlink()
@@ -102,8 +126,6 @@ def test_a_1k_file_with_2k_pixels_fails(tmp_path: Path) -> None:
     data = bytearray((root / rel).read_bytes())
     struct.pack_into("<II", data, 20, 2048, 2048)
     (root / rel).write_bytes(bytes(data))
-    import hashlib
-
     _edit(
         root,
         lambda a: a[0].update(sha256=hashlib.sha256(data).hexdigest(), bytes=len(data)),

@@ -3,7 +3,7 @@
   "assets": [
     {
       "path": "yard/realistic/1k/concrete_color.ktx2",
-      "sha256": "a0bfe0769fa099a13c380170114a871153c357c1689d035de7262d951ab46c0f",
+      "sha256": "ebcc8bee162be0c6cfa36bb137328c9e40caef5425eab3da81096bc320599b68",
       "bytes": 260,
       "res": "1k",
       "kind": "texture",
@@ -36,7 +36,7 @@
     },
     {
       "path": "yard/realistic/1k/flagstone_color.ktx2",
-      "sha256": "27826429ffb258d47d7a71852dcff093e29171947c69ab408a51e1fe598d73cb",
+      "sha256": "a11b742780deb952800a4069b1830493ef5d89503b4eb7b2751d886e54d1d228",
       "bytes": 260,
       "res": "1k",
       "kind": "texture",
@@ -69,7 +69,7 @@
     },
     {
       "path": "yard/realistic/1k/grass_color.ktx2",
-      "sha256": "f140074338433b1eb99799353defd89d82fcd9cce90342ec873d90e55f821c52",
+      "sha256": "42d877a707c3649545806e76969e55ec8787bcd727a6a929b453b4510f91edca",
       "bytes": 260,
       "res": "1k",
       "kind": "texture",
@@ -102,7 +102,7 @@
     },
     {
       "path": "yard/realistic/1k/gravel_color.ktx2",
-      "sha256": "7a7adc1ff0ff73c0d774bf249c5a7c968c09b86a1ca127c9ad7c8df04e88ac07",
+      "sha256": "1326c13d3afbbf8123137275c107f5933207c50f8a18b553e15dacaa2ea66141",
       "bytes": 260,
       "res": "1k",
       "kind": "texture",
@@ -135,7 +135,7 @@
     },
     {
       "path": "yard/realistic/1k/mulch_color.ktx2",
-      "sha256": "46b2118bb6faf4f54756c5450e64548e2fe22559300755ba2e9dfe5bcb61645f",
+      "sha256": "73dc1a58fd3c58151c1c7b14dfee3a12cf82b07b4873e497050e76c2aa90f420",
       "bytes": 260,
       "res": "1k",
       "kind": "texture",
@@ -168,7 +168,7 @@
     },
     {
       "path": "yard/realistic/1k/pavers_color.ktx2",
-      "sha256": "51418b71312c2308c92dfa92458613e53e41afc19f5153655042d4320cfcdfdc",
+      "sha256": "b7fe32c75c58f06be0c1b806a248e8498ef2cb2817c89b9973cfe0e7b7625e91",
       "bytes": 260,
       "res": "1k",
       "kind": "texture",
@@ -201,7 +201,7 @@
     },
     {
       "path": "yard/realistic/1k/soil_color.ktx2",
-      "sha256": "46f2d25cbc01a8c8b2b6038c5436e7f9cb21157fc56c8033d58530ce0f1bd8f7",
+      "sha256": "f7b78e2bd5477bb36872701bff409e134bcd46a5ca5c26afd2b5d4f6eeb75066",
       "bytes": 260,
       "res": "1k",
       "kind": "texture",
@@ -234,7 +234,7 @@
     },
     {
       "path": "yard/realistic/1k/timber_color.ktx2",
-      "sha256": "2586a111dbfefd21d6177a5e328b840a35c788d740d5528aac7dac6d01314a2a",
+      "sha256": "d78a9ba6cce25bd1a9850ef7770af970d16dbf027c28adadddffaa2bd5eba0de",
       "bytes": 260,
       "res": "1k",
       "kind": "texture",
@@ -267,7 +267,7 @@
     },
     {
       "path": "yard/realistic/2k/concrete_color.ktx2",
-      "sha256": "a0bfe0769fa099a13c380170114a871153c357c1689d035de7262d951ab46c0f",
+      "sha256": "ebcc8bee162be0c6cfa36bb137328c9e40caef5425eab3da81096bc320599b68",
       "bytes": 260,
       "res": "2k",
       "kind": "texture",
@@ -300,7 +300,7 @@
     },
     {
       "path": "yard/realistic/2k/flagstone_color.ktx2",
-      "sha256": "27826429ffb258d47d7a71852dcff093e29171947c69ab408a51e1fe598d73cb",
+      "sha256": "a11b742780deb952800a4069b1830493ef5d89503b4eb7b2751d886e54d1d228",
       "bytes": 260,
       "res": "2k",
       "kind": "texture",
@@ -333,7 +333,7 @@
     },
     {
       "path": "yard/realistic/2k/grass_color.ktx2",
-      "sha256": "f140074338433b1eb99799353defd89d82fcd9cce90342ec873d90e55f821c52",
+      "sha256": "42d877a707c3649545806e76969e55ec8787bcd727a6a929b453b4510f91edca",
       "bytes": 260,
       "res": "2k",
       "kind": "texture",
@@ -366,7 +366,7 @@
     },
     {
       "path": "yard/realistic/2k/gravel_color.ktx2",
-      "sha256": "7a7adc1ff0ff73c0d774bf249c5a7c968c09b86a1ca127c9ad7c8df04e88ac07",
+      "sha256": "1326c13d3afbbf8123137275c107f5933207c50f8a18b553e15dacaa2ea66141",
       "bytes": 260,
       "res": "2k",
       "kind": "texture",
@@ -399,7 +399,7 @@
     },
     {
       "path": "yard/realistic/2k/mulch_color.ktx2",
-      "sha256": "46b2118bb6faf4f54756c5450e64548e2fe22559300755ba2e9dfe5bcb61645f",
+      "sha256": "73dc1a58fd3c58151c1c7b14dfee3a12cf82b07b4873e497050e76c2aa90f420",
       "bytes": 260,
       "res": "2k",
       "kind": "texture",
@@ -432,7 +432,7 @@
     },
     {
       "path": "yard/realistic/2k/pavers_color.ktx2",
-      "sha256": "51418b71312c2308c92dfa92458613e53e41afc19f5153655042d4320cfcdfdc",
+      "sha256": "b7fe32c75c58f06be0c1b806a248e8498ef2cb2817c89b9973cfe0e7b7625e91",
       "bytes": 260,
       "res": "2k",
       "kind": "texture",
@@ -465,7 +465,7 @@
     },
     {
       "path": "yard/realistic/2k/soil_color.ktx2",
-      "sha256": "46f2d25cbc01a8c8b2b6038c5436e7f9cb21157fc56c8033d58530ce0f1bd8f7",
+      "sha256": "f7b78e2bd5477bb36872701bff409e134bcd46a5ca5c26afd2b5d4f6eeb75066",
       "bytes": 260,
       "res": "2k",
       "kind": "texture",
@@ -498,7 +498,7 @@
     },
     {
       "path": "yard/realistic/2k/timber_color.ktx2",
-      "sha256": "2586a111dbfefd21d6177a5e328b840a35c788d740d5528aac7dac6d01314a2a",
+      "sha256": "d78a9ba6cce25bd1a9850ef7770af970d16dbf027c28adadddffaa2bd5eba0de",
       "bytes": 260,
       "res": "2k",
       "kind": "texture",

@@ -5,7 +5,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { FEATURE_MATERIALS, OBJECT_KINDS, PAINT_CLASSES, SCENE_KINDS, STAMP_KINDS } from "../../src/yard/catalog/kinds.ts";
-import { FEATURE_MATERIAL_KIND, TEXTURE_SETS, TIERS_OF_MATERIAL, allKinds, getSpec, textureRes } from "../../src/yard/render/materials/registry.ts";
+import { FEATURE_MATERIAL_KIND, SET_REFERENCE, TEXTURE_SETS, TIERS_OF_MATERIAL, allKinds, getSpec, textureRes } from "../../src/yard/render/materials/registry.ts";
 
 test("every kind resolves for both tiers", () => {
   const kinds = [...STAMP_KINDS, ...OBJECT_KINDS, ...PAINT_CLASSES, ...SCENE_KINDS];
@@ -46,7 +46,7 @@ test("no realistic spec aliases stylized", () => {
   for (const k of allKinds()) assert.equal(getSpec(k, "realistic").tier, "realistic", k);
 });
 
-test("realistic texture sets: pavers carry SSR, steep lawn is grass, the hatch survives", () => {
+test("realistic texture sets: pavers carry SSR, steep lawn is grass, hatch and opacity are copied from the one source", () => {
   const pavers = getSpec("pavers", "realistic");
   assert.equal(pavers.tier === "realistic" && pavers.maps?.set, "pavers");
   assert.equal(pavers.tier === "realistic" && pavers.ssr, true);
@@ -58,6 +58,17 @@ test("realistic texture sets: pavers carry SSR, steep lawn is grass, the hatch s
   }
   const house = getSpec("house_wall_front", "realistic");
   assert.equal(house.tier === "realistic" && house.maps, undefined); // untextured PBR is still realistic
+});
+
+test("a kind\'s tint is its base over its set\'s reference: slope classes stay distinct", () => {
+  const hex = (h: string) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const tint = (kind: string) => {
+    const s = getSpec(kind, "realistic"); const ref = hex(SET_REFERENCE[s.maps!.set]); return hex(s.base).map((v, i) => v / ref[i]);
+  };
+  assert.deepEqual(tint("lawn_gentle"), [1, 1, 1]);
+  assert.notEqual(tint("lawn_steep").join(), "1,1,1");
+  assert.notEqual(tint("lawn_level").join(), tint("lawn_steep").join());
+  assert.deepEqual(tint("timber").map(v => v < 1), [true, true, true]); // dark timber stays darker than the deck set
 });
 
 test("texture resolution by device and quality tier", () => {

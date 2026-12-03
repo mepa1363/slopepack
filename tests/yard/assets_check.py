@@ -34,7 +34,7 @@ class AssetEntry(BaseModel):
 def ktx2_header(path: Path) -> tuple[int, int, int]:
     """(vkFormat, pixelWidth, pixelHeight) of a KTX2 file."""
     head = path.read_bytes()[:28]
-    if head[:12] != b"\xabKTX 20\xbb\r\n\x1a\n":
+    if len(head) < 28 or head[:12] != b"\xabKTX 20\xbb\r\n\x1a\n":
         raise ValueError(f"{path}: not a KTX2 file")
     vk_format = struct.unpack_from("<I", head, 12)[0]
     width, height = struct.unpack_from("<II", head, 20)
@@ -45,8 +45,11 @@ def check_manifest(root: Path) -> list[str]:
     failures: list[str] = []
     data = json.loads((root / "manifest.json").read_text())
     listed: set[str] = set()
+    base = root.resolve()
     for raw in data["assets"]:
         path = str(raw.get("path", "?"))
+        if path in listed:
+            failures.append(f"{path}: listed twice")
         listed.add(path)
         try:
             entry = AssetEntry.model_validate(raw)
@@ -57,6 +60,9 @@ def check_manifest(root: Path) -> list[str]:
         if entry.licence != "CC0-1.0":
             failures.append(f"{path}: licence {entry.licence!r} is not CC0-1.0")
         file = root / entry.path
+        if not file.resolve().is_relative_to(base):
+            failures.append(f"{path}: path leaves the assets folder")
+            continue
         if not file.is_file():
             failures.append(f"{path}: file is missing")
             continue
@@ -66,13 +72,21 @@ def check_manifest(root: Path) -> list[str]:
         if hashlib.sha256(blob).hexdigest() != entry.sha256:
             failures.append(f"{path}: sha256 mismatch")
         if file.suffix == ".ktx2":
-            _, width, height = ktx2_header(file)
+            try:
+                _, width, height = ktx2_header(file)
+            except ValueError as err:
+                failures.append(f"{path}: {err}")
+                continue
             if max(width, height) > MAX_EDGE[entry.res]:
                 failures.append(
                     f"{path}: {width}x{height} exceeds the {entry.res} limit of "
                     f"{MAX_EDGE[entry.res]}"
                 )
-    for file in sorted(p for p in root.rglob("*") if p.is_file() and p.name != "manifest.json"):
+    for file in sorted(
+        p
+        for p in root.rglob("*")
+        if p.is_file() and p.name != "manifest.json" and not p.name.startswith(".")
+    ):
         rel = file.relative_to(root).as_posix()
         if rel not in listed:
             failures.append(f"{rel}: not listed in the manifest")

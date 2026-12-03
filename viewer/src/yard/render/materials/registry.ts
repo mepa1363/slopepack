@@ -65,7 +65,7 @@ const STYLIZED: Record<MaterialKind, Omit<StylizedSpec, "kind" | "tier">> = {
 // hatch and opacity are copied from the stylized spec (the estimate hatch is an accuracy rule, not a look).
 const R = (rough: number, maps?: { set: TextureSet; repeatM: number }, extra: { metal?: number; ssr?: boolean } = {}) =>
   ({ roughness: rough, metalness: extra.metal ?? 0, maps, ssr: extra.ssr });
-const TEX: Record<string, ReturnType<typeof R>> = {
+const TEX: Partial<Record<MaterialKind, ReturnType<typeof R>>> = {
   terrace: R(0.95, { set: "grass", repeatM: 1.5 }), lawn: R(0.95, { set: "grass", repeatM: 1.5 }),
   lawn_level: R(0.95, { set: "grass", repeatM: 1.5 }), lawn_gentle: R(0.95, { set: "grass", repeatM: 1.5 }), lawn_steep: R(0.95, { set: "grass", repeatM: 1.5 }),
   mulch: R(1, { set: "mulch", repeatM: 1 }), planting: R(1, { set: "mulch", repeatM: 1 }), play_area: R(1, { set: "mulch", repeatM: 1 }), topsoil: R(1, { set: "mulch", repeatM: 1 }),
@@ -76,6 +76,11 @@ const TEX: Record<string, ReturnType<typeof R>> = {
   wall_face: R(0.85, { set: "concrete", repeatM: 1.5 }),
   deck: R(0.7, { set: "timber", repeatM: 1 }), deck_top: R(0.7, { set: "timber", repeatM: 1 }), deck_side: R(0.7, { set: "timber", repeatM: 1 }), deck_board: R(0.7, { set: "timber", repeatM: 1 }),
   bench: R(0.7, { set: "timber", repeatM: 1 }), planter: R(0.7, { set: "timber", repeatM: 1 }), pergola: R(0.7, { set: "timber", repeatM: 1 }), fence: R(0.7, { set: "timber", repeatM: 1 }), timber: R(0.7, { set: "timber", repeatM: 1 }),
+};
+/** Stylized base of the kind each set was cut for: a kind's texture is tinted by base / this, so lawn_level, lawn_gentle and lawn_steep stay distinguishable (slope classes) and dark timber stays dark. */
+export const SET_REFERENCE: Record<TextureSet, string> = {
+  grass: "#97C173", mulch: "#86603F", soil: "#7A573C", gravel: "#C9BFB0",
+  pavers: "#DCCDB4", flagstone: "#B9AE9E", concrete: "#D8CFC0", timber: "#C9935F",
 };
 const REALISTIC_DEFAULT_ROUGHNESS = 0.85; // untextured kinds: house, roof, canopy, hedge, skirt and the rest
 
@@ -104,7 +109,7 @@ export function getSpec(kind: MaterialKind | (string & {}), tier: MaterialTier):
   if (!found) throw new Error(`no material for kind "${kind}"`);
   const { bands, ...shared } = found;
   if (tier === "stylized") return { kind: kind as MaterialKind, tier, bands, ...shared };
-  const tex = TEX[kind];
+  const tex = TEX[kind as MaterialKind];
   const spec: RealisticSpec = {
     kind: kind as MaterialKind, tier, ...shared,
     roughness: tex?.roughness ?? REALISTIC_DEFAULT_ROUGHNESS, metalness: tex?.metalness ?? 0,
