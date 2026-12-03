@@ -847,9 +847,12 @@ def _static_server(
     return server
 
 
-def _bakeoff_url(base: str, renderer: str, seconds: float, blades: int | None) -> str:
+def _bakeoff_url(
+    base: str, renderer: str, seconds: float, blades: int | None, grass: str | None = None
+) -> str:
     url = f"{base}?renderer={renderer}&seconds={seconds:g}"
-    return url if blades is None else f"{url}&blades={blades}"
+    url = url if blades is None else f"{url}&blades={blades}"
+    return url if grass is None else f"{url}&grass={grass}"
 
 
 def measure_bakeoff(args: argparse.Namespace) -> BakeoffReport | None:
@@ -862,6 +865,7 @@ def measure_bakeoff(args: argparse.Namespace) -> BakeoffReport | None:
         args.renderer,
         args.orbit_seconds,
         args.blades,
+        args.grass,
     )
     try:
         with sync_playwright() as pw:
@@ -944,8 +948,9 @@ def serve_bakeoff(args: argparse.Namespace) -> int:
     scheme = "https" if tls else "http"
     base = f"{scheme}://{where}:{server.server_address[1]}/bakeoff.html"
     print("Open on the device under test, one run each:")
-    print(f"  {base}?renderer=webgpu&token={token}")
-    print(f"  {base}?renderer=webgl&token={token}")
+    extra = f"&grass={args.grass}" if args.grass else ""
+    print(f"  {base}?renderer=webgpu&token={token}{extra}")
+    print(f"  {base}?renderer=webgl&token={token}{extra}")
     if not tls and args.lan:
         print(
             "Note: over plain http a phone hides WebGPU (it needs a secure context), so the\n"
@@ -986,6 +991,12 @@ def _parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--blades", type=int, help="Bake-off: grass blades (default 50000), to add load."
+    )
+    p.add_argument(
+        "--grass",
+        choices=["yard"],
+        help="Bake-off: draw the real Yard Designer grass (lawn cells, tier cap) instead of the "
+        "synthetic M0 patch.",
     )
     p.add_argument("--lan", action="store_true", help="With --serve: listen on the local network.")
     p.add_argument("--cert", type=Path, help="With --serve: TLS certificate (WebGPU needs https).")

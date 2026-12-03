@@ -7,9 +7,11 @@ import { RenderPipeline } from "three/webgpu";
 import { builtinAOContext, mrt, normalView, pass, screenUV } from "three/tsl";
 import { ao } from "three/examples/jsm/tsl/display/GTAONode.js";
 import { createRenderer } from "../render/adapter";
+import { TIERS } from "../render/tiers";
+import { windUniforms } from "../render/wind-node";
 import {
   GRASS_BLADES, PLANTS, SHADOW_MAP, SPECIES, TERRAIN_CELLS, buildGrass, buildHouse, buildPlants, buildSun,
-  buildTerrain, groundHeight,
+  buildTerrain, buildYardGrass, groundHeight,
 } from "./scene";
 
 type Requested = "webgpu" | "webgl";
@@ -38,7 +40,7 @@ interface BakeoffResult {
   pixelRatio: number;
   drawingBuffer: [number, number];
   viewport: [number, number];
-  scene: { terrainCells: number; plants: number; species: number; grassBlades: number; shadowMap: number; gtao: boolean };
+  scene: { terrainCells: number; plants: number; species: number; grassBlades: number; grass: "yard" | "synthetic"; shadowMap: number; gtao: boolean };
 }
 
 declare global {
@@ -97,8 +99,12 @@ async function run(): Promise<void> {
   const asked = Number(params.get("seconds") ?? 10);
   const seconds = Number.isFinite(asked) ? Math.max(1, asked) : 10;
   const token = params.get("token");
-  const askedBlades = Number(params.get("blades") ?? GRASS_BLADES);
+  // grass=yard draws the real M5-04 grass: the medium tier's cap (50,000) over an all-lawn disk of r metres.
+  const yardGrass = params.get("grass") === "yard";
+  const askedBlades = Number(params.get("blades") ?? (yardGrass ? TIERS.medium.grassBlades : GRASS_BLADES));
   const blades = Number.isFinite(askedBlades) && askedBlades > 0 ? Math.floor(askedBlades) : GRASS_BLADES;
+  const askedRadius = Number(params.get("r") ?? 15);
+  const radius = Number.isFinite(askedRadius) && askedRadius > 0 ? askedRadius : 15;
   const card = document.getElementById("card") as HTMLElement;
   const canvas = document.getElementById("c") as HTMLCanvasElement;
   window.__bakeoff = { ready: false, done: false };
@@ -108,7 +114,8 @@ async function run(): Promise<void> {
   renderer.shadowMap.enabled = true;
 
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x556b3f, 0.9), buildSun(), buildTerrain(), buildHouse(), buildPlants(), buildGrass(blades));
+  const yard = yardGrass ? buildYardGrass(blades, radius) : null;
+  scene.add(new THREE.HemisphereLight(0xdfe9ff, 0x556b3f, 0.9), buildSun(), buildTerrain(), buildHouse(), buildPlants(), yard ? yard.mesh : buildGrass(blades));
   const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 400);
 
   // GTAO: a normal + depth pre-pass, then the scene pass lit with the occlusion.
@@ -149,6 +156,7 @@ async function run(): Promise<void> {
       intervals.push(now - last);
       last = now;
       place((now - start) / 1000);
+      windUniforms.time.value = now - start; // the loop's wind clock, here every frame
       pipeline.render();
       if (now - start < seconds * 1000) requestAnimationFrame(frame); else resolve();
     };
@@ -183,7 +191,7 @@ async function run(): Promise<void> {
     pixelRatio: renderer.getPixelRatio(),
     drawingBuffer: [canvas.width, canvas.height],
     viewport: [innerWidth, innerHeight],
-    scene: { terrainCells: TERRAIN_CELLS, plants: PLANTS, species: SPECIES, grassBlades: blades, shadowMap: SHADOW_MAP, gtao: true },
+    scene: { terrainCells: TERRAIN_CELLS, plants: PLANTS, species: SPECIES, grassBlades: yard ? yard.placed : blades, grass: yardGrass ? "yard" : "synthetic", shadowMap: SHADOW_MAP, gtao: true },
   };
   window.__bakeoff = { ready: true, done: true, result };
   const json = JSON.stringify(result, null, 2);

@@ -691,6 +691,27 @@ def test_bakeoff_url_carries_the_renderer_seconds_and_optional_blades() -> None:
     )
 
 
+def test_bakeoff_url_can_ask_for_the_real_yard_grass() -> None:
+    base = "http://127.0.0.1:1/bakeoff.html"
+    assert (
+        perf._bakeoff_url(base, "webgl", 5, None, grass="yard")
+        == f"{base}?renderer=webgl&seconds=5&grass=yard"
+    )
+    assert (
+        perf._bakeoff_url(base, "webgl", 5, 400000, grass="yard")
+        == f"{base}?renderer=webgl&seconds=5&blades=400000&grass=yard"
+    )
+    assert (
+        perf._bakeoff_url(base, "webgl", 5, None, grass=None) == f"{base}?renderer=webgl&seconds=5"
+    )
+
+
+def test_bakeoff_grass_must_be_a_known_kind(tmp_path) -> None:
+    out = str(tmp_path / "x.json")
+    with pytest.raises(SystemExit):
+        perf.main(["--page", "bakeoff", "--out", out, "--grass", "meadow"])
+
+
 def test_bakeoff_report_keeps_the_gpu_memory_estimate_labelled_as_one(monkeypatch) -> None:
     _no_ci(monkeypatch)
     report = perf.bakeoff_report(_bakeoff_raw(estimatedGpuMB=96.5), **REAL)
