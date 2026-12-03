@@ -19,7 +19,7 @@ def test_paint_lands_on_exactly_its_cells_and_nowhere_else() -> None:
     assert data["backend"] == "webgl2"
     assert data["strayPixels"] == 0, data  # no other class colour anywhere
     # Screen centre is local (3 m, 2 m); 100 px/m, north up. A 1.0 m disk at (3, 2) is 316 cells
-    # spanning E 2..4 m and N 1..3 m; a 0.3 m disk at (1, 3) is 6 x 6 cells spanning E 0.7..1.3 m, N 2.7..3.3 m.
+    # spanning E 2..4 m and N 1..3 m; a 0.3 m disk at (1, 3) is 6 x 6 cells (E 0.7..1.3, N 2.7..3.3).
     # A one-cell shift, a flipped row order or swapped axes moves these boxes.
     lawn, gravel = data["lawn"], data["gravel"]
     assert lawn["count"] == 316 * 100, lawn
@@ -41,7 +41,7 @@ def test_triplanar_only_above_twenty_percent() -> None:
     cell_px = data["cellPx"]
     assert len(cols) > 0
     assert cell_px == 20
-    # The derived slope crosses 20 % exactly at the fold (x = 2.9 m, px 290); allow 2 px for the edge.
+    # The derived slope crosses 20 % at the fold (x = 2.9 m, px 290); allow 2 px for the edge.
     for px, value in enumerate(cols):
         if abs(px - fold) <= 2:
             continue
