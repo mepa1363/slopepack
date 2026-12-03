@@ -19,12 +19,17 @@ class Budget:
     # A dynamic entry whose chunk (and static imports) the first 3D frame needs. Counted with the
     # initial set, because spec §9.1 budgets what is downloaded before the first terrain frame.
     first_frame_entry: str | None = None
+    # Gzip ceiling for the lazy manifold WASM (wall and step solids, M3-06).
+    wasm_gzip_bytes: int | None = None
 
     @classmethod
     def load(cls, path: Path) -> Budget:
         data = json.loads(path.read_text())
         return cls(
-            data["initial_gzip_bytes"], data["lazy_gzip_bytes"], data.get("first_frame_entry")
+            data["initial_gzip_bytes"],
+            data["lazy_gzip_bytes"],
+            data.get("first_frame_entry"),
+            data.get("wasm_gzip_bytes"),
         )
 
 
