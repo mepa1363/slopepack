@@ -6,6 +6,7 @@ import solid from "@solidjs/vite-plugin";
 export default defineConfig({
   base: "./",
   plugins: [solid()],
+  worker: { format: "es" }, // the solids worker imports manifold lazily, which an iife worker cannot code-split
   build: {
     outDir: "yardtest-dist",
     target: "es2022",

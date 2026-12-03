@@ -17,7 +17,7 @@ export function Compare(props: {
         <For each={props.slots}>{(s) => (
           <article class="compare-card">
             <header><span class="letter">{s.letter}</span> <strong>{s.name}</strong></header>
-            <div class="compare-view" ref={(el) => props.onMountView?.(s.letter, el)} role="img" aria-label={`${s.name}`} />
+            <div class="compare-view" ref={(el) => props.onMountView?.(s.letter, el)} role="img" aria-label={s.name} />
           </article>
         )}</For>
       </div>
