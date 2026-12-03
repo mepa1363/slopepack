@@ -1,5 +1,6 @@
 .DS_Store
 lots/
+.venv
 .venv/
 __pycache__/
 .pytest_cache/
