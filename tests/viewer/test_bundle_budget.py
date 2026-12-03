@@ -140,7 +140,7 @@ def test_studio_build_is_inside_its_budgets() -> None:
         if Path(f).name.startswith(("three-post", "yard-interact", "instanced-mesh", "raycast"))
     )
     assert pulled == [], f"lazy-only chunks are in the first-frame set: {pulled}"
-    # M9-01/M9-02: the KTX2 loader (realistic textures and sky) is lazy; no first-frame chunk may contain it.
+    # M9: the KTX2 loader (realistic textures, sky) is lazy; no first-frame chunk may hold it.
     in_first_frame = [
         f for f in sorted(first_frame) if "THREE.KTX2Loader" in (STUDIO / f).read_text()
     ]
