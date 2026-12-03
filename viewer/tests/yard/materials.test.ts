@@ -1,9 +1,11 @@
-// M2-02: every kind of the catalogue and every paint class resolves to a material spec for both
-// tiers. Realistic may alias to stylized until M9. Specs are pure data, so this runs in node.
+// M2-02 / M9-01: every kind of the catalogue and every paint class resolves to a material spec for both
+// tiers, and the realistic tier is its own PBR spec, never an alias of stylized. Specs are pure data, so
+// this runs in node.
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { FEATURE_MATERIALS, OBJECT_KINDS, PAINT_CLASSES, SCENE_KINDS, STAMP_KINDS } from "../../src/yard/catalog/kinds.ts";
-import { FEATURE_MATERIAL_KIND, TIERS_OF_MATERIAL, allKinds, getSpec } from "../../src/yard/render/materials/registry.ts";
+import { FEATURE_MATERIAL_KIND, TEXTURE_SETS, TIERS_OF_MATERIAL, allKinds, getSpec, textureRes } from "../../src/yard/render/materials/registry.ts";
 
 test("every kind resolves for both tiers", () => {
   const kinds = [...STAMP_KINDS, ...OBJECT_KINDS, ...PAINT_CLASSES, ...SCENE_KINDS];
@@ -13,7 +15,7 @@ test("every kind resolves for both tiers", () => {
       const spec = getSpec(kind, tier);
       assert.ok(spec, `${kind} for ${tier}`);
       assert.match(spec.base, /^#[0-9A-F]{6}$/);
-      assert.equal(spec.bands, 3);
+      if (spec.tier === "stylized") assert.equal(spec.bands, 3);
     }
   }
 });
@@ -39,11 +41,41 @@ test("the stylized palette matches UI guide 2.2 for the named surfaces", () => {
   for (const [kind, hex] of Object.entries(want)) assert.equal(getSpec(kind, "stylized").base, hex, kind);
 });
 
-test("realistic aliases stylized until M9 and says so", () => {
-  const spec = getSpec("pavers", "realistic");
-  assert.equal(spec.base, getSpec("pavers", "stylized").base);
-  assert.equal(spec.aliasOf, "stylized");
-  assert.equal(getSpec("pavers", "stylized").aliasOf, undefined);
+test("no realistic spec aliases stylized", () => {
+  assert.deepEqual(allKinds().filter(k => "aliasOf" in getSpec(k, "realistic")), []);
+  for (const k of allKinds()) assert.equal(getSpec(k, "realistic").tier, "realistic", k);
+});
+
+test("realistic texture sets: pavers carry SSR, steep lawn is grass, the hatch survives", () => {
+  const pavers = getSpec("pavers", "realistic");
+  assert.equal(pavers.tier === "realistic" && pavers.maps?.set, "pavers");
+  assert.equal(pavers.tier === "realistic" && pavers.ssr, true);
+  const lawn = getSpec("lawn_steep", "realistic");
+  assert.equal(lawn.tier === "realistic" && lawn.maps?.set, "grass");
+  for (const k of allKinds()) {
+    assert.equal(getSpec(k, "realistic").hatch, getSpec(k, "stylized").hatch, `${k} hatch`);
+    assert.equal(getSpec(k, "realistic").opacity, getSpec(k, "stylized").opacity, `${k} opacity`);
+  }
+  const house = getSpec("house_wall_front", "realistic");
+  assert.equal(house.tier === "realistic" && house.maps, undefined); // untextured PBR is still realistic
+});
+
+test("texture resolution by device and quality tier", () => {
+  assert.equal(textureRes({ phone: true, tier: "high" }), "1k");
+  assert.equal(textureRes({ phone: false, tier: "low" }), "1k");
+  assert.equal(textureRes({ phone: false, tier: "medium" }), "2k");
+  assert.equal(textureRes({ phone: false, tier: "high" }), "2k");
+});
+
+test("every texture set a spec names has colour, normal and ORM files at 1k and 2k in the manifest", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../../../assets/manifest.json", import.meta.url), "utf8"));
+  const paths = new Set<string>(manifest.assets.map((a: { path: string }) => a.path));
+  const used = new Set<string>();
+  for (const k of allKinds()) { const s = getSpec(k, "realistic"); if (s.tier === "realistic" && s.maps) used.add(s.maps.set); }
+  assert.deepEqual([...used].sort(), [...TEXTURE_SETS].sort());
+  for (const set of used) for (const res of ["1k", "2k"]) for (const map of ["color", "normal", "orm"]) {
+    assert.ok(paths.has(`yard/realistic/${res}/${set}_${map}.ktx2`), `${set} ${res} ${map}`);
+  }
 });
 
 test("every draft feature material resolves, and the skirt is not an estimate", () => {
