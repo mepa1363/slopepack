@@ -54,6 +54,6 @@ def test_sky_loads_samples_linearly_and_clear_restores_the_scene() -> None:
     assert data["colorSpace"] == "srgb-linear"
     assert data["linear"] is True
     assert data["halfFloat"] is True
-    assert data["width"] == 8  # the placeholder
+    assert data["width"] == 1024  # the real 1k sky (1024x512)
     assert data["restoredBackground"] is True
     assert data["restoredEnvironment"] is True
