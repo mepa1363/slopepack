@@ -179,3 +179,62 @@ stays version 1 (new fields are optional); the check step is version 9, so every
 **Not in this PR:** plants and paint are still refused by `write_options` (a small follow-up lets them through with a
 `not_checked` line); steps, path, berm and wall stamp kinds; the TypeScript `specsFromDoc` and its parity fixture
 (they come with M3-11b, which is the first consumer); hardware latency (still `unknown`).
+
+## M3-11b: the Shape surface in the Yard app (issue #335)
+
+`?ui=yard`, verb 1 (Shape). A level terrace (drag a rectangle or click corners, Enter or the first corner closes
+it), a level handle (two step buttons, a drag strip at 1 cm a pixel, ArrowUp and ArrowDown), one wall or gentle
+slope toggle per edge, a rough sketch (concept brush, raise or lower), four overlays, and chips that show the
+kernel's preview until the engine's `checks.json` is current for the saved design, then the engine's number.
+Built on the doc and engine halves (#327, #333); nothing in them changed.
+
+| Check | Exact answer | Where |
+|---|---|---|
+| Specs of a stored design | stamps first, then brushes, shifted by the origin; `edges` and `batter_ratio` used as stored, never defaulted; the Python and TypeScript results equal one fixture | `tests/yard/test_specs_from_doc.py`, `viewer/tests/yard/specs.test.ts` |
+| Level snaps and steps | flat 1000.0 m gives 1000.0; mean 1000.73 gives 1000.75; a step is 0.05 m; a drag is one `update` op | `shape-ops.test.ts`, journey |
+| Outline refused | fewer than 3 corners, no area, self-crossing, 81 edges ("Simplify the outline"); 80 accepted | `shape-ops.test.ts` |
+| Pad drawing | drag (0,0)→(4,6) = the counter-clockwise rectangle; clicks close on the first corner; Enter after two corners gives nothing | `pad-draw.test.ts` |
+| Brush stroke | 1000 collinear points become 2; an L keeps its corner; a 2000-point zigzag is cut to at most 500 with both ends kept | `shape-ops.test.ts` |
+| Preview volumes | the M3-04 setup gives cut = fill = 3.600 m³; a brush on the pad changes neither and adds `concept: N cells are concept ground and excluded from checks`; a pad past the grid gives `unknown` with the engine's reason | `shape-preview.test.ts` |
+| Chips | engine value current: `10.0 m³ (9.6–10.4)` badge D; preview: `~10.0 m³` badge ~; an engine `unknown` is never replaced by a preview number; `s2:e0` never matches pad `s`; a preview never states a permit | `shape-chips.test.ts` |
+| Engine client | request bodies and order, a failed job's message passed through unchanged | `engine-checks.test.ts` |
+| Journey: lot at 1000.0 m, 6 × 6 m pad north of the house | new pad 1000.0 m, edges `wwww` and ratio 3.0 both `default`; steps and one drag give 1000.10 then 1000.50; one undo returns 1000.10 and redo 1000.50; **preview fill 18.0 m³ = 0.5 × 36 cells × 1 m², and the engine says 18.0 m³** with 4 walls of 0.50 m; with the south edge a gentle slope the browser preview and the engine give the same number | `tests/studio/test_yard_shape.py` |
+| Journey: wall height and the permit rule | at 1.50 m the engine says "permit rule not known: the height is within 2 sigma of the 1.2 m threshold" (the lot's σ is 0.5 m) and the panel shows it; at 2.50 m all 4 walls say "needs a permit / professional review" | same |
+| Journey: rough sketch | stored as a brush with default radius and strength; the panel says "concept: excluded from checks"; the engine's dig and fill are the same before and after the stroke | same |
+| Journey: overlays | steepness and dig/fill are exclusive and clear; contours appear (interval 1.0 m, the least that is at least 2σ); flow arrows stay at 0 because a 1:3 slope does not beat a 0.5 m σ (no false precision) | same |
+| Wall solids | the lazy worker and the manifold WASM run under `vite.studio.config.ts` (`worker.format = "es"`); the solid replaces the preview box (`data-wall-solids` counts them); the WASM stays within its 230,000 B gzip budget | journey, `test_bundle_budget.py` |
+
+### Gate evidence
+
+The M3 gate is "the owner builds a terrace with a wall on their own slope, the numbers match the engine, walls over
+the screen limit are flagged". On the synthetic lot this now runs in a browser: draw, set the level, set edges,
+check with the engine, and the preview equals the engine's number; a wall over the rule by more than 2σ is flagged
+and one within 2σ is shown as unknown, not as a pass. It has not been run on a real lot.
+
+### Where this differs from the spec (recorded, ADR 0029 M3-11b notes)
+
+- **The preview runs on the main thread**, not in the kernel worker (spec §4.2 and §6.4). The worker has no grade
+  op. The preview is one function (`gradePreview`) so it can move into the worker later; the engine's numbers
+  decide, whatever the preview says.
+- **The level handle and the chips are in the panel**, not anchored in the 3D view next to the pad. The label
+  layer is not wired into the app viewport.
+- The level step is 0.05 m (UI §5.8 says 0.10 m, 0.05 with Shift): unchanged from M3-11.
+- Wall thickness in the scene is 0.2 m, a drawing size (`WALL_THICKNESS_M`), not a design number.
+- A wall solid is only built after a committed change, never while a handle is dragged.
+
+### Still `unknown`
+
+- Ghost p95 ≤ 100 ms on laptop hardware with frames, and phone stamp-to-chip ≤ 150 ms. The surface writes
+  `performance` measures named `shape-ghost`, but no number was recorded on real hardware.
+- Behaviour on a real lot with a real slope and a real wall.
+- Overlays on a lot that also has paint: the paint blend replaces the terrain's colour node and may hide the
+  overlay. Not checked.
+- A pad above the lot's highest point: after `setHeights` the terrain's normals and bounding box are not
+  refreshed, so shading and culling of a raised pad are approximate. Not checked by eye.
+
+### Not in this PR
+
+Edge picking in the 3D view, corner editing, retaining wall / steps / path / mound tools (the engine can check
+them; the app does not draw them), the kernel `grade` op, and the one-click "turn this drawn terrace into a stamp"
+and "plants and paint are not checked yet" follow-ups the owner asked for. "Check with the engine" fails with the
+engine's own message on a design that has plants or paint (`write_options` refuses them); the next PR lifts that.

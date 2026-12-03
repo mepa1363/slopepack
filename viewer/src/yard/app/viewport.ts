@@ -16,6 +16,7 @@ import { utm11nToLatLon } from "../render/utm.ts";
 import type { CameraRig } from "../interact/rig.ts";
 import type { Post } from "../render/post.ts";
 import { createPicker } from "./ground.ts";
+import { groundSigma } from "./ground-data.ts";
 import type { Site } from "./site.ts";
 import type { Ground, SceneHost } from "./surface.ts";
 
@@ -155,7 +156,7 @@ export async function createViewport(container: HTMLElement, search: string, sit
   loop.invalidate();
 
   const ground: Ground = {
-    terrain, gpuTerrain, origin: pack.origin,
+    terrain, gpuTerrain, origin: pack.origin, sigmaV: groundSigma(pack),
     get camera() { return camera; },
     pick, setSun,
   };

@@ -1,0 +1,271 @@
+{
+ "origin": [
+  705000,
+  5659000
+ ],
+ "option": "A",
+ "doc": {
+  "stamps": [
+   {
+    "id": "t1",
+    "kind": "terrace",
+    "option": "A",
+    "geometry_projected": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        705010,
+        5659010
+       ],
+       [
+        705014,
+        5659010
+       ],
+       [
+        705014,
+        5659016
+       ],
+       [
+        705010,
+        5659016
+       ],
+       [
+        705010,
+        5659010
+       ]
+      ]
+     ]
+    },
+    "params": {
+     "level_m": {
+      "value": 1000.5,
+      "source": "user"
+     },
+     "edges": {
+      "value": "wbww",
+      "source": "user"
+     },
+     "batter_ratio": {
+      "value": 2.5,
+      "source": "user"
+     }
+    }
+   },
+   {
+    "id": "t2",
+    "kind": "terrace",
+    "option": "B",
+    "geometry_projected": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        705010,
+        5659010
+       ],
+       [
+        705014,
+        5659010
+       ],
+       [
+        705014,
+        5659016
+       ],
+       [
+        705010,
+        5659016
+       ],
+       [
+        705010,
+        5659010
+       ]
+      ]
+     ]
+    },
+    "params": {
+     "level_m": {
+      "value": 1001.0,
+      "source": "user"
+     },
+     "edges": {
+      "value": "wwww",
+      "source": "user"
+     },
+     "batter_ratio": {
+      "value": 3.0,
+      "source": "user"
+     }
+    }
+   }
+  ],
+  "brushes": [
+   {
+    "id": "b1",
+    "kind": "concept_brush",
+    "option": "A",
+    "geometry_projected": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       705020,
+       5659020
+      ],
+      [
+       705024,
+       5659020
+      ],
+      [
+       705024,
+       5659024
+      ]
+     ]
+    },
+    "params": {
+     "mode": {
+      "value": "raise",
+      "source": "user"
+     },
+     "radius_m": {
+      "value": 1.0,
+      "source": "user"
+     },
+     "strength_m": {
+      "value": 0.3,
+      "source": "user"
+     }
+    }
+   },
+   {
+    "id": "b2",
+    "kind": "concept_brush",
+    "option": "A",
+    "geometry_projected": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       705030,
+       5659030
+      ],
+      [
+       705031,
+       5659031
+      ]
+     ]
+    },
+    "params": {
+     "mode": {
+      "value": "lower",
+      "source": "user"
+     },
+     "radius_m": {
+      "value": 0.5,
+      "source": "user"
+     },
+     "strength_m": {
+      "value": 0.2,
+      "source": "user"
+     }
+    }
+   },
+   {
+    "id": "b3",
+    "kind": "concept_brush",
+    "option": "B",
+    "geometry_projected": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       705030,
+       5659030
+      ],
+      [
+       705031,
+       5659031
+      ]
+     ]
+    },
+    "params": {
+     "mode": {
+      "value": "raise",
+      "source": "user"
+     },
+     "radius_m": {
+      "value": 0.5,
+      "source": "user"
+     },
+     "strength_m": {
+      "value": 0.2,
+      "source": "user"
+     }
+    }
+   }
+  ]
+ },
+ "expected": [
+  {
+   "type": "terrace",
+   "id": "t1",
+   "ring": [
+    [
+     10,
+     10
+    ],
+    [
+     14,
+     10
+    ],
+    [
+     14,
+     16
+    ],
+    [
+     10,
+     16
+    ]
+   ],
+   "level_m": 1000.5,
+   "role": "designed",
+   "edges": "wbww",
+   "batter_ratio": 2.5
+  },
+  {
+   "type": "berm",
+   "id": "b1",
+   "line": [
+    [
+     20,
+     20
+    ],
+    [
+     24,
+     20
+    ],
+    [
+     24,
+     24
+    ]
+   ],
+   "height_m": 0.3,
+   "width_m": 2.0,
+   "role": "concept"
+  },
+  {
+   "type": "berm",
+   "id": "b2",
+   "line": [
+    [
+     30,
+     30
+    ],
+    [
+     31,
+     31
+    ]
+   ],
+   "height_m": -0.2,
+   "width_m": 1.0,
+   "role": "concept"
+  }
+ ]
+}

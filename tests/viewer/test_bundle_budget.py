@@ -115,6 +115,22 @@ def test_the_manifold_wasm_is_one_lazy_file_inside_its_budget() -> None:
     assert "manifold" not in html
 
 
+def test_the_studio_build_carries_one_manifold_wasm_inside_its_budget() -> None:
+    """M3-11b: the Shape surface builds wall solids in Studio, so its build emits the WASM."""
+    if not (STUDIO / "assets").is_dir():
+        if os.environ.get("CI"):
+            raise RuntimeError("CI must build Studio before running the bundle budget test")
+        pytest.skip("viewer/studio-dist not built (cd viewer && npm run build)")
+    wasm = sorted((STUDIO / "assets").glob("manifold*.wasm"))
+    assert len(wasm) == 1, f"expected exactly one manifold wasm, found {wasm}"
+    assert BUDGET.wasm_gzip_bytes is not None
+    size = len(gzip.compress(wasm[0].read_bytes(), 9))
+    assert size <= BUDGET.wasm_gzip_bytes, f"manifold.wasm is {size} B gzip"
+    assert (
+        "manifold" not in (STUDIO / "studio.html").read_text()
+    )  # fetched lazily, never by the first page
+
+
 def test_studio_build_is_inside_its_budgets() -> None:
     manifest_path = STUDIO / ".vite" / "manifest.json"
     if not manifest_path.is_file():

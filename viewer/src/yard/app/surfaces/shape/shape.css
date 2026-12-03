@@ -1,0 +1,9 @@
+/* The Shape panel (M3-11b). Tokens only; scoped to .shape-panel. */
+.shape-panel { display: flex; flex-direction: column; gap: 8px; color: var(--ink); font-family: var(--font-body); }
+.shape-panel .shape-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.shape-panel button { border: var(--line); border-radius: var(--radius-chip); background: var(--card); color: var(--ink); padding: 6px 10px; font: inherit; cursor: pointer; }
+.shape-panel button[aria-pressed="true"] { background: var(--pine); color: var(--card); }
+.shape-panel button:disabled { opacity: 0.5; cursor: default; }
+.shape-panel .shape-drag { min-width: 120px; height: 28px; border: var(--line); border-radius: var(--radius-chip); touch-action: none; cursor: ns-resize; user-select: none; display: grid; place-items: center; color: var(--ink-muted); }
+.shape-panel .shape-note { color: var(--ink-muted); }
+.shape-panel label { display: flex; gap: 6px; align-items: center; }
