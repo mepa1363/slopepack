@@ -35,6 +35,7 @@ from slopepack.studio import (
     design,
     engine,
     make_real,
+    oplog,
     options_edit,
     starter_offer,
 )
@@ -226,6 +227,7 @@ class ChatRequest(RevisionRequest):
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
     option: design.Slot
     acknowledged: bool = False
+    propose: bool = False  # return the edit as a pending diff; publish nothing
 
 
 class PassObject(Request):
@@ -436,6 +438,7 @@ class Handler(BaseHTTPRequestHandler):
                         req.ops,
                         req.base_cursor,
                         origins=("hand", "template"),
+                        issued=oplog.issued(lot),
                     )
                 )
         elif re.fullmatch(r"/starters/[ABC]", tail) and method == "GET":
@@ -583,6 +586,7 @@ class Handler(BaseHTTPRequestHandler):
                     message=req.message,
                     option=req.option,
                     acknowledged=req.acknowledged,
+                    propose=req.propose,
                     provider=self.server.chat_provider,
                 ),
             )
