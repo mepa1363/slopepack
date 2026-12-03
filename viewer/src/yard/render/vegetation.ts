@@ -22,6 +22,8 @@ export interface PlantLayer {
   setYears(years: number): void;
   /** 0 = January. */
   setMonth(month: number): void;
+  /** Show the plants in `ids` at `k` (0..1) of their size: the grow-in of new plants. Writes instances only. */
+  setGrowIn(ids: ReadonlySet<string>, k: number): void;
   drawCalls(): number;
   scaleOf(id: string): number | undefined;
   heightOf(id: string): number | undefined;
@@ -51,7 +53,7 @@ function unitCrown(form: Form): THREE.BufferGeometry {
 }
 const unitTrunk = (): THREE.BufferGeometry => new THREE.CylinderGeometry(0.5, 0.5, 1, 6).translate(0, 0.5, 0);
 
-interface Entry { input: PlantInput; species: Species; form: Form; index: number; baseY: number; scale: number; colour: THREE.Color }
+interface Entry { input: PlantInput; species: Species; form: Form; index: number; baseY: number; scale: number; /** 1 once grown in; below 1 during the grow-in of a new plant. */ grow: number; colour: THREE.Color }
 
 export function createPlantLayer(plants: PlantInput[], opts: PlantLayerOptions): PlantLayer {
   const group = new THREE.Group();
@@ -62,7 +64,7 @@ export function createPlantLayer(plants: PlantInput[], opts: PlantLayerOptions):
     if (!species) throw new Error(`\`${input.species}\` is not in the species catalogue.`);
     const list = byForm.get(species.form) ?? [];
     const entry: Entry = {
-      input, species, form: species.form, index: list.length, baseY: opts.ground(input.x, input.y), scale: 1,
+      input, species, form: species.form, index: list.length, baseY: opts.ground(input.x, input.y), scale: 1, grow: 1,
       colour: new THREE.Color(species.seasonal_colour[0]),
     };
     list.push(entry); byForm.set(species.form, list); byId.set(input.id, entry);
@@ -85,20 +87,23 @@ export function createPlantLayer(plants: PlantInput[], opts: PlantLayerOptions):
   }
 
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  /** Write one plant's crown (and trunk) matrices from its growth scale and grow-in factor. */
+  function writeEntry(e: Entry, crown: THREE.InstancedMesh, trunk: THREE.InstancedMesh | undefined): void {
+    const h = e.species.mature_height_m * e.scale * e.grow, w = e.species.mature_spread_m * e.scale * e.grow;
+    const clear = trunk ? h * TRUNK_SHARE : 0;
+    p.set(e.input.x, e.baseY + clear, -e.input.y);
+    crown.setMatrixAt(e.index, m.compose(p, q, sc.set(w, h - clear, w)));
+    if (trunk) {
+      p.set(e.input.x, e.baseY, -e.input.y);
+      trunk.setMatrixAt(e.index, m.compose(p, q, sc.set(Math.max(0.05, w * 0.08), clear, Math.max(0.05, w * 0.08))));
+    }
+  }
   function setYears(years: number): void {
     for (const [form, list] of byForm) {
       const crown = crowns.get(form)!, trunk = trunks.get(form);
       for (const e of list) {
-        const s = growthScale(years, e.species.years_to_mature, e.species.sapling_fraction);
-        e.scale = s;
-        const h = e.species.mature_height_m * s, w = e.species.mature_spread_m * s;
-        const clear = trunk ? h * TRUNK_SHARE : 0;
-        p.set(e.input.x, e.baseY + clear, -e.input.y);
-        crown.setMatrixAt(e.index, m.compose(p, q, sc.set(w, h - clear, w)));
-        if (trunk) {
-          p.set(e.input.x, e.baseY, -e.input.y);
-          trunk.setMatrixAt(e.index, m.compose(p, q, sc.set(Math.max(0.05, w * 0.08), clear, Math.max(0.05, w * 0.08))));
-        }
+        e.scale = growthScale(years, e.species.years_to_mature, e.species.sapling_fraction);
+        writeEntry(e, crown, trunk);
       }
       crown.instanceMatrix.needsUpdate = true;
       // the cached bounding sphere was made for the old sizes: culling and picking use it
@@ -114,9 +119,25 @@ export function createPlantLayer(plants: PlantInput[], opts: PlantLayerOptions):
       crown.instanceColor!.needsUpdate = true;
     }
   }
+  function setGrowIn(ids: ReadonlySet<string>, k: number): void {
+    const touched = new Set<Form>();
+    ids.forEach((id) => {
+      const e = byId.get(id);
+      if (!e) return;
+      e.grow = k;
+      writeEntry(e, crowns.get(e.form)!, trunks.get(e.form));
+      touched.add(e.form);
+    });
+    // only the touched forms are re-uploaded; the bounding spheres still hold the full size, so culling stays right
+    touched.forEach((form) => {
+      crowns.get(form)!.instanceMatrix.needsUpdate = true;
+      const trunk = trunks.get(form);
+      if (trunk) trunk.instanceMatrix.needsUpdate = true;
+    });
+  }
   setYears(0); setMonth(0);
   return {
-    group, setYears, setMonth,
+    group, setYears, setMonth, setGrowIn,
     drawCalls: () => crowns.size + trunks.size,
     scaleOf: (id) => byId.get(id)?.scale,
     heightOf: (id) => { const e = byId.get(id); return e && e.species.mature_height_m * e.scale; },
