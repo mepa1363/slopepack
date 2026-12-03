@@ -82,6 +82,6 @@ Then update `assets/manifest.json` (path, sha256, bytes, res, kind, `licence: "C
 
 ## Measured (M9-02)
 
-Studio first-frame set 290,883 B gzip (budget 308,000; the baseline of current `origin/main` was not measured separately). KTX2 loader chunk 24,135 B gzip, lazy; `basis_transcoder.js` 57 kB raw and `.wasm` 527 kB raw, fetched only for compressed KTX2 files. Frame time, GPU memory and phone behaviour: `unknown` (no device run).
+Studio first-frame set 291,277 B gzip (budget 308,000; the baseline of current `origin/main` was not measured separately). KTX2 loader chunk 24,135 B gzip, lazy; `basis_transcoder.js` 57 kB raw and `.wasm` 527 kB raw, fetched only for compressed KTX2 files. Frame time, GPU memory and phone behaviour: `unknown` (no device run).
 7. **HDRI choice.** A "puresky" HDRI can still hold a bright sun disc, lighting the scene through `scene.environment` from a direction unrelated to the sun rig and filling shadows. Shadow positions do not move; shadow contrast with the real HDRI is `unknown`. Options when the real file is chosen: `environmentIntensity`, a sky with the sun removed, or a clamp.
-8. **Bundle, for when post is wired into Studio.** `three-post` now also matches `tsl/utils` (TRAA and SSR helpers) so they cannot fall into the first-frame `three` chunk. Studio does not import `post.ts` yet, so TRAA and SSR are not in the 290,883 B figure.
+8. **Bundle, for when post is wired into Studio.** `three-post` now also matches `tsl/utils` (TRAA and SSR helpers) so they cannot fall into the first-frame `three` chunk. Studio does not import `post.ts` yet, so TRAA and SSR are not in the 291,277 B figure.
