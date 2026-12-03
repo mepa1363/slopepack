@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
+from enum import Enum, StrEnum
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -182,6 +182,11 @@ class SetOptionOp(BaseModel):
     ] = None
 
 
+class Mode(Enum):
+    brush = "brush"
+    fill = "fill"
+
+
 class Stroke(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -189,6 +194,12 @@ class Stroke(BaseModel):
     points: Annotated[list[Position], Field(max_length=2000, min_length=1)]
     radius_m: Annotated[StrictFloat, Field(gt=0.0, le=20.0)]
     paint_class: Annotated[StrictStr, Field(pattern="^[a-z_]{1,40}$")]
+    mode: Annotated[
+        Mode | None,
+        Field(
+            description="brush (default): cells within radius_m of the polyline. fill: the points are a ring; cells inside it (even-odd) plus a band of radius_m around its edge."
+        ),
+    ] = None
 
 
 class PaintOp(BaseModel):

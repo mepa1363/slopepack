@@ -84,21 +84,66 @@ def _segment_cells(
     return {(int(i), int(j)) for i, j in zip(ii[inside], jj[inside], strict=True)}, spent
 
 
+def _ring_cells(ring: list[tuple[float, float]]) -> tuple[set[tuple[int, int]], int]:
+    """Cells whose centre is inside the ring (even-odd, half-open). Mirrors paint.ts."""
+    h = CELL_M
+    i0 = math.floor(min(p[0] for p in ring) / h) - 1
+    i1 = math.floor(max(p[0] for p in ring) / h) + 1
+    j0 = math.floor(min(p[1] for p in ring) / h) - 1
+    j1 = math.floor(max(p[1] for p in ring) / h) + 1
+    spent = (i1 - i0 + 1) * (j1 - j0 + 1) + (j1 - j0 + 1) * len(ring)  # cells + row x edge tests
+    if spent > MAX_EVALUATIONS:
+        raise PaintRefused("That shape covers too much ground at once. Fill it in parts.")
+    found: set[tuple[int, int]] = set()
+    edges = list(zip(ring, ring[1:] + ring[:1], strict=True))
+    for j in range(j0, j1 + 1):
+        cy = (j + 0.5) * h
+        crossings = []
+        for (px, py), (qx, qy) in edges:
+            if (py > cy) != (qy > cy):
+                crossings.append(px + (cy - py) * (qx - px) / (qy - py))
+        crossings.sort()
+        for k in range(0, len(crossings) - 1, 2):
+            # cell i is inside when crossings[k] <= centre < crossings[k+1]
+            lo = math.ceil(crossings[k] / h - 0.5)
+            hi = math.ceil(crossings[k + 1] / h - 0.5) - 1
+            for i in range(lo - 1, hi + 2):
+                cx = (i + 0.5) * h
+                if crossings[k] <= cx < crossings[k + 1]:
+                    found.add((i, j))
+    return found, spent
+
+
 def paint_stroke(
-    paint: dict | None, points: list[list[float]], radius_m: float, paint_class: str
+    paint: dict | None,
+    points: list[list[float]],
+    radius_m: float,
+    paint_class: str,
+    mode: str = "brush",
 ) -> dict | None:
     """The document's `paint` value after one stroke (None when nothing is painted at all)."""
     if paint_class not in CLASSES:
         raise PaintRefused(
             f"`{paint_class}` is not a paint class; use one of {', '.join(CLASSES)}."
         )
+    if mode not in ("brush", "fill"):
+        raise PaintRefused(f"`{mode}` is not a paint mode; use brush or fill.")
     if not all(0.0 <= float(v) <= MAX_COORD_M for p in points for v in p[:2]):
         raise PaintRefused("Stroke points must be EPSG:2955 metres (0 to 10,000,000).")
     cells = decode(paint["runs"]) if paint else {}
     marked: set[tuple[int, int]] = set()
     pts = [(float(p[0]), float(p[1])) for p in points]
     budget = MAX_EVALUATIONS
-    for a, b in zip(pts, pts[1:] or pts, strict=False):
+    if mode == "fill":
+        if len(pts) < 3:
+            raise PaintRefused("A fill needs a ring of at least 3 points.")
+        ring_found, ring_spent = _ring_cells(pts)
+        marked |= ring_found
+        budget -= ring_spent
+        pairs = list(zip(pts, pts[1:] + pts[:1], strict=True))
+    else:
+        pairs = list(zip(pts, pts[1:] or pts, strict=False))
+    for a, b in pairs:
         found, spent = _segment_cells(a, b, radius_m, budget)
         marked |= found
         budget -= spent

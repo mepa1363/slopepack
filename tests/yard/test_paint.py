@@ -137,3 +137,33 @@ def test_far_points_chat_origin_and_too_many_runs_are_refused() -> None:
         with pytest.raises(OpRefused) as refused:
             apply(EMPTY, op)
         assert refused.value.code == code
+
+
+def test_a_fill_marks_the_cells_inside_a_ring_exactly() -> None:
+    # A 4 m x 6 m rectangle on the lattice: 40 x 60 cell centres inside.
+    ring = [[1.0, 2.0], [5.0, 2.0], [5.0, 8.0], [1.0, 8.0]]
+    op = _stroke(ring, 0.01, "pavers")
+    op["stroke"]["mode"] = "fill"
+    cells = _cells_of(apply(EMPTY, op))
+    assert set(cells) == {(i, j) for i in range(10, 50) for j in range(20, 80)}
+    assert len(cells) == 2400
+
+
+def test_a_fill_needs_three_points() -> None:
+    op = _stroke([[1.0, 2.0], [5.0, 2.0]], 0.01, "pavers")
+    op["stroke"]["mode"] = "fill"
+    with pytest.raises(OpRefused) as refused:
+        apply(EMPTY, op)
+    assert refused.value.code == "invalid"
+
+
+def test_a_ring_with_a_huge_row_by_edge_cost_and_an_unknown_mode_are_refused() -> None:
+    tall = [[1.0 + (k % 2) * 0.05, k * 1000.0 / 300] for k in range(300)]
+    op = _stroke(tall, 0.01, "pavers")
+    op["stroke"]["mode"] = "fill"
+    with pytest.raises(OpRefused):
+        apply(EMPTY, op)
+    from slopepack import paint as p
+
+    with pytest.raises(p.PaintRefused):
+        p.paint_stroke(None, [[1.0, 1.0]], 0.5, "lawn", "spray")

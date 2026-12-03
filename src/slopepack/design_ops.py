@@ -397,7 +397,11 @@ def _apply_leaf(doc: dict, op: dict) -> None:
         stroke = op["stroke"]
         try:
             doc["paint"] = _paint.paint_stroke(
-                doc["paint"], stroke["points"], stroke["radius_m"], stroke["paint_class"]
+                doc["paint"],
+                stroke["points"],
+                stroke["radius_m"],
+                stroke["paint_class"],
+                stroke.get("mode", "brush"),
             )
         except _paint.PaintRefused as err:
             raise _refuse("invalid", str(err)) from err
