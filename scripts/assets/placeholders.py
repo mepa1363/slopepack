@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 VK_RGBA8_UNORM = 37
 VK_RGBA8_SRGB = 43
+VK_RGBA16_SFLOAT = 97
 
 # set -> (stylized base colour of the surface it stands for, roughness 0..1, ambientCG id to fetch)
 TEXTURE_SETS: dict[str, tuple[tuple[int, int, int], float, str]] = {
@@ -76,6 +77,36 @@ def ktx2(rgba: tuple[int, int, int, int], srgb: bool, size: int = SIZE) -> bytes
     return body + bytes(data_offset - len(body)) + pixels
 
 
+def _dfd_half() -> bytes:
+    """Basic data format descriptor for linear RGBA16F (half float samples)."""
+    samples = b"".join(
+        # bit length 16 - 1; channel | float (0x80) | signed (0x40); lower 0, upper 1.0f
+        struct.pack("<HBBIII", 16 * i, 15, channel | 0xC0, 0, 0, 0x3F800000)
+        for i, channel in enumerate((0, 1, 2, 15))
+    )
+    block = struct.pack("<II", 0, 2 | (24 + len(samples)) << 16)
+    block += bytes((1, 1, 1, 0)) + bytes(
+        (0, 0, 0, 0)
+    )  # RGBSDA, BT709, linear, no flags; 1x1x1 block
+    block += bytes((8, 0, 0, 0)) + bytes(4)  # bytesPlane0 = 8
+    block += samples
+    return struct.pack("<I", 4 + len(block)) + block
+
+
+def ktx2_half(rgb: tuple[float, float, float], width: int = 8, height: int = 4) -> bytes:
+    """An uncompressed single-level RGBA16F KTX2 file in one flat linear colour (a sky stand-in)."""
+    pixels = struct.pack("<4e", *rgb, 1.0) * (width * height)
+    dfd = _dfd_half()
+    dfd_offset = 80 + 24
+    data_offset = (dfd_offset + len(dfd) + 7) & ~7
+    head = b"\xabKTX 20\xbb\r\n\x1a\n"
+    head += struct.pack("<IIIIIIIII", VK_RGBA16_SFLOAT, 2, width, height, 0, 0, 1, 1, 0)
+    head += struct.pack("<IIIIQQ", dfd_offset, len(dfd), 0, 0, 0, 0)
+    level = struct.pack("<QQQ", data_offset, len(pixels), len(pixels))
+    body = head + level + dfd
+    return body + bytes(data_offset - len(body)) + pixels
+
+
 def _texture_files() -> dict[str, tuple[bytes, str, str]]:
     """path (below assets/) -> (bytes, resolution, source id)."""
     files: dict[str, tuple[bytes, str, str]] = {}
@@ -90,6 +121,10 @@ def _texture_files() -> dict[str, tuple[bytes, str, str]]:
                 source,
             )
     return files
+
+
+# Poly Haven candidate (confirm CC0 on the page before fetching); a flat pale-blue sky stands in.
+SKY_SOURCE = "kloofendal_48d_partly_cloudy_puresky"
 
 
 def generate(assets: Path = ROOT / "assets") -> None:
@@ -118,6 +153,31 @@ def generate(assets: Path = ROOT / "assets") -> None:
                 "placeholder": True,
             }
         )
+    for res in RESOLUTIONS:
+        path = f"textures/sky/{res}/sky.ktx2"
+        data = ktx2_half((0.35, 0.55, 0.9))
+        target = assets / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        entries.append(
+            {
+                "id": path.removesuffix(".ktx2"),
+                "path": path,
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "bytes": len(data),
+                "triangles": 0,
+                "licence": "CC0-1.0",
+                "source_url": f"https://polyhaven.com/a/{SKY_SOURCE}",
+                "author": None,
+                "category": "textures",
+                "tier": "low" if res == "1k" else "medium",
+                "res": res,
+                "kind": "hdri",
+                "source_id": SKY_SOURCE,
+                "placeholder": True,
+            }
+        )
+    entries.sort(key=lambda e: e["path"])
     manifest = {"version": 1, "assets": entries}
     (assets / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
 

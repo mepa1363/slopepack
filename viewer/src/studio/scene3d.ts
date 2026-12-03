@@ -22,6 +22,9 @@ import { buildGpuTerrain } from "../yard/render/terrain";
 import { LOW_SUN_DEG, aimLight, localToUtc, sunDirection, toThreeDirection } from "../yard/render/sun";
 import { utm11nToLatLon } from "../yard/render/utm";
 import { createTimeBar } from "../yard/hud/timebar";
+import { createLookToggle } from "../yard/hud/look-toggle";
+import { createLook } from "../yard/render/look";
+import { textureRes } from "../yard/render/materials/registry";
 import { createWorld, setExaggeration, toDataRay } from "../yard/render/exaggeration";
 import { EXAGGERATIONS } from "../yard/scene/section";
 import * as copy from "../yard/hud/copy";
@@ -206,6 +209,25 @@ export async function renderScene(
   } else {
     container.append(el("p", "time-bar-note", copy.timeBarNoSun));
   }
+  // M9-02: the Stylized <-> Realistic toggle. State lives in render/look.ts; the realistic code (KTX2 loader, sky) is
+  // imported only when the box is ticked. Studio still draws legacy Lambert meshes with no `userData.kind`, so today the
+  // toggle swaps the sky and environment; materials and TRAA/SSR follow when the M2 registry and post are wired in.
+  const res = textureRes({ phone, tier });
+  const look = createLook({
+    scene: built.scene,
+    invalidate: () => loop.invalidate(),
+    loadMaterials: async () => {
+      const kinds = new Set<string>();
+      built.scene.traverse(o => { if (typeof o.userData.kind === "string") kinds.add(o.userData.kind); });
+      const { createRealisticMaterials } = await import("../yard/render/materials/realistic");
+      const materials = createRealisticMaterials(adapter.renderer, res);
+      await materials.load(kinds);
+      return materials;
+    },
+    loadSky: async () => (await import("../yard/render/sky")).loadSky(adapter.renderer, res),
+  });
+  const lookToggle = createLookToggle(next => look.set(next));
+  container.append(lookToggle.element);
   // M2-11b: "Make slopes easier to see" (1x, 1.5x, 2x). True scale is the default; the tag says when it is not.
   let exaggeration = 1;
   canvas.dataset.exaggeration = "1";
@@ -245,6 +267,7 @@ export async function renderScene(
   const perf = perfModule ? await perfModule.attachStats(container, adapter.renderer) : null;
   const describe = () => {
     canvas.dataset.tier = tier;
+    canvas.dataset.look = look.current;
     canvas.dataset.dpr = String(dprControl.dpr);
     if (stats) stats.textContent = `tier ${tier} · dpr ${dprControl.dpr} · ${adapter.backend}`;
   };
@@ -504,6 +527,8 @@ export async function renderScene(
   return { exaggeration: () => exaggeration, setExaggeration: setExaggerationFactor, fit: () => position(false), north: () => position(true), dispose: () => {
     disposed = true;
     timeBar?.dispose();
+    lookToggle.dispose();
+    look.dispose();
     exaggerationBox.remove();
     heightsTagEl.remove();
     gpuTerrain.dispose(); // the cached ground mirror belongs to the terrain, not to this scene

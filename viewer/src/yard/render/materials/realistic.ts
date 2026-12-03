@@ -83,6 +83,9 @@ export function createRealisticMaterials(renderer: WebGPURenderer, res: "1k" | "
           material.roughnessNode = orm.g;
           material.metalnessNode = orm.b.mul(spec.metalness);
         }
+        // SSR on pavers only. The material's `mrtNode` cannot be set here: outside an MRT scene pass it leaves draw
+        // buffers without outputs and nothing draws. post.ts sets it when it builds the SSR pass (see userData.ssr).
+        if (spec.ssr) material.userData.ssr = true;
         if (spec.opacity !== undefined) { material.opacity = spec.opacity; material.transparent = true; }
         // Same rule as the estimate hatch of M0-04: cut away where fract((x+y+z)*1.6) > 0.62. The registry carries
         // `hatch` for kinds that are always estimates; per-object estimates are applied by the caller (scene/massing).

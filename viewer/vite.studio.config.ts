@@ -1,6 +1,8 @@
 import { defineConfig } from "vite";
+import { realisticAssets } from "./vite.realistic.mjs";
 
 export default defineConfig({
+  plugins: [realisticAssets()], // M9-02: Studio loads the realistic look lazily, so it emits the transcoder beside its chunks
   build: {
     outDir: "studio-dist",
     target: "es2022",
@@ -17,12 +19,12 @@ export default defineConfig({
             // Lazy-only group (M2): must only ever be dynamically imported, or it joins the first-frame set.
             // camera-controls, three-mesh-bvh and @three.ez/instanced-mesh get no group on purpose: a group
             // pulled three's core into a statically imported chunk (M2-01); their dynamic imports split them.
-            { name: "three-post", test: /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]tsl[\\/]display[\\/]/, priority: 4 },
-            // M9-01: KTX2Loader and its libs, loaded only with the realistic look. Without this group they fall into "three".
-            { name: "three-realistic", test: /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/](loaders[\\/]KTX2Loader|math[\\/]ColorSpaces|libs[\\/](ktx-parse|zstddec)|utils[\\/]WorkerPool)/, priority: 5 },
+            { name: "three-post", test: /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/]tsl[\\/](display|utils)[\\/]/, priority: 4 },
             { name: "three", test: /node_modules[\\/]three[\\/]build[\\/]three\.(core|module)\.js$/, priority: 3 },
             { name: "three-webgpu", test: /node_modules[\\/]three[\\/]build[\\/]three\.(webgpu|tsl)\.js$/, priority: 2 },
-            { name: "three", test: /node_modules[\\/]three[\\/]/, priority: 1 },
+            // M9-01: KTX2Loader and its helpers are excluded from this catch-all on purpose. A group of their own pulled three's core
+            // into a statically imported chunk (a cycle), so they get no group: their dynamic imports (realistic.ts, sky.ts) split them.
+            { name: "three", test: /node_modules[\\/]three[\\/](?!examples[\\/]jsm[\\/](loaders[\\/]KTX2Loader|math[\\/]ColorSpaces|libs[\\/](ktx-parse|zstddec)|utils[\\/]WorkerPool))/, priority: 1 },
           ],
         },
       },

@@ -768,6 +768,38 @@
       "kind": "texture",
       "source_id": "WoodFloor041",
       "placeholder": true
+    },
+    {
+      "id": "textures/sky/1k/sky",
+      "path": "textures/sky/1k/sky.ktx2",
+      "sha256": "3e24858a06cde3825af55c5645d94b2e28794b3eb361e3280b4333eb483cfd94",
+      "bytes": 456,
+      "triangles": 0,
+      "licence": "CC0-1.0",
+      "source_url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+      "author": null,
+      "category": "textures",
+      "tier": "low",
+      "res": "1k",
+      "kind": "hdri",
+      "source_id": "kloofendal_48d_partly_cloudy_puresky",
+      "placeholder": true
+    },
+    {
+      "id": "textures/sky/2k/sky",
+      "path": "textures/sky/2k/sky.ktx2",
+      "sha256": "3e24858a06cde3825af55c5645d94b2e28794b3eb361e3280b4333eb483cfd94",
+      "bytes": 456,
+      "triangles": 0,
+      "licence": "CC0-1.0",
+      "source_url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+      "author": null,
+      "category": "textures",
+      "tier": "medium",
+      "res": "2k",
+      "kind": "hdri",
+      "source_id": "kloofendal_48d_partly_cloudy_puresky",
+      "placeholder": true
     }
   ]
 }
