@@ -21,8 +21,12 @@ from slopepack.image_providers import SIZE, _references
 FLARE = "openai/gpt-image-2.6/flare/edit"
 NANO = "fal-ai/nano-banana-2/edit"
 NANO_ORIGINAL = "fal-ai/nano-banana/edit"
+# Make it real default (M7-02). The endpoint id, payload fields and price are from the plan and
+# have not been checked against fal (no network here): the owner confirms them before live use.
+FLUX_DEPTH = "fal-ai/flux-pro/v1/depth"
+FLUX_SIZE = (1024, 768)
 PNG_URI = "data:image/png;base64,"
-FIXED_PRICE_MICROUSD = {NANO: 80_000, NANO_ORIGINAL: 39_800}
+FIXED_PRICE_MICROUSD = {NANO: 80_000, NANO_ORIGINAL: 39_800, FLUX_DEPTH: 50_000}
 LIMITS = {FLARE: (300_000, 1_000_000)} | {
     model: (price, price) for model, price in FIXED_PRICE_MICROUSD.items()
 }
@@ -43,6 +47,8 @@ class FalImageProvider:
         self.last_request_id: str | None = None
         self.last_http_status: int | None = None
         controls = {Control.rgb, Control.clay}
+        if endpoint == FLUX_DEPTH:
+            controls = {Control.reference_depth}
         if endpoint == FLARE:
             controls.add(Control.native_mask)
         self.capabilities = Capabilities(
@@ -50,14 +56,35 @@ class FalImageProvider:
             endpoint,
             True,
             frozenset(controls),
-            2,
-            (SIZE,),
+            1 if endpoint == FLUX_DEPTH else 2,
+            (FLUX_SIZE,) if endpoint == FLUX_DEPTH else (SIZE,),
             "inline media and request history storage disabled; deployment logging may apply",
-            False,
+            endpoint == FLUX_DEPTH,
             LIMITS[endpoint][0],
         )
 
+    def _flux_payload(self, request: ImageRequest) -> dict:
+        (depth,) = request.controls  # the capabilities allow exactly one control
+        if depth.control is not Control.reference_depth:
+            raise ValueError("unsupported fal control")
+        if png_dimensions(depth.content) != request.input_size or depth.content[25] != 0:
+            raise ValueError("fal depth control requires a grayscale PNG on the input grid")
+        data = {
+            "prompt": request.prompt,
+            "control_image_url": _inline(depth.content),
+            "image_size": {"width": FLUX_SIZE[0], "height": FLUX_SIZE[1]},
+            "num_images": 1,
+            "output_format": "png",
+            "sync_mode": True,
+            "safety_tolerance": "2",
+        }
+        if request.seed is not None:
+            data["seed"] = request.seed
+        return data
+
     def _payload(self, request: ImageRequest) -> dict:
+        if self.capabilities.model == FLUX_DEPTH:
+            return self._flux_payload(request)
         refs = _references(request)
         if any(item.control not in self.capabilities.controls for item in request.controls):
             raise ValueError("unsupported fal control")

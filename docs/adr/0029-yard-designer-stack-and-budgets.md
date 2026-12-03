@@ -145,6 +145,12 @@ words) stays in `editops.py`/`grounding.py`, and the M1-07 compile step is where
 | --- | --- | --- |
 | D16 | **Proposed, needs the owner's OK (M2-01 follows it; reverting means moving one dynamic import):** `three-mesh-bvh` and `camera-controls` load as lazy chunks (natural code-splitting from a dynamic import; a manual `yard-interact` group was tried and pulled three's core into a statically imported chunk, so it was removed) right after the first terrain frame, not in the initial set as spec §10 says. `suncalc` (about 3 kB) stays initial. | The first-frame set is 280,153 B of the 308,000 B budget (D8), so 27.8 kB is left. `three-mesh-bvh` measured 15.0 kB gzip tree-shaken in its own chunk (M2-01; the 64 kB figure is the untreeshaken file) and `camera-controls` is about 12 kB, so both would fit, but only about 1 kB of headroom would remain for M2-05 to M2-11. Picking waits about one frame (M2-01 builds the mirror after the first frame); cameras follow the same rule in M2-04. The alternative is loading them initially, which fits today but leaves little headroom. M2-01 imports `three-mesh-bvh` (lazy); `camera-controls` arrives in M2-04. |
 
+### M8 decisions (owner delegated: start all remaining milestones, 2026-12-02)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D17 | **Proposed, needs the owner's OK before `@sparkjsdev/spark` is installed.** Spark 2.4.0 (npm, MIT licence, peer `three >=0.180.0`, no runtime dependencies, WebGL 2 only) is allowed for the M8-02 reality view only. Registry facts: unpacked 17,189,886 B; the minified module `dist/spark.module.min.js` is 2,852,378 B raw and **981,097 B gzip** (measured on a scratch install outside the repo). That is five times the 200,000 B lazy budget, so the reality view is built as its own page (`viewer/reality.html`, `vite.reality.config.ts`, `reality-dist`), like the bake-off page: it is never in Studio's initial set, never in a Studio lazy chunk, and nothing under `viewer/src` outside `yard/reality/` imports it (`tests/viewer/test_yard_reality.py`). Its own gzip budget is set from the first real build after install and written here. Spark's shaders are not TSL; that is the one place the TSL rule (spec §8.1) is waived, limited to the WebGL-only reality view. | Spec §10 lists Spark as excluded until M8. The plan asks for ExtSplats (float32 centres) in a separate WebGL-only view. Float16 centres quantise at about 6 cm 100 m from the splat origin, which is why ExtSplats are used. The size differs from the spec's lazy-chunk assumption: this is recorded here and the owner decides whether a page of about 1 MB gzip is acceptable for an optional backdrop. |
+
 ## Unfreezing schedule (ADR 0021 boundary)
 
 | Module | Unfreezes in | Why |
@@ -308,3 +314,12 @@ M5-04 review notes (owner to decide before M5-06): (1) The radius depends only o
 - Plants render as form archetypes (one InstancedMesh per form), not per species; 200 plants cost 14 draw calls (CPU count, phone unknown).
 - Sun hours (M4-10) run in the kernel worker in 15-minute steps; tree crowns are treated as opaque (more shade than a leafy crown casts), and the result is `{low, high}`.
 - Asset pipeline, `toktx` and the Basis transcoder budget: see the M4-06 notes (PR #279).
+
+### M7 decisions (Make it real, 2026-12-02)
+
+| # | Decision | Why |
+| --- | --- | --- |
+| D17 | **Needs the owner's OK:** the passes for Make it real are rendered in the browser, not by `render_three`. The server stores them with `render_controls.save_controls`. | `render_three` is frozen and needs Playwright plus a `SceneManifest`; no Studio code builds a manifest for the yard. The browser already has the camera and the geometry. The browser capture (`viewer/src/yard/render/passes.ts`) is not built yet (see `docs/verification/yard-m7.md`). |
+| D18 | **Needs the owner's OK:** the default provider is `fal-ai/flux-pro/v1/depth`, a fixed price of 50,000 microdollars per call, 1024 by 768, with one grayscale depth image as the only control. The endpoint id, the payload fields and the price were written from the plan and are **not checked against fal** (no network in this work). The project budget is 500,000 microdollars (ten pictures), a placeholder for the owner's figure. | CLAUDE.md: when a source differs from the spec, stop and report. Nothing here was run live. |
+| D19 | The AI picture role is `illustrative` (ADR 0026, 0027). Spec §11 lists `decorative` and `concept`; `illustrative` is added there. The watermark text in the pixels is "AI impression — not to scale" (spec §7.5); the HUD pill in `copy.ts` is "AI impression, not to scale". | One word for what must never feed a check or an export. |
+| D20 | No Pillow: `slopepack.png` (numpy and zlib) encodes and decodes 8-bit PNGs, and `slopepack.watermark` draws the pill from a 5 by 7 bitmap font into the pixels. | The watermark must be in the picture, at a fixed corner box a pixel test can read. |
