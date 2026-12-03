@@ -2,6 +2,8 @@
 // calls here. Strings come from copy.ts; the project title and fact line are passed in by the caller.
 import { For } from "solid-js";
 import * as copy from "./copy.ts";
+import { OptionRibbons } from "./OptionRibbons.tsx";
+import type { Slot, Tab } from "./options-model.ts";
 
 export type Verb = "shape" | "build" | "plant" | "paint" | "light" | "compare";
 export const VERBS: { id: Verb; label: string; icon: string }[] = [
@@ -14,21 +16,16 @@ export const VERBS: { id: Verb; label: string; icon: string }[] = [
 ];
 
 export function AppHeader(props: {
-  title: string; fact: string; options: { letter: string; name: string; active: boolean }[];
-  onUndo?: () => void; onRedo?: () => void; onExport?: () => void; onPickOption?: (letter: string) => void; onNewOption?: () => void;
+  title: string; fact: string; tabs: Tab[]; canAdd: boolean;
+  onRenameOption?: (slot: Slot) => void; onDuplicateOption?: (slot: Slot) => void; onDeleteOption?: (slot: Slot) => void;
+  onUndo?: () => void; onRedo?: () => void; onExport?: () => void; onPickOption?: (slot: Slot) => void; onNewOption?: () => void;
 }) {
   return (
     <header class="yard-header">
       <span class="yard-wordmark">{copy.wordmark}</span>
       <div class="yard-title"><strong>{props.title}</strong><span class="yard-fact">{props.fact}</span></div>
-      <nav class="yard-options" aria-label={copy.optionsNavLabel}>
-        <For each={props.options}>{(o) => (
-          <a href="#" aria-current={o.active ? "page" : undefined} onClick={(e) => { e.preventDefault(); props.onPickOption?.(o.letter); }}>
-            <span class="letter">{o.letter}</span><span>{o.name}</span>
-          </a>
-        )}</For>
-        <button type="button" class="new" onClick={() => props.onNewOption?.()}>{copy.optionNew}</button>
-      </nav>
+      <OptionRibbons tabs={props.tabs} canAdd={props.canAdd} onPick={props.onPickOption} onNew={props.onNewOption}
+        onRename={props.onRenameOption} onDuplicate={props.onDuplicateOption} onDelete={props.onDeleteOption} />
       <span class="spacer" />
       <button type="button" class="yard-round" aria-label={copy.undo} onClick={() => props.onUndo?.()}>↶</button>
       <button type="button" class="yard-round" aria-label={copy.redo} onClick={() => props.onRedo?.()}>↷</button>
