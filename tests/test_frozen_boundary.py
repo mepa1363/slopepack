@@ -41,10 +41,11 @@ FROZEN = frozenset(
 # Modules that look like R&D but are on the MVP path today, so they are not frozen. The test
 # asserts each one is reachable from a Studio module or pipeline step. scene_contract holds the
 # shared local-frame types (and today the Camera); scene_geometry and spatial_integrity are
-# imported by check and Studio design. ADR 0021: Camera and project_to_pixel move to a new
-# `slopepack.camera` that scene_contract re-exports (P5); add it here when it exists.
+# imported by check and Studio design. ADR 0021: Camera and project_to_pixel moved to
+# `slopepack.camera`, which scene_contract re-exports and Studio's photo overlay uses (M7-03).
 ALLOWED_UNFROZEN = frozenset(
     {
+        "slopepack.camera",
         "slopepack.fal_images",
         "slopepack.image_experiments",
         "slopepack.image_providers",

@@ -10,6 +10,7 @@ declare module "node:assert/strict" {
     match(text: string, pattern: RegExp): void;
     ok(value: unknown, message?: string): void;
     throws(fn: () => void, expected?: RegExp): void;
+    rejects(promise: Promise<unknown>, expected?: RegExp): Promise<void>;
   };
   export default assert;
 }
