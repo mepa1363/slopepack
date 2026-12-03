@@ -223,5 +223,11 @@ export const lookFailed = "The realistic look did not load. Staying with the sty
 // Yard app (APP-01)
 export const appNoProject = "Open a project in Studio first, then come back to the yard.";
 export const appVerbComingSoon = "This part of the yard is not ready yet.";
+export const appSiteNotReady = "Build this project's site model in Studio first, then come back to the yard.";
 export const appLoadFailed = "The design could not be loaded.";
 export const lightPanelPlaceholder = "Light settings arrive here.";
+
+// Yard app ground (APP-03)
+export const probeArm = "Pick a spot on the ground";
+export const probeLabel = "Picked ground";
+export const probeNone = "Nothing picked yet.";
