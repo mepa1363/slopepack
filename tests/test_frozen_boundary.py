@@ -54,7 +54,8 @@ ALLOWED_UNFROZEN = frozenset(
 # Neither frozen nor on a Studio/step path, and listed on purpose so a new module cannot slip in
 # unclassified: the CLI entry point (a known exception, see the docstring), the supported `field`
 # command's module (reached only through cli.py and frozen modules), and the rules data package
-# (read by file path, not imported). The M7 image stack (ADR 0029) sits here until Studio imports it.
+# (read by file path, not imported). The M7 image stack (ADR 0029) sits here until Studio
+# imports it.
 OTHER = frozenset(
     {
         "slopepack.canonical",
