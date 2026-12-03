@@ -12,7 +12,7 @@ export const SCENE_KINDS = [
   "lawn_level", "lawn_gentle", "lawn_steep", "patio", "wall_face", "step_tread", "step_riser", "step_side",
   "section_face", "front_face", "topsoil", "topsoil_side", "deck_top", "deck_side", "deck_board", "timber",
   "house_wall_front", "house_wall_side", "roof", "house_opening", "canopy", "canopy_highlight", "hedge",
-  "blossom", "skirt", "other",
+  "blossom", "skirt", "dig_hatch", "fill_hatch", "other",
 ] as const;
 
 export type ObjectKind = (typeof OBJECT_KINDS)[number];
