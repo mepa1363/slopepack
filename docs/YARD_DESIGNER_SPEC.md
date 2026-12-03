@@ -589,6 +589,7 @@ plant LOD bias and terrain resolution.
   --texture-compress ktx2 --texture-size 1024` (2048 for the laptop tier). It writes
   `assets/manifest.json` with path, sha256, bytes, triangle count, licence, source URL and
   tier.
+- Standalone textures and the sky (no glTF around them) are compressed with the KTX-Software `ktx` CLI, a build-time system tool (ADR 0029, M9-01 notes); gltf-transform covers models.
 - A CI test fails if any asset lacks a licence entry, or if its hash or bytes do not
   match the manifest. ADR 0015 asset hashing applies.
 - Loading is lazy per catalogue category, when the drawer first opens.
