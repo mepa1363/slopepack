@@ -297,6 +297,15 @@ class Budget:
         with closing(self._connect()) as db:
             return db.execute("SELECT spent FROM budget WHERE id = 1").fetchone()[0]
 
+    @property
+    def remaining(self) -> int:
+        """What can still be reserved: the cap minus what is spent and what is pending."""
+        with closing(self._connect()) as db:
+            cap, spent, pending = db.execute(
+                "SELECT cap, spent, pending FROM budget WHERE id = 1"
+            ).fetchone()
+        return cap - spent - pending
+
     def reserve(self, maximum: int) -> bool:
         with closing(self._connect()) as db, db:
             return (
