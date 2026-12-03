@@ -88,3 +88,14 @@ export const wordmark = "slopepack";
 // Photo overlay (M7-03, ADR 0026): the design drawn over the homeowner photo is an illustration
 export const photoIllustrative = "Illustrative";
 export const photoNoMatch = "The photo does not match the model well enough to draw the design over it.";
+
+// Option ribbons (M6-01, UI guide §5.2)
+export const optionMenuLabel = (letter: string): string => `Options for ${letter}`;
+export const optionRename = "Rename";
+export const optionDuplicate = "Duplicate";
+export const optionDelete = "Delete";
+export const optionNoFreeSlot = "There are already three options (A, B and C). Delete one first.";
+export const optionDeleted = (letter: string): string => `Option ${letter} deleted.`;
+export const optionUndoDelete = "Undo";
+export const optionCopyName = (name: string): string => Array.from(`${name} copy`).slice(0, 256).join("");
+export const optionNeedsName = "An option needs a name.";

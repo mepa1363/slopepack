@@ -36,7 +36,7 @@ The freeze lifts now, for the homeowner track only, and only for these items:
   its checks (ADR 0025). Both issues also touch frozen `object_identity` and issue #97; that
   part stays frozen and out of this track. Re-scope the issues before P2 starts.
 
-These stay frozen: image providers and `fal_images`, Blender and path-trace rendering,
+These stay frozen (image providers, `fal_images`, `image_experiments` and `render_controls` unfreeze in M7, ADR 0029): Blender and path-trace rendering,
 `object_identity`, private replay, and `scan-workspace`. `scan-workspace` applies a free
 uniform scale, which measured work does not allow (CLAUDE.md: scans solve exactly four
 parameters).
