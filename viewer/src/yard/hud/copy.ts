@@ -56,6 +56,12 @@ export const changeWord = "change";
 export const makeItReal = "Make it real";
 export const makeThePicture = "Make the picture";
 
+// Truth chip popover (M2-07)
+export const chipLabelStatus = "Status";
+export const chipLabelSource = "Source";
+export const chipLabelMethod = "Method";
+export const chipAriaLabel = (words: string, text: string): string => `${words}: ${text}`;
+
 // Time bar (UI guide §5.10)
 export const timeBarLabel = "Sun and shadow";
 export const timeBarDate = "Date";
