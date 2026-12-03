@@ -22,6 +22,8 @@ import { buildGpuTerrain } from "../yard/render/terrain";
 import { LOW_SUN_DEG, aimLight, localToUtc, sunDirection, toThreeDirection } from "../yard/render/sun";
 import { utm11nToLatLon } from "../yard/render/utm";
 import { createTimeBar } from "../yard/hud/timebar";
+import { createWorld, setExaggeration, toDataRay } from "../yard/render/exaggeration";
+import { EXAGGERATIONS } from "../yard/scene/section";
 import * as copy from "../yard/hud/copy";
 import type { GroundMirror, pickGround as PickGround } from "../yard/interact/raycast";
 import { upgradeLegacy } from "../yard/render/legacy";
@@ -29,11 +31,14 @@ import { Sprite } from "three/webgpu";
 
 const SCENE_BACKGROUND = 0xe7ebe3;
 
+// The exaggeration choice survives a scene rebuild (layer toggles, placing objects), like the camera.
+let rememberedExaggeration = 1;
+
 export async function renderScene(
   container: HTMLElement, site: Site, pack: Pack, slot: Slot | null, visibility: Visibility,
   marker: Point | undefined, onPick: (point: Point) => void, savedCamera?: number[],
   onCamera?: (camera: number[]) => void, objectScene?: ObjectScene,
-): Promise<{ fit: () => void; dispose: () => void; north: () => void }> {
+): Promise<{ fit: () => void; dispose: () => void; north: () => void; exaggeration: () => number; setExaggeration: (factor: number) => void }> {
   const canvas = el("canvas", "three-map");
   canvas.setAttribute("aria-label", "Interactive 3D terrain. Use Plan for numeric and pointer editing.");
   container.append(canvas);
@@ -134,6 +139,11 @@ export async function renderScene(
   (built.terrain.material as THREE.Material).dispose();
   built.terrain = built.groups.terrain = gpuTerrain.mesh;
   built.scene.add(gpuTerrain.mesh);
+  // Everything drawn lives under `world`, whose up axis the exaggeration control scales (UI guide §3.4).
+  // Lights stay outside it, so the sun keeps its true direction. Data, picks and numbers never see the factor.
+  const world = createWorld();
+  for (const child of [...built.scene.children]) if (!(child instanceof THREE.Light)) world.add(child);
+  built.scene.add(world);
   // Picking uses a CPU mirror with a BVH, in its own lazy chunk (three-mesh-bvh). Until it arrives
   // (about one frame) a pointer finds no ground, which every caller already treats as a miss.
   let disposed = false;
@@ -154,6 +164,7 @@ export async function renderScene(
   const sunOk = pack.origin.crs === "EPSG:2955" && sunLight !== undefined;
   let timeBar: ReturnType<typeof createTimeBar> | null = null;
   let applyInitialSun: () => void = () => {};
+  let refitSun: () => void = () => {};
   if (sunOk) {
     const place = utm11nToLatLon(pack.origin.e, pack.origin.n);
     // The scan may reach past the parcel; it must not widen the shadow box.
@@ -184,11 +195,46 @@ export async function renderScene(
     };
     timeBar = createTimeBar(setSun);
     container.append(timeBar.element);
+    refitSun = () => { // the shadow frustum must hold the drawn (exaggerated) parcel
+      parcel.setFromObject(built.scene);
+      parcel.expandByVector(new THREE.Vector3(0, 8, 0));
+      const v = timeBar!.value();
+      setSun(v.isoDate, v.minutes);
+    };
     const first = timeBar.value();
     applyInitialSun = () => setSun(first.isoDate, first.minutes); // after `render` exists
   } else {
     container.append(el("p", "time-bar-note", copy.timeBarNoSun));
   }
+  // M2-11b: "Make slopes easier to see" (1x, 1.5x, 2x). True scale is the default; the tag says when it is not.
+  let exaggeration = 1;
+  canvas.dataset.exaggeration = "1";
+  const heightsTagEl = el("span", "heights-tag");
+  heightsTagEl.hidden = true;
+  heightsTagEl.setAttribute("role", "status");
+  const exaggerationSelect = el("select", "exaggeration-select") as HTMLSelectElement;
+  exaggerationSelect.setAttribute("aria-label", copy.exaggerationLabel);
+  for (const f of EXAGGERATIONS) { const o = el("option", "", `${f}×`) as HTMLOptionElement; o.value = String(f); exaggerationSelect.append(o); }
+  const exaggerationBox = el("label", "exaggeration-control");
+  exaggerationBox.append(copy.exaggerationLabel + " ", exaggerationSelect);
+  container.append(exaggerationBox, heightsTagEl);
+  const setExaggerationFactor = (factor: number) => {
+    const before = exaggeration;
+    exaggeration = factor;
+    rememberedExaggeration = factor; // survives a scene rebuild, as the time bar's choice does
+    setExaggeration(world, factor);
+    exaggerationSelect.value = String(factor);
+    const tag = copy.heightsTag(factor);
+    heightsTagEl.hidden = tag === null;
+    heightsTagEl.textContent = tag ?? "";
+    canvas.dataset.exaggeration = String(factor);
+    refitSun();
+    // Keep the user's framing: only heights change, so scale the camera's and the target's height.
+    const k = factor / before;
+    if (k !== 1) { camera.position.y *= k; controls.target.y *= k; controls.update(); }
+    render();
+  };
+  exaggerationSelect.addEventListener("change", () => setExaggerationFactor(Number(exaggerationSelect.value)));
   const dprRange = phone ? PHONE_DPR : LAPTOP_DPR;
   // Never above the display's own ratio: more is supersampling nobody asked for.
   const dprMax = Math.max(dprRange.min, Math.min(devicePixelRatio, dprRange.max));
@@ -229,12 +275,13 @@ export async function renderScene(
     adapter.render(built.scene, camera);
     perf?.update();
     canvas.dataset.frames = String(++drawn);
-    const a = built.center.clone().project(camera);
-    const b = built.center.clone().add(new THREE.Vector3(0, 0, -10)).project(camera);
+    const centre = built.center.clone().applyMatrix4(world.matrixWorld);
+    const a = centre.clone().project(camera);
+    const b = centre.clone().add(new THREE.Vector3(0, 0, -10)).project(camera);
     const angle = Math.atan2((b.x - a.x) * canvas.clientWidth, (b.y - a.y) * canvas.clientHeight);
     compass.style.transform = `rotate(${angle}rad)`;
     for (const { label, node } of massingLabels) {
-      const p = label.anchor.clone().project(camera);
+      const p = label.anchor.clone().applyMatrix4(world.matrixWorld).project(camera);
       const visible = p.z > -1 && p.z < 1;
       node.hidden = !visible;
       if (visible) node.style.transform =
@@ -245,13 +292,15 @@ export async function renderScene(
   const render = () => loop.invalidate();
   applyInitialSun();
   const position = (north: boolean) => {
-    controls.target.copy(built.center);
-    camera.position.copy(built.center).addScaledVector(
+    const centre = built.center.clone().applyMatrix4(world.matrixWorld);
+    controls.target.copy(centre);
+    camera.position.copy(centre).addScaledVector(
       new THREE.Vector3(north ? 0 : -0.7, 0.95, 1.15).normalize(), built.radius * 2.92);
     controls.update();
     render();
   };
   position(false);
+  if (rememberedExaggeration !== 1) setExaggerationFactor(rememberedExaggeration); // drawn before the saved camera returns
   if (savedCamera?.length === 6) {
     camera.position.set(savedCamera[0], savedCamera[1], savedCamera[2]);
     controls.target.set(savedCamera[3], savedCamera[4], savedCamera[5]);
@@ -324,7 +373,8 @@ export async function renderScene(
   };
   const terrainAt = (e: MouseEvent): Point | null => {
     const ray = rayAt(e).ray;
-    const hit = mirror?.pick(mirror.ground, ray.origin, ray.direction);
+    const data = toDataRay(world, ray.origin, ray.direction); // the ground is true; only its drawing is stretched
+    const hit = mirror?.pick(mirror.ground, data.origin, data.direction);
     return hit ? [hit.x, hit.y] : null;
   };
   /** The object or rotate handle under the pointer, if any. */
@@ -345,7 +395,7 @@ export async function renderScene(
     const material = new THREE.LineBasicMaterial({ color, depthTest: false });
     const line = closed ? new THREE.LineLoop(geometry, material) : new THREE.Line(geometry, material);
     line.renderOrder = 10;
-    built.scene.add(line);
+    world.add(line);
   };
   const draw = objectScene?.draw;
   if (draw) { reviewLine(draw.raw, false, 0x2f3b45); reviewLine(draw.cleaned, draw.closed, 0xe8590c); }
@@ -359,7 +409,7 @@ export async function renderScene(
   let suppressClick = false;
   let ghost: THREE.Line | null = null;
   const clearGhost = () => {
-    if (ghost) { built.scene.remove(ghost); ghost.geometry.dispose(); (ghost.material as THREE.Material).dispose(); ghost = null; }
+    if (ghost) { world.remove(ghost); ghost.geometry.dispose(); (ghost.material as THREE.Material).dispose(); ghost = null; }
   };
   const drawGhost = (points: Point[], closed: boolean, overlay = false) => {
     clearGhost();
@@ -369,7 +419,7 @@ export async function renderScene(
     ghost = closed ? new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(vectors), material)
       : new THREE.Line(new THREE.BufferGeometry().setFromPoints(vectors), material);
     ghost.renderOrder = overlay ? 10 : 0;
-    built.scene.add(ghost);
+    world.add(ghost);
   };
   const shape = (object: LocalObject): Point[] => object.ring ?? object.line!;
   const updateGhost = (d: Drag) => {
@@ -451,9 +501,11 @@ export async function renderScene(
     placeMarker(p);
     onPick(p);
   });
-  return { fit: () => position(false), north: () => position(true), dispose: () => {
+  return { exaggeration: () => exaggeration, setExaggeration: setExaggerationFactor, fit: () => position(false), north: () => position(true), dispose: () => {
     disposed = true;
     timeBar?.dispose();
+    exaggerationBox.remove();
+    heightsTagEl.remove();
     gpuTerrain.dispose(); // the cached ground mirror belongs to the terrain, not to this scene
     window.removeEventListener("keydown", escape);
     clearGhost();
