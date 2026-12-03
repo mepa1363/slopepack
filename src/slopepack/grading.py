@@ -16,8 +16,9 @@ Cells set by a `concept` stamp are labelled so and are excluded from every check
 """
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 import numpy as np
 from affine import Affine
@@ -89,6 +90,43 @@ class BermSpec:
     height_m: float
     width_m: float
     role: Role = "designed"
+
+
+def specs_from_stamps(
+    stamps: Sequence[Any], option: str, origin: Point = (0.0, 0.0)
+) -> list[TerraceSpec | BermSpec]:
+    """The specs of one option's stored stamps, in document order (terrace pads first, then the
+    concept-brush strokes, which apply last). Each item has `id`, `kind`, `option`, `geometry`
+    (a shapely geometry) and `params` ({name: {value, source}}): `options.StampItem`. Coordinates
+    are shifted by `origin`. The stored `edges` and `batter_ratio` are used as they are; nothing
+    is defaulted here (defaults are written into the stamp when the op is applied)."""
+    ox, oy = origin
+    out: list[TerraceSpec | BermSpec] = []
+    for item in stamps:
+        if item.option != option:
+            continue
+        p = {name: entry["value"] for name, entry in item.params.items()}
+        if item.kind == "terrace":
+            ring = [(x - ox, y - oy) for x, y in list(item.geometry.exterior.coords)[:-1]]
+            out.append(
+                TerraceSpec(item.id, ring, float(p["level_m"]), "designed", p["edges"],
+                            float(p["batter_ratio"]))
+            )  # fmt: skip
+        else:
+            sign = 1.0 if p["mode"] == "raise" else -1.0
+            line = [(x - ox, y - oy) for x, y in item.geometry.coords]
+            out.append(
+                BermSpec(item.id, line, sign * float(p["strength_m"]), 2 * float(p["radius_m"]),
+                         "concept")
+            )  # fmt: skip
+    return out
+
+
+def grid_of(transform: Affine, shape: tuple[int, int]) -> Grid:
+    """The grid of a north-up raster with square cells; anything else is refused."""
+    if transform.b != 0.0 or transform.d != 0.0 or transform.e >= 0 or transform.a != -transform.e:
+        raise ValueError("stamps need a north-up raster with square cells")
+    return Grid(transform.c, transform.f, transform.a, shape[1], shape[0])
 
 
 def cosine_profile(dist: np.ndarray, half_width: float, height: float) -> np.ndarray:

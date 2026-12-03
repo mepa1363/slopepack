@@ -25,7 +25,7 @@
   --lift: 3px 3px 0 var(--ink);
   --ring-active: 0 0 0 4px var(--page), 0 0 0 5.5px var(--ink);
 
-  /* Young Serif and Atkinson Hyperlegible (OFL) are self-hosted once the owner approves the download (M2-10 notes). */
+  /* Young Serif and Atkinson Hyperlegible (OFL) are self-hosted (fonts.css, M2-17); these stacks are the fallback. */
   --font-display: "Young Serif", Georgia, serif;
   --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
 }

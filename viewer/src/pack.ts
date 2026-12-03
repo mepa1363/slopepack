@@ -63,6 +63,11 @@ export interface ObjectCheck {
   soil_to_add_m3: Quantity | null;
   checks: ObjectRuleCheck[];
 }
+/** A Shape stamp or concept-brush stroke as checked (check step version 9). A concept stamp feeds no check. */
+export interface StampCheck {
+  id: string; kind: string; role: "designed" | "concept";
+  level_m: Quantity | null; area_m2: Quantity | null; daylit: boolean | null; reason: string | null;
+}
 export interface CheckCounts { passed: Quantity; failed: Quantity; unknown: Quantity; placeholder: Quantity }
 /** What a homeowner compares, computed by the engine (ADR 0028). */
 export interface OptionSummary {
@@ -83,6 +88,9 @@ export interface OptionCheck {
   takeoff: { block_courses: Quantity; base_gravel_m3: Quantity; backfill_m3: Quantity };
   objects?: ObjectCheck[];
   summary?: OptionSummary | null;
+  /** Added by check step version 9; absent in older packs. Walls of a stamp are `<stamp id>:e<i>`. */
+  stamps?: StampCheck[];
+  concept_area_m2?: Quantity | null;
 }
 export interface ChecksDoc {
   provenance: Record<string, Prov>;

@@ -1,0 +1,1796 @@
+{
+ "base": {
+  "version": 3,
+  "units": "m",
+  "crs": "EPSG:2955",
+  "vertical_datum": "CGVD2013",
+  "options": {
+   "A": "Patio"
+  },
+  "features": [],
+  "objects": [],
+  "stamps": [],
+  "brushes": [],
+  "plants": [],
+  "paint": null,
+  "tombstones": []
+ },
+ "steps": [
+  {
+   "op": {
+    "op": "add",
+    "op_id": "00000000000000000000000000000001",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "target": "stamp",
+    "id": "00000000000000000000000000000051",
+    "kind": "terrace",
+    "option": "A",
+    "geometry_projected": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        705002,
+        5659022
+       ],
+       [
+        705012,
+        5659022
+       ],
+       [
+        705012,
+        5659030
+       ],
+       [
+        705002,
+        5659030
+       ],
+       [
+        705002,
+        5659022
+       ]
+      ]
+     ]
+    },
+    "values": {
+     "level_m": {
+      "v": 1091.9,
+      "src": "default"
+     }
+    }
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Patio"
+    },
+    "features": [],
+    "objects": [],
+    "stamps": [
+     {
+      "id": "00000000000000000000000000000051",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "edges": {
+        "value": "wwww",
+        "source": "default"
+       },
+       "batter_ratio": {
+        "value": 3.0,
+        "source": "default"
+       },
+       "level_m": {
+        "value": 1091.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "brushes": [],
+    "plants": [],
+    "paint": null,
+    "tombstones": []
+   },
+   "canonical": "{\"brushes\":[],\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[],\"options\":{\"A\":\"Patio\"},\"paint\":null,\"plants\":[],\"stamps\":[{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000051\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"batter_ratio\":{\"source\":\"default\",\"value\":3},\"edges\":{\"source\":\"default\",\"value\":\"wwww\"},\"level_m\":{\"source\":\"default\",\"value\":1091.9}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"tombstones\":[],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "update",
+    "op_id": "00000000000000000000000000000002",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "id": "00000000000000000000000000000051",
+    "values": {
+     "edges": {
+      "v": "wwbb",
+      "src": "user"
+     },
+     "batter_ratio": {
+      "v": 2.5,
+      "src": "user"
+     }
+    }
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Patio"
+    },
+    "features": [],
+    "objects": [],
+    "stamps": [
+     {
+      "id": "00000000000000000000000000000051",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "edges": {
+        "value": "wwbb",
+        "source": "user-set"
+       },
+       "batter_ratio": {
+        "value": 2.5,
+        "source": "user-set"
+       },
+       "level_m": {
+        "value": 1091.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "brushes": [],
+    "plants": [],
+    "paint": null,
+    "tombstones": []
+   },
+   "canonical": "{\"brushes\":[],\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[],\"options\":{\"A\":\"Patio\"},\"paint\":null,\"plants\":[],\"stamps\":[{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000051\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"batter_ratio\":{\"source\":\"user-set\",\"value\":2.5},\"edges\":{\"source\":\"user-set\",\"value\":\"wwbb\"},\"level_m\":{\"source\":\"default\",\"value\":1091.9}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"tombstones\":[],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "update",
+    "op_id": "00000000000000000000000000000003",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "id": "00000000000000000000000000000051",
+    "geometry_projected": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        705002,
+        5659022
+       ],
+       [
+        705012,
+        5659022
+       ],
+       [
+        705012,
+        5659030
+       ],
+       [
+        705007,
+        5659032
+       ],
+       [
+        705002,
+        5659030
+       ],
+       [
+        705002,
+        5659022
+       ]
+      ]
+     ]
+    },
+    "values": {
+     "edges": {
+      "v": "wwbbw",
+      "src": "user"
+     }
+    }
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Patio"
+    },
+    "features": [],
+    "objects": [],
+    "stamps": [
+     {
+      "id": "00000000000000000000000000000051",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705007,
+          5659032
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "edges": {
+        "value": "wwbbw",
+        "source": "user-set"
+       },
+       "batter_ratio": {
+        "value": 2.5,
+        "source": "user-set"
+       },
+       "level_m": {
+        "value": 1091.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "brushes": [],
+    "plants": [],
+    "paint": null,
+    "tombstones": []
+   },
+   "canonical": "{\"brushes\":[],\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[],\"options\":{\"A\":\"Patio\"},\"paint\":null,\"plants\":[],\"stamps\":[{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705007,5659032],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000051\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"batter_ratio\":{\"source\":\"user-set\",\"value\":2.5},\"edges\":{\"source\":\"user-set\",\"value\":\"wwbbw\"},\"level_m\":{\"source\":\"default\",\"value\":1091.9}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"tombstones\":[],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "add",
+    "op_id": "00000000000000000000000000000004",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "target": "brush",
+    "id": "00000000000000000000000000000061",
+    "kind": "concept_brush",
+    "option": "A",
+    "geometry_projected": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       705003,
+       5659026
+      ],
+      [
+       705009,
+       5659026
+      ]
+     ]
+    },
+    "values": {
+     "mode": {
+      "v": "raise",
+      "src": "user"
+     },
+     "radius_m": {
+      "v": 1.0,
+      "src": "user"
+     },
+     "strength_m": {
+      "v": 0.3,
+      "src": "user"
+     }
+    }
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Patio"
+    },
+    "features": [],
+    "objects": [],
+    "stamps": [
+     {
+      "id": "00000000000000000000000000000051",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705007,
+          5659032
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "edges": {
+        "value": "wwbbw",
+        "source": "user-set"
+       },
+       "batter_ratio": {
+        "value": 2.5,
+        "source": "user-set"
+       },
+       "level_m": {
+        "value": 1091.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "brushes": [
+     {
+      "id": "00000000000000000000000000000061",
+      "kind": "concept_brush",
+      "option": "A",
+      "geometry_projected": {
+       "type": "LineString",
+       "coordinates": [
+        [
+         705003,
+         5659026
+        ],
+        [
+         705009,
+         5659026
+        ]
+       ]
+      },
+      "params": {
+       "mode": {
+        "value": "raise",
+        "source": "user-set"
+       },
+       "radius_m": {
+        "value": 1.0,
+        "source": "user-set"
+       },
+       "strength_m": {
+        "value": 0.3,
+        "source": "user-set"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "plants": [],
+    "paint": null,
+    "tombstones": []
+   },
+   "canonical": "{\"brushes\":[{\"geometry_projected\":{\"coordinates\":[[705003,5659026],[705009,5659026]],\"type\":\"LineString\"},\"id\":\"00000000000000000000000000000061\",\"kind\":\"concept_brush\",\"option\":\"A\",\"params\":{\"mode\":{\"source\":\"user-set\",\"value\":\"raise\"},\"radius_m\":{\"source\":\"user-set\",\"value\":1},\"strength_m\":{\"source\":\"user-set\",\"value\":0.3}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[],\"options\":{\"A\":\"Patio\"},\"paint\":null,\"plants\":[],\"stamps\":[{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705007,5659032],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000051\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"batter_ratio\":{\"source\":\"user-set\",\"value\":2.5},\"edges\":{\"source\":\"user-set\",\"value\":\"wwbbw\"},\"level_m\":{\"source\":\"default\",\"value\":1091.9}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"tombstones\":[],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "update",
+    "op_id": "00000000000000000000000000000005",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "id": "00000000000000000000000000000061",
+    "values": {
+     "delta_strength_m": {
+      "v": 0.2,
+      "src": "user"
+     }
+    }
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Patio"
+    },
+    "features": [],
+    "objects": [],
+    "stamps": [
+     {
+      "id": "00000000000000000000000000000051",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705007,
+          5659032
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "edges": {
+        "value": "wwbbw",
+        "source": "user-set"
+       },
+       "batter_ratio": {
+        "value": 2.5,
+        "source": "user-set"
+       },
+       "level_m": {
+        "value": 1091.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "brushes": [
+     {
+      "id": "00000000000000000000000000000061",
+      "kind": "concept_brush",
+      "option": "A",
+      "geometry_projected": {
+       "type": "LineString",
+       "coordinates": [
+        [
+         705003,
+         5659026
+        ],
+        [
+         705009,
+         5659026
+        ]
+       ]
+      },
+      "params": {
+       "mode": {
+        "value": "raise",
+        "source": "user-set"
+       },
+       "radius_m": {
+        "value": 1.0,
+        "source": "user-set"
+       },
+       "strength_m": {
+        "value": 0.5,
+        "source": "user-set"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "plants": [],
+    "paint": null,
+    "tombstones": []
+   },
+   "canonical": "{\"brushes\":[{\"geometry_projected\":{\"coordinates\":[[705003,5659026],[705009,5659026]],\"type\":\"LineString\"},\"id\":\"00000000000000000000000000000061\",\"kind\":\"concept_brush\",\"option\":\"A\",\"params\":{\"mode\":{\"source\":\"user-set\",\"value\":\"raise\"},\"radius_m\":{\"source\":\"user-set\",\"value\":1},\"strength_m\":{\"source\":\"user-set\",\"value\":0.5}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[],\"options\":{\"A\":\"Patio\"},\"paint\":null,\"plants\":[],\"stamps\":[{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705007,5659032],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000051\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"batter_ratio\":{\"source\":\"user-set\",\"value\":2.5},\"edges\":{\"source\":\"user-set\",\"value\":\"wwbbw\"},\"level_m\":{\"source\":\"default\",\"value\":1091.9}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"tombstones\":[],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "set_option",
+    "op_id": "00000000000000000000000000000006",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "action": "copy",
+    "slot": "B",
+    "from_slot": "A",
+    "id_map": {
+     "00000000000000000000000000000051": "00000000000000000000000000000071",
+     "00000000000000000000000000000061": "00000000000000000000000000000072"
+    }
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Patio",
+     "B": "Patio copy"
+    },
+    "features": [],
+    "objects": [],
+    "stamps": [
+     {
+      "id": "00000000000000000000000000000051",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705007,
+          5659032
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "edges": {
+        "value": "wwbbw",
+        "source": "user-set"
+       },
+       "batter_ratio": {
+        "value": 2.5,
+        "source": "user-set"
+       },
+       "level_m": {
+        "value": 1091.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000071",
+      "kind": "terrace",
+      "option": "B",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705007,
+          5659032
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "edges": {
+        "value": "wwbbw",
+        "source": "user-set"
+       },
+       "batter_ratio": {
+        "value": 2.5,
+        "source": "user-set"
+       },
+       "level_m": {
+        "value": 1091.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "brushes": [
+     {
+      "id": "00000000000000000000000000000061",
+      "kind": "concept_brush",
+      "option": "A",
+      "geometry_projected": {
+       "type": "LineString",
+       "coordinates": [
+        [
+         705003,
+         5659026
+        ],
+        [
+         705009,
+         5659026
+        ]
+       ]
+      },
+      "params": {
+       "mode": {
+        "value": "raise",
+        "source": "user-set"
+       },
+       "radius_m": {
+        "value": 1.0,
+        "source": "user-set"
+       },
+       "strength_m": {
+        "value": 0.5,
+        "source": "user-set"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000072",
+      "kind": "concept_brush",
+      "option": "B",
+      "geometry_projected": {
+       "type": "LineString",
+       "coordinates": [
+        [
+         705003,
+         5659026
+        ],
+        [
+         705009,
+         5659026
+        ]
+       ]
+      },
+      "params": {
+       "mode": {
+        "value": "raise",
+        "source": "user-set"
+       },
+       "radius_m": {
+        "value": 1.0,
+        "source": "user-set"
+       },
+       "strength_m": {
+        "value": 0.5,
+        "source": "user-set"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "plants": [],
+    "paint": null,
+    "tombstones": []
+   },
+   "canonical": "{\"brushes\":[{\"geometry_projected\":{\"coordinates\":[[705003,5659026],[705009,5659026]],\"type\":\"LineString\"},\"id\":\"00000000000000000000000000000061\",\"kind\":\"concept_brush\",\"option\":\"A\",\"params\":{\"mode\":{\"source\":\"user-set\",\"value\":\"raise\"},\"radius_m\":{\"source\":\"user-set\",\"value\":1},\"strength_m\":{\"source\":\"user-set\",\"value\":0.5}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[705003,5659026],[705009,5659026]],\"type\":\"LineString\"},\"id\":\"00000000000000000000000000000072\",\"kind\":\"concept_brush\",\"option\":\"B\",\"params\":{\"mode\":{\"source\":\"user-set\",\"value\":\"raise\"},\"radius_m\":{\"source\":\"user-set\",\"value\":1},\"strength_m\":{\"source\":\"user-set\",\"value\":0.5}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[],\"options\":{\"A\":\"Patio\",\"B\":\"Patio copy\"},\"paint\":null,\"plants\":[],\"stamps\":[{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705007,5659032],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000051\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"batter_ratio\":{\"source\":\"user-set\",\"value\":2.5},\"edges\":{\"source\":\"user-set\",\"value\":\"wwbbw\"},\"level_m\":{\"source\":\"default\",\"value\":1091.9}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705007,5659032],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000071\",\"kind\":\"terrace\",\"option\":\"B\",\"params\":{\"batter_ratio\":{\"source\":\"user-set\",\"value\":2.5},\"edges\":{\"source\":\"user-set\",\"value\":\"wwbbw\"},\"level_m\":{\"source\":\"default\",\"value\":1091.9}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"tombstones\":[],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  },
+  {
+   "op": {
+    "op": "add",
+    "op_id": "00000000000000000000000000000007",
+    "origin": "hand",
+    "at": "2026-12-02",
+    "target": "stamp",
+    "id": "00000000000000000000000000000052",
+    "kind": "terrace",
+    "option": "A",
+    "geometry_projected": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        705015.0,
+        5659030.0
+       ],
+       [
+        705014.985,
+        5659030.392
+       ],
+       [
+        705014.938,
+        5659030.782
+       ],
+       [
+        705014.862,
+        5659031.167
+       ],
+       [
+        705014.755,
+        5659031.545
+       ],
+       [
+        705014.619,
+        5659031.913
+       ],
+       [
+        705014.455,
+        5659032.27
+       ],
+       [
+        705014.263,
+        5659032.612
+       ],
+       [
+        705014.045,
+        5659032.939
+       ],
+       [
+        705013.802,
+        5659033.247
+       ],
+       [
+        705013.536,
+        5659033.536
+       ],
+       [
+        705013.247,
+        5659033.802
+       ],
+       [
+        705012.939,
+        5659034.045
+       ],
+       [
+        705012.612,
+        5659034.263
+       ],
+       [
+        705012.27,
+        5659034.455
+       ],
+       [
+        705011.913,
+        5659034.619
+       ],
+       [
+        705011.545,
+        5659034.755
+       ],
+       [
+        705011.167,
+        5659034.862
+       ],
+       [
+        705010.782,
+        5659034.938
+       ],
+       [
+        705010.392,
+        5659034.985
+       ],
+       [
+        705010.0,
+        5659035.0
+       ],
+       [
+        705009.608,
+        5659034.985
+       ],
+       [
+        705009.218,
+        5659034.938
+       ],
+       [
+        705008.833,
+        5659034.862
+       ],
+       [
+        705008.455,
+        5659034.755
+       ],
+       [
+        705008.087,
+        5659034.619
+       ],
+       [
+        705007.73,
+        5659034.455
+       ],
+       [
+        705007.388,
+        5659034.263
+       ],
+       [
+        705007.061,
+        5659034.045
+       ],
+       [
+        705006.753,
+        5659033.802
+       ],
+       [
+        705006.464,
+        5659033.536
+       ],
+       [
+        705006.198,
+        5659033.247
+       ],
+       [
+        705005.955,
+        5659032.939
+       ],
+       [
+        705005.737,
+        5659032.612
+       ],
+       [
+        705005.545,
+        5659032.27
+       ],
+       [
+        705005.381,
+        5659031.913
+       ],
+       [
+        705005.245,
+        5659031.545
+       ],
+       [
+        705005.138,
+        5659031.167
+       ],
+       [
+        705005.062,
+        5659030.782
+       ],
+       [
+        705005.015,
+        5659030.392
+       ],
+       [
+        705005.0,
+        5659030.0
+       ],
+       [
+        705005.015,
+        5659029.608
+       ],
+       [
+        705005.062,
+        5659029.218
+       ],
+       [
+        705005.138,
+        5659028.833
+       ],
+       [
+        705005.245,
+        5659028.455
+       ],
+       [
+        705005.381,
+        5659028.087
+       ],
+       [
+        705005.545,
+        5659027.73
+       ],
+       [
+        705005.737,
+        5659027.388
+       ],
+       [
+        705005.955,
+        5659027.061
+       ],
+       [
+        705006.198,
+        5659026.753
+       ],
+       [
+        705006.464,
+        5659026.464
+       ],
+       [
+        705006.753,
+        5659026.198
+       ],
+       [
+        705007.061,
+        5659025.955
+       ],
+       [
+        705007.388,
+        5659025.737
+       ],
+       [
+        705007.73,
+        5659025.545
+       ],
+       [
+        705008.087,
+        5659025.381
+       ],
+       [
+        705008.455,
+        5659025.245
+       ],
+       [
+        705008.833,
+        5659025.138
+       ],
+       [
+        705009.218,
+        5659025.062
+       ],
+       [
+        705009.608,
+        5659025.015
+       ],
+       [
+        705010.0,
+        5659025.0
+       ],
+       [
+        705010.392,
+        5659025.015
+       ],
+       [
+        705010.782,
+        5659025.062
+       ],
+       [
+        705011.167,
+        5659025.138
+       ],
+       [
+        705011.545,
+        5659025.245
+       ],
+       [
+        705011.913,
+        5659025.381
+       ],
+       [
+        705012.27,
+        5659025.545
+       ],
+       [
+        705012.612,
+        5659025.737
+       ],
+       [
+        705012.939,
+        5659025.955
+       ],
+       [
+        705013.247,
+        5659026.198
+       ],
+       [
+        705013.536,
+        5659026.464
+       ],
+       [
+        705013.802,
+        5659026.753
+       ],
+       [
+        705014.045,
+        5659027.061
+       ],
+       [
+        705014.263,
+        5659027.388
+       ],
+       [
+        705014.455,
+        5659027.73
+       ],
+       [
+        705014.619,
+        5659028.087
+       ],
+       [
+        705014.755,
+        5659028.455
+       ],
+       [
+        705014.862,
+        5659028.833
+       ],
+       [
+        705014.938,
+        5659029.218
+       ],
+       [
+        705014.985,
+        5659029.608
+       ],
+       [
+        705015.0,
+        5659030.0
+       ]
+      ]
+     ]
+    },
+    "values": {
+     "level_m": {
+      "v": 1090,
+      "src": "user"
+     },
+     "edges": {
+      "v": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "src": "user"
+     }
+    }
+   },
+   "expected": {
+    "version": 3,
+    "units": "m",
+    "crs": "EPSG:2955",
+    "vertical_datum": "CGVD2013",
+    "options": {
+     "A": "Patio",
+     "B": "Patio copy"
+    },
+    "features": [],
+    "objects": [],
+    "stamps": [
+     {
+      "id": "00000000000000000000000000000051",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705007,
+          5659032
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "edges": {
+        "value": "wwbbw",
+        "source": "user-set"
+       },
+       "batter_ratio": {
+        "value": 2.5,
+        "source": "user-set"
+       },
+       "level_m": {
+        "value": 1091.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000071",
+      "kind": "terrace",
+      "option": "B",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705002,
+          5659022
+         ],
+         [
+          705012,
+          5659022
+         ],
+         [
+          705012,
+          5659030
+         ],
+         [
+          705007,
+          5659032
+         ],
+         [
+          705002,
+          5659030
+         ],
+         [
+          705002,
+          5659022
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "edges": {
+        "value": "wwbbw",
+        "source": "user-set"
+       },
+       "batter_ratio": {
+        "value": 2.5,
+        "source": "user-set"
+       },
+       "level_m": {
+        "value": 1091.9,
+        "source": "default"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000052",
+      "kind": "terrace",
+      "option": "A",
+      "geometry_projected": {
+       "type": "Polygon",
+       "coordinates": [
+        [
+         [
+          705015.0,
+          5659030.0
+         ],
+         [
+          705014.985,
+          5659030.392
+         ],
+         [
+          705014.938,
+          5659030.782
+         ],
+         [
+          705014.862,
+          5659031.167
+         ],
+         [
+          705014.755,
+          5659031.545
+         ],
+         [
+          705014.619,
+          5659031.913
+         ],
+         [
+          705014.455,
+          5659032.27
+         ],
+         [
+          705014.263,
+          5659032.612
+         ],
+         [
+          705014.045,
+          5659032.939
+         ],
+         [
+          705013.802,
+          5659033.247
+         ],
+         [
+          705013.536,
+          5659033.536
+         ],
+         [
+          705013.247,
+          5659033.802
+         ],
+         [
+          705012.939,
+          5659034.045
+         ],
+         [
+          705012.612,
+          5659034.263
+         ],
+         [
+          705012.27,
+          5659034.455
+         ],
+         [
+          705011.913,
+          5659034.619
+         ],
+         [
+          705011.545,
+          5659034.755
+         ],
+         [
+          705011.167,
+          5659034.862
+         ],
+         [
+          705010.782,
+          5659034.938
+         ],
+         [
+          705010.392,
+          5659034.985
+         ],
+         [
+          705010.0,
+          5659035.0
+         ],
+         [
+          705009.608,
+          5659034.985
+         ],
+         [
+          705009.218,
+          5659034.938
+         ],
+         [
+          705008.833,
+          5659034.862
+         ],
+         [
+          705008.455,
+          5659034.755
+         ],
+         [
+          705008.087,
+          5659034.619
+         ],
+         [
+          705007.73,
+          5659034.455
+         ],
+         [
+          705007.388,
+          5659034.263
+         ],
+         [
+          705007.061,
+          5659034.045
+         ],
+         [
+          705006.753,
+          5659033.802
+         ],
+         [
+          705006.464,
+          5659033.536
+         ],
+         [
+          705006.198,
+          5659033.247
+         ],
+         [
+          705005.955,
+          5659032.939
+         ],
+         [
+          705005.737,
+          5659032.612
+         ],
+         [
+          705005.545,
+          5659032.27
+         ],
+         [
+          705005.381,
+          5659031.913
+         ],
+         [
+          705005.245,
+          5659031.545
+         ],
+         [
+          705005.138,
+          5659031.167
+         ],
+         [
+          705005.062,
+          5659030.782
+         ],
+         [
+          705005.015,
+          5659030.392
+         ],
+         [
+          705005.0,
+          5659030.0
+         ],
+         [
+          705005.015,
+          5659029.608
+         ],
+         [
+          705005.062,
+          5659029.218
+         ],
+         [
+          705005.138,
+          5659028.833
+         ],
+         [
+          705005.245,
+          5659028.455
+         ],
+         [
+          705005.381,
+          5659028.087
+         ],
+         [
+          705005.545,
+          5659027.73
+         ],
+         [
+          705005.737,
+          5659027.388
+         ],
+         [
+          705005.955,
+          5659027.061
+         ],
+         [
+          705006.198,
+          5659026.753
+         ],
+         [
+          705006.464,
+          5659026.464
+         ],
+         [
+          705006.753,
+          5659026.198
+         ],
+         [
+          705007.061,
+          5659025.955
+         ],
+         [
+          705007.388,
+          5659025.737
+         ],
+         [
+          705007.73,
+          5659025.545
+         ],
+         [
+          705008.087,
+          5659025.381
+         ],
+         [
+          705008.455,
+          5659025.245
+         ],
+         [
+          705008.833,
+          5659025.138
+         ],
+         [
+          705009.218,
+          5659025.062
+         ],
+         [
+          705009.608,
+          5659025.015
+         ],
+         [
+          705010.0,
+          5659025.0
+         ],
+         [
+          705010.392,
+          5659025.015
+         ],
+         [
+          705010.782,
+          5659025.062
+         ],
+         [
+          705011.167,
+          5659025.138
+         ],
+         [
+          705011.545,
+          5659025.245
+         ],
+         [
+          705011.913,
+          5659025.381
+         ],
+         [
+          705012.27,
+          5659025.545
+         ],
+         [
+          705012.612,
+          5659025.737
+         ],
+         [
+          705012.939,
+          5659025.955
+         ],
+         [
+          705013.247,
+          5659026.198
+         ],
+         [
+          705013.536,
+          5659026.464
+         ],
+         [
+          705013.802,
+          5659026.753
+         ],
+         [
+          705014.045,
+          5659027.061
+         ],
+         [
+          705014.263,
+          5659027.388
+         ],
+         [
+          705014.455,
+          5659027.73
+         ],
+         [
+          705014.619,
+          5659028.087
+         ],
+         [
+          705014.755,
+          5659028.455
+         ],
+         [
+          705014.862,
+          5659028.833
+         ],
+         [
+          705014.938,
+          5659029.218
+         ],
+         [
+          705014.985,
+          5659029.608
+         ],
+         [
+          705015.0,
+          5659030.0
+         ]
+        ]
+       ]
+      },
+      "params": {
+       "edges": {
+        "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "source": "user-set"
+       },
+       "batter_ratio": {
+        "value": 3.0,
+        "source": "default"
+       },
+       "level_m": {
+        "value": 1090,
+        "source": "user-set"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "brushes": [
+     {
+      "id": "00000000000000000000000000000061",
+      "kind": "concept_brush",
+      "option": "A",
+      "geometry_projected": {
+       "type": "LineString",
+       "coordinates": [
+        [
+         705003,
+         5659026
+        ],
+        [
+         705009,
+         5659026
+        ]
+       ]
+      },
+      "params": {
+       "mode": {
+        "value": "raise",
+        "source": "user-set"
+       },
+       "radius_m": {
+        "value": 1.0,
+        "source": "user-set"
+       },
+       "strength_m": {
+        "value": 0.5,
+        "source": "user-set"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     },
+     {
+      "id": "00000000000000000000000000000072",
+      "kind": "concept_brush",
+      "option": "B",
+      "geometry_projected": {
+       "type": "LineString",
+       "coordinates": [
+        [
+         705003,
+         5659026
+        ],
+        [
+         705009,
+         5659026
+        ]
+       ]
+      },
+      "params": {
+       "mode": {
+        "value": "raise",
+        "source": "user-set"
+       },
+       "radius_m": {
+        "value": 1.0,
+        "source": "user-set"
+       },
+       "strength_m": {
+        "value": 0.5,
+        "source": "user-set"
+       }
+      },
+      "status": "designed",
+      "provenance": {
+       "source": "studio",
+       "method": "design op (hand)",
+       "acquired": "2026-12-02",
+       "status": "designed",
+       "sigma_v_m": null
+      }
+     }
+    ],
+    "plants": [],
+    "paint": null,
+    "tombstones": []
+   },
+   "canonical": "{\"brushes\":[{\"geometry_projected\":{\"coordinates\":[[705003,5659026],[705009,5659026]],\"type\":\"LineString\"},\"id\":\"00000000000000000000000000000061\",\"kind\":\"concept_brush\",\"option\":\"A\",\"params\":{\"mode\":{\"source\":\"user-set\",\"value\":\"raise\"},\"radius_m\":{\"source\":\"user-set\",\"value\":1},\"strength_m\":{\"source\":\"user-set\",\"value\":0.5}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[705003,5659026],[705009,5659026]],\"type\":\"LineString\"},\"id\":\"00000000000000000000000000000072\",\"kind\":\"concept_brush\",\"option\":\"B\",\"params\":{\"mode\":{\"source\":\"user-set\",\"value\":\"raise\"},\"radius_m\":{\"source\":\"user-set\",\"value\":1},\"strength_m\":{\"source\":\"user-set\",\"value\":0.5}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"crs\":\"EPSG:2955\",\"features\":[],\"objects\":[],\"options\":{\"A\":\"Patio\",\"B\":\"Patio copy\"},\"paint\":null,\"plants\":[],\"stamps\":[{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705007,5659032],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000051\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"batter_ratio\":{\"source\":\"user-set\",\"value\":2.5},\"edges\":{\"source\":\"user-set\",\"value\":\"wwbbw\"},\"level_m\":{\"source\":\"default\",\"value\":1091.9}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705002,5659022],[705012,5659022],[705012,5659030],[705007,5659032],[705002,5659030],[705002,5659022]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000071\",\"kind\":\"terrace\",\"option\":\"B\",\"params\":{\"batter_ratio\":{\"source\":\"user-set\",\"value\":2.5},\"edges\":{\"source\":\"user-set\",\"value\":\"wwbbw\"},\"level_m\":{\"source\":\"default\",\"value\":1091.9}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"},{\"geometry_projected\":{\"coordinates\":[[[705015,5659030],[705014.985,5659030.392],[705014.938,5659030.782],[705014.862,5659031.167],[705014.755,5659031.545],[705014.619,5659031.913],[705014.455,5659032.27],[705014.263,5659032.612],[705014.045,5659032.939],[705013.802,5659033.247],[705013.536,5659033.536],[705013.247,5659033.802],[705012.939,5659034.045],[705012.612,5659034.263],[705012.27,5659034.455],[705011.913,5659034.619],[705011.545,5659034.755],[705011.167,5659034.862],[705010.782,5659034.938],[705010.392,5659034.985],[705010,5659035],[705009.608,5659034.985],[705009.218,5659034.938],[705008.833,5659034.862],[705008.455,5659034.755],[705008.087,5659034.619],[705007.73,5659034.455],[705007.388,5659034.263],[705007.061,5659034.045],[705006.753,5659033.802],[705006.464,5659033.536],[705006.198,5659033.247],[705005.955,5659032.939],[705005.737,5659032.612],[705005.545,5659032.27],[705005.381,5659031.913],[705005.245,5659031.545],[705005.138,5659031.167],[705005.062,5659030.782],[705005.015,5659030.392],[705005,5659030],[705005.015,5659029.608],[705005.062,5659029.218],[705005.138,5659028.833],[705005.245,5659028.455],[705005.381,5659028.087],[705005.545,5659027.73],[705005.737,5659027.388],[705005.955,5659027.061],[705006.198,5659026.753],[705006.464,5659026.464],[705006.753,5659026.198],[705007.061,5659025.955],[705007.388,5659025.737],[705007.73,5659025.545],[705008.087,5659025.381],[705008.455,5659025.245],[705008.833,5659025.138],[705009.218,5659025.062],[705009.608,5659025.015],[705010,5659025],[705010.392,5659025.015],[705010.782,5659025.062],[705011.167,5659025.138],[705011.545,5659025.245],[705011.913,5659025.381],[705012.27,5659025.545],[705012.612,5659025.737],[705012.939,5659025.955],[705013.247,5659026.198],[705013.536,5659026.464],[705013.802,5659026.753],[705014.045,5659027.061],[705014.263,5659027.388],[705014.455,5659027.73],[705014.619,5659028.087],[705014.755,5659028.455],[705014.862,5659028.833],[705014.938,5659029.218],[705014.985,5659029.608],[705015,5659030]]],\"type\":\"Polygon\"},\"id\":\"00000000000000000000000000000052\",\"kind\":\"terrace\",\"option\":\"A\",\"params\":{\"batter_ratio\":{\"source\":\"default\",\"value\":3},\"edges\":{\"source\":\"user-set\",\"value\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"level_m\":{\"source\":\"user-set\",\"value\":1090}},\"provenance\":{\"acquired\":\"2026-12-02\",\"method\":\"design op (hand)\",\"sigma_v_m\":null,\"source\":\"studio\",\"status\":\"designed\"},\"status\":\"designed\"}],\"tombstones\":[],\"units\":\"m\",\"version\":3,\"vertical_datum\":\"CGVD2013\"}"
+  }
+ ]
+}

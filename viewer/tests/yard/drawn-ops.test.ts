@@ -63,11 +63,12 @@ test("a lawn is a lawn fill and nothing else; path, bed and fence are not built 
   assert.throws(() => drawnShapeOp(preview, "path", ctx), /not built/);
 });
 
-test("a patio level is a whole centimetre without float noise, and a 600-point outline is refused", () => {
+test("a patio level is a whole centimetre without float noise, and an outline of 82 or more points is refused", () => {
   const level = (z: number) => meanGround(ring, () => z);
   assert.equal(level(1000.04), 1000.04);
   assert.equal(String(level(1000.04)), "1000.04");
-  const many = Array.from({ length: 600 }, (_, k) => [705002 + (k % 2), 5659008 + k * 0.01]);
+  const many = Array.from({ length: 82 }, (_, k) => [705002 + (k % 2), 5659008 + k * 0.01]);
   const big = { ...preview, geometry: { type: "Polygon", coordinates: [[...many, many[0]]] } } as unknown as DrawPreview;
-  assert.throws(() => drawnShapeOp(big, "patio", ctx), /too many points/);
+  assert.throws(() => drawnShapeOp(big, "patio", ctx), /too many corners/);
+  assert.equal((drawnShapeOp(big, "lawn", ctx) as { op: string }).op, "paint"); // a lawn keeps its own limit
 });

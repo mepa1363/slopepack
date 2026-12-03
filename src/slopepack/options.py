@@ -8,6 +8,9 @@ provenance as JSON text). A file with no ``objects`` layer is a version 1 file a
 no objects. A design of only objects has no ``terraces`` layer. The file must be in EPSG:2955
 (never reprojected here) and free of Z values. Every problem is collected and reported together
 as ``OptionsError``.
+From M3-11a a ``stamps`` layer holds the Shape stamps (terrace pads, Polygon, and concept-brush
+strokes, LineString; option, kind, params and provenance as JSON text). A design uses drawn
+terraces and walls or Shape stamps in one option, never both: the same soil would count twice.
 Layer and column names match case-insensitively (QGIS users type them by hand).
 """
 
@@ -28,6 +31,7 @@ from shapely.geometry.base import BaseGeometry
 from shapely.validation import explain_validity
 
 from slopepack import gdalcli
+from slopepack import stamps as design_stamps
 from slopepack.geodesy import WORKING_CRS
 from slopepack.objects import (
     FENCE,
@@ -86,6 +90,20 @@ class Keep:
 
 
 @dataclass(frozen=True)
+class StampItem:
+    """One Shape stamp (a terrace pad) or concept-brush stroke from the `stamps` layer."""
+
+    id: str  # the studio id when there is one, else A-S1, A-S2, ...
+    fid: int
+    kind: str
+    option: str
+    geometry: BaseGeometry
+    params: dict[str, Any]  # name -> {value, source}
+    provenance: ObjectProvenance
+    studio_id: str | None = None
+
+
+@dataclass(frozen=True)
 class Options:
     terraces: list[Terrace]
     walls: list[Wall]
@@ -94,6 +112,7 @@ class Options:
     file_date: str  # modification date of the file in Calgary time, YYYY-MM-DD
     warnings: list[str] = field(default_factory=list)
     objects: list[DesignObject] = field(default_factory=list)  # empty for a version 1 file
+    stamps: list[StampItem] = field(default_factory=list)  # in document order, brushes last
 
 
 def finite_level(value: Any) -> float | None:
@@ -236,6 +255,83 @@ def _design_objects(feats: list[dict[str, Any]], problems: list[str]) -> list[De
     return out
 
 
+def _design_stamps(feats: list[dict[str, Any]], problems: list[str]) -> list[StampItem]:
+    out: list[StampItem] = []
+    count: dict[str, int] = {}
+    for f in feats:
+        fid, props = int(f["id"]), f.get("properties") or {}
+        where = f"stamps fid {fid}"
+        n_before = len(problems)
+        kind = _choice(props, "kind", tuple(design_stamps.PARAMS), where, problems)
+        option = _choice(props, "option", OPTIONS, where, problems)
+        status = _choice(props, "status", ("designed",), where, problems)
+        shape_name = "Polygon" if kind == design_stamps.TERRACE else "LineString"
+        geom = _geometry("stamps", fid, f, (shape_name,), problems) if kind else None
+        params = _json_text(props, "params", where, problems)
+        if params is not None and kind and geom is not None:
+            bad = design_stamps.params_problems(kind, params, shapely.geometry.mapping(geom))
+            problems.extend(f"{where}: {m}" for m in bad)
+        raw = _json_text(props, "provenance", where, problems)
+        provenance = None
+        if raw is not None:
+            try:
+                provenance = ObjectProvenance.model_validate(raw)
+            except ValidationError as e:
+                problems.append(f"{where}: provenance is not valid ({e.errors()[0]['msg']})")
+        if len(problems) > n_before or not (kind and option and status and geom is not None):
+            continue
+        count[option] = count.get(option, 0) + 1  # type: ignore[index]
+        studio_id = _studio_id(props)
+        out.append(
+            StampItem(
+                studio_id or f"{option}-S{count[option]}",  # type: ignore[index]
+                fid,
+                kind,
+                option,  # type: ignore[arg-type]
+                geom,
+                params,  # type: ignore[arg-type]
+                provenance,  # type: ignore[arg-type]
+                studio_id,
+            )
+        )
+    return out
+
+
+def _mixing_problems(
+    stamps: list[StampItem], terraces: list[Terrace], walls: list[Wall]
+) -> list[str]:
+    """An option with drawn terraces or walls and Shape stamps would count the same soil twice."""
+    problems = []
+    for opt in OPTIONS:
+        drawn = [
+            *(t.id for t in terraces if t.option == opt),
+            *(w.id for w in walls if w.option == opt),
+        ]
+        shaped = [s.id for s in stamps if s.option == opt]  # pads and concept brushes
+        if drawn and shaped:
+            problems.append(
+                f"option {opt} mixes drawn terraces or walls ({', '.join(drawn)}) with Shape "
+                f"stamps or brushes ({', '.join(shaped)}); remove the drawn ones, or redraw them "
+                "as a level terrace stamp"
+            )
+    return problems
+
+
+STAMP_SURFACE = "unset"  # a stamp's pad has no surface until the homeowner paints one
+
+
+def stamp_terraces(stamps: list[StampItem], option: str) -> list[Terrace]:
+    """The terrace stamps of one option as level terraces, for the wall, area and scene code."""
+    return [
+        Terrace(
+            s.id, s.fid, option, float(s.params["level_m"]["value"]), STAMP_SURFACE, s.geometry,
+            s.studio_id,
+        )
+        for s in stamps
+        if s.option == option and s.kind == design_stamps.TERRACE
+    ]  # fmt: skip
+
+
 def _digest(path: Path) -> str:
     with path.open("rb") as fh:
         return hashlib.file_digest(fh, "sha256").hexdigest()
@@ -267,14 +363,14 @@ def load_options(path: Path) -> Options:
     except gdalcli.GdalError as e:
         raise OptionsError([f"{path.name} is not a readable GeoPackage: {e}"]) from e
     problems: list[str] = []
-    if "terraces" not in layers and "objects" not in layers:
+    if "terraces" not in layers and "objects" not in layers and "stamps" not in layers:
         found = ", ".join(sorted(layers.values())) or "none"
         raise OptionsError(
             [f"no `terraces` layer (found: {found}): draw at least one terrace polygon"]
         )
 
     feats: dict[str, list[dict[str, Any]]] = {}
-    for key in ("terraces", "walls", "keep", "objects"):
+    for key in ("terraces", "walls", "keep", "objects", "stamps"):
         if key not in layers:
             continue
         actual = layers[key]
@@ -289,7 +385,7 @@ def load_options(path: Path) -> Options:
         feats[key] = sorted(
             gdalcli.read_layer(path, actual, preserve_fid=True), key=lambda f: int(f["id"])
         )
-    if not feats.get("terraces") and not feats.get("objects"):
+    if not feats.get("terraces") and not feats.get("objects") and not feats.get("stamps"):
         if "terraces" in feats:
             problems.append("`terraces` layer is empty: draw at least one terrace polygon")
         elif "objects" in feats:
@@ -356,6 +452,8 @@ def load_options(path: Path) -> Options:
             keep.append(Keep(f"K{len(keep) + 1}", fid, kind, geom, _studio_id(props)))
 
     design_objects = _design_objects(feats.get("objects", []), problems)
+    stamp_items = _design_stamps(feats.get("stamps", []), problems)
+    problems.extend(_mixing_problems(stamp_items, terraces, walls))
 
     def label(t: Terrace) -> str:
         return f"{t.id} (fid {t.fid})"
@@ -401,17 +499,21 @@ def load_options(path: Path) -> Options:
         raise OptionsError([f"{path.name} changed while it was being read; rerun"])
     local = dt.datetime.fromtimestamp(path.stat().st_mtime, ZoneInfo("America/Edmonton"))
     return Options(
-        terraces, walls, keep, digest, local.date().isoformat(), warnings, design_objects
-    )
+        terraces, walls, keep, digest, local.date().isoformat(), warnings, design_objects,
+        stamp_items,
+    )  # fmt: skip
 
 
 __all__ = [
     "Keep",
     "Options",
     "OptionsError",
+    "STAMP_SURFACE",
+    "StampItem",
     "Terrace",
     "Wall",
     "finite_level",
     "load_options",
     "refuse_unsaved_edits",
+    "stamp_terraces",
 ]

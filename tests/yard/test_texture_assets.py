@@ -32,6 +32,9 @@ def _copy(tmp_path: Path) -> Path:
 def _edit(root: Path, fn: Callable[[list[dict[str, Any]]], object]) -> None:
     path = root / "manifest.json"
     data = json.loads(path.read_text())
+    data["assets"].sort(
+        key=lambda a: "kind" not in a
+    )  # texture records first: the tests edit a[0] (fonts are M2-17)
     fn(data["assets"])
     path.write_text(json.dumps(data, indent=2))
 
@@ -41,7 +44,7 @@ def test_committed_manifest_is_clean_and_lists_48_textures() -> None:
     data = json.loads((ASSETS / "manifest.json").read_text())
     textures = [a for a in data["assets"] if a.get("kind") == "texture"]
     assert len(textures) == 48  # 8 sets x colour/normal/ORM x 1k/2k
-    assert all(a["licence"] == "CC0-1.0" for a in data["assets"])
+    assert all(a["licence"] == "CC0-1.0" for a in data["assets"] if a["category"] != "fonts")
     assert all(
         a["category"] == "textures" and a["id"] == a["path"].removesuffix(".ktx2") for a in textures
     )
@@ -157,7 +160,8 @@ def test_a_1k_file_with_2k_pixels_fails(tmp_path: Path) -> None:
 
 
 def _first(root: Path) -> str:
-    return json.loads((root / "manifest.json").read_text())["assets"][0]["path"]
+    assets = json.loads((root / "manifest.json").read_text())["assets"]
+    return next(a["path"] for a in assets if "kind" in a)
 
 
 @pytest.mark.parametrize("res", ["1k", "2k"])

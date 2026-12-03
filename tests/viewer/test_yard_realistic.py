@@ -14,7 +14,7 @@ require_built()
 def test_pavers_material_loads_its_ktx2_maps_and_draws() -> None:
     data = run_case("realistic", query="res=1k")
     assert data["materialType"] == "MeshStandardNodeMaterial"
-    assert data["textureWidth"] == 4
+    assert data["textureWidth"] == 1024  # the real 1k set (M9-04); the placeholders were 4 px
     assert data["colorSpace"] == "srgb"
     assert data["ormColorSpace"] == "srgb-linear"  # linear transfer function in the file
     assert data["kind"] == "pavers"

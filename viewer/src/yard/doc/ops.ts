@@ -34,7 +34,7 @@ export type Position = [number, number]
 export type LeafOp = (AddOp | UpdateOp | RemoveOp | SetOptionOp | PaintOp)
 
 /**
- * Add a stamp, an object or a plant. It must carry its kind and geometry.
+ * Add a stamp, an object, a plant or a concept-brush stroke. It must carry its kind and geometry.
  */
 export interface AddOp {
 op: "add"
@@ -42,7 +42,7 @@ op_id: Id
 origin: Origin
 at: Day
 note?: Note
-target: ("stamp" | "object" | "plant")
+target: ("stamp" | "object" | "plant" | "brush")
 id: Id
 kind: string
 option: Slot

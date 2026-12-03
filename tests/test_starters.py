@@ -22,6 +22,7 @@ BASE = {
     "features": [],
     "objects": [],
     "stamps": [],
+    "brushes": [],
     "plants": [],
     "paint": None,
     "tombstones": [],

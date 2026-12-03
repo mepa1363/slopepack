@@ -71,3 +71,8 @@ test("a height with no sigma says so; it is never a bare height", () => {
 test("an area reads whole square metres", () => {
   assert.equal(chipModel({ v: 24.4, status: "designed", unit: "m²" }).text, "24 m²");
 });
+
+test("a slope shows its sigma in percent, and an exact length shows none", () => {
+  assert.equal(chipModel({ v: 20, sigma: 2.1213, status: "measured", unit: "%" }).text, "20.0 ± 2.1 %");
+  assert.equal(chipModel({ v: 10, status: "designed", unit: "m", exact: true }).text, "10.00 m");
+});
