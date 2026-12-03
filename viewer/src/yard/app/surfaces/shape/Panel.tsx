@@ -27,7 +27,9 @@ export function Panel(props: { ctx: AppContext }) {
   const tool = (): string | null => { tick(); return store.state.tool; };
   const active = (): string | null => { tick(); return store.state.active; };
   const pads = createMemo((): Stamp[] => { tick(); const a = store.state.active; return store.state.doc.stamps.filter((s) => s.option === a); });
-  const selected = (): Stamp | null => { tick(); const id = store.state.selection[0]; return pads().find((s) => s.id === id) ?? pads()[0] ?? null; };
+  // read from the store at the moment of use: two quick clicks must not act on a stale pad
+  const padsNow = (): Stamp[] => store.state.doc.stamps.filter((s) => s.option === store.state.active);
+  const selected = (): Stamp | null => { tick(); const id = store.state.selection[0]; const all = padsNow(); return all.find((s) => s.id === id) ?? all[0] ?? null; };
   const meta = () => ({ at: today(), opId: mintId() });
   const level = (s: Stamp): number => (session.override?.id === s.id ? session.override.level : Number(s.params.level_m.value));
   const ring = (s: Stamp): [number, number][] => s.geometry_projected.coordinates[0]!.slice(0, -1) as [number, number][];
@@ -136,19 +138,19 @@ export function Panel(props: { ctx: AppContext }) {
 
         <Show when={selected()} keyed>{(pad) => (
           <>
-            <div role="group" aria-label={copy.shapeLevelLabel} class="shape-row" onKeyDown={(e) => onKey(e, pad)}>
-              <button type="button" aria-label={copy.shapeLevelDown} onClick={() => dispatch(levelStepOp(pad, -1, meta()))}>−</button>
+            <div role="group" aria-label={copy.shapeLevelLabel} class="shape-row" onKeyDown={(e) => onKey(e, selected()!)}>
+              <button type="button" aria-label={copy.shapeLevelDown} onClick={() => dispatch(levelStepOp(selected()!, -1, meta()))}>−</button>
               <div class="shape-drag" tabindex="0" role="slider" aria-label={copy.shapeLevelDrag} aria-valuenow={level(pad)}
-                onPointerDown={(e) => startDrag(e, pad)} onPointerMove={(e) => moveDrag(e, pad)} onPointerUp={endDrag} onPointerCancel={endDrag}>
+                onPointerDown={(e) => startDrag(e, selected()!)} onPointerMove={(e) => moveDrag(e, selected()!)} onPointerUp={endDrag} onPointerCancel={endDrag}>
                 {copy.shapeLevelReadout(height2(level(pad)))}
               </div>
-              <button type="button" aria-label={copy.shapeLevelUp} onClick={() => dispatch(levelStepOp(pad, 1, meta()))}>+</button>
+              <button type="button" aria-label={copy.shapeLevelUp} onClick={() => dispatch(levelStepOp(selected()!, 1, meta()))}>+</button>
             </div>
             <div role="group" aria-label={copy.shapeEdgesLabel} class="shape-row">
               <For each={edgeNames(ring(pad))}>{(name, k) => {
-                const wall = (): boolean => { tick(); return String(pad.params.edges.value)[k()] === "w"; };
+                const wall = (): boolean => { tick(); return String(selected()?.params.edges.value)[k()] === "w"; };
                 return (
-                  <button type="button" aria-pressed={wall() ? "true" : "false"} onClick={() => dispatch(edgesOp(pad, k(), meta()))}>
+                  <button type="button" aria-pressed={wall() ? "true" : "false"} onClick={() => dispatch(edgesOp(selected()!, k(), meta()))}>
                     {wall() ? copy.shapeEdgeWall(name) : copy.shapeEdgeSlope(name)}
                   </button>
                 );

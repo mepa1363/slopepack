@@ -25,7 +25,5 @@ def _items(doc: dict) -> list[SimpleNamespace]:
 def test_specs_from_a_stored_design_match_the_shared_fixture() -> None:
     fx = json.loads(FIX.read_text())
     specs = specs_from_stamps(_items(fx["doc"]), fx["option"], tuple(fx["origin"]))
-    got = [
-        {"type": "berm" if isinstance(s, BermSpec) else "terrace", **asdict(s)} for s in specs
-    ]
+    got = [{"type": "berm" if isinstance(s, BermSpec) else "terrace", **asdict(s)} for s in specs]
     assert json.loads(json.dumps(got)) == fx["expected"]

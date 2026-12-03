@@ -213,6 +213,7 @@ export function createShapeDraw(host: SceneHost, ground: Ground): ShapeDraw {
     const el = canvas();
     if (el) {
       el.dataset.overlay = overlay;
+      el.dataset.sigmaV = sigma === null ? "unknown" : String(sigma);
       el.dataset.contours = String(contourCount);
       el.dataset.flowArrows = String(arrowCount);
       if (!input.committed || solidCount === 0) el.dataset.wallSolids = el.dataset.wallSolids && input.committed ? el.dataset.wallSolids : "0";
