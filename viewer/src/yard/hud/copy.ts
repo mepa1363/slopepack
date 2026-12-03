@@ -239,6 +239,18 @@ export const starterUse = "Use this idea";
 export const starterFailed = "That idea no longer fits this option. Ask again for fresh ideas.";
 export const starterSkip = "Start from nothing";
 
+// Compare surface (SURF-compare): the verb panel that holds Compare, History and Chat.
+export const compareChecksMissing = "These options have not been checked yet.";
+export const compareChecksStale = "The design changed after these numbers were worked out. Run the checks again for new numbers.";
+export const compareNeedTwo = "Add a second option to compare.";
+export const compareLeft = "First option";
+export const compareRight = "Second option";
+export const compareChecksFailed = "The check numbers could not be loaded.";
+export const chatWorking = "Working on your change";
+export const chatTimedOut = "The change took too long to work out. Try again.";
+export const chatFailed = "The change could not be worked out. Nothing was changed.";
+export const chatChecking = "Checking whether chat is available";
+
 // Yard app ground (APP-03)
 export const probeArm = "Pick a spot on the ground";
 export const probeLabel = "Picked ground";
