@@ -24,7 +24,16 @@ from slopepack import objects as design_objects
 from slopepack.options import OptionsError
 from slopepack.pack_structures import MAX_EAVE_M, MIN_EAVE_M
 from slopepack.sources import llm
-from slopepack.studio import capture, chat, delivery, design, engine, oplog, options_edit
+from slopepack.studio import (
+    capture,
+    chat,
+    delivery,
+    design,
+    engine,
+    oplog,
+    options_edit,
+    starter_offer,
+)
 from slopepack.studio import drawing as studio_drawing
 from slopepack.studio import objects as studio_objects
 from slopepack.studio.core import (
@@ -396,9 +405,12 @@ class Handler(BaseHTTPRequestHandler):
                         req.expected_revision,
                         req.ops,
                         req.base_cursor,
+                        origins=("hand", "template"),
                         issued=oplog.issued(lot),
                     )
                 )
+        elif re.fullmatch(r"/starters/[ABC]", tail) and method == "GET":
+            self._json(starter_offer.offer(lot, tail.rsplit("/", 1)[1]))
         elif tail == "/validate-design" and method == "POST":
             req = self._body(CheckRequest)
             self._start(

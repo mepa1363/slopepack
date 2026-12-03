@@ -188,7 +188,7 @@ fixtures, the v1 → v2 draft migration, and the five P2 object kinds' checks.
 
 | ID | Task | Exact-answer test | Done when |
 | --- | --- | --- | --- |
-| M7-01 | Unfreeze `image_providers`, `fal_images` and `render_controls` (edit the frozen boundary test, cite ADR 0029). | `test_frozen_boundary.py` passes with the updated lists. The negative test still fails as designed. | — |
+| M7-01 | Unfreeze `image_providers`, `fal_images`, `render_controls` and `image_experiments` (edit the frozen boundary test, cite ADR 0029). | `test_frozen_boundary.py` passes with the updated lists. The negative test still fails as designed. | — |
 | M7-02 | "Make it real": current camera → offline passes → a prompt per region from the object kinds and paint → fal FLUX depth (default) → watermarked image stored with the input hashes. Budget gate with a confirm dialog showing the price. | The stored record binds the camera, revision and pass sha256 values. The image contains the watermark (pixel check in a fixed corner region). Budget exhausted → the request is refused with no network call (recorded-fixture test). | — |
 | M7-03 | Photo overlay per ADR 0026 (`slopepack.camera`, `project_to_pixel`, EXIF intrinsics, pose solve). The design is drawn over the owner's photo. | The ADR 0026 held-out error tests. A synthetic camera reprojects known points with < 0.5 px error. | Held-out ≤ 10 px on the owner's photos, else `unknown` |
 

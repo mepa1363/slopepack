@@ -99,3 +99,14 @@ export const chatPlaceholder = "Describe a change";
 export const chatChooseOption = "Choose an option first.";
 export const chatPending = (added: number, changed: number, removed: number): string =>
   `This adds ${added}, changes ${changed} and removes ${removed}.`;
+// Option ribbons (M6-01, UI guide §5.2)
+export const optionMenuLabel = (letter: string): string => `Options for ${letter}`;
+export const optionRename = "Rename";
+export const optionDuplicate = "Duplicate";
+export const optionDelete = "Delete";
+export const optionNoFreeSlot = "There are already three options (A, B and C). Delete one first.";
+export const optionDeleted = (letter: string): string => `Option ${letter} deleted.`;
+export const optionUndoDelete = "Undo";
+export const optionCopyName = (name: string): string => Array.from(`${name} copy`).slice(0, 256).join("");
+export const optionNeedsName = "An option needs a name.";
+export const chatWhatIsSent = "What is sent";

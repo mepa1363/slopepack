@@ -15,7 +15,10 @@ async function loadModule() {
 }
 
 function manifold(): Promise<ManifoldModule> {
-  loaded ??= loadModule();
+  loaded ??= loadModule().catch((e) => {
+    loaded = null; // a dropped chunk or WASM fetch must not poison every later request
+    throw e;
+  });
   return loaded;
 }
 
@@ -42,6 +45,35 @@ export async function wallSolid(length: number, thickness: number, height: numbe
   const { Manifold } = await manifold();
   const m = Manifold.cube([length, thickness, height], false);
   return describe(m);
+}
+
+export interface SolidMesh {
+  info: SolidInfo;
+  /** x y z per vertex, metres, local to the solid's corner. */
+  positions: Float32Array;
+  /** 3 vertex indices per triangle, counter-clockwise seen from outside. */
+  indices: Uint32Array;
+}
+
+/** The wall body as a mesh the page can draw. Same solid as wallSolid; the buffers are copies the caller may transfer. */
+export async function wallMesh(length: number, thickness: number, height: number): Promise<SolidMesh> {
+  need("length", length);
+  need("thickness", thickness);
+  need("height", height);
+  const { Manifold } = await manifold();
+  const m = Manifold.cube([length, thickness, height], false);
+  try {
+    const mesh = m.getMesh();
+    const stride = mesh.numProp;
+    const positions = new Float32Array((mesh.vertProperties.length / stride) * 3);
+    for (let v = 0; v < positions.length / 3; v++)
+      for (let k = 0; k < 3; k++) positions[v * 3 + k] = mesh.vertProperties[v * stride + k]!;
+    const indices = Uint32Array.from(mesh.triVerts);
+    const info = { volume: m.volume(), isManifold: m.status() === "NoError" && !m.isEmpty(), triangles: m.numTri() };
+    return { info, positions, indices };
+  } finally {
+    m.delete();
+  }
 }
 
 export interface StepsInput {

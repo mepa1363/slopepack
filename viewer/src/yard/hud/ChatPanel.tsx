@@ -25,7 +25,7 @@ export function ChatPanel(props: {
       <section class="yard-chat" aria-label={copy.chatTitle}>
         <h2>{copy.chatTitle}</h2>
         <Show when={props.disclosure}>{(d) => (
-          <details class="small"><summary>What is sent</summary>
+          <details class="small"><summary>{copy.chatWhatIsSent}</summary>
             <ul>{d().sends.map((s) => <li>{s}</li>)}</ul><ul>{d().notSent.map((s) => <li>{s}</li>)}</ul></details>
         )}</Show>
         <label class="small"><input type="checkbox" checked={agreed()} onChange={(e) => setAgreed(e.currentTarget.checked)} /> {copy.chatConsent}</label>
