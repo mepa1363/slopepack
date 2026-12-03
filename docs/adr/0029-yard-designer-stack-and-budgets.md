@@ -38,8 +38,9 @@ The full design is in [YARD_DESIGNER_SPEC.md](../YARD_DESIGNER_SPEC.md).
    budget has wide headroom until M0-05 locks it at measured + 10 %. Both budgets are in
    `viewer/bundle-budget.json`, checked by `tests/viewer/test_bundle_budget.py` (run with `-s` to
    print the measured sizes). Changing one touches this ADR, the JSON and
-   `test_budget_file_follows_adr_0029`. Lazy budgets cover JS chunks; the manifold WASM gets its
-   own budget when it lands.
+   `test_budget_file_follows_adr_0029`. Lazy budgets cover JS chunks. The manifold WASM has its own
+   budget, `wasm_gzip_bytes` in the same file: 230,000 B gzip, measured 208,680 B (542.7 kB raw) at
+   M3-06 plus 10 %. It is fetched only after the first wall commit and is never in the first-frame set.
 4. **Assets.** Lift "no GLTF / no downloaded assets" (ADR 0021, ADR 0023) for **CC0**
    assets only, through the `gltf-transform` Meshopt + KTX2 pipeline with a licence and
    hash manifest. Structures (deck, wall, steps, fence, pergola, path, terrace) stay
@@ -150,6 +151,7 @@ words) stays in `editops.py`/`grounding.py`, and the M1-07 compile step is where
 | --- | --- | --- |
 | `image_providers`, `fal_images` | M7 | Make it real |
 | `render_controls` (passes) | M7 | Depth/ID conditioning |
+| `image_experiments` | M7 | Deviation, not in the original schedule: both adapters import it (`Budget`, `Consent`, `ImageRequest`) and it imports `render_controls`, so Studio cannot import the adapters while it is frozen. Copying the tested budget and consent code was rejected. Unfrozen in M7-01 (issue 241). |
 | `object_identity` | Stays frozen | Not needed: the yard IDs follow ADR 0015 |
 | `scan-workspace` | Stays frozen | Free scale is still disallowed |
 
@@ -281,3 +283,19 @@ Verified in `three@0.187.0` source (`WebGPUBackend.js`, `Renderer.js`), not on a
 **M2-04 notes (cameras).** `interact/frames.ts` (tested maths) and `interact/rig.ts` (camera-controls rig, lazy) are built and driven in a real browser, but **not yet wired into Studio**, which still runs `OrbitControls` in `scene3d.ts`: swapping it needs the on-demand frame loop to call `rig.update()` and the owner's OK on D16 (spec §10 lists camera-controls as initial). Known gaps, not hidden: no virtual stick (Walk looks by dragging, moves by WASD only); orbit clamp is relative to a flat plane through the target, so on a steep slope the camera can dip under uphill ground (clamp to `groundAt(camera)` is the follow-up); Plan has no animated transition (instant ortho cut); `smoothTime` is fixed; `resize` in Plan resets pan/zoom. Walk eye height reads the design ground from `groundAt`; off-terrain it falls back to y = 1.6.
 
 **M2-05 note, suncalc 2.1.4.** `suncalc` is pinned to 2.1.4 (same package as spec §10; BSD-2), up from 1.9.0, whose upstream validation against JPL Horizons gives about 0.43 degrees typical sun error (we saw 0.21 degrees in altitude against NOAA near the September equinox). 2.x is about 0.08 degrees, ships its own types (the local `declare module` shim is gone), works in degrees with azimuth clockwise from north, and returns the apparent (refracted) altitude. `src/slopepack/sun.py` now offers `apparent_altitude` (NOAA's refraction formula) and the fixture stores both altitudes; the TS side compares apparent to apparent. Measured, sun above the horizon: against NOAA 0.0044 degrees altitude, 0.0077 azimuth; against a JPL Horizons subset (upstream's `test/fixtures.json`: 5 places, 5 dates, 100 rows, BSD-2 notice kept in `tests/fixtures/yard/sun/`) 0.048 and 0.011. Below the horizon the refraction models differ by up to 0.17 (JPL) or 0.48 (NOAA); nothing is drawn there. `SUN_SIGMA_DEG` is 0.1. Studio first-frame set: 285,819 B gzip (was 281,868), budget 308,000.
+
+### M5-05 notes: wind and idle pause
+
+The loop gains an ambient mode (`setAmbient`, `input`, `ambientMs`, `IDLE_MS` = 10 s). `ambientMs` is the wind clock and moves only while awake. `wind.ts` (CPU, exact-value tests) and `wind-node.ts` (TSL, lazy chunks only) share one formula; the GPU copy bakes in `WIND_DEFAULT`. Not wired yet: input events, blur/hidden/reduced-motion handling, `windUniforms.time = loop.ambientMs` (M5-06).
+
+### M5-03 render notes: splat and triplanar
+
+`paint-texture.ts` (pure) turns the paint runs into a class window (R8, one texel per 0.10 m cell, offsets in doubles; a window over the device side limit is refused, not cropped). `splat.ts` (lazy, TSL) blends the class colour over the slope colour and samples soft detail noise in three planes where the derived slope is over 20 %, planar elsewhere; the slope is a vertex attribute from the pack's derived slope, so the blend edge sits within one terrain cell of the fold. Colour only: no height changes. Detail noise is procedural (no texture assets), so the "realistic" look waits for M9. Not wired into Studio (M5-06). Phone: unknown.
+
+M5-03 render caveats (cosmetic, owner to confirm): the blend edge sits within one mesh cell of the 20 % fold (several source cells on a decimated pack); the planar/triplanar switch is hard, so the detail noise can show a seam along the 20 % contour; one noise frequency for every class (§8.3 says per class); in the final view paint covers the grey wash that marks inferred ground (paint is a design layer, but the inferred cue is lost under it: decide for M5-06).
+
+### M5-04 notes: near-field grass
+
+`grass-place.ts` (pure) walks the disk (radius 8 m phone, 15 m laptop) around the camera target on the 0.10 m paint lattice: every disk cell owns cap / N of the tier's blade cap and only lawn cells spend it, so the count is the cap times the lawn fraction (integer arithmetic; a half lawn disk gives exactly cap / 2) and no blade can stand on a non-lawn cell. Blades over ground with no height are dropped and counted. `grass.ts` (lazy, TSL) is one instanced draw: a template triangle plus `base` and `seed` instanced attributes, leaned by a seed-based amount and swayed by the shared wind (M5-05). "ID pass" test: the page draws the paint classes flat (splat `id` view) and the blades flat green; no green pixel may lie farther from a lawn cell than the blade reach (lean + wind + half width). `post.ts`'s mask drops `positionNode`, so it cannot serve as the ID pass for instanced geometry. Caps are still the provisional tier numbers (M0-05). Not wired into Studio (M5-06). Re-placing blades as the camera target moves is M5-06 too. Phone: unknown.
+
+M5-04 review notes (owner to decide before M5-06): (1) The radius depends only on phone vs laptop and the cap on the tier, so a laptop on `medium` gets 50k blades over a 15 m disk (about 70 per m², 0.7 per cell) against about 250 per m² on a phone: laptop lawn will look thin. Options: scale the radius with the tier, or set a density target with the cap. (2) The fractional share of blades goes to cells by scan order, which keeps the count exact but makes the extra blades shift when the target moves a cell; a per-cell hash would trade exactness (about 1 % at realistic sizes) for stable placement. (3) A blade is one leaning triangle, not an arch (add a middle vertex pair for a curve). (4) `groundAt` in M5-06 must sample the drawn (decimated, editable) terrain, not the DEM. (5) The pixel test checks render-side placement with a reach tolerance; cell-exact membership is tested in Node.
