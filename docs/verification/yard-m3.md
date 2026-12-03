@@ -146,3 +146,30 @@ plan and the repository, so I stopped here (per the working rules) instead of in
 - Wall solids are positioned at the wall's corner (assumption, not yet placed on a line).
 - The windowed rasteriser is TS-only; Python (the authority) still visits every cell.
 - Concept brush as its own stamp kind (`concept_brush`, a LineString) is proposed for M3-11a, not built.
+
+## M3-11a: stamps in the document and the engine (issue #297)
+
+Two PRs: the document half (PR #327) and the engine half (this branch). Owner decisions of 2026-12-03 are
+recorded in ADR 0029 (M3-11a notes) and ADR 0028.
+
+| Check | Exact answer | Where |
+|---|---|---|
+| Add a terrace with no `edges` or `batter_ratio` | stored `edges` = `wwww`, `batter_ratio` = 3.0, both source `default`; `level_m` untouched | `tests/yard/test_parity.py`, `viewer/tests/yard/parity.test.ts` |
+| Outline of 80 edges / 81 edges | accepted / refused ("Simplify the outline"); `edges` of 81 letters refused | `refusals.json`, `stamps.json` |
+| A patio drawn before the change with 81+ edges | still readable; a level change works; an outline or `edges` edit is refused | parity tests (both languages), `test_draft_v3.py` |
+| 10 × 8 m pad at 1000.7 m on z = 1000 + 0.1·(x − 705000), all walls | cut = fill = 10.0 m³ (rel 1e-6) with a low–high range; changed area 80 m²; four walls `<id>:e0..e3`, each 0.500 m | `tests/test_check_stamps.py` |
+| Same pad at 1002.0 m | fill 104.0 m³ (rel 1e-6), cut 0; wall heights 0.8, 1.8, 1.8, 1.8 m; three walls flagged `permit` | same |
+| Edges `wbww` | three walls; cut and fill equal the grading kernel run directly (1e-9); batter reaches the ground (`daylit`) | same |
+| Concept brush alone (raise, r 1.0 m, 0.3 m) | cut = fill = 0 with range 0–0; reason `concept: 16 cells are concept ground and excluded from checks`; `concept_area_m2` 16.0 | same |
+| A brush over a pad | the covered cells leave the checks; the volume says so | same |
+| Drawn terrace and a stamp in one option | refused, naming both and how to fix it; keep areas mix freely | same |
+| Stamp pad over the parcel edge | `outside_parcel` fail; a relative level (0.0 m) is refused as not an absolute CGVD2013 height | same |
+| Drainage of a stamp option | `unknown`, reason says stamps are not in the model | same |
+
+**Soil-volume method.** Cut and fill come from the rasterised design (cells by centre), so an edge can be one cell off
+(0.2 m on the browser grid; 1 m on this test lot). Walls are the engine's `wall_heights` along each `w` edge. `checks.json`
+stays version 1 (new fields are optional); the check step is version 9, so every lot's checks go stale once.
+
+**Not in this PR:** plants and paint are still refused by `write_options` (a small follow-up lets them through with a
+`not_checked` line); steps, path, berm and wall stamp kinds; the TypeScript `specsFromDoc` and its parity fixture
+(they come with M3-11b, which is the first consumer); hardware latency (still `unknown`).

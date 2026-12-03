@@ -8,12 +8,19 @@ import numpy as np
 from affine import Affine
 from rasterio.features import shapes
 from shapely.affinity import translate
-from shapely.geometry import GeometryCollection, shape
+from shapely.geometry import GeometryCollection, Polygon, shape
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
 from slopepack.design import Surface, effective_geometry
-from slopepack.options import Options, Terrace
+from slopepack.grading import (
+    ROLE_DESIGNED,
+    TerraceSpec,
+    grid_of,
+    rasterize_stamps,
+    specs_from_stamps,
+)
+from slopepack.options import OPTIONS, Options, Terrace
 from slopepack.packschema import Origin
 from slopepack.scene_geometry import ground_height, surface_mesh
 
@@ -65,6 +72,7 @@ def grading_issues(
         if not overlap.is_empty:
             yield GradingIssue(obj.id, "protected", "intersects a protected roofline", overlap)
     support = supported_region(surface)
+    yield from stamp_issues(options, site, surface, selection)
     for obj, footprint in footprints:
         if footprint.is_empty:
             continue
@@ -85,6 +93,54 @@ def grading_issues(
             overlap = footprint.intersection(keep.geometry)
             if not overlap.is_empty:
                 yield GradingIssue(obj.id, "protected", f"intersects protected {keep.id}", overlap)
+
+
+def _batter_region(surface: Surface, spec: TerraceSpec) -> BaseGeometry:
+    """The batter of one terrace stamp as cell squares (judged by cell centre, so the edge can be
+    one cell off), or an empty geometry."""
+    grid = grid_of(surface.transform, surface.z.shape)
+    result = rasterize_stamps(surface.z, grid, [spec])
+    mask = (result.role == ROLE_DESIGNED) & (result.owner == -1)
+    if not mask.any():
+        return GeometryCollection()
+    return unary_union(
+        [shape(g) for g, _ in shapes(mask.astype("uint8"), mask=mask, transform=surface.transform)]
+    )
+
+
+def stamp_issues(
+    options: Options, site: dict, surface: Surface, selection: str | None = None
+) -> Iterable[GradingIssue]:
+    """Terrace stamps (pad and batter) against the parcel, the rooflines, keep areas and the
+    measured ground. Concept brushes make no issues: they feed no check."""
+    parcel = shape(site["parcel"]["geometry"])
+    roofs = unary_union([shape(f["geometry"]) for f in site["footprints"]])
+    support = supported_region(surface)
+    for opt in OPTIONS:
+        if selection is not None and opt != selection:
+            continue
+        for spec in specs_from_stamps(options.stamps, opt):
+            if not isinstance(spec, TerraceSpec):
+                continue
+            pad = Polygon(spec.ring)
+            region = unary_union([pad, _batter_region(surface, spec)])
+            outside = region.difference(parcel)
+            if not outside.is_empty:
+                yield GradingIssue(spec.id, "outside_parcel", "extends outside the parcel", outside)
+            overlap = region.intersection(roofs)
+            if not overlap.is_empty:
+                yield GradingIssue(spec.id, "protected", "intersects a protected roofline", overlap)
+            for keep in options.keep:
+                overlap = region.intersection(keep.geometry)
+                if not overlap.is_empty:
+                    yield GradingIssue(
+                        spec.id, "protected", f"intersects protected {keep.id}", overlap
+                    )
+            missing = region.difference(support)
+            if not missing.is_empty:
+                yield GradingIssue(
+                    spec.id, "unsupported", "missing or inferred ground under terrace", missing
+                )
 
 
 def validate_grading(

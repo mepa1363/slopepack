@@ -20,6 +20,7 @@ def write_options(
     keep: list[dict[str, Any]] | None = None,
     srs: str = "EPSG:2955",
     objects: list[dict[str, Any]] | None = None,
+    stamps: list[dict[str, Any]] | None = None,
 ) -> Path:
     """Write an options.gpkg from GeoJSON features (see `feature`). Layers left None are omitted."""
     layers = {
@@ -29,6 +30,7 @@ def write_options(
             ("walls", walls),
             ("keep", keep),
             ("objects", objects),
+            ("stamps", stamps),
         )
         if v is not None
     }
@@ -93,6 +95,36 @@ def object_feature(
                 "acquired": "2026-12-01",
                 "status": "designed",
                 "sigma_v_m": sigma_v_m,
+            }
+        ),
+    }
+    if studio_id:
+        props["studio_id"] = studio_id
+    return feature(geometry, **props)
+
+
+def stamp_feature(
+    kind: str,
+    geometry: BaseGeometry,
+    params: dict[str, tuple[Any, str]],
+    option: str = "A",
+    studio_id: str | None = None,
+) -> dict[str, Any]:
+    """A feature of the `stamps` layer: `params` maps a name to (value, source)."""
+    import json
+
+    props: dict[str, Any] = {
+        "kind": kind,
+        "option": option,
+        "params": json.dumps({k: {"value": v, "source": src} for k, (v, src) in params.items()}),
+        "status": "designed",
+        "provenance": json.dumps(
+            {
+                "source": "studio",
+                "method": "test",
+                "acquired": "2026-12-01",
+                "status": "designed",
+                "sigma_v_m": None,
             }
         ),
     }

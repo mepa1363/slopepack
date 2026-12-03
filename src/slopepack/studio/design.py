@@ -536,18 +536,16 @@ def save_draft(
 
 
 def write_options(path: Path, draft: Draft) -> tuple[Options, dict[str, str]]:
-    if (
-        getattr(draft, "stamps", None)
-        or getattr(draft, "plants", None)
-        or getattr(draft, "paint", None)
-    ):
-        # Grading stamps, plants and paint reach the engine in M3 to M5. Until then a check
-        # that ignored them would look complete when it is not.
+    if getattr(draft, "plants", None) or getattr(draft, "paint", None):
+        # Plants and paint reach the engine in M4 and M5. Until then a check that ignored them
+        # would look complete when it is not.
         raise StudioError(
             "not_supported",
-            "Stamps, plants and paint are not part of the feasibility checks yet.",
+            "Plants and paint are not part of the feasibility checks yet.",
         )
-    layers: dict[str, list[dict]] = {"terraces": [], "walls": [], "keep": [], "objects": []}
+    layers: dict[str, list[dict]] = {
+        "terraces": [], "walls": [], "keep": [], "objects": [], "stamps": []
+    }  # fmt: skip
     mapping: dict[str, dict[int, str]] = {layer: {} for layer in layers}
     for feature in draft.features:
         geometry = feature.geometry_projected.model_dump(mode="json")
@@ -597,9 +595,30 @@ def write_options(path: Path, draft: Draft) -> tuple[Options, dict[str, str]]:
                 },
             }
         )
-    if not layers["terraces"] and not layers["objects"]:
+    for placed_stamp in [
+        *getattr(draft, "stamps", []),
+        *getattr(draft, "brushes", []),
+    ]:  # document order, brushes last
+        fid = len(layers["stamps"]) + 1
+        mapping["stamps"][fid] = placed_stamp.id
+        layers["stamps"].append(
+            {
+                "type": "Feature",
+                "geometry": placed_stamp.geometry_projected.model_dump(mode="json"),
+                "properties": {
+                    "kind": placed_stamp.kind,
+                    "option": placed_stamp.option,
+                    "params": json.dumps(placed_stamp.params),
+                    "status": placed_stamp.status,
+                    "provenance": json.dumps(placed_stamp.provenance.model_dump(mode="json")),
+                    "studio_id": placed_stamp.id,
+                },
+            }
+        )
+    if not layers["terraces"] and not layers["objects"] and not layers["stamps"]:
         raise StudioError(
-            "empty_design", "Draw at least one terrace or an object before recalculating."
+            "empty_design",
+            "Draw at least one terrace, an object or a grading stamp before recalculating.",
         )
     refuse_unsaved_edits(path)
     with TemporaryDirectory(dir=path.parent) as directory:
@@ -615,6 +634,8 @@ def write_options(path: Path, draft: Draft) -> tuple[Options, dict[str, str]]:
                     layer = "walls"
                 elif message.startswith("objects "):
                     layer = "objects"
+                elif message.startswith("stamps "):
+                    layer = "stamps"
                 elif message.startswith("keep "):
                     layer = "keep"
                 else:
@@ -625,7 +646,7 @@ def write_options(path: Path, draft: Draft) -> tuple[Options, dict[str, str]]:
                         issues.append({"feature_id": feature_id, "message": message})
             raise StudioError("geometry", str(err), issues=issues) from err
         temporary.replace(path)
-    return loaded, {
+    feature_map = {
         part.id: mapping[layer][part.fid]
         for layer, parts in (
             ("terraces", loaded.terraces),
@@ -634,6 +655,11 @@ def write_options(path: Path, draft: Draft) -> tuple[Options, dict[str, str]]:
         )
         for part in parts
     }
+    for stamp in loaded.stamps:  # a stamp keeps its studio id; its derived wall edges map to it
+        feature_map[stamp.id] = stamp.id
+        edges = stamp.params.get("edges", {}).get("value", "")
+        feature_map.update({f"{stamp.id}:e{i}": stamp.id for i, c in enumerate(edges) if c == "w"})
+    return loaded, feature_map
 
 
 def rules_file(lot: LotPaths) -> Path:
