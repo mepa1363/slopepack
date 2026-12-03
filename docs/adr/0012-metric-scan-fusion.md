@@ -64,8 +64,8 @@ Real-lot validation awaits measured checkpoints and confirmed controls.
 The solver is unchanged: four parameters (x, y, z, heading), no free scale, no tilt.
 `tests/test_fitted_scan_layer.py` recovers a known offset at site scale (easting 705123.456 m,
 northing 5659876.543 m, local origin removed as `fuse` does) within 1 mm and 0.01°, from a seed
-off by 8 cm, 6 cm, 5 cm and 1.4° (`fit_rigid`) and from a blind 0° heading (`search_headings`).
-Measured worst errors on the 31 × 31 synthetic surface: with no noise 3.1e-10 m and 2.8e-12°;
+off by 8 cm, 6 cm, 5 cm and 1.4° (`fit_rigid`) and from a blind 0° heading with the exact x, y, z as the rough position (`search_headings`).
+Measured on the M8-01 branch (not asserted by a test), worst errors on the 31 × 31 synthetic surface: with no noise 3.1e-10 m and 2.8e-12°;
 with seeded 0.5 mm Gaussian noise on every scan point 0.16 mm and 0.0007°. The test places scan
 points on the control vertices. Scan points between the vertices of a coarse curved surface add a
 tangent-plane bias that this test does not measure. These figures concern consistency only.
@@ -75,5 +75,7 @@ registration consistency cannot certify it (above), and `independent_accuracy_st
 
 `package --fused` writes the placed scan into `pack.json` as `fitted_scan`: points in the
 pack-local frame (rounded to 1 mm), the four solved parameters, the registration RMS, and
-`sigma_v_m` / `sigma_h_m` as the scan's own sigma combined with that RMS. The viewer draws it as
-a toggleable layer. It never feeds terrain, checks or the design.
+`sigma_v_m` / `sigma_h_m` copied from the fused DEM's `scan_measured` provenance (reference terrain,
+scan, fit residual and walls), so one pack never gives the same scan two sigmas. The viewers label
+the layer with that sigma and "accuracy unverified" until checkpoints pass. It is a toggleable layer
+and never feeds terrain, checks or the design.

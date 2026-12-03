@@ -239,24 +239,30 @@ def _fit_inputs(lot: LotPaths, fused: bool) -> tuple[dict[str, Any], Path, Path]
 
 
 def _fitted_scan(
-    report: dict[str, Any], scan: Path, metadata: Path, origin: tuple[float, float, float]
+    report: dict[str, Any],
+    scan: Path,
+    metadata: Path,
+    origin: tuple[float, float, float],
+    fused_dem: Path,
 ) -> FittedScan:
     """Place the scan with the solved pose (float64), relative to the pack origin."""
-    if content_sha256(scan) != report["scan_sha256"]:
-        raise ValueError("the fitted scan changed since the fit. Rerun slopepack fuse.")
     info = ScanInfo.model_validate_json(metadata.read_text(encoding="utf-8"))
     pose = Pose.model_validate(report["parameters"])
-    placed = pose.forward(read_scan(scan, info.up_axis)) - np.array(origin)
+    points = read_scan(scan, info.up_axis)
+    if content_sha256(scan) != report["scan_sha256"]:
+        raise ValueError("the fitted scan changed since the fit. Rerun slopepack fuse.")
+    placed = pose.forward(points) - np.array(origin)
     stride = max(1, math.ceil(len(placed) / MAX_PREVIEW_POINTS))
     rms = float(report["registration_rms_m"])
+    cell = read_raster_sidecar(fused_dem).cells["scan_measured"]
     return FittedScan(
         sha256=report["scan_sha256"],
         points=np.round(placed[::stride], 3).tolist(),
         source=info.source,
         acquired=info.acquired,
-        # Scan precision with the fit residual. Absolute accuracy is separate (ADR 0012).
-        sigma_v_m=math.hypot(info.sigma_v_m, rms),
-        sigma_h_m=math.hypot(info.sigma_h_m, rms),
+        # The same sigma the fused DEM gives these scan cells (reference, scan, fit and walls).
+        sigma_v_m=cell.sigma_v_m,
+        sigma_h_m=cell.sigma_h_m,
         parameters=FittedScanPose(**pose.model_dump()),
         registration_rms_m=rms,
         independent_accuracy_status=report["independent_accuracy_status"],
@@ -580,7 +586,9 @@ def package(
             method="metric Z-up conversion, deterministic stride through raw vertices",
             rms_limit_m=MAX_RMS_M,
         )
-    fitted_layer = _fitted_scan(fitted[0], fitted[1], fitted[2], (e, n, h0)) if fitted else None
+    fitted_layer = (
+        _fitted_scan(fitted[0], fitted[1], fitted[2], (e, n, h0), dem_path) if fitted else None
+    )
     pack = Pack(
         origin=Origin(
             e=e, n=n, h=h0,

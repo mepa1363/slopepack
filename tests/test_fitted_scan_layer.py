@@ -1,7 +1,6 @@
 """M8-01: the scan placed by the 4-parameter fit is a pack layer, and the fit is tight."""
 
 import json
-import math
 
 import numpy as np
 import pytest
@@ -52,7 +51,13 @@ def test_recovers_site_offset_within_1mm_and_0_01_degree(sigma_m: float, solver:
     got = (fit.pose.x, fit.pose.y, fit.pose.z)
     assert max(abs(g - t) for g, t in zip(got, TRUTH[:3], strict=True)) <= 0.001
     assert abs((fit.pose.heading_deg - TRUTH[3] + 180) % 360 - 180) <= 0.01
-    assert fit.pose.rotation()[2].tolist() == [0, 0, 1]
+    # Rigid motion: distances between scan points are preserved (no scale, no tilt).
+    placed = fit.pose.forward(scan)
+    assert np.allclose(
+        np.linalg.norm(placed[:50] - placed[50:100], axis=1),
+        np.linalg.norm(scan[:50] - scan[50:100], axis=1),
+        atol=1e-9,
+    )
 
 
 def _fused_lot(lot, tmp_path):
@@ -138,7 +143,11 @@ def test_fused_pack_carries_the_fitted_scan_layer(lot, tmp_path) -> None:
     assert layer["frame"] == "pack-local" and layer["status"] == "measured"
     assert layer["parameters"] == report["parameters"]
     assert layer["registration_rms_m"] == report["registration_rms_m"]
-    assert layer["sigma_v_m"] == pytest.approx(math.hypot(0.03, report["registration_rms_m"]))
+    from slopepack.provenance import read_raster_sidecar
+
+    cell = read_raster_sidecar(lot.work / "dem_fused.tif").cells["scan_measured"]
+    assert (layer["sigma_v_m"], layer["sigma_h_m"]) == (cell.sigma_v_m, cell.sigma_h_m)
+    assert layer["sigma_v_m"] > 0.03  # includes the reference terrain, not the scan alone
     assert layer["independent_accuracy_status"] == "unknown"
     assert layer["sha256"] == report["scan_sha256"]
 

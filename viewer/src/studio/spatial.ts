@@ -13,7 +13,7 @@ export const layers: [Layer, string][] = [
   ["buildings", "Building outlines"], ["flow", "Modeled flow"], ["spots", "Spot heights"],
   ["house", "House (3D)"], ["trees", "Trees (3D, estimated)"],
   ["neighbourTrees", "Trees with centre off the parcel (3D)"], ["fences", "Fences (3D)"],
-  ["scan", "Fitted scan (3D)"],
+  ["scan", "Fitted scan (3D, accuracy unverified)"],
 ];
 export type Visibility = Record<Layer, boolean>;
 export const defaultLayers: Visibility = {

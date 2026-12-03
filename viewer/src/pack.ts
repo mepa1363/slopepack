@@ -137,7 +137,7 @@ export interface FittedScan {
   source: string;
   acquired: string;
   sigma_v_m: number;
-  sigma_h_m: number;
+  sigma_h_m: number | null;
   parameters: { x: number; y: number; z: number; heading_deg: number };
   registration_rms_m: number;
   independent_accuracy_status: "pass" | "unknown";

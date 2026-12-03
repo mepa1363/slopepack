@@ -15,7 +15,7 @@ import { cutAt, designHeightAt } from "./options";
 import { mountAlignment, type AlignmentPane, type XYZ } from "./alignment";
 import { mountDesignStudies } from "./design-studies";
 import { mountScanPlacement } from "./scan-placement";
-import { scanPositions } from "./yard/scene/scan";
+import { FITTED_SCAN_COLOUR, fittedScanLabel, scanPositions } from "./yard/scene/scan";
 import { mountObservations } from "./observations";
 import { mountExploration } from "./exploration";
 import { buildConceptOverlay, drawingBounds, sampleGround, type View } from "./exploration-geometry";
@@ -237,9 +237,9 @@ async function main(): Promise<void> {
     const fitted = new THREE.Group();
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(scanPositions(pack.fitted_scan.points), 3));
-    fitted.add(new THREE.Points(geometry, new THREE.PointsMaterial({ color: 0xe88137, size: 0.12 })));
+    fitted.add(new THREE.Points(geometry, new THREE.PointsMaterial({ color: FITTED_SCAN_COLOUR, size: 0.12 })));
     built.scene.add(fitted);
-    defs.push(["fitted-scan", "Fitted scan (x, y, z, heading)", true, fitted]);
+    defs.push(["fitted-scan", fittedScanLabel(pack.fitted_scan), true, fitted]);
   }
   const scanOverlay = new THREE.Group();
   if (pack.alignment_scan) {

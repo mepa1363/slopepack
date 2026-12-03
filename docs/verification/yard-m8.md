@@ -12,7 +12,7 @@ and `docs/research/m8-reality-view.md`).
 | Worst error, no noise | 3.1e-10 m, 2.8e-12° |
 | Worst error, 0.5 mm noise on each scan point | 0.16 mm, 0.0007° |
 | Fitted scan in `pack.json`, with status, sigma and the four parameters | pass |
-| Layer toggle in the packaged viewer ("Fitted scan") and Studio 3D ("Fitted scan (3D)") | pass (typecheck, node test); not screenshotted, see below |
+| Layer toggle in the packaged viewer (labelled with sigma and "accuracy unverified") and Studio 3D ("Fitted scan (3D, accuracy unverified)") | pass (typecheck, node test); not screenshotted, see below |
 | **Gate 2: residuals on the owner's lot** | **`unknown`** |
 
 Gate 2 is `unknown`: there is no scan of the owner's lot in this repository or session, so no
@@ -28,5 +28,10 @@ consistency figures on exact data, not field accuracy (ADR 0012).
 
 ### Not done here
 
+- `scripts/measure_perf.py` counts a pack as `with_scan` only for `alignment_scan`, so a fused pack
+  with `fitted_scan` is measured against the stricter no-scan budget (never a false pass).
+  Hardware budgets stay `unknown` until measured on a device.
+- Points on the WebGPU renderer were not looked at on screen; the Studio layer relies on the
+  sprite upgrade for points larger than 1 px.
 - No screenshots at desktop and 390 × 844 from both renderers: they need a fused pack with a scan,
   which exists only as the synthetic test lot. Nothing was invented.

@@ -153,7 +153,7 @@ class FittedScan(_M):
     source: str
     acquired: str
     sigma_v_m: float = Field(gt=0)
-    sigma_h_m: float = Field(gt=0)
+    sigma_h_m: float | None = Field(gt=0)  # None: the reference horizontal sigma is unknown
     parameters: FittedScanPose
     registration_rms_m: float = Field(ge=0)
     independent_accuracy_status: Literal["pass", "unknown"]
