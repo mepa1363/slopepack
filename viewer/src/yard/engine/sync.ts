@@ -64,6 +64,8 @@ export class Sync {
   /** True when a rebase had to drop a local undo of ops the server still holds. */
   undoLost = false;
   engineValues: Record<string, unknown> = {};
+  /** Called after the history, status or engine values changed without a caller asking (a rebase, a post). */
+  onChange: (() => void) | null = null;
   private revision = 0;
   private confirmed: string[] = []; // op ids of the server's log as last known
   private timer: unknown = null;
@@ -132,7 +134,7 @@ export class Sync {
     return !same(this.desired().map(opId), this.confirmed);
   }
 
-  private mark(status: Status): void { this.status = status; }
+  private mark(status: Status): void { this.status = status; this.onChange?.(); }
   private cancelTimer(): void {
     if (this.timer !== null) this.o.clock.clearTimeout(this.timer);
     this.timer = null;
@@ -163,6 +165,7 @@ export class Sync {
         this.revision = done.revision;
         this.confirmed = landed;
         this.engineValues = { ...this.engineValues, ...done.engine_values };
+        this.onChange?.();
         this.attempts = 0;
         this.rebases = 0;
         this.lastRefusal = null;
@@ -235,12 +238,14 @@ export class Sync {
       try { this.history.push(op); } catch (err) { this.lastRefusal ??= (err as { code?: string }).code ?? "invalid"; }
     }
     this.persist();
+    this.onChange?.();
   }
 
   private adopt(server: ServerDesign): void {
     const next = new History(server.base);
     next.reset(server.log); // throws when the client cannot apply the server's own log
     this.history = next;
+    this.onChange?.();
     this.revision = server.revision;
     this.confirmed = server.log.map(opId);
   }
