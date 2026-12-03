@@ -90,7 +90,7 @@ def _dfd_half() -> bytes:
 
 
 def ktx2_half(rgb: tuple[float, float, float], width: int = 8, height: int = 4) -> bytes:
-    """An uncompressed single-level RGBA16F KTX2 file: a flat linear colour, standing in for a sky."""
+    """An uncompressed single-level RGBA16F KTX2 file in one flat linear colour (a sky stand-in)."""
     pixels = struct.pack("<4e", *rgb, 1.0) * (width * height)
     dfd = _dfd_half()
     dfd_offset = 80 + 24
