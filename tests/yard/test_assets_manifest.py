@@ -43,6 +43,16 @@ def test_committed_manifest_is_clean_and_lists_48_textures() -> None:
     assert all(a["licence"] == "CC0-1.0" for a in data["assets"])
 
 
+def test_two_sky_placeholders_one_per_resolution() -> None:
+    data = json.loads((ASSETS / "manifest.json").read_text())
+    sky = {a["res"]: a for a in data["assets"] if a["kind"] == "hdri"}
+    assert sorted(sky) == ["1k", "2k"]
+    for res, a in sky.items():
+        assert a["path"] == f"yard/sky/{res}/sky.ktx2"
+        assert a["licence"] == "CC0-1.0"
+        assert ktx2_header(ASSETS / a["path"])[0] == 97  # VK_FORMAT_R16G16B16A16_SFLOAT
+
+
 def test_placeholders_regenerate_byte_identically(tmp_path: Path) -> None:
     generate(tmp_path / "assets")
     mine = sorted(

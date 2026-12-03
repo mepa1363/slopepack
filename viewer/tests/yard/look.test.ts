@@ -1,0 +1,82 @@
+// M9-02: the Stylized <-> Realistic switch. Stylized is the default and loads nothing; realistic swaps
+// materials by kind and sets the sky; the sun rig is never touched; switching back restores the originals.
+import test from "node:test";
+import assert from "node:assert/strict";
+import * as THREE from "three";
+import { aimLight } from "../../src/yard/render/sun.ts";
+import { createLook } from "../../src/yard/render/look.ts";
+
+function rig() {
+  const scene = new THREE.Scene();
+  const sun = new THREE.DirectionalLight(0xffffff, 3);
+  const stylized = new THREE.MeshBasicMaterial();
+  const plain = new THREE.MeshBasicMaterial();
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(), stylized);
+  mesh.userData.kind = "pavers";
+  const untagged = new THREE.Mesh(new THREE.BoxGeometry(), plain); // no kind: never swapped
+  scene.add(sun, sun.target, mesh, untagged);
+  aimLight(sun, new THREE.Box3(new THREE.Vector3(-10, 0, -10), new THREE.Vector3(10, 4, 10)), new THREE.Vector3(0, 0.7, 0.7), 2048);
+  scene.updateMatrixWorld(true);
+  const background = new THREE.Color(0xe7ebe3);
+  scene.background = background;
+  const realistic = new THREE.MeshBasicMaterial();
+  const calls: string[] = [];
+  const look = createLook({
+    scene,
+    invalidate: () => calls.push("invalidate"),
+    loadMaterials: async () => { calls.push("materials"); return { get: () => realistic }; },
+    loadSky: async () => {
+      calls.push("sky");
+      const sky = new THREE.Texture();
+      return { apply: (s: THREE.Scene) => { s.background = sky; s.environment = sky; }, clear: (s: THREE.Scene) => { s.background = background; s.environment = null; } };
+    },
+  });
+  return { scene, sun, mesh, untagged, stylized, plain, realistic, background, calls, look };
+}
+const sunState = (sun: THREE.DirectionalLight) => JSON.stringify([
+  sun.position, sun.target.position, sun.intensity, sun.shadow.mapSize, sun.shadow.bias, sun.shadow.normalBias,
+  sun.shadow.camera.left, sun.shadow.camera.right, sun.shadow.camera.top, sun.shadow.camera.bottom, sun.shadow.camera.near, sun.shadow.camera.far,
+]);
+
+test("stylized is the default and nothing realistic is loaded", () => {
+  const r = rig();
+  assert.equal(r.look.current, "stylized");
+  assert.deepEqual(r.calls, []);
+});
+
+test("realistic swaps tagged materials and the sky; the sun rig is bit-identical", async () => {
+  const r = rig();
+  const before = sunState(r.sun);
+  await r.look.set("realistic");
+  assert.equal(r.look.current, "realistic");
+  assert.equal(r.mesh.material, r.realistic);
+  assert.equal(r.untagged.material, r.plain);
+  assert.notEqual(r.scene.background, r.background);
+  assert.equal(sunState(r.sun), before);
+  assert.deepEqual(r.calls, ["materials", "sky", "invalidate"]);
+});
+
+test("switching back restores the very same stylized material and background, sun untouched", async () => {
+  const r = rig();
+  const before = sunState(r.sun);
+  await r.look.set("realistic");
+  await r.look.set("stylized");
+  assert.equal(r.mesh.material, r.stylized);
+  assert.equal(r.scene.background, r.background);
+  assert.equal(r.scene.environment, null);
+  assert.equal(sunState(r.sun), before);
+});
+
+test("a failed load leaves the stylized look in place and says why", async () => {
+  const r = rig();
+  const failing = createLook({ scene: r.scene, invalidate() {}, loadMaterials: async () => { throw new Error("no ktx2"); }, loadSky: async () => { throw new Error("unused"); } });
+  await assert.rejects(failing.set("realistic"), /no ktx2/);
+  assert.equal(failing.current, "stylized");
+  assert.equal(r.mesh.material, r.stylized);
+});
+
+test("setting the current look again does nothing", async () => {
+  const r = rig();
+  await r.look.set("stylized");
+  assert.deepEqual(r.calls, []);
+});
