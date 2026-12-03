@@ -19,3 +19,30 @@ def test_two_renders_of_a_still_camera_are_identical() -> None:
     # shimmer (those are not built; see ADR 0029 M2-11 notes).
     data = run_case("section", viewport=(700, 400))
     assert data["digPx"] > 2000 and data["identical"] is True
+
+
+def test_section_face_dig_and_fill_hatch_regions_are_equal_in_the_id_pass() -> None:
+    """z = 0.2*y with a 4 x 6 pad at level 1.0, cut through the pad's centre line (M2-11c)."""
+    data = run_case("section3d", viewport=(700, 400), query="mode=id")
+    assert data["digPx"] > 5000 and data["fillPx"] > 5000, data
+    assert abs(data["digPx"] - data["fillPx"]) / data["digPx"] <= 0.01, data
+    assert {"section-soil", "section-topsoil", "dig_hatch", "fill_hatch"} <= set(data["names"])
+
+
+def test_hatch_stripes_are_a_fixed_share_of_the_dig_region() -> None:
+    data = run_case("section3d", viewport=(1200, 300), query="mode=duty")
+    stripe, total = data["line"], data["line"] + data["ground"]
+    assert total > 100_000, data
+    assert abs(stripe / total - 0.35) <= 0.02, data  # HATCH_DUTY
+
+
+def test_the_lit_section_face_renders_identically_twice() -> None:
+    data = run_case("section3d", viewport=(700, 400), query="mode=look")
+    assert data["identical"] is True
+    assert "section-existing-line" in data["names"]
+
+
+def test_a_north_face_drawn_west_to_east_is_not_culled() -> None:
+    """The face must look out of the heightfield whichever way its edge runs (front-sided materials)."""
+    data = run_case("section3d", viewport=(700, 600), query="mode=look&edge=N")
+    assert data["coloured"] > 20_000, data
