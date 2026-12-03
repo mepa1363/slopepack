@@ -51,7 +51,7 @@ from slopepack.spatial_integrity import grading_issues
 from slopepack.steps.fuse import surface_inputs
 
 STEP = "check"
-STEP_VERSION = 7
+STEP_VERSION = 8
 LEVEL_MARGIN_M = 3.0  # a design level this far outside the DEM's heights is probably relative
 NOT_CHECKED = [
     "property-line setbacks",
@@ -362,6 +362,7 @@ def check(
             conflicts=conflicts,
             findings=publication_findings,
             drainage=drainage_model if terraces else None,
+            walls=wall_checks,
             area_prov=[
                 "options",
                 "parcel",

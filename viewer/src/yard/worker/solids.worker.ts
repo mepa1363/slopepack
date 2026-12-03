@@ -1,15 +1,6 @@
-// Binding only: the page posts wall/steps sizes, the worker answers with SolidInfo. The message
-// protocol (versioned, like kernel.worker.ts) is wired with the scene in M3-06's page half.
-import { stepsSolid, wallSolid, type StepsInput } from "../kernel/solids.ts";
+// Binding only: the protocol lives in kernel/solids-handler.ts. The manifold WASM is imported lazily by
+// kernel/solids.ts, so it is fetched on the first solid request and not before.
+import { bindSolids } from "../kernel/solids-handler.ts";
+import type { PortLike } from "../kernel/handler.ts";
 
-type Req = { id: number; op: "wall"; length: number; thickness: number; height: number } | { id: number; op: "steps"; steps: StepsInput };
-
-self.onmessage = async (e: MessageEvent<Req>) => {
-  const r = e.data;
-  try {
-    const info = r.op === "wall" ? await wallSolid(r.length, r.thickness, r.height) : await stepsSolid(r.steps);
-    self.postMessage({ id: r.id, ok: true, info });
-  } catch (err) {
-    self.postMessage({ id: r.id, ok: false, message: err instanceof Error ? err.message : String(err) });
-  }
-};
+bindSolids(self as unknown as PortLike);
