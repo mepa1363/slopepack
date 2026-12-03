@@ -38,6 +38,7 @@ viewer/dist-spatial/
 field-evidence.sqlite3*
 viewer/studio-dist/
 viewer/bakeoff-dist/
+viewer/reality-dist/
 viewer/losstest-dist/
 viewer/hatchtest-dist/
 object-identities.sqlite3*
