@@ -46,11 +46,15 @@ export class KernelClient {
     });
   }
 
-  /** Sun-hours for each cell of the grid (M4-10). The height buffer is transferred, so it is detached here. */
+  /**
+   * Sun-hours low and high for each cell (M4-10), packed low then high (`unpackHours`). The heights are
+   * COPIED and the copy is transferred: the caller's terrain buffer is never detached.
+   */
   sunHours(p: SunHoursParams): Promise<HeightArray> {
     return new Promise((resolve, reject) => {
       const id = this.next++;
-      this.port.postMessage({ v: PROTOCOL_VERSION, id, op: "sunhours", ...p }, [p.grid.z.buffer]);
+      const grid = { ...p.grid, z: p.grid.z.slice() };
+      this.port.postMessage({ v: PROTOCOL_VERSION, id, op: "sunhours", ...p, grid }, [grid.z.buffer]);
       this.pending.set(id, { resolve, reject });
     });
   }
