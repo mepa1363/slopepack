@@ -1,0 +1,112 @@
+"""Generate the placeholder KTX2 textures and `assets/manifest.json` (M9-01).
+
+The files are 4x4 uncompressed RGBA8 KTX2 images filled with a flat colour, so every code path
+(manifest, loader, size and tier rules) runs without downloading anything. They are labelled
+`placeholder: true`. The real CC0 sets are listed in docs/verification/yard-m9.md and replace them
+only after the owner approves the download. Output is deterministic.
+
+    python scripts/assets/placeholders.py [assets_dir]
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import struct
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+VK_RGBA8_UNORM = 37
+VK_RGBA8_SRGB = 43
+
+# set -> (stylized base colour of the surface it stands for, roughness 0..1, ambientCG id to fetch)
+TEXTURE_SETS: dict[str, tuple[tuple[int, int, int], float, str]] = {
+    "grass": ((0x97, 0xC1, 0x73), 0.95, "Grass004"),
+    "mulch": ((0x86, 0x60, 0x3F), 1.0, "Bark012"),
+    "soil": ((0x7A, 0x57, 0x3C), 1.0, "Ground054"),
+    "gravel": ((0xC9, 0xBF, 0xB0), 0.9, "Gravel022"),
+    "pavers": ((0xDC, 0xCD, 0xB4), 0.55, "PavingStones130"),
+    "flagstone": ((0xB9, 0xAE, 0x9E), 0.8, "PavingStones092"),
+    "concrete": ((0xD8, 0xCF, 0xC0), 0.85, "Concrete034"),
+    "timber": ((0xC9, 0x93, 0x5F), 0.7, "WoodFloor041"),
+}
+RESOLUTIONS = ("1k", "2k")
+SIZE = 4  # placeholder edge in pixels
+
+
+def _dfd(srgb: bool) -> bytes:
+    """Basic data format descriptor for RGBA8 (Khronos data format spec 1.3, KTX2 spec 3.10)."""
+    samples = b"".join(
+        struct.pack("<HBBIII", 8 * i, 7, channel, 0, 0, 255)  # R, G, B, A (channel type 15)
+        for i, channel in enumerate((0, 1, 2, 15))
+    )
+    block = struct.pack("<II", 0, 2 | (24 + len(samples)) << 16)  # basic block, version 2, size
+    block += bytes((1, 1, 2 if srgb else 1, 0))  # RGBSDA, BT709, transfer function, flags
+    block += bytes((0, 0, 0, 0))  # texel block 1x1x1 (dimension - 1)
+    block += bytes((4, 0, 0, 0)) + bytes(4)  # bytesPlane0 = 4 (RGBA8), planes 1..7 unused
+    block += samples
+    return struct.pack("<I", 4 + len(block)) + block
+
+
+def ktx2(rgba: tuple[int, int, int, int], srgb: bool, size: int = SIZE) -> bytes:
+    """An uncompressed single-level RGBA8 KTX2 file, flat colour `rgba`."""
+    pixels = bytes(rgba) * (size * size)
+    dfd = _dfd(srgb)
+    dfd_offset = 80 + 24  # header + index, then one level-index entry
+    data_offset = (dfd_offset + len(dfd) + 3) & ~3
+    head = b"\xabKTX 20\xbb\r\n\x1a\n"
+    head += struct.pack(
+        "<IIIIIIIII",
+        VK_RGBA8_SRGB if srgb else VK_RGBA8_UNORM,
+        1,  # typeSize
+        size, size, 0, 0, 1, 1, 0,  # width, height, depth, layers, faces, levels, supercompression
+    )  # fmt: skip
+    head += struct.pack("<IIIIQQ", dfd_offset, len(dfd), 0, 0, 0, 0)
+    level = struct.pack("<QQQ", data_offset, len(pixels), len(pixels))
+    body = head + level + dfd
+    return body + bytes(data_offset - len(body)) + pixels
+
+
+def _texture_files() -> dict[str, tuple[bytes, str, str]]:
+    """path (below assets/) -> (bytes, resolution, source id)."""
+    files: dict[str, tuple[bytes, str, str]] = {}
+    for res in RESOLUTIONS:
+        for name, ((r, g, b), rough, source) in TEXTURE_SETS.items():
+            base = f"yard/realistic/{res}/{name}"
+            files[f"{base}_color.ktx2"] = (ktx2((r, g, b, 255), True), res, source)
+            files[f"{base}_normal.ktx2"] = (ktx2((128, 128, 255, 255), False), res, source)
+            files[f"{base}_orm.ktx2"] = (
+                ktx2((255, round(rough * 255), 0, 255), False),
+                res,
+                source,
+            )
+    return files
+
+
+def generate(assets: Path = ROOT / "assets") -> None:
+    entries = []
+    for path, (data, res, source) in sorted(_texture_files().items()):
+        target = assets / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        entries.append(
+            {
+                "path": path,
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "bytes": len(data),
+                "res": res,
+                "kind": "texture",
+                "licence": "CC0-1.0",
+                "source_id": source,
+                "source_url": f"https://ambientcg.com/view?id={source}",
+                "placeholder": True,
+            }
+        )
+    manifest = {"schema": 1, "assets": entries}
+    (assets / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    generate(Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "assets")

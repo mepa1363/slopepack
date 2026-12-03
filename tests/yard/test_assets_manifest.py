@@ -1,5 +1,8 @@
-"""M9-01: the CC0 asset manifest. Licence, hash, size and tier-resolution rules, checked on the real
-(placeholder) assets and on tampered copies built in tmp_path, each of which must fail exactly once."""
+"""M9-01: the CC0 asset manifest.
+
+Licence, hash, size and tier-resolution rules, checked on the real (placeholder) assets and on
+tampered copies built in tmp_path, each of which must fail exactly once.
+"""
 
 from __future__ import annotations
 
@@ -39,7 +42,9 @@ def test_committed_manifest_is_clean_and_lists_48_textures() -> None:
 
 def test_placeholders_regenerate_byte_identically(tmp_path: Path) -> None:
     generate(tmp_path / "assets")
-    mine = sorted(p.relative_to(tmp_path / "assets") for p in (tmp_path / "assets").rglob("*") if p.is_file())
+    mine = sorted(
+        p.relative_to(tmp_path / "assets") for p in (tmp_path / "assets").rglob("*") if p.is_file()
+    )
     theirs = sorted(p.relative_to(ASSETS) for p in ASSETS.rglob("*") if p.is_file())
     assert mine == theirs
     for rel in mine:
