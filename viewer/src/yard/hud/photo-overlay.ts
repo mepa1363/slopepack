@@ -16,6 +16,8 @@ export interface PoseResponse {
   reason: string | null;
   label: "illustrative";
   lines: PoseLine[];
+  /** Design parts the overlay does not draw (`features`, `plants`). */
+  omitted?: string[];
 }
 
 export interface OverlayPath {

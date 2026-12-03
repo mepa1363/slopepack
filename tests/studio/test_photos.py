@@ -1,7 +1,9 @@
 """Studio photo store and overlay lines (ADR 0026): private, always illustrative."""
 
 import hashlib
+import json
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
@@ -194,6 +196,38 @@ def test_a_photo_without_a_focal_length_solves_seven_parameters() -> None:
     assert result["status"] == "inferred" and result["params"] == 7
 
 
+def test_a_pair_behind_the_camera_is_unknown_and_json_safe() -> None:
+    behind = pairs()
+    behind[0] = {**behind[0], "point": [OFFSET[0] + 3, OFFSET[1] - 40, OFFSET[2] + 4.5]}
+    result = solved(pairs=behind)
+    assert result["status"] == "unknown" and result["lines"] == []
+    json.dumps(result, allow_nan=False)
+
+
+def test_the_response_says_what_is_not_drawn() -> None:
+    assert solved()["omitted"] == ["features", "plants"]
+    assert solved(pairs=pairs(4))["omitted"] == ["features", "plants"]
+
+
+def test_a_stale_temporary_file_does_not_block_a_store(lot: LotPaths) -> None:
+    studio_dir(lot).mkdir(exist_ok=True)
+    data = jpeg()
+    digest = hashlib.sha256(data).hexdigest()
+    folder = studio_dir(lot) / "photos"
+    (folder / f"{digest}.tmp").mkdir(parents=True)  # what a fixed temporary name would collide on
+    assert photos.store_photo(lot, data)["id"] == digest
+    assert not [p for p in folder.iterdir() if p.suffix != ".jpg" and p.is_file()]
+
+
+def test_the_same_photo_stored_at_once_is_stored_once(lot: LotPaths) -> None:
+    studio_dir(lot).mkdir(exist_ok=True)
+    data = jpeg()
+    with ThreadPoolExecutor(8) as pool:
+        ids = {r["id"] for r in pool.map(lambda _: photos.store_photo(lot, data), range(16))}
+    assert len(ids) == 1
+    assert [p.name for p in (studio_dir(lot) / "photos").iterdir()] == [f"{ids.pop()}.jpg"]
+
+
 def test_routes_store_serve_and_pose_a_photo(tmp_path: Path) -> None:
     with make_server(tmp_path / "lots", port=0) as server:
         thread = threading.Thread(target=server.serve_forever)
@@ -201,7 +235,9 @@ def test_routes_store_serve_and_pose_a_photo(tmp_path: Path) -> None:
         try:
             origin = f"http://127.0.0.1:{server.server_port}"
             headers = {"X-Studio-Session": server.session, "Origin": origin}
-            with httpx.Client(base_url=origin, trust_env=False, headers=headers) as client:
+            with httpx.Client(
+                base_url=origin, trust_env=False, headers=headers, timeout=120
+            ) as client:
                 project_id = client.post("/api/v1/projects", json={"address": "1 A St"}).json()[
                     "id"
                 ]
@@ -226,6 +262,11 @@ def test_routes_store_serve_and_pose_a_photo(tmp_path: Path) -> None:
                 body = posed.json()
                 assert body["status"] == "unknown" and body["lines"] == []
                 assert body["label"] == "illustrative"
+                behind = pairs()
+                behind[0]["point"] = [OFFSET[0] + 3, OFFSET[1] - 40, OFFSET[2] + 4.5]
+                posed = client.post(f"{base}/{digest}/pose", json={"option": "A", "pairs": behind})
+                assert posed.status_code == 200 and posed.json()["status"] == "unknown"
+                assert posed.json()["omitted"] == ["features", "plants"]
                 assert client.get(f"{base}/{'0' * 64}.jpg").status_code == 404
                 assert client.get(f"{base}/..%2f{digest}.jpg").status_code == 404
         finally:

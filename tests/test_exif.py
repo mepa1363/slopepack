@@ -24,6 +24,9 @@ def build_jpeg(
     exif: bool = True,
     sof: int = 0xC0,
     truncate: int | None = None,
+    pixel: tuple[int, int] | None = None,
+    ifd_type: int = 4,
+    raw_tiff: bytes | None = None,
 ) -> bytes:
     """A JPEG with a hand-built EXIF block (a SOF segment and no image data)."""
     e = ">" if big_endian else "<"
@@ -46,6 +49,9 @@ def build_jpeg(
     if plane_res:
         entries.append((0xA20E, 5, 1, struct.pack(e + "II", *plane_res), True))
         entries.append((0xA210, 3, 1, short(unit), False))
+    if pixel:
+        entries.append((0xA002, 4, 1, struct.pack(e + "I", pixel[0]), False))
+        entries.append((0xA003, 3, 1, short(pixel[1]), False))
     entries.sort()
     ifd0_count = 2 if orientation is not None else 1
     exif_ifd_at = 8 + 2 + 12 * ifd0_count + 4
@@ -59,12 +65,12 @@ def build_jpeg(
         else:
             rendered.append(entry(tag, typ, count, value))
     ifd0 = [entry(0x0112, 3, 1, short(orientation))] if orientation is not None else []
-    ifd0.append(entry(0x8769, 4, 1, struct.pack(e + "I", exif_ifd_at)))
+    ifd0.append(entry(0x8769, ifd_type, 1, struct.pack(e + "I", exif_ifd_at)))
     tiff = (b"MM\0*" if big_endian else b"II*\0") + struct.pack(e + "I", 8)
     tiff += struct.pack(e + "H", ifd0_count) + b"".join(ifd0) + struct.pack(e + "I", 0)
     tiff += struct.pack(e + "H", len(rendered)) + b"".join(rendered) + struct.pack(e + "I", 0)
     tiff += pool
-    app1 = b"Exif\0\0" + tiff
+    app1 = b"Exif\0\0" + (raw_tiff if raw_tiff is not None else tiff)
     out = b"\xff\xd8"
     if exif:
         out += b"\xff\xe1" + struct.pack(">H", len(app1) + 2) + app1
@@ -149,3 +155,65 @@ def test_progressive_jpeg_size_is_read() -> None:
 def test_non_jpeg_or_truncated_data_is_refused(data) -> None:
     with pytest.raises(ValueError):
         read_jpeg_intrinsics(data)
+
+
+def test_an_exif_ifd_pointer_of_type_ifd_is_read_like_a_long() -> None:
+    got = read_jpeg_intrinsics(build_jpeg(f35=26, ifd_type=13))
+    assert got.focal_px == pytest.approx(26 * LONG, abs=1e-9)
+
+
+def test_a_zero_frame_size_is_refused() -> None:
+    for w, h in [(0, 3024), (4032, 0)]:
+        with pytest.raises(ValueError):
+            read_jpeg_intrinsics(build_jpeg(w=w, h=h, f35=26))
+
+
+def test_a_downscaled_photo_scales_a_focal_plane_focal_length() -> None:
+    # Full size 4032 x 3024 gives 3060 px; the frame is half that, with the same aspect ratio.
+    got = read_jpeg_intrinsics(
+        build_jpeg(w=2016, h=1512, focal=(425, 100), plane_res=(7200, 1), pixel=(4032, 3024))
+    )
+    assert got.focal_px == pytest.approx(1530.0, abs=1e-9)
+
+
+def test_a_downscaled_photo_keeps_a_35mm_equivalent_focal_length() -> None:
+    got = read_jpeg_intrinsics(build_jpeg(w=2016, h=1512, f35=26, pixel=(4032, 3024)))
+    assert got.focal_px == pytest.approx(26 * math.hypot(2016, 1512) / math.hypot(36, 24), abs=1e-9)
+
+
+@pytest.mark.parametrize("kw", [{"f35": 26}, {"focal": (425, 100), "plane_res": (7200, 1)}])
+def test_a_cropped_photo_has_no_focal_length(kw) -> None:
+    # The frame is 4:3 but the EXIF pixel size is 16:9: the crop is unknown, so the focal is too.
+    got = read_jpeg_intrinsics(build_jpeg(w=4032, h=3024, pixel=(4032, 2268), **kw))
+    assert got.focal_px is None and got.focal_35mm == kw.get("f35")
+
+
+def _tiff(ifd0_at: int = 8, entries: list[bytes] | None = None, tail: bytes = b"") -> bytes:
+    body = entries or []
+    return (
+        b"II*\0" + struct.pack("<I", ifd0_at) + struct.pack("<H", len(body)) + b"".join(body) + tail
+    )
+
+
+def _entry(tag: int, typ: int, count: int, value: int) -> bytes:
+    return struct.pack("<HHII", tag, typ, count, value)
+
+
+@pytest.mark.parametrize(
+    "tiff",
+    [
+        _tiff(ifd0_at=0x7FFFFFF0),  # IFD0 offset past the end
+        _tiff(entries=[_entry(0x0112, 3, 0xFFFFFFFF, 8)]),  # a huge count
+        _tiff(entries=[_entry(0x8769, 4, 1, 8)]),  # the Exif IFD is IFD0 itself
+        _tiff(entries=[_entry(0x8769, 4, 1, 0xFFFFFFFF)]),  # the Exif IFD is far past the end
+        _tiff(entries=[_entry(0xA405, 5, 0x20000000, 8), _entry(0x8769, 4, 1, 8)]),
+        b"II*\0",  # no IFD offset
+        b"XX*\0" + bytes(8),  # no byte order mark
+    ],
+)
+def test_hostile_exif_is_refused_or_read_safely(tiff) -> None:
+    try:
+        got = read_jpeg_intrinsics(build_jpeg(raw_tiff=tiff))
+    except ValueError:
+        return
+    assert isinstance(got, Intrinsics) and (got.width_px, got.height_px) == (4032, 3024)

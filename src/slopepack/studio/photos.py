@@ -10,6 +10,7 @@ import hashlib
 import math
 import os
 import re
+import tempfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -29,6 +30,7 @@ from slopepack.studio.core import StudioError, studio_dir, trusted
 from slopepack.studio.design import imported_options
 
 PHOTO_DIR = "photos"
+OMITTED = ("features", "plants")  # design parts the overlay does not draw
 MAX_PHOTO = 25 * 1024 * 1024
 PHOTO_ID = r"[0-9a-f]{64}"
 SEGMENT_M = 0.5  # outlines are cut into pieces this long so a slope shows in the line
@@ -53,9 +55,15 @@ def store_photo(lot: LotPaths, data: bytes) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{digest}.jpg"
     if not path.is_file():
-        temporary = path.with_name(f"{digest}.tmp")
-        temporary.write_bytes(data)
-        os.replace(temporary, path)
+        # A unique temporary name, so two uploads of the same bytes cannot write one file.
+        handle, name = tempfile.mkstemp(dir=folder, prefix=f"{digest}.", suffix=".tmp")
+        try:
+            with os.fdopen(handle, "wb") as out:
+                out.write(data)
+            os.replace(name, path)
+        except BaseException:
+            Path(name).unlink(missing_ok=True)
+            raise
     return {
         "id": digest,
         "width_px": intrinsics.width_px,
@@ -116,6 +124,7 @@ def _summary(result: PoseResult) -> dict:
         "held_out_px": result.held_out_px,
         "gate_px": result.gate_px,
         "lines": [],
+        "omitted": list(OMITTED),
     }
 
 

@@ -29,6 +29,8 @@ COPLANAR_RATIO = 0.05
 _AZIMUTHS = 8
 _ELEVATIONS_DEG = (15.0, 45.0)
 _DISTANCES = (2.0, 4.0)
+ULTRA_WIDE_35MM = 20.0  # the same threshold as slopepack.exif
+_DIAGONAL_35MM = math.hypot(36.0, 24.0)
 _FOCAL_SEEDS = (0.8, 1.2, 1.8)  # times the long side
 
 
@@ -49,6 +51,13 @@ class PoseResult:
     held_out_px: float | None
     gate_px: float
     label: Literal["illustrative"] = "illustrative"
+
+    def __post_init__(self) -> None:
+        # An error that is not a finite number (a point behind the camera) is not reported as one.
+        for name in ("fit_rms_px", "held_out_px"):
+            value = getattr(self, name)
+            if value is not None and not math.isfinite(value):
+                object.__setattr__(self, name, None)
 
 
 def gate_px(w: int, h: int) -> float:
@@ -193,6 +202,10 @@ def solve_pose(
         )
     x, focal, _ = _fit(best[1], points, pixels, w, h, focal_px)
     used = focal_px if focal_px is not None else focal
+    if focal_px is None and used * _DIAGONAL_35MM / math.hypot(w, h) < ULTRA_WIDE_35MM:
+        return _unknown(
+            "ultra-wide focal length fitted: lens distortion is not modelled", params, limit
+        )
     residual = _project(x, points, w, h, used) - pixels
     rms = float(math.sqrt((residual**2).sum() / len(pairs)))
     held_out = 0.0

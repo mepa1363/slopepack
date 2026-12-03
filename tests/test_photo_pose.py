@@ -1,5 +1,7 @@
 """Pose from point pairs, with exact answers from a synthetic camera (ADR 0026)."""
 
+import math
+
 import numpy as np
 import pytest
 
@@ -97,3 +99,24 @@ def test_one_pair_displaced_by_60_px_is_unknown_with_the_held_out_error() -> Non
     assert got.status == "unknown" and got.camera is None
     assert got.held_out_px > 10.0
     assert got.reason == (f"held-out error {got.held_out_px:.1f} px exceeds {got.gate_px:.1f} px")
+
+
+def test_a_non_finite_error_is_reported_as_none() -> None:
+    from slopepack.photo_pose import PoseResult
+
+    result = PoseResult("unknown", "x", None, 6, math.inf, math.nan, 10.0)
+    assert result.fit_rms_px is None and result.held_out_px is None
+
+
+def test_a_fitted_ultra_wide_focal_length_is_unknown() -> None:
+    f = 13 * math.hypot(W, H) / math.hypot(36, 24)  # a 13 mm 35 mm-equivalent lens
+    exact = [Pair(*project(p, f=f), p) for p in POINTS]
+    got = solve_pose(exact, W, H, None)
+    assert got.status == "unknown" and got.camera is None and got.params == 7
+    assert got.reason == "ultra-wide focal length fitted: lens distortion is not modelled"
+
+
+def test_a_26_mm_equivalent_fit_is_not_ultra_wide() -> None:
+    f = 26 * math.hypot(W, H) / math.hypot(36, 24)
+    exact = [Pair(*project(p, f=f), p) for p in POINTS]
+    assert solve_pose(exact, W, H, None).status == "inferred"

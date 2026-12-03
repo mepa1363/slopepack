@@ -15,7 +15,7 @@ _DIAGONAL_35MM = math.hypot(36.0, 24.0)
 _ULTRA_WIDE_35MM = 20.0
 _ULTRA_WIDE_NAME = re.compile(r"ultra ?wide", re.IGNORECASE)
 _UNIT_MM = {2: 25.4, 3: 10.0, 4: 1.0, 5: 0.001}  # ResolutionUnit: inch, cm, mm, micrometre
-_TYPE_SIZE = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8}
+_TYPE_SIZE = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8, 13: 4}
 
 
 @dataclass(frozen=True)
@@ -64,7 +64,7 @@ class _Tiff:
         typ, n, at = entry
         if typ == 3:
             return [float(v) for v in self.unpack(f"{n}H", at)]
-        if typ == 4:
+        if typ in (4, 13):  # LONG, or IFD (a LONG that is an offset)
             return [float(v) for v in self.unpack(f"{n}I", at)]
         if typ == 5:
             raw = self.unpack(f"{2 * n}I", at)
@@ -124,7 +124,11 @@ def read_jpeg_intrinsics(data: bytes) -> Intrinsics:
     if size is None:
         raise ValueError("JPEG has no frame header")
     width, height = size
+    if width <= 0 or height <= 0:
+        raise ValueError("JPEG frame size is zero")
+    frame = size
     orientation, focal_mm, f35, lens, plane = 1, None, None, None, None
+    pixel_x = pixel_y = None
     if exif is not None:
         tiff = _Tiff(exif)
         (first,) = tiff.unpack("I", 4)
@@ -134,6 +138,7 @@ def read_jpeg_intrinsics(data: bytes) -> Intrinsics:
             sub = tiff.ifd(int(_first(tiff, ifd0, 0x8769) or 0))
             focal_mm = _first(tiff, sub, 0x920A)
             f35 = _first(tiff, sub, 0xA405)
+            pixel_x, pixel_y = _first(tiff, sub, 0xA002), _first(tiff, sub, 0xA003)
             lens = tiff.text(sub[0xA434]) if 0xA434 in sub else None
             res, unit = _first(tiff, sub, 0xA20E), _first(tiff, sub, 0xA210)
             if res and unit in _UNIT_MM:
@@ -145,6 +150,13 @@ def read_jpeg_intrinsics(data: bytes) -> Intrinsics:
         focal_px = f35 * math.hypot(width, height) / _DIAGONAL_35MM
     elif focal_mm and plane:
         focal_px = focal_mm * plane
+    if focal_px is not None and pixel_x and pixel_y and (pixel_x, pixel_y) != frame:
+        # The photo was resized or cropped after the EXIF was written. A resize with the same
+        # aspect ratio scales the focal length in pixels; anything else leaves it unknown.
+        if abs(pixel_x / pixel_y - frame[0] / frame[1]) > 0.01 * frame[0] / frame[1]:
+            focal_px = None
+        elif not f35:  # the 35 mm equivalent already follows the frame's own diagonal
+            focal_px *= frame[0] / pixel_x
     return Intrinsics(
         width_px=width,
         height_px=height,
