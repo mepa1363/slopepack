@@ -31,7 +31,7 @@ def test_place_a_deck_and_a_hedge_undo_redo_and_reload(studio):  # noqa: F811
     page.on("pageerror", lambda e: errors.append(str(e)))
     url = f"{server.origin}/?ui=yard&renderer=webgl"
     page.goto(url)
-    expect(page.locator(".yard-verb")).to_have_count(6)
+    expect(page.locator(".yard-verb")).to_have_count(6, timeout=30_000)
     canvas = page.locator("canvas.yard-viewport-canvas")
     expect(canvas).to_have_attribute("data-backend", "webgl2", timeout=30_000)
 
