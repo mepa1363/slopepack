@@ -116,7 +116,7 @@ def test_the_manifold_wasm_is_one_lazy_file_inside_its_budget() -> None:
 
 
 def test_the_studio_build_carries_one_manifold_wasm_inside_its_budget() -> None:
-    """M3-11b: the Shape surface builds wall solids in the Studio app, so the Studio build emits the WASM."""
+    """M3-11b: the Shape surface builds wall solids in Studio, so its build emits the WASM."""
     if not (STUDIO / "assets").is_dir():
         if os.environ.get("CI"):
             raise RuntimeError("CI must build Studio before running the bundle budget test")
