@@ -97,7 +97,7 @@ mkdirSync(out, { recursive: true });
 // Texture and HDRI records come from scripts/assets/placeholders.py (or the real KTX2 fetch), not from
 // this model build: keep them, so writing the manifest never drops them.
 const manifestPath = join(out, "manifest.json");
-const kept = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")).assets.filter((a) => a.category === "textures") : [];
+const kept = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")).assets.filter((a) => a.category === "textures" || a.category === "fonts") : [];
 const all = [...assets, ...kept].sort((a, b) => (a.path < b.path ? -1 : 1));
 writeFileSync(manifestPath, JSON.stringify({ version: 1, assets: all }, null, 2) + "\n");
 console.log(`assets: ${assets.length} written to ${out}`);
