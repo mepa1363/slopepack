@@ -2,6 +2,7 @@
 // Spacing and density start from the species' mature spread (a default, labelled so in the panel);
 // a placement the document refuses throws with the reason and changes nothing.
 import type { Store } from "../../store.ts";
+import * as copy from "../../../hud/copy.ts";
 import { speciesById } from "../../../catalog/species.ts";
 import { bedMassOp, hedgeOp, singlePlantOp } from "../../../doc/plants.ts";
 import type { HouseFrame, Pt } from "../../../interact/snap.ts";
@@ -41,7 +42,7 @@ export function createPlantController(deps: PlantDeps) {
     return a;
   };
   const need = (): string => {
-    if (!species) throw new Error("Pick a plant first.");
+    if (!species) throw new Error(copy.pickPlantFirst);
     return species;
   };
   const spread = (): number => speciesById(need())!.mature_spread_m;
@@ -49,7 +50,7 @@ export function createPlantController(deps: PlantDeps) {
 
   return {
     pick(id: string): void {
-      if (!speciesById(id)) throw new Error(`\`${id}\` is not in the species catalogue.`);
+      if (!speciesById(id)) throw new Error(copy.notInCatalogue(id));
       species = id;
     },
     species: (): string | null => species,

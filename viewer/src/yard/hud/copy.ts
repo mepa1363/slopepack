@@ -349,3 +349,13 @@ export const paintBrushMissed = "That stroke did not touch the ground. Paint on 
 export const probeArm = "Pick a spot on the ground";
 export const probeLabel = "Picked ground";
 export const probeNone = "Nothing picked yet.";
+
+// Refusals from the Build and Plant controllers (shown in the panel, never lost in the console)
+export const objectNotInDesign = "That object is not in this design.";
+export const notBuildable = (kind: string): string => `\`${kind}\` is not something that can be built.`;
+export const movePointerFirst = "Move the pointer over the yard before placing.";
+export const noSuchHandle = "This object has no such handle.";
+export const pickPlantFirst = "Pick a plant first.";
+export const notInCatalogue = (id: string): string => `\`${id}\` is not in the species catalogue.`;
+export const hedgeTooShort = "Drag a longer line for a hedge.";
+export const tapInsideBed = "Tap inside a planting bed.";

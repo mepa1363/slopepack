@@ -2,6 +2,7 @@
 // so node can test them. Every change to the design goes through `store.dispatch`; nothing here
 // touches three.js or the DOM. The ground (house frame, snap segments) comes in as `SiteInfo`.
 import type { Store } from "../../store.ts";
+import * as copy from "../../../hud/copy.ts";
 import { OBJECT_KINDS, type ObjectKind } from "../../../catalog/kinds.ts";
 import { createGhost } from "../../../interact/ghost.ts";
 import { Gesture, handlesFor, type Handle, type MoveOptions } from "../../../interact/handles.ts";
@@ -44,13 +45,13 @@ export function createBuildController(deps: BuildDeps) {
   const meta = () => ({ opId: mint(), at: today() });
   const find = (id: string) => {
     const o = store.state.doc.objects.find((x) => x.id === id);
-    if (!o) throw new Error("That object is not in this design.");
+    if (!o) throw new Error(copy.objectNotInDesign);
     return o;
   };
 
   return {
     pick(kind: string): void {
-      if (!(OBJECT_KINDS as readonly string[]).includes(kind)) throw new Error(`\`${kind}\` is not something that can be built.`);
+      if (!(OBJECT_KINDS as readonly string[]).includes(kind)) throw new Error(copy.notBuildable(kind));
       picked = kind as ObjectKind;
       moved = false;
       ghost = createGhost({ kind: picked, frame: site.frame, segments: site.segments });
@@ -68,7 +69,7 @@ export function createBuildController(deps: BuildDeps) {
     ghostFootprint: (): Pt[] | null => (ghost && moved ? ghost.footprint() : null),
     /** Commit the ghost as one `add` op, select the new object and return its id. The ghost stays armed. */
     place(): string {
-      if (!ghost || !moved) throw new Error("Move the pointer over the yard before placing.");
+      if (!ghost || !moved) throw new Error(copy.movePointerFirst);
       const id = mint();
       const option = ensureOption(store, mint, today());
       const op = ghost.commit({ option, at: today(), id, opId: mint() });
@@ -83,7 +84,7 @@ export function createBuildController(deps: BuildDeps) {
     beginHandle(id: string, which: Handle | Handle["type"], grabDeg = 0): void {
       const o = find(id);
       const h = typeof which === "string" ? handlesFor(o).find((x) => x.type === which) : which;
-      if (!h) throw new Error("This object has no such handle.");
+      if (!h) throw new Error(copy.noSuchHandle);
       gesture.begin(o, h, grabDeg);
       gesturing = true;
     },

@@ -21,7 +21,7 @@ Every change goes through `store.dispatch`. Undo, redo and selection pruning com
 
 | Gate | Result |
 |---|---|
-| Two options built with no typed numbers (§13.2) | **unknown.** Options need APP-02 (`state.active`, option create); until then both surfaces target option A. Placement itself needs no typed number. |
+| Two options built with no typed numbers (§13.2) | **Pass in the journey** (`test_two_options_built_with_no_typed_numbers`: a deck in A, a new option B, a pergola in B, both found after reload) and in `surface-options.test.ts` (objects and plants carry the active option; one undo removes one action). Phone and hardware: `unknown`. |
 | 200 plants inside the phone draw-call budget | **Laptop (headless CPU count): 14 draw calls for 200 plants** (one per form, plus trunks), from `vegetation.test.ts`. Phone: **unknown**, not measured on a phone (the phone bake-off is on hold). |
 | Bundle budgets (`tests/viewer/test_bundle_budget.py`) | Pass. Heavy parts (builders, sun worker, kernel client) are dynamic imports. |
 
@@ -32,8 +32,8 @@ Every change goes through `store.dispatch`. Undo, redo and selection pruning com
 3. **Engine values.** The server returns `engine_values: {}`, so the deck floor level in Precise shows "Not known: the engine has not answered yet".
 4. **Planting beds** are placed in Build; picking the bed item in Plant switches to fill-bed mode.
 5. **Sun map** needs house footprints, roof height, tree crowns and latitude and longitude from the pack (`ground.sun`, a `SunInputs`). `ctx.ground` has none of these, so the toggle says "Not known" and does not run. The worker, the day and the chip are written and unit-tested only through the existing `kernel/sunhours` tests.
-6. **Handle drags** show no live preview: the object changes on release (one `update`, one undo step).
-7. Controller error messages are English strings outside `copy.ts` (they reach the panel through the error line). A later pass can move them.
+6. **Handle drags** show no live preview: the object changes on release (one `update`, one undo step). Still open.
+7. Controller refusals now live in `copy.ts`. `setGrowIn` rewrites only the listed plants.
 8. Defaults to confirm with the owner: hedge spacing = half the mature spread (min 0.3 m, 0.05 m grid); bed density = 1 / spread² plants per m².
 
 ## Review
