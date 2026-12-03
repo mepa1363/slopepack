@@ -30,6 +30,10 @@ export async function loadSky(renderer: WebGPURenderer, res: "1k" | "2k"): Promi
   } finally {
     loader.dispose();
   }
+  // Uncompressed files take the loader's raw path, which samples nearest; a sky wants linear (RGBA16F is filterable).
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
   texture.mapping = THREE.EquirectangularReflectionMapping;
   let saved: { background: THREE.Scene["background"]; environment: THREE.Texture | null } | null = null;
   return {

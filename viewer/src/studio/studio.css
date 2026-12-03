@@ -157,6 +157,7 @@ button[aria-pressed=true], button.active-option, button.selected-view { border-c
 .north-indicator, .webgl-failure { position: absolute; pointer-events: none; z-index: 2; }
 .time-bar, .time-bar-note { position: absolute; right: 12px; bottom: 12px; z-index: 2; background: #fafcf8; border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; display: flex; gap: 8px; align-items: center; font-size: 13px; }
 .time-bar-note { max-width: 320px; margin: 0; }
+.look-toggle label { display: flex; gap: 8px; align-items: center; }
 .look-toggle { position: absolute; right: 12px; bottom: 64px; z-index: 2; background: #fafcf8; border: 1px solid var(--line); border-radius: 20px; padding: 6px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; max-width: 340px; }
 .look-toggle small:empty { display: none; }
 .look-toggle small { flex-basis: 100%; }

@@ -10,8 +10,9 @@ export interface LookToggle {
 
 /** `apply` resolves when the look is on screen; a rejection puts the checkbox back and says so. */
 export function createLookToggle(apply: (look: Look) => Promise<void>): LookToggle {
-  const element = document.createElement("label");
+  const element = document.createElement("div");
   element.className = "look-toggle";
+  const label = document.createElement("label");
   const box = document.createElement("input");
   box.type = "checkbox";
   box.checked = false;
@@ -19,10 +20,14 @@ export function createLookToggle(apply: (look: Look) => Promise<void>): LookTogg
   text.textContent = copy.lookRealistic;
   const note = document.createElement("small");
   note.setAttribute("role", "status");
-  element.append(box, text, note);
+  label.append(box, text);
+  element.append(label, note);
+  let busy = false;
   const onChange = async (): Promise<void> => {
     const want: Look = box.checked ? "realistic" : "stylized";
-    box.disabled = true;
+    if (busy) { box.checked = !box.checked; return; } // ignore changes while a switch is loading; keeps keyboard focus
+    busy = true;
+    box.setAttribute("aria-busy", "true");
     note.textContent = want === "realistic" ? copy.lookLoading : "";
     try {
       await apply(want);
@@ -32,7 +37,8 @@ export function createLookToggle(apply: (look: Look) => Promise<void>): LookTogg
       box.checked = want !== "realistic";
       note.textContent = copy.lookFailed;
     } finally {
-      box.disabled = false;
+      busy = false;
+      box.removeAttribute("aria-busy");
     }
   };
   box.addEventListener("change", onChange);

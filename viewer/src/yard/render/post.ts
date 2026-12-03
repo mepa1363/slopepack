@@ -95,47 +95,54 @@ export function createPost(renderer: WebGPURenderer, scene: THREE.Scene, camera:
   };
   let finalOutput: unknown = views.final;
   let realistic = false;
-  const reflective: (THREE.Material & { mrtNode?: unknown })[] = []; // materials given an SSR metalness output; undone on dispose
+  const reflective: (THREE.Material & { mrtNode: unknown })[] = []; // materials given an SSR metalness output; undone on dispose
   pipeline.outputNode = finalOutput as never;
   const disposables: { dispose?: () => void }[] = [scenePass, maskPass, maskMaterial, ...preDisposables];
+
+  let enabling: Promise<void> | null = null;
+  async function buildRealistic(): Promise<void> {
+    const withSsr = nodes.includes("ssr");
+    const [{ traa }, ssrModule] = await Promise.all([
+      import("three/examples/jsm/tsl/display/TRAANode.js"),
+      withSsr ? import("three/examples/jsm/tsl/display/SSRNode.js") : null,
+    ]);
+    // One scene pass writes colour and velocity (TRAA), plus normal, metalness and roughness for SSR.
+    // Only materials that set `mrtNode` metalness (pavers) reflect; the rest write their own metalness, 0.
+    if (withSsr) scene.traverse(o => {
+      const m = o instanceof THREE.Mesh && !Array.isArray(o.material) ? (o.material as THREE.Material & { mrtNode: unknown }) : null;
+      if (m?.userData.ssr && !reflective.includes(m)) { m.mrtNode = mrt({ metalness: float(1) }); m.needsUpdate = true; reflective.push(m); }
+    });
+    scenePass.setMRT(mrt(withSsr
+      ? { output, velocity, normal: directionToColor(normalView), metalness, roughness }
+      : { output, velocity }));
+    let beauty: unknown = scenePass.getTextureNode();
+    if (ssrModule) {
+      const reflections = ssrModule.ssr(
+        scenePass.getTextureNode(), scenePass.getTextureNode("depth"), colorToDirection(scenePass.getTextureNode("normal")),
+        { metalnessNode: scenePass.getTextureNode("metalness").r, roughnessNode: scenePass.getTextureNode("roughness").r, camera: camera as never },
+      );
+      disposables.push(reflections as never);
+      // rgb only: the hit distance in SSR's alpha must not enter the colour alpha TRAA keeps in its history
+      beauty = (beauty as { add(n: unknown): unknown }).add(vec4((reflections as unknown as { rgb: never }).rgb, 0));
+    }
+    const resolved = traa(beauty as never, scenePass.getTextureNode("depth"), scenePass.getTextureNode("velocity"), camera as never);
+    disposables.push(resolved as never);
+    views.final = composite(resolved);
+    finalOutput = views.final;
+    pipeline.outputNode = finalOutput as never;
+    pipeline.needsUpdate = true;
+    realistic = true;
+  
+  }
 
   return {
     render() { pipeline.render(); },
     setView(view) { pipeline.outputNode = (view === "final" ? finalOutput : views[view]) as never; pipeline.needsUpdate = true; },
     nodes,
     settleFrames: () => (realistic ? TRAA_SETTLE_FRAMES : 0),
-    async enableRealistic() {
-      if (look !== "realistic" || tier === "low" || realistic) return;
-      const withSsr = nodes.includes("ssr");
-      const [{ traa }, ssrModule] = await Promise.all([
-        import("three/examples/jsm/tsl/display/TRAANode.js"),
-        withSsr ? import("three/examples/jsm/tsl/display/SSRNode.js") : null,
-      ]);
-      // One scene pass writes colour and velocity (TRAA), plus normal, metalness and roughness for SSR.
-      // Only materials that set `mrtNode` metalness (pavers) reflect; the rest write their own metalness, 0.
-      if (withSsr) scene.traverse(o => {
-        const m = o instanceof THREE.Mesh && !Array.isArray(o.material) ? (o.material as THREE.Material & { mrtNode?: unknown }) : null;
-        if (m?.userData.ssr && !reflective.includes(m)) { m.mrtNode = mrt({ metalness: float(1) }); m.needsUpdate = true; reflective.push(m); }
-      });
-      scenePass.setMRT(mrt(withSsr
-        ? { output, velocity, normal: directionToColor(normalView), metalness, roughness }
-        : { output, velocity }));
-      let beauty: unknown = scenePass.getTextureNode();
-      if (ssrModule) {
-        const reflections = ssrModule.ssr(
-          scenePass.getTextureNode(), scenePass.getTextureNode("depth"), colorToDirection(scenePass.getTextureNode("normal")),
-          { metalnessNode: scenePass.getTextureNode("metalness").r, roughnessNode: scenePass.getTextureNode("roughness").r, camera: camera as never },
-        );
-        disposables.push(reflections as never);
-        beauty = (beauty as { add(n: unknown): unknown }).add(reflections);
-      }
-      const resolved = traa(beauty as never, scenePass.getTextureNode("depth"), scenePass.getTextureNode("velocity"), camera as never);
-      disposables.push(resolved as never);
-      views.final = composite(resolved);
-      finalOutput = views.final;
-      pipeline.outputNode = finalOutput as never;
-      pipeline.needsUpdate = true;
-      realistic = true;
+    enableRealistic() {
+      if (look !== "realistic" || tier === "low") return Promise.resolve();
+      return (enabling ??= buildRealistic()); // one build, however many callers
     },
     async enableSmaa() {
       if (tier === "low" || look === "realistic") return; // low tier: no SMAA; TRAA replaces it in the realistic look
@@ -147,7 +154,7 @@ export function createPost(renderer: WebGPURenderer, scene: THREE.Scene, camera:
       pipeline.needsUpdate = true;
     },
     dispose() {
-      for (const m of reflective) { m.mrtNode = undefined; m.needsUpdate = true; }
+      for (const m of reflective) { m.mrtNode = null; m.needsUpdate = true; } // r187 tests `!== null`: undefined would break the next build of this shared material
       for (const d of disposables) d.dispose?.();
       pipeline.dispose();
     },

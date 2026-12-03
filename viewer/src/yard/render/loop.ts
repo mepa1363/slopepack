@@ -12,7 +12,7 @@ export interface FrameLoop {
   invalidate(): void;
   /** Run `step(now)` every frame until it returns false. Returns a canceller. */
   tween(step: (now: number) => boolean): () => void;
-  /** Draw `n` more frames, then idle (TRAA converges over several frames after the last change). */
+  /** Draw `n` more frames, then idle (TRAA converges over several frames). Frames drawn for other reasons (a tween) count down too, so call it after the last change, tweens included. */
   settle(n: number): void;
   /** Keep drawing every frame for ambient motion (wind) until IDLE_MS passes with no `input()`. */
   setAmbient(on: boolean): void;

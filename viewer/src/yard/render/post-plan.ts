@@ -14,7 +14,8 @@ export const TRAA_SETTLE_FRAMES = 16;
 export function postNodes(look: Look, tier: Tier): PostNode[] {
   if (tier === "low") return ["scene", "mask", "outline"];
   if (look === "stylized") return ["scene", "gtao", "mask", "outline", "smaa"];
-  // The outline is composited after TRAA so the ring stays crisp.
+  // The outline is composited after TRAA (the ring is not blended into the history), but the mask pass shares TRAA's
+  // camera jitter, so the ring can move by up to half a pixel between frames (ADR 0029, M9-02 notes).
   return tier === "high"
     ? ["scene", "gtao", "ssr", "velocity", "traa", "mask", "outline"]
     : ["scene", "gtao", "velocity", "traa", "mask", "outline"];

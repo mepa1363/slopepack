@@ -482,6 +482,7 @@ export async function renderScene(
     disposed = true;
     timeBar?.dispose();
     lookToggle.dispose();
+    look.dispose();
     gpuTerrain.dispose(); // the cached ground mirror belongs to the terrain, not to this scene
     window.removeEventListener("keydown", escape);
     clearGhost();

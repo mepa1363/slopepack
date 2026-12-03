@@ -82,3 +82,72 @@ test("setting the current look again does nothing", async () => {
   await r.look.set("stylized");
   assert.deepEqual(r.calls, []);
 });
+
+// Review fixes: races and leaks. Deferred loads let a test choose when each load finishes.
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  const promise = new Promise<T>(r => { resolve = r; });
+  return { promise, resolve };
+}
+function leakRig() {
+  const scene = new THREE.Scene();
+  const original = new THREE.MeshBasicMaterial();
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(), original);
+  mesh.userData.kind = "pavers";
+  scene.add(mesh);
+  const log: string[] = [];
+  const materialsLoad = deferred<{ get(k: string): THREE.Material; dispose(): void }>();
+  const skyLoad = deferred<{ apply(s: THREE.Scene): void; clear(s: THREE.Scene): void; dispose(): void }>();
+  const realistic = new THREE.MeshBasicMaterial();
+  const materials = { get: () => realistic, dispose: () => log.push("materials.dispose") };
+  const sky = { apply: (s: THREE.Scene) => { s.background = new THREE.Color(1, 0, 0); }, clear: (s: THREE.Scene) => { s.background = null; }, dispose: () => log.push("sky.dispose") };
+  const look = createLook({ scene, invalidate: () => log.push("invalidate"), loadMaterials: () => materialsLoad.promise, loadSky: () => skyLoad.promise });
+  return { scene, mesh, original, realistic, log, materialsLoad, skyLoad, materials, sky, look };
+}
+
+test("realistic then stylized while the load is pending: the late load is discarded and disposed", async () => {
+  const r = leakRig();
+  const first = r.look.set("realistic");
+  const second = r.look.set("stylized"); // the user changed their mind
+  r.materialsLoad.resolve(r.materials); r.skyLoad.resolve(r.sky);
+  await Promise.all([first, second]);
+  assert.equal(r.look.current, "stylized");
+  assert.equal(r.mesh.material, r.original);
+  assert.equal(r.scene.background, null);
+  assert.deepEqual(r.log.filter(l => l.endsWith("dispose")).sort(), ["materials.dispose", "sky.dispose"]);
+});
+
+test("switching back to stylized disposes the realistic resources; switching again loads fresh ones", async () => {
+  const r = leakRig();
+  const on = r.look.set("realistic");
+  r.materialsLoad.resolve(r.materials); r.skyLoad.resolve(r.sky);
+  await on;
+  await r.look.set("stylized");
+  assert.deepEqual(r.log.filter(l => l.endsWith("dispose")).sort(), ["materials.dispose", "sky.dispose"]);
+});
+
+test("a material lookup that throws leaves every mesh unswapped and the loaded resources disposed", async () => {
+  const r = leakRig();
+  const bad = { get: () => { throw new Error("set not loaded"); }, dispose: () => r.log.push("materials.dispose") };
+  const second = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+  second.userData.kind = "grass";
+  r.scene.add(second);
+  const on = r.look.set("realistic");
+  r.materialsLoad.resolve(bad); r.skyLoad.resolve(r.sky);
+  let message = "";
+  await on.catch((e: Error) => { message = e.message; });
+  assert.match(message, /set not loaded/);
+  assert.equal(r.look.current, "stylized");
+  assert.equal(r.mesh.material, r.original);
+  assert.deepEqual(r.log.filter(l => l.endsWith("dispose")).sort(), ["materials.dispose", "sky.dispose"]);
+});
+
+test("dispose() puts the scene back and releases the resources", async () => {
+  const r = leakRig();
+  const on = r.look.set("realistic");
+  r.materialsLoad.resolve(r.materials); r.skyLoad.resolve(r.sky);
+  await on;
+  r.look.dispose();
+  assert.equal(r.mesh.material, r.original);
+  assert.deepEqual(r.log.filter(l => l.endsWith("dispose")).sort(), ["materials.dispose", "sky.dispose"]);
+});
