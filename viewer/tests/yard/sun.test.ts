@@ -8,28 +8,31 @@ import { SUN_SIGMA_DEG, fitShadowFrustum, localToUtc, studySlots, sunDirection, 
 
 const fixture = JSON.parse(readFileSync(new URL("../../../tests/fixtures/yard/sun/calgary.json", import.meta.url), "utf8")) as {
   latitude: number; longitude: number;
-  rows: { date: string; local_hour: number; utc: string; altitude_deg: number; azimuth_deg: number }[];
+  rows: { date: string; local_hour: number; utc: string; altitude_deg: number; apparent_altitude_deg: number; azimuth_deg: number }[];
 };
 
-// Measured, not assumed: suncalc is within 0.1 degrees of NOAA at the solstice (the plan's condition, tested
-// below) but up to 0.21 degrees off in altitude around the September equinox, where the declination changes
-// fastest. That is the stated sigma of the sun vector (SUN_SIGMA_DEG); a shadow of a low sun moves with it.
-test("suncalc stays inside its stated uncertainty of the NOAA reference at every fixture row", () => {
-  let worstAlt = 0, worstAz = 0;
-  for (const row of fixture.rows) {
+// Same quantity on both sides: suncalc 2.x reports the apparent (refracted) altitude, so it is compared with the
+// NOAA reference's apparent altitude. Measured agreement while the sun is above the horizon: altitude 0.0044
+// degrees, azimuth 0.0077. Below the horizon the two refraction formulas differ by up to 0.48 degrees; nothing
+// is drawn there (the time bar says the sun is down), so those rows are not compared.
+test("suncalc agrees with the NOAA reference (apparent altitude, azimuth from north) while the sun is up", () => {
+  let worstAlt = 0, worstAz = 0, rows = 0;
+  for (const row of fixture.rows.filter(r => r.altitude_deg >= 0)) {
     const sun = sunDirection(new Date(row.utc), fixture.latitude, fixture.longitude);
-    worstAlt = Math.max(worstAlt, Math.abs(sun.altitudeDeg - row.altitude_deg));
+    worstAlt = Math.max(worstAlt, Math.abs(sun.altitudeDeg - row.apparent_altitude_deg));
     worstAz = Math.max(worstAz, Math.abs(((sun.azimuthDeg - row.azimuth_deg + 540) % 360) - 180));
+    rows++;
   }
-  assert.ok(worstAlt <= SUN_SIGMA_DEG, `altitude ${worstAlt}`);
-  assert.ok(worstAz <= SUN_SIGMA_DEG, `azimuth ${worstAz}`);
-  assert.ok(worstAlt > 0.1, "if this fails, suncalc got better: tighten SUN_SIGMA_DEG");
+  assert.ok(rows > 30, `rows ${rows}`);
+  assert.ok(worstAlt <= 0.01, `altitude ${worstAlt}`);
+  assert.ok(worstAz <= 0.02, `azimuth ${worstAz}`);
+  assert.ok(0.01 < SUN_SIGMA_DEG, "the stated sigma is the upstream validation figure, not the NOAA agreement");
 });
 
-test("the solstice rows (the plan's condition) are within 0.1 degrees of NOAA in altitude and 0.5 in azimuth", () => {
+test("the solstice rows (the plan's condition) are within 0.1 degrees of NOAA (apparent) in altitude and 0.5 in azimuth", () => {
   for (const row of fixture.rows.filter(r => r.date === "2026-06-21")) {
     const sun = sunDirection(new Date(row.utc), fixture.latitude, fixture.longitude);
-    assert.ok(Math.abs(sun.altitudeDeg - row.altitude_deg) <= 0.1, `${row.local_hour} h altitude`);
+    assert.ok(Math.abs(sun.altitudeDeg - row.apparent_altitude_deg) <= 0.1, `${row.local_hour} h altitude`);
     assert.ok(Math.abs(sun.azimuthDeg - row.azimuth_deg) <= 0.5, `${row.local_hour} h azimuth`);
   }
 });
@@ -94,4 +97,40 @@ test("the fitted shadow frustum contains all 8 corners of the parcel box, tight 
   // tight: the frustum is not larger than the box's own diagonal on any axis
   const diagonal = box.min.distanceTo(box.max);
   assert.ok(f.right - f.left <= diagonal && f.top - f.bottom <= diagonal && f.far - f.near <= diagonal);
+});
+
+// An independent truth set: JPL Horizons topocentric apparent (refracted) positions, from upstream suncalc's
+// test/fixtures.json (BSD-2, subset and notice in tests/fixtures/yard/sun/). Five locations from 4.6 to 59.3
+// degrees latitude (Kyiv, Stockholm, Istanbul, Bogota, Buenos Aires), the two equinoxes, both solstices and
+// perihelion, at 00/06/12/18 UTC. Measured: altitude 0.048, azimuth 0.011 degrees while the sun is up;
+// ceilings sit just above. Below the horizon refraction models differ more (0.17), and nothing is drawn there.
+const jpl = JSON.parse(readFileSync(new URL("../../../tests/fixtures/yard/sun/jpl-subset.json", import.meta.url), "utf8")) as {
+  locations: { name: string; lat: number; lng: number }[];
+  sun: Record<string, Record<string, { azimuth: number; altitude: number }>>;
+};
+
+test("suncalc 2.x against JPL Horizons: per-field error ceilings just above what is achieved", () => {
+  let up = 0, worstAlt = 0, worstAz = 0, worstBelow = 0;
+  for (const place of jpl.locations) {
+    for (const [time, truth] of Object.entries(jpl.sun[place.name])) {
+      const sun = sunDirection(new Date(time), place.lat, place.lng);
+      const dAlt = Math.abs(sun.altitudeDeg - truth.altitude);
+      const dAz = Math.abs(((sun.azimuthDeg - truth.azimuth + 540) % 360) - 180);
+      if (truth.altitude >= 0) { up++; worstAlt = Math.max(worstAlt, dAlt); worstAz = Math.max(worstAz, dAz); }
+      else worstBelow = Math.max(worstBelow, dAlt);
+    }
+  }
+  assert.ok(up >= 40, `rows with the sun up: ${up}`);
+  assert.ok(worstAlt <= 0.06, `altitude ${worstAlt}`);
+  assert.ok(worstAz <= 0.015, `azimuth ${worstAz}`);
+  assert.ok(worstBelow <= 0.2, `below the horizon ${worstBelow}`);
+  assert.ok(worstAlt < SUN_SIGMA_DEG && worstAz < SUN_SIGMA_DEG, "the stated sigma covers the measured error");
+});
+
+test("one named JPL row: Kyiv, June solstice, 12:00 UTC, altitude within 0.1 and azimuth within 0.05 degrees", () => {
+  const kyiv = jpl.locations.find(l => l.name === "Kyiv")!;
+  const truth = jpl.sun.Kyiv["2026-06-21T12:00:00Z"];
+  const sun = sunDirection(new Date("2026-06-21T12:00:00Z"), kyiv.lat, kyiv.lng);
+  assert.ok(Math.abs(sun.altitudeDeg - truth.altitude) <= 0.1);
+  assert.ok(Math.abs(sun.azimuthDeg - truth.azimuth) <= 0.05);
 });

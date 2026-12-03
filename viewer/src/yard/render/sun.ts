@@ -1,21 +1,22 @@
-// Sun for the yard (spec §8.4, M2-05): suncalc's position, converted to an east/north/up direction and
+// Sun for the yard (spec §8.4, M2-05): suncalc 2.x's position, converted to an east/north/up direction and
 // to three.js axes (x east, y up, z = -north), plus the Edmonton clock, the study dates and the
-// parcel-fitted orthographic shadow frustum. suncalc measures azimuth from SOUTH, westward; ours is
-// from NORTH, clockwise (what src/slopepack/sun.py, the NOAA reference, uses): az_north = az_south + 180.
-// Altitude is geometric (no refraction) on both sides. suncalc is small; it loads with the first frame.
+// parcel-fitted orthographic shadow frustum. suncalc 2.x reports degrees, azimuth clockwise from NORTH
+// (what src/slopepack/sun.py, the NOAA reference, uses) and the APPARENT altitude (refraction included);
+// the NOAA side compares on `apparent_altitude`. suncalc is small; it loads with the first frame.
 import * as THREE from "three";
-import SunCalc from "suncalc";
+import { getPosition } from "suncalc";
 
 export const YARD_TIME_ZONE = "America/Edmonton";
 
 /**
- * Stated uncertainty of suncalc's direction against the NOAA reference (src/slopepack/sun.py): measured
- * at 0.21 degrees (altitude, September equinox) over the three study dates; tests/yard/sun.test.ts
- * fails if it grows. Within 0.1 degrees at the solstice. Geometric altitude: refraction lifts the real sun by
- * about 0.16 degrees at 5 degrees and 0.5 at the horizon, so below `LOW_SUN_DEG` the sigma does not hold and
- * the time bar says so instead of showing shadow lengths as certain.
+ * Stated uncertainty of the sun direction, degrees. Upstream validates suncalc 2.x against JPL Horizons at about
+ * 0.08 degrees typical (gates 0.25 altitude, 0.05 azimuth). Here it agrees with the NOAA reference
+ * (src/slopepack/sun.py) to 0.005 degrees in altitude and 0.008 in azimuth while the sun is above the
+ * horizon, so this value is the upstream figure, not a disagreement between the two.
+ * (suncalc 1.9.0, geometric, was up to 0.21 degrees off at the September equinox.)
  */
-export const SUN_SIGMA_DEG = 0.25;
+export const SUN_SIGMA_DEG = 0.1;
+/** Below this apparent altitude the time bar says shadow lengths are less certain (a small error stretches a long shadow). */
 export const LOW_SUN_DEG = 10;
 
 export interface SunDirection {
@@ -28,14 +29,15 @@ export interface SunDirection {
 }
 
 export function sunDirection(when: Date, latitude: number, longitude: number): SunDirection {
-  const { altitude, azimuth } = SunCalc.getPosition(when, latitude, longitude);
-  const az = azimuth + Math.PI; // from south to from north
+  // suncalc 2.x: degrees, azimuth clockwise from north, apparent (refraction-corrected) altitude.
+  const { altitude, azimuth } = getPosition(when, latitude, longitude);
+  const alt = (altitude * Math.PI) / 180, az = (azimuth * Math.PI) / 180;
   return {
-    altitudeDeg: (altitude * 180) / Math.PI,
-    azimuthDeg: ((((az * 180) / Math.PI) % 360) + 360) % 360,
-    east: Math.sin(az) * Math.cos(altitude),
-    north: Math.cos(az) * Math.cos(altitude),
-    up: Math.sin(altitude),
+    altitudeDeg: altitude,
+    azimuthDeg: ((azimuth % 360) + 360) % 360,
+    east: Math.sin(az) * Math.cos(alt),
+    north: Math.cos(az) * Math.cos(alt),
+    up: Math.sin(alt),
   };
 }
 

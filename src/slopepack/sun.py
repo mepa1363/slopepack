@@ -1,7 +1,8 @@
 """Solar position by the NOAA algorithm (Meeus, as the NOAA Solar Calculator spreadsheet).
 
-The reference the Yard Designer sun is checked against (spec §8.4, M2-05). Geometric altitude: no
-atmospheric refraction, the convention suncalc also uses, so the two compare without a correction.
+The reference the Yard Designer sun is checked against (spec §8.4, M2-05).
+`solar_position` gives the geometric altitude (no refraction); `apparent_altitude` adds NOAA's
+refraction formula. suncalc 2.x reports the apparent altitude, so the two are compared on that.
 Azimuth is degrees clockwise from true north. All times are aware datetimes; the caller converts
 local clock time to UTC (never the device time zone: the yard is in America/Edmonton).
 
@@ -76,6 +77,26 @@ def solar_position(when: datetime, lat: float, lon: float) -> tuple[float, float
     return 90.0 - math.degrees(zen), azimuth
 
 
+def refraction_deg(altitude_deg: float) -> float:
+    """Atmospheric refraction in degrees at a geometric altitude (NOAA Solar Calculator formula)."""
+    e = altitude_deg
+    if e > 85.0:
+        return 0.0
+    t = math.tan(math.radians(e))
+    if e > 5.0:
+        arcsec = 58.1 / t - 0.07 / t**3 + 0.000086 / t**5
+    elif e > -0.575:
+        arcsec = 1735.0 + e * (-518.2 + e * (103.4 + e * (-12.79 + e * 0.711)))
+    else:
+        arcsec = -20.772 / t
+    return arcsec / 3600.0
+
+
+def apparent_altitude(altitude_deg: float) -> float:
+    """The altitude a viewer sees: geometric plus refraction."""
+    return altitude_deg + refraction_deg(altitude_deg)
+
+
 def solar_noon_utc(day: date, lon: float) -> datetime:
     """The instant the sun crosses the meridian on `day`, to the second (equation of time)."""
     guess = datetime(day.year, day.month, day.day, 12, 0, tzinfo=UTC) - timedelta(minutes=4.0 * lon)
@@ -112,6 +133,7 @@ def fixture_rows() -> list[dict[str, object]]:
                     "local_hour": local_hour,
                     "utc": utc.isoformat().replace("+00:00", "Z"),
                     "altitude_deg": round(alt, 4),
+                    "apparent_altitude_deg": round(apparent_altitude(alt), 4),
                     "azimuth_deg": round(az, 4),
                 }
             )
@@ -121,7 +143,7 @@ def fixture_rows() -> list[dict[str, object]]:
 def write_fixture(path: Path) -> None:
     lat, lon = CALGARY
     doc = {
-        "source": "slopepack.sun (NOAA algorithm, geometric altitude)",
+        "source": "slopepack.sun (NOAA; altitude_deg geometric, apparent_altitude_deg refracted)",
         "latitude": lat,
         "longitude": lon,
         "rows": fixture_rows(),

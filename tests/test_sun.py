@@ -91,3 +91,12 @@ def test_declination_and_equation_of_time_match_meeus_example_25a() -> None:
     declination, eqtime = _sun_terms(2448908.5)
     assert math.degrees(declination) == pytest.approx(-7.78507, abs=0.001)
     assert eqtime == pytest.approx(13.710, abs=0.01)
+
+
+def test_refraction_follows_the_noaa_formula_with_exact_values() -> None:
+    from slopepack.sun import apparent_altitude, refraction_deg
+
+    assert refraction_deg(90.0) == 0.0
+    assert abs(refraction_deg(45.0) * 3600 - (58.1 - 0.07 + 0.000086)) < 1e-9  # tan 45 = 1
+    assert abs(refraction_deg(0.0) * 3600 - 1735.0) < 1e-9
+    assert abs(apparent_altitude(45.0) - (45.0 + refraction_deg(45.0))) < 1e-12
