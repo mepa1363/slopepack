@@ -88,6 +88,7 @@ export const wordmark = "slopepack";
 // History scrubber (M6-05, UI guide §5.14)
 export const historyLabel = "History";
 export const historyDot = (n: number, who: string, applied: boolean): string => `Change ${n}, ${who}${applied ? "" : ", undone"}`;
-export const historyWho: Record<string, string> = { hand: "by you", chat: "from chat", template: "from a starter idea", migration: "from an older version" };
+export const historyWho = (origin: string): string =>
+  ({ hand: "by you", chat: "from chat", template: "from a starter idea", migration: "from an older version" })[origin] ?? origin;
 export const historyStart = "Start";
 export const historyScrub = "Show the design after this many changes";

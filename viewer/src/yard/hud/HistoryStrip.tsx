@@ -16,7 +16,7 @@ export function HistoryStrip(props: { dots: Dot[]; cursor: number; onPreview?: (
     <div class="yard-history" role="group" aria-label={copy.historyLabel}>
       <ol class="dots">
         <For each={props.dots}>{(d) => (
-          <li class={d.applied ? "applied" : "undone"} title={copy.historyDot(d.index, copy.historyWho[d.origin] ?? d.origin, d.applied)}>
+          <li class={d.applied ? "applied" : "undone"} title={copy.historyDot(d.index, copy.historyWho(d.origin), d.applied)}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d={PATHS[d.icon]} /></svg>
           </li>
         )}</For>
