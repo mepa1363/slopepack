@@ -8,7 +8,7 @@ import "./app.css";
 import * as copy from "../hud/copy.ts";
 import { Sync } from "../engine/sync.ts";
 import { httpTransport } from "../engine/client.ts";
-import { chooseTier } from "../render/tiers.ts";
+import { loadSite, SiteNotReady } from "./site.ts";
 import { App } from "./App.tsx";
 import { createRegistry } from "./registry.ts";
 import { bindTools, createPointerRouter, routeKey } from "./router.ts";
@@ -47,12 +47,26 @@ export async function mountYardApp(root: HTMLElement): Promise<() => Promise<voi
   const hud = document.createElement("div");
   hud.className = "yard-app-hud";
   root.append(stage, hud);
+  const headers = { "X-Studio-Session": sessionStorage.getItem("slopepack-session") ?? "" };
   let viewport: Viewport;
   try {
-    viewport = await createViewport(stage, location.search);
+    const site = await loadSite(
+      projectId,
+      async <T>(path: string) => {
+        const reply = await fetch("/api/v1" + path, { headers });
+        if (!reply.ok) throw new Error(`${path}: ${reply.status}`);
+        return (await reply.json()) as T;
+      },
+      async (path) => {
+        const reply = await fetch("/api/v1" + path, { headers });
+        if (!reply.ok) throw new Error(`${path}: ${reply.status}`);
+        return reply.arrayBuffer();
+      },
+    );
+    viewport = await createViewport(stage, location.search, site);
   } catch (error) {
     console.error("Yard viewport failed", error);
-    note(hud, copy.appLoadFailed);
+    note(hud, error instanceof SiteNotReady ? copy.appSiteNotReady : copy.appLoadFailed);
     return async () => {};
   }
   const registry = createRegistry();
@@ -67,13 +81,8 @@ export async function mountYardApp(root: HTMLElement): Promise<() => Promise<voi
     clock: window,
     key: `yard-design-${projectId}`,
   });
-  const store = createStore(sync, chooseTier({
-    backend: viewport.canvas.dataset.backend === "webgpu" ? "webgpu" : "webgl2",
-    phone: matchMedia("(pointer: coarse)").matches,
-    deviceMemory: (navigator as { deviceMemory?: number }).deviceMemory,
-    microBenchMs: undefined,
-  }));
-  const ctx: AppContext = { store, host: viewport.host };
+  const store = createStore(sync, viewport.tier);
+  const ctx: AppContext = { store, host: viewport.host, ground: viewport.ground };
   const disposers: (() => void)[] = [];
   const stopAll = async (): Promise<void> => {
     for (const dispose of disposers.splice(0)) dispose();
@@ -91,16 +100,21 @@ export async function mountYardApp(root: HTMLElement): Promise<() => Promise<voi
     note(hud, copy.appLoadFailed);
     return stopAll;
   }
-  bindTools(registry, store, viewport.host);
-  const pointer = createPointerRouter(registry, store, viewport.host);
+  bindTools(registry, store, ctx);
+  const pointer = createPointerRouter(registry, store, ctx);
   const onKey = (e: KeyboardEvent): void => {
-    if (routeKey(registry, store, e, e.target as HTMLElement | null, viewport.host)) { e.preventDefault(); viewport.host.invalidate(); }
+    if (routeKey(registry, store, e, e.target as HTMLElement | null, ctx)) { e.preventDefault(); viewport.host.invalidate(); }
   };
   const canvas = viewport.canvas;
-  const onDown = (e: PointerEvent): void => { if (pointer.down(e)) canvas.setPointerCapture(e.pointerId); };
+  const onDown = (e: PointerEvent): void => {
+    if (!pointer.down(e)) return;
+    viewport.host.setCameraEnabled(false); // a tool owns this gesture: the camera stays still
+    canvas.setPointerCapture(e.pointerId);
+  };
+  const release = (): void => { if (pointer.taken === null) viewport.host.setCameraEnabled(true); };
   const onMove = (e: PointerEvent): void => pointer.move(e);
-  const onUp = (e: PointerEvent): void => pointer.up(e);
-  const onCancel = (e: PointerEvent): void => pointer.cancel(e);
+  const onUp = (e: PointerEvent): void => { pointer.up(e); release(); };
+  const onCancel = (e: PointerEvent): void => { pointer.cancel(e); release(); };
   window.addEventListener("keydown", onKey);
   canvas.addEventListener("pointerdown", onDown);
   canvas.addEventListener("pointermove", onMove);
@@ -110,7 +124,6 @@ export async function mountYardApp(root: HTMLElement): Promise<() => Promise<voi
   const deps = { mint, now: () => localDay() };
   const options = createOptions(store, deps);
   // Starters (M6-03): offered while the active option is empty; one batch to apply, one undo to remove.
-  const headers = { "X-Studio-Session": sessionStorage.getItem("slopepack-session") ?? "" };
   const offers = createOfferController(store, (slot) => fetchOffer((url, init) => fetch(url, init), projectId, slot, headers), deps);
   const [offer, setOffer] = createSignal(offers.state());
   const stopOffer = offers.subscribe(() => setOffer(offers.state()));

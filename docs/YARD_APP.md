@@ -30,7 +30,9 @@ interface Surface {
   tools?: Tool[];                                  // pointer tools: down / move / up / cancel
   keys?: Record<string, (ctx: AppContext) => void>; // keys that fire while this verb is active
 }
-interface AppContext { store: Store; host: SceneHost }   // host = { root: Group, invalidate() }
+interface AppContext { store: Store; host: SceneHost; ground: Ground }
+// host   = { root: Group, invalidate(), setCameraEnabled(on) }
+// ground = { terrain, gpuTerrain, origin, camera, pick(e), setSun(isoDate, minutes) }   (see "Ground")
 ```
 
 Rules the registry and tests enforce:
@@ -51,6 +53,28 @@ Rules the registry and tests enforce:
   300 ms autosave come from Sync. A browser-side number is a labelled preview; the engine's value
   replaces it by id (`store.sync.engineValues`).
 
+## Ground
+
+`ctx.ground` is the measured site under the app (APP-03). It exists before any surface mounts: the
+app does not start until the project's site model is built (otherwise it says so).
+
+- `terrain`: the full-resolution `Terrain`. Every height, slope and volume is read from here.
+  `gpuTerrain` is only what is drawn (a capped grid); never read numbers from it.
+- `pick(e)`: ray from the camera through the pointer (`e.clientX/Y`) to the terrain, or `null` off the
+  ground. It returns a `GroundPoint`: `east`/`north` (projected EPSG:2955 metres, the document's
+  coordinates), `x`/`y` (the same point, pack-local) and `h` (metres above the pack origin height).
+  The render-only height exaggeration is divided out, so a pick is in true data units.
+- `camera`: a getter. The rig swaps between perspective (Orbit, Walk) and orthographic (Plan), so read
+  it when you use it; never keep it.
+- `setSun(isoDate, minutes)`: aim the sun for a Calgary-local date and minutes after midnight (one shadow
+  map fitted to the lot); returns the direction, or `null` when the lot is not in EPSG:2955.
+- `host.setCameraEnabled(on)`: the app already turns the camera off while a tool owns a gesture (a tool
+  whose `down` returns true) and on again at `up`/`cancel`. A click-only tool returns false from `down`.
+
+`surfaces/light/` shows all three: a sun time bar on `setSun`, and a `probe` tool that shows the last
+`pick`. The viewport draws the terrain, one directional sun, the Orbit/Plan/Walk rig (camera-controls)
+and the post pipeline (ink outline, GTAO by tier); labels and context-loss recovery are not wired yet.
+
 ## Store
 
 `createStore(sync, tier)` (`store.ts`, no three.js, no Solid). State: `ready`, `doc`, `version`, `active` (the option being edited), `saveStatus` (Sync's: saved, dirty,
@@ -64,10 +88,10 @@ store (`Sync.onChange`), so a layer sees the engine's value replace a preview. M
 Typing in a field → ignored. Then: `1`–`6` verb; `z` undo, `Z` redo; `Escape` cancels the armed
 tool; the active surface's `keys`. Pointer events go to the armed tool of the active verb.
 
-## Not in this skeleton yet
+## Not wired yet
 
-Terrain, cameras, sun, post and labels in the viewport; Playwright journeys for undo/redo and the Light look. They follow in later APP PRs; the contract above
-does not change for them.
+Labels and context-loss recovery in the viewport; Playwright journeys for undo/redo and the Light look.
+The contract above does not change for them.
 
 ## Loading flow
 
