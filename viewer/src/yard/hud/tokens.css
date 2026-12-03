@@ -79,3 +79,8 @@
 .yard-history .dots { display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .yard-history .undone { opacity: 0.4; }
 .yard-history input[type="range"] { width: 100%; min-height: 44px; }
+/* Option ribbons menu (M6-01) */
+.yard-option { position: relative; display: inline-flex; align-items: flex-end; gap: 2px; }
+.yard-options .menu { min-width: 44px; padding: 0; }
+.yard-option-menu { position: absolute; top: 100%; left: 0; z-index: 5; margin: 4px 0 0; padding: 4px; list-style: none; background: var(--card); border: 1px solid var(--unknown); border-radius: 12px; min-width: 160px; }
+.yard-option-menu button { width: 100%; text-align: left; }

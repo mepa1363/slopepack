@@ -24,6 +24,7 @@ export function buildGpuTerrain(t: Terrain, capPerSide: number): GpuTerrain {
   const { nx, ny, cols, rows } = plan;
   const finite = (k: number): boolean => Number.isFinite(t.z[k]!) && t.status[k]! > 0;
 
+  const slopePct = new Float32Array(nx * ny);
   const position = new Float32Array(nx * ny * 3), texel = new Float32Array(nx * ny * 2), color = new Float32Array(nx * ny * 3);
   const flat = new Float32Array(nx * ny * 3); // positions with real heights, for the normals only
   let lo = Infinity, hi = -Infinity;
@@ -42,6 +43,7 @@ export function buildGpuTerrain(t: Terrain, capPerSide: number): GpuTerrain {
         [cr, cg, cb] = [0.5 * cr + 0.5 * g, 0.5 * cg + 0.5 * g, 0.5 * cb + 0.5 * g + 0.08];
       }
       color.set([cr, cg, cb], v * 3);
+      slopePct[v] = Number.isFinite(t.slope[k]!) ? t.slope[k]! : 0;
       if (finite(k)) { lo = Math.min(lo, h); hi = Math.max(hi, h); }
     }
   }
@@ -66,6 +68,7 @@ export function buildGpuTerrain(t: Terrain, capPerSide: number): GpuTerrain {
   geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
   geometry.setAttribute("color", new THREE.BufferAttribute(color, 3));
   geometry.setAttribute("texel", new THREE.BufferAttribute(texel, 2));
+  geometry.setAttribute("slope", new THREE.BufferAttribute(slopePct, 1)); // derived slope in percent (paint splat, M5-03)
   if (!Number.isFinite(lo)) { lo = 0; hi = 0; }
   // The displaced mesh is taller than its flat positions: tell the culler where it really is.
   geometry.boundingBox = new THREE.Box3(

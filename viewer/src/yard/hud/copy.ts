@@ -92,3 +92,13 @@ export const historyWho = (origin: string): string =>
   ({ hand: "by you", chat: "from chat", template: "from a starter idea", migration: "from an older version" })[origin] ?? "from an unknown source";
 export const historyStart = "Start";
 export const historyScrub = "Show the design after this many changes";
+// Option ribbons (M6-01, UI guide §5.2)
+export const optionMenuLabel = (letter: string): string => `Options for ${letter}`;
+export const optionRename = "Rename";
+export const optionDuplicate = "Duplicate";
+export const optionDelete = "Delete";
+export const optionNoFreeSlot = "There are already three options (A, B and C). Delete one first.";
+export const optionDeleted = (letter: string): string => `Option ${letter} deleted.`;
+export const optionUndoDelete = "Undo";
+export const optionCopyName = (name: string): string => Array.from(`${name} copy`).slice(0, 256).join("");
+export const optionNeedsName = "An option needs a name.";
