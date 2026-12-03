@@ -23,7 +23,7 @@
     "camera-controls": "3.1.2",
     "manifold-3d": "3.5.5",
     "solid-js": "2.0.4",
-    "suncalc": "1.9.0",
+    "suncalc": "2.1.4",
     "three": "0.187.0",
     "three-mesh-bvh": "0.10.0"
   },
