@@ -119,3 +119,42 @@ test("the frame time is the wait from the request, so idle time before a request
   clock.tick(16);
   assert.deepEqual(seen, [16, 16]);
 });
+
+test("ambient motion stops requesting frames after 10 s without input", () => {
+  const clock = new FakeClock();
+  const loop = createLoop(() => {}, clock);
+  loop.setAmbient(true);
+  for (let i = 0; i < 625; i++) clock.tick(16);
+  assert.equal(clock.t, 10_000);
+  assert.equal(loop.frames, 625); // the last frame drew at t = 10 000
+  assert.equal(loop.pending, false);
+  clock.tick(100); // t = 10 100
+  assert.equal(clock.pending, 0);
+  assert.equal(loop.frames, 625);
+  assert.equal(loop.ambientMs, 10_000);
+});
+
+test("input() restarts the idle window and ambient time counts only drawn frames", () => {
+  const clock = new FakeClock();
+  const loop = createLoop(() => {}, clock);
+  loop.setAmbient(true);
+  for (let i = 0; i < 625; i++) clock.tick(16);
+  clock.t = 20_000; // ten idle seconds pass with nothing scheduled
+  loop.invalidate(); // a plain redraw request is not input: it draws once and ambient stays asleep
+  clock.tick(16);
+  assert.equal(clock.pending, 0);
+  loop.input();
+  assert.equal(clock.pending, 1);
+  clock.tick(16);
+  assert.equal(clock.pending, 1);
+  assert.equal(loop.ambientMs, 10_000 + 16 + 16);
+});
+
+test("ambient off: a frame never reschedules itself", () => {
+  const clock = new FakeClock();
+  const loop = createLoop(() => {}, clock);
+  loop.invalidate();
+  clock.tick();
+  assert.equal(clock.pending, 0);
+  assert.equal(loop.ambientMs, 0);
+});
