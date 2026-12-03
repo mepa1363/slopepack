@@ -118,3 +118,7 @@ export const optionDeleted = (letter: string): string => `Option ${letter} delet
 export const optionUndoDelete = "Undo";
 export const optionCopyName = (name: string): string => Array.from(`${name} copy`).slice(0, 256).join("");
 export const optionNeedsName = "An option needs a name.";
+
+// Sound toggle (M4-11)
+export const soundOn = "Sound on";
+export const soundOff = "Sound off";
