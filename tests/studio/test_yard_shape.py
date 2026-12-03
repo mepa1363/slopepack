@@ -4,6 +4,7 @@ The lot's ground is a flat plane at 1000.0 m, so the answers can be worked out b
 starts at 1000.0 m, a step is 0.05 m, and a wall on a flat lot is as high as the pad is raised.
 The preview the browser computes must equal the engine's number once the engine has checked.
 """
+# ruff: noqa: E501
 
 import re
 
