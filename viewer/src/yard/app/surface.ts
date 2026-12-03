@@ -2,7 +2,11 @@
 // app: a panel, an optional scene layer, tools and keys. It is registered by a default export in
 // `surfaces/<name>/index.ts`; no shared file lists the surfaces. Types only: no runtime imports.
 import type { Component } from "solid-js";
-import type { Group } from "three/webgpu";
+import type { Camera, Group } from "three/webgpu";
+import type { Pack, Terrain } from "../../pack.ts";
+import type { GpuTerrain } from "../render/terrain.ts";
+import type { SunDirection } from "../render/sun.ts";
+import type { GroundPoint } from "./ground.ts";
 import type { VerbId } from "../hud/keys.ts";
 import type { Store } from "./store.ts";
 
@@ -11,11 +15,29 @@ export interface SceneHost {
   readonly root: Group;
   /** Ask for a frame after changing anything in `root`. */
   invalidate(): void;
+  /** Turn the camera controls off while a tool owns a gesture (the app does this for you), and back on. */
+  setCameraEnabled(on: boolean): void;
+}
+
+/** The measured ground under the app (APP-03). Numbers come from `terrain`; `gpuTerrain` is only what is drawn. */
+export interface Ground {
+  /** The full-resolution terrain: every height, slope and volume is read from here. */
+  readonly terrain: Terrain;
+  readonly gpuTerrain: GpuTerrain;
+  /** Pack origin (EPSG:2955 metres); local = projected - origin. */
+  readonly origin: Pack["origin"];
+  /** The camera in use now: Orbit and Walk are perspective, Plan is orthographic. Read it at use, never keep it. */
+  readonly camera: Camera;
+  /** The ground point under a pointer (ray from the camera through the pointer to the terrain), or null off the ground. */
+  pick(e: { clientX: number; clientY: number }): GroundPoint | null;
+  /** Aim the sun for a local (Calgary) date and minutes after midnight. Null when the lot's coordinates are not EPSG:2955. */
+  setSun(isoDate: string, minutes: number): SunDirection | null;
 }
 
 export interface AppContext {
   readonly store: Store;
   readonly host: SceneHost;
+  readonly ground: Ground;
 }
 
 /** A pointer tool. Return true from `down` to take the gesture. */

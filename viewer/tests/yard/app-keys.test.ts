@@ -38,9 +38,10 @@ async function setup() {
     }],
     keys: { x: () => { log.push("x"); } },
   });
-  const host = { root: null as never, invalidate: () => {} };
-  bindTools(registry, store, host);
-  return { store, registry, log, host };
+  const host = { root: null as never, invalidate: () => {}, setCameraEnabled: () => {} };
+  const ctx = { store, host, ground: null as never };
+  bindTools(registry, store, ctx);
+  return { store, registry, log, ctx };
 }
 
 test("digit keys pick a verb; modified keys and typing fields do not", async () => {
@@ -107,10 +108,10 @@ test("Shift decides redo, not the letter's case; a handled key is skipped; lette
 const ptr = (id: number, extra: Record<string, unknown> = {}) => ({ pointerId: id, isPrimary: true, ...extra }) as unknown as PointerEvent;
 
 test("one pointer is followed from down to up; a second finger and a cancel are handled", async () => {
-  const { store, registry, log, host } = await setup();
+  const { store, registry, log, ctx } = await setup();
   store.setVerb("light");
   store.setTool("t");
-  const router = createPointerRouter(registry, store, host);
+  const router = createPointerRouter(registry, store, ctx);
   assert.equal(router.down(ptr(1)), true);
   assert.equal(router.taken, 1);
   assert.equal(router.down(ptr(2, { isPrimary: false })), false);
