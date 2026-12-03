@@ -235,4 +235,5 @@ export const saveRetrying = "Trying again";
 export const saveOffline = "Offline. Your changes are kept on this computer.";
 export const starterHeading = "Ideas to start from";
 export const starterUse = "Use this idea";
+export const starterFailed = "That idea no longer fits this option. Ask again for fresh ideas.";
 export const starterSkip = "Start from nothing";

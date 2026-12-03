@@ -90,7 +90,7 @@ export function createStore(sync: Sync, tier: Tier): Store {
     redo() { mine(() => sync.redo()); set(fromSync()); },
     refresh() { set(fromSync()); },
     setVerb(verb) { disarm(); set({ verb, tool: null }); },
-    setActive(slot) { set({ active: slot, selection: [] }); },
+    setActive(slot) { disarm(); set({ active: slot, selection: [] }); },
     select(ids) { set({ selection: [...ids] }); },
     setTool(tool) { set({ tool }); },
     disarm,

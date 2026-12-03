@@ -5,6 +5,10 @@ import {
 } from "../hud/options-model.ts";
 import type { Store } from "./store.ts";
 
+/** Today in the user's own calendar (YYYY-MM-DD). Not `toISOString`: after 17:00 in Calgary that is already tomorrow in UTC. */
+export const localDay = (d: Date = new Date()): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 export interface OptionDeps {
   /** A fresh 32-hex id. */
   mint(): string;

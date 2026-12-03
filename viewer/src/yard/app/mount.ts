@@ -12,8 +12,8 @@ import { chooseTier } from "../render/tiers.ts";
 import { App } from "./App.tsx";
 import { createRegistry } from "./registry.ts";
 import { bindTools, createPointerRouter, routeKey } from "./router.ts";
-import { createOptions } from "./options.ts";
-import { applyStarter, fetchOffer, optionIsEmpty, type StarterOffer } from "./starters.ts";
+import { createOptions, localDay } from "./options.ts";
+import { createOfferController, fetchOffer } from "./starters.ts";
 import { createStore } from "./store.ts";
 import { createViewport, type Viewport } from "./viewport.ts";
 import type { AppContext, Surface } from "./surface.ts";
@@ -107,37 +107,21 @@ export async function mountYardApp(root: HTMLElement): Promise<() => Promise<voi
   canvas.addEventListener("pointerup", onUp);
   canvas.addEventListener("pointercancel", onCancel);
   const mint = (): string => crypto.randomUUID().replaceAll("-", "");
-  const deps = { mint, now: () => new Date().toISOString().slice(0, 10) };
+  const deps = { mint, now: () => localDay() };
   const options = createOptions(store, deps);
   // Starters (M6-03): offered while the active option is empty; one batch to apply, one undo to remove.
-  const [offer, setOffer] = createSignal<StarterOffer | null>(null);
-  const skipped = new Set<string>();
-  let offerKey = "";
   const headers = { "X-Studio-Session": sessionStorage.getItem("slopepack-session") ?? "" };
-  const refreshOffer = (): void => {
-    // A new project has no option at all: the engine offers starters for A, which a starter creates.
-    const slot = store.state.active ?? "A";
-    const wanted = !skipped.has(slot) && optionIsEmpty(store.state.doc, slot);
-    // The engine decides from its own copy of the design, so ask only once our edits have reached it.
-    if (wanted && store.state.saveStatus !== "saved") return;
-    const key = `${slot}:${wanted}`;
-    if (key === offerKey) return;
-    offerKey = key;
-    if (!wanted) { setOffer(null); return; }
-    fetchOffer((url, init) => fetch(url, init), projectId, slot, headers)
-      .then((o) => { if (offerKey === key) setOffer(o.offered ? o : null); })
-      .catch((error) => { console.error("starters unavailable", error); setOffer(null); });
-  };
-  const stopOffer = store.subscribe(refreshOffer);
-  refreshOffer();
+  const offers = createOfferController(store, (slot) => fetchOffer((url, init) => fetch(url, init), projectId, slot, headers), deps);
+  const [offer, setOffer] = createSignal(offers.state());
+  const stopOffer = offers.subscribe(() => setOffer(offers.state()));
   const stop = render(() => App({
     registry, ctx, options, title: projectId, fact: "", offer,
-    onUseStarter: (s) => applyStarter(store, s, deps),
-    onSkipStarter: () => { skipped.add(store.state.active ?? "A"); offerKey = ""; setOffer(null); },
+    onUseStarter: (s) => offers.use(s), onSkipStarter: () => offers.skip(),
   }), hud);
   return async () => {
     window.removeEventListener("keydown", onKey);
     stopOffer();
+    offers.dispose();
     stop();
     await stopAll();
   };

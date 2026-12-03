@@ -7,14 +7,14 @@ import { freeSlot, ribbonTabs } from "../hud/options-model.ts";
 import type { Options } from "./options.ts";
 import type { Registry } from "./registry.ts";
 import { StarterCard } from "./StarterCard.tsx";
-import type { Starter, StarterOffer } from "./starters.ts";
+import type { OfferState, Starter } from "./starters.ts";
 import type { AppContext } from "./surface.ts";
 
 const STATUS_WORDS = { saved: copy.saveSaved, dirty: copy.saveDirty, saving: copy.saveSaving, retrying: copy.saveRetrying, offline: copy.saveOffline };
 
 export function App(props: {
   registry: Registry; ctx: AppContext; options: Options; title: string; fact: string;
-  offer: () => StarterOffer | null; onUseStarter: (s: Starter) => void; onSkipStarter: () => void;
+  offer: () => OfferState; onUseStarter: (s: Starter) => void; onSkipStarter: () => void;
 }) {
   const { store } = props.ctx;
   const [state, setState] = createSignal(store.state);
@@ -39,9 +39,10 @@ export function App(props: {
             {(s) => s.Panel({ ctx: props.ctx })}
           </Show>
         </aside>
-        <Show when={props.offer()} keyed>
+        <Show when={props.offer().offer} keyed>
           {(offer) => <StarterCard offer={offer} onUse={props.onUseStarter} onSkip={props.onSkipStarter} />}
         </Show>
+        <Show when={props.offer().failed}><p class="yard-note" role="alert">{copy.starterFailed}</p></Show>
       </div>
     </>
   );
