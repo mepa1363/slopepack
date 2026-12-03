@@ -1,0 +1,135 @@
+# Yard Designer: status
+
+Written 2026-12-03 against `main` at the merge of PR #298. Every row was checked against the merged
+PRs and the code. Where nothing could be measured the row says `unknown`. Specification:
+[YARD_DESIGNER_SPEC.md](YARD_DESIGNER_SPEC.md) (its last section lists what changed from the first
+version). Plan: [YARD_DESIGNER_PLAN.md](YARD_DESIGNER_PLAN.md). Decisions and approvals:
+[ADR 0029](adr/0029-yard-designer-stack-and-budgets.md) and [ADR 0030](adr/0030-design-op-log.md).
+Per-milestone reports are in `docs/verification/yard-m*.md`. They were written before some of their
+PRs merged: where a report and this page disagree on a PR state, this page is right.
+
+## The short version
+
+- **There is no Yard Designer app yet.** `?ui=yard` does not exist on `main`. Studio's 3D view is the
+  old Studio screen with Yard parts mounted in it (renderer, cameras, sun, terrain, banded shading,
+  height exaggeration, deck builder).
+- The rest of the Yard code is a set of **tested models and components that nothing mounts**: the
+  document client and sync, the shape kernel, the HUD, the catalogue, the ghost and handles, paint,
+  grass, the post pipeline with the ink outline, Make it real, the photo overlay, the reality view.
+  Each has exact-answer tests, and many have pixel tests on headless WebGL 2.
+- The server side is more complete than the client: the design op log, starters, chat proposals,
+  Make it real and photos have HTTP routes in `src/slopepack/studio/server.py`.
+- A session called `yard-app-core` is building the app composition root. At the time of writing its
+  branch (`claude/yard-app-core-aef963`) holds no commit that is not in `main`, so none of it is
+  merged. It is expected to mount the shell and the models above, connect them to the server routes,
+  and add the `?ui=yard` switch. Treat that as the plan, not as built, and update this page when it
+  merges.
+- **No phone has been measured.** Every phone budget is `unknown`.
+
+## Built, per milestone
+
+"Wired" means a running Studio page uses it today. "Model" means tested code that no app mounts.
+
+| Milestone | PRs on `main` | What | State |
+| --- | --- | --- | --- |
+| M0 renderer and budgets | #135, #137, #139, #141, #143, #145, #147, #148, #150; also #166, #168, #170 | three r187; gzip budgets; WebGPU adapter with WebGL 2 fallback; on-demand frame loop; quality tiers and adaptive DPR; `?debug=perf`; bake-off page and harness; hatch pixel test; device-loss recovery | **Wired** into Studio's 3D scene. **Gate not passed:** the phone runs are on hold, the backend default is not decided. |
+| M1 document and ops | #158 to #164 | `schema/design_ops.schema.json`; Draft v3 and migration; apply in Python and TypeScript with parity fixtures; `History` and `optionView`; op-log API (ADR 0030); client sync; chat compiles to ops | Server routes **wired**. The TypeScript client (`yard/doc`, `yard/engine`) is a **model**: Studio does not import it. |
+| M2 scene, cameras, HUD parts | #191, #199, #211, #213, #215, #217, #219, #221, #223, #225, #227, #229, #231, #277, #282, #287, #290, #293 (report #232) | material registry; GPU terrain with BVH raycast; copy and formatters; sun and time bar; `slopepack serve --lan`; massing port; Orbit, Plan and Walk cameras; measure maths; TruthChip and labels; HUD shell; post pipeline with 2 px selection outline; section faces; render-only height exaggeration; banded shading; ink outline | **Wired** in Studio: registry upgrade and banded shading, GPU terrain, sun and time bar, cameras (#293), exaggeration, massing. **Models:** TruthChip, labels, HUD shell, measure, post and ink, section faces. |
+| M3 Shape (grading) | #200 to #209, #259, #263, #266 | kernel worker; terrace, batter, cut and fill, wall check, steps, path, berm and swale in Python (authority) and TypeScript (preview); wall and step solids (manifold, lazy worker); overlays; Shape pad logic | **Models.** The document accepts only a `terrace` stamp with `level_m`, so the other stamps cannot be saved yet (follow-up M3-11a, issue #297). **Gate not met.** |
+| M4 Build and Plant | #193, #196, #197, #233, #261, #264, #265, #272, #274, #275, #276, #279 (report #280) | object kinds (engine); 41 species and growth curve; plant placement ops; deck builder; ghost and snapping; handles and Precise; sun hours; years slider; juice and sounds; catalogue drawer; asset pipeline | **Models.** Studio's deck uses the new deck builder (`studio/objects3d.ts`). **Gate not met:** nothing can be clicked end to end. |
+| M5 Paint and Draw | #189, #190, #192, #253, #260, #267, #273, #289 | paint raster op; freehand `createInk` and correction report; drawn patio and lawn become ops; wind with idle pause; splat and triplanar; near-field grass; bake-off `?grass=yard` | `createInk` is **wired** into Studio's drawing. The rest are **models** and test pages. |
+| M6 Options, starters, chat | #252, #254, #257, #262, #269 (report #270) | option ribbons; Compare table with wall totals; three starter layouts; chat with a pending diff; history scrubber | Server routes **wired** (`/starters`, chat `propose`). The HUD parts are **models**. |
+| M7 Make it real, photo | #255, #268, #271 | unfreeze of the image modules; passes, prompt, fal FLUX depth adapter, watermark, budget gate; EXIF intrinsics and pose solve | Server routes **wired** (`/make-real`, `/photos`). Browser pass capture and both panels are not built. |
+| M8 Reality | #281, #286, #298 | fitted LiDAR scan layer (4-parameter fit); splat reality view on Spark 2.4.0 as its own page | Scan layer **wired** into Studio and the packaged viewer. The reality page is a separate build; nothing links to it. |
+| M9 Realistic tier | #284, #291, #296 | realistic material specs and KTX2 sets; HDRI sky, TRAA and SSR on paving; model build keeps texture records | Studio has a "Realistic look" toggle that swaps the **sky and environment only**. The textures are **placeholders** (below). |
+
+## `unknown`, and why
+
+| What | Why it is `unknown` |
+| --- | --- |
+| Every phone budget (first render, fps, p95 latency, memory, stamp-to-chip) | No phone has been run. The phone bake-off is on hold (ADR 0029, 2026-12-03 table). |
+| Backend default (`auto` or WebGL 2) | The rule is "on any test phone". On an Apple M1 laptop with a real GPU, WebGPU was not worse than the WebGL 2 backend at any load tried ([yard-bakeoff.md](verification/yard-bakeoff.md)); the phones decide. |
+| WebGPU on a real adapter in Studio | The only WebGPU runs are the bake-off page on one laptop. Every Yard pixel test runs on headless WebGL 2 (software GL): headless Chromium here has no usable WebGPU. A real device loss was never reproduced. |
+| Tier numbers (shadow map, grass caps, terrain cells) | Provisional until phones are measured. The start-up micro-benchmark is not wired, so `high` never appears. |
+| Gate 2: fitted-scan residuals on the owner's lot (M8-01) | There is no scan of the owner's lot in the repository. Synthetic recovery passes (1 mm, 0.01°). That is consistency on exact data, not field accuracy. |
+| Splat alignment accuracy, reality-view frame time and memory (M8-02) | No real splat or survey, nothing measured on hardware. |
+| Live fal call: price, payload and quality (M7) | Never called. The endpoint id, payload fields, 50,000 microdollar price and 500,000 microdollar budget come from the plan. |
+| Photo-matching error on the owner's photos (ADR 0026 gate, 10 px) | No owner photos. Only synthetic cameras were tested. |
+| Real-map look, seams, GPU memory and frame time of the realistic tier | The textures are flat-colour placeholders. |
+| Fonts | Approved 2026-12-03 but not downloaded. `tokens.css` falls back to Georgia and `system-ui`. |
+| Asset downloads for M4 and M9 | Approved 2026-12-03 but not done. No prop or plant is downloaded. All 50 entries in `assets/manifest.json` are generated placeholders. |
+| KTX2 from real sources | The KTX-Software `ktx` and `toktx` tools are **not yet approved** by the owner. |
+
+## Still to build
+
+From the milestone reports. Items may have moved since; check the open issues.
+
+1. **The app.** The composition root, the `?ui=yard` switch, and mounting the HUD (`yard-app-core`); wiring the document client and sync, kernel, post and ink, labels and measure, paint and grass, catalogue, ghost and handles, options, Compare, chat, history and the photo and Make it real panels into it. M4-12 in the M4 record names the mounting step.
+2. **Stamps in the document and engine** (M3-11a, issue #297): `edges`, `batter_ratio`, walls, steps, path, berm and the concept brush saved in Draft v3 and fed to `checks.json`; then the Shape interaction (M3-11b).
+3. **Make it real:** browser pass capture (`render/passes.ts`) and the panel. **Photo overlay:** the view and point pairing.
+4. **TypeScript builders** for fence, pergola, fire pit and the other M4 kinds; the ez-tree bake; confirm or remove for existing trees.
+5. **Terrain:** the HRDEM context skirt (M2-01b); moving the packaged viewer and golden renderer to the Yard renderer (D9, M2-09b).
+6. **Assets:** the `yard-assets/` GET route in `studio/server.py`; real downloads once the owner approves the tools; a Basis transcoder budget line if KTX2 ships.
+7. **Engine values:** wall face area and steps in `checks.json`; a sun map, slope classes and back door for starters.
+8. **Known limits:** op-log compaction; one paint raster per draft, not per option; wind and idle events not wired to the loop.
+
+## Run it
+
+Everything below was checked against `main`. The viewer must be built before Studio or a pack can use it.
+
+```bash
+npm ci --prefix viewer && npm run build --prefix viewer
+```
+
+Studio (the contractor Studio with the Yard parts in its 3D view). Opens `127.0.0.1:8765`; see [STUDIO_SETUP.md](STUDIO_SETUP.md):
+
+```bash
+uv run slopepack studio
+```
+
+URL switches on the Studio page:
+
+| Switch | Effect |
+| --- | --- |
+| `?renderer=webgl` | Forces the WebGL 2 backend. Any other value, or none, is `auto`: WebGPU if the browser has an adapter, else WebGL 2. `?renderer=webgpu` is therefore the same as `auto` in Studio. |
+| `?debug=perf` | Shows `tier · dpr · backend`. A development build also loads stats-gl and the Inspector. See [PERFORMANCE_RUNBOOK.md](PERFORMANCE_RUNBOOK.md). |
+| `?ui=yard` | **Not built.** Planned with `yard-app-core`. |
+
+The packaged viewer on a phone, read-only, over the local network (prints a link with a token; the pack must be built first):
+
+```bash
+uv run slopepack serve --lan --lot lots/<lot>
+```
+
+The bake-off page. Build it, then run it on a laptop, or serve it to a phone (WebGPU on a phone needs https or `adb reverse`; the full procedure and results table are in [yard-bakeoff.md](verification/yard-bakeoff.md)):
+
+```bash
+npm run build:bakeoff --prefix viewer
+uv run python scripts/measure_perf.py --page bakeoff --renderer webgpu --headed --out work/bakeoff/laptop-webgpu.json
+uv run python scripts/measure_perf.py --page bakeoff --renderer webgl --headed --out work/bakeoff/laptop-webgl.json
+```
+
+Add `--grass yard` for the real grass. The reality page builds with `npm run build:reality --prefix viewer`; the other test pages with `build:yardtest`, `build:hatchtest` and `build:losstest`.
+
+Assets and generated code:
+
+```bash
+uv run python scripts/assets/placeholders.py     # regenerate the placeholder textures and manifest
+node viewer/scripts/assets/build.mjs --help      # models to GLB; needs gltf-transform and toktx (not yet approved)
+npm run gen:ops --prefix viewer                  # TypeScript from schema/design_ops.schema.json (--check in CI)
+npm run gen:thumbs --prefix viewer               # catalogue thumbnails (--check in CI)
+```
+
+Tests. CI runs these in this order (`.github/workflows/ci.yml`). The strict variable makes a skipped test fail and aborts if WhiteboxTools or the vertical grids are missing; the full run takes 45 minutes or more.
+
+```bash
+cd viewer && npm ci && npm run typecheck && npm test && npm run build
+uv run ruff check . && uv run ruff format --check .
+SLOPEPACK_STRICT_TESTS=1 uv run pytest -rs
+```
+
+Bundle sizes against the budgets (initial set 308,000 B gzip, lazy chunks 200,000 B, manifold WASM 230,000 B):
+
+```bash
+uv run pytest tests/viewer/test_bundle_budget.py -s
+```
