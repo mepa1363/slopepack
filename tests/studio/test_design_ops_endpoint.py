@@ -184,3 +184,25 @@ def test_the_stored_state_records_the_log_commit_point(library) -> None:
         post(client, pid, [create_a(1)], 0)
     state = json.loads((studio_dir(Projects(root).get(pid)) / "state.json").read_text())
     assert state["oplog_count"] == 1 and state["revision"] == 1 and state["draft"]["version"] == 3
+
+
+def test_an_issued_chat_batch_posts_over_http_and_an_unissued_one_does_not(library) -> None:
+    from slopepack import design_ops
+    from slopepack.studio import oplog
+
+    root, pid = library
+    lot = Projects(root).get(pid)
+    chat = {"op": "batch", "op_id": oid(9), "origin": "chat", "at": "2026-12-02", "ops": [
+        {"op": "update", "op_id": oid(10), "origin": "chat", "at": "2026-12-02", "id": oid(0x52),
+         "values": {"level_m": {"v": 1095.0, "src": "text", "text": "1095"}}}]}  # fmt: skip
+    with studio(root) as client:
+        post(client, pid, [create_a(1)], 0)
+        post(client, pid, [add_stamp(2)], 1)
+        refused = post(client, pid, [chat], 2)
+        assert refused.status_code == 422 and refused.json()["code"] == "origin"
+        draft = client.get(f"/api/v1/projects/{pid}/design").json()["draft"]
+        oplog.issue(lot, design_ops.validate(chat), draft)
+        accepted = post(client, pid, [json.loads(json.dumps(chat))], 2)
+        assert accepted.status_code == 200 and accepted.json()["revision"] == 3
+        log = client.get(f"/api/v1/projects/{pid}/design").json()["log"]
+        assert [op["origin"] for op in log] == ["hand", "hand", "chat"]
