@@ -33,7 +33,7 @@ The spatial-AI and renderer work is research. Keep it, keep it building in CI, b
 
 - `docs/SPATIAL_AI_ROADMAP.md`, `docs/rd-v3/`, `docs/spatial-canvas-rd/`, `research/`, `audit/`
 - CLI commands `scene`, `identity` and `scan-workspace` (marked experimental in `--help`)
-- Image providers, Blender and path-trace renderers, the private-deck replay adapter
+- Image providers (unfrozen in M7, ADR 0029), Blender and path-trace renderers, the private-deck replay adapter
 
 The [Homeowner track](#homeowner-track-owner-decision-2026-11-30) lifts the freeze for named items only.
 

@@ -150,7 +150,7 @@ words) stays in `editops.py`/`grounding.py`, and the M1-07 compile step is where
 | --- | --- | --- |
 | `image_providers`, `fal_images` | M7 | Make it real |
 | `render_controls` (passes) | M7 | Depth/ID conditioning |
-| `image_experiments` | M7 | Deviation, not in the original schedule: both adapters and `render_controls` consumers import it (`Budget`, `Consent`, `ImageRequest`), so Studio cannot import the adapters while it is frozen. Copying the tested budget and consent code was rejected. Unfrozen in M7-01 (issue 241). |
+| `image_experiments` | M7 | Deviation, not in the original schedule: both adapters import it (`Budget`, `Consent`, `ImageRequest`) and it imports `render_controls`, so Studio cannot import the adapters while it is frozen. Copying the tested budget and consent code was rejected. Unfrozen in M7-01 (issue 241). |
 | `object_identity` | Stays frozen | Not needed: the yard IDs follow ADR 0015 |
 | `scan-workspace` | Stays frozen | Free scale is still disallowed |
 
