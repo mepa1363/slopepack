@@ -341,3 +341,17 @@ def test_scene_renders_through_the_adapter_on_each_backend(studio, request):
         assert backend == "webgl2"
     else:
         assert backend in {"webgpu", "webgl2"}
+
+
+def test_height_exaggeration_defaults_to_true_scale_and_is_tagged_when_on(studio):
+    page, _server, _tmp = studio
+    canvas = page.locator("canvas.three-map[data-frames]")
+    expect(canvas).to_have_attribute("data-exaggeration", "1")
+    expect(page.locator(".heights-tag")).to_be_hidden()
+    frames = int(canvas.get_attribute("data-frames"))
+    page.get_by_label("Make slopes easier to see").select_option("1.5")
+    expect(canvas).to_have_attribute("data-exaggeration", "1.5")
+    expect(page.locator(".heights-tag")).to_have_text("heights × 1.5")
+    expect(canvas).not_to_have_attribute("data-frames", str(frames))  # the new scale was drawn
+    page.get_by_label("Make slopes easier to see").select_option("1")
+    expect(page.locator(".heights-tag")).to_be_hidden()

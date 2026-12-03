@@ -5,6 +5,8 @@
 import * as THREE from "three";
 import { float, hash, instanceIndex, positionLocal, sin, cos, time, vec3 } from "three/tsl";
 import { MeshLambertNodeMaterial } from "three/webgpu";
+import { createGrass } from "../render/grass";
+import { placeBlades } from "../render/grass-place";
 
 export const TERRAIN_CELLS = 512;
 export const TERRAIN_SIZE = 100; // metres
@@ -98,4 +100,19 @@ export function buildSun(): THREE.DirectionalLight {
   cam.far = 160;
   sun.shadow.bias = -0.0005;
   return sun;
+}
+
+/**
+ * The real Yard Designer grass (M5-04) in place of the synthetic patch: blades placed on the CPU by
+ * `placeBlades` around a point in front of the house (scene z = +8, clear of its footprint), over the same synthetic ground. The whole disk is
+ * lawn, the worst case for load (the blade count is the full tier cap). The wind clock is `windUniforms.time`.
+ */
+export function buildYardGrass(cap: number, radiusM: number): { mesh: THREE.Object3D; placed: number } {
+  const set = placeBlades({
+    lawnAt: () => true, centreE: 0, centreN: -8, radiusM, cap, originE: 0, originN: 0,
+    groundAt: (east, north) => groundHeight(east, -north), // scene z is minus north
+  });
+  const grass = createGrass(cap);
+  grass.set(set);
+  return { mesh: grass.mesh, placed: set.count };
 }
