@@ -70,3 +70,17 @@ def test_each_verb_has_at_most_one_surface() -> None:
         verbs += re.findall(r"\bverb:\s*\"(\w+)\"", index.read_text())
     assert len(verbs) == len(set(verbs)), verbs
     assert "light" in verbs  # the example surface
+
+
+def test_app_files_load_the_picking_and_camera_libraries_only_dynamically() -> None:
+    """raycast.ts holds three-mesh-bvh and rig.ts camera-controls: a static import from the app
+    would pull them into the chunk Studio's first frame shares (APP-03 measured +15 kB gzip)."""
+    offenders = []
+    for path in sorted(APP.rglob("*.ts")) + sorted(APP.rglob("*.tsx")):
+        text = path.read_text()
+        for match in re.finditer(
+            r"^import\s[^;]*?from\s+[\"']([^\"']*(?:raycast|rig)\.ts)[\"']", text, re.M
+        ):
+            if "import type" not in match.group(0):
+                offenders.append(f"{path.name}: {match.group(1)}")
+    assert offenders == []
