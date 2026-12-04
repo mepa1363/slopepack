@@ -2,6 +2,7 @@
 .yard-app { position: fixed; inset: 0; overflow: hidden; background: var(--sky, #e7ebe3); }
 .yard-app .yard-app-viewport { position: absolute; inset: 0; overflow: hidden; }
 .yard-app .yard-viewport-canvas { display: block; width: 100%; height: 100%; }
+.yard-app .webgl-failure { top: 64px; }
 .yard-app .yard-app-hud { position: absolute; inset: 0; display: flex; flex-direction: column; pointer-events: none; }
 .yard-app .yard-header, .yard-app .yard-rail, .yard-app .yard-panel, .yard-app .yard-note { pointer-events: auto; }
 .yard-app .yard-app-stage { display: flex; gap: 12px; padding: 12px 24px; align-items: flex-start; }
