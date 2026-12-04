@@ -45,6 +45,8 @@ export function createMakeRealClient(opts: { call: Call; passes: PassSource; opt
         const status = await call("GET", "make-real");
         if (!status.available) return { ok: false, reason: String(status.reason ?? copy.makeRealFailed) };
         if (!(status.pictures_left > 0)) return { ok: false, reason: copy.makeRealNoPictures };
+        const option = typeof opts.option === "function" ? opts.option() : opts.option;
+        if (option === "") return { ok: false, reason: copy.makeRealNoObjectsInView };
         let passes: PreparePasses;
         try {
           passes = await opts.passes.capture();
@@ -52,7 +54,7 @@ export function createMakeRealClient(opts: { call: Call; passes: PassSource; opt
           return { ok: false, reason: error instanceof PassRefusal ? error.message : copy.makeRealNoPasses };
         }
         const prepared = await call("POST", "make-real/prepare", {
-          expected_revision: await revision(), option: typeof opts.option === "function" ? opts.option() : opts.option, sample, ...passes,
+          expected_revision: await revision(), option, sample, ...passes,
         });
         return {
           ok: true,

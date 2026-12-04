@@ -52,3 +52,5 @@ Three tasks: M7-01 #255 (merged), M7-02 #268 (merged), M7-03 #271 (open). Nothin
 - Spec §11 now names the role `illustrative`; the HUD pill text ("AI impression, not to scale") differs from the pixel watermark text ("AI impression — not to scale"); owner to pick one.
 
 M8 is not started.
+
+**SURF-makereal notes.** The data pass keeps each source material's `positionNode`, so the terrain (heights only in `positionNode`) is drawn at its true height (`test_displaced_ground_is_drawn_at_its_displaced_height`). The capture is always 4:3 at the view's vertical field of view, so on a portrait phone the picture frames differently from the screen. Handles, lines and points are hidden in the clay and data passes.

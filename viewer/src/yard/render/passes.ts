@@ -82,10 +82,23 @@ export async function capturePasses(opts: { renderer: WebGPURenderer; root: Obje
     if ((o as Mesh).isMesh && !o.userData.handleFor) meshes.push(o as Mesh);
     else if (o.visible && o !== scene && !(o as { isGroup?: boolean }).isGroup && !(o as { isLight?: boolean }).isLight && !o.children.length) hidden.push(o);
   });
-  const dataMaterials = new Map<number, Material>();
-  const dataMaterial = (code: number): Material => {
-    let m = dataMaterials.get(code);
-    if (!m) { m = new MeshBasicNodeMaterial(); (m as MeshBasicNodeMaterial).colorNode = vec4(positionView.z.negate(), float(code), 0, 1); m.toneMapped = false; dataMaterials.set(code, m); }
+  // One data material per (code, source material): it keeps the source's vertex placement (`positionNode`,
+  // which is where the terrain's heights live), side and alpha test, so depth is of the drawn surface.
+  const dataMaterials = new Map<Material, Map<number, Material>>();
+  const dataMaterial = (code: number, source: Material): Material => {
+    const byCode = dataMaterials.get(source) ?? new Map<number, Material>();
+    dataMaterials.set(source, byCode);
+    let m = byCode.get(code);
+    if (!m) {
+      const node = new MeshBasicNodeMaterial();
+      node.colorNode = vec4(positionView.z.negate(), float(code), 0, 1);
+      node.toneMapped = false;
+      node.side = source.side;
+      node.alphaTest = source.alphaTest;
+      node.positionNode = (source as MeshBasicNodeMaterial).positionNode ?? null;
+      m = node;
+      byCode.set(code, m);
+    }
     return m;
   };
   const clayMaterial = new MeshStandardNodeMaterial({ color: new Color(0xd9d4ca), roughness: 1, metalness: 0 });
@@ -96,7 +109,7 @@ export async function capturePasses(opts: { renderer: WebGPURenderer; root: Obje
     renderer.setRenderTarget(picture);
     renderer.render(scene, view);
 
-    for (const o of hidden) if (!(o as Mesh).isMesh) o.visible = false;
+    for (const o of hidden) o.visible = false;
     scene.overrideMaterial = clayMaterial;
     renderer.setRenderTarget(clay);
     renderer.render(scene, view);
@@ -104,10 +117,13 @@ export async function capturePasses(opts: { renderer: WebGPURenderer; root: Obje
     scene.overrideMaterial = null;
     scene.background = null;
     renderer.setClearColor(0x000000, 0);
-    for (const s of swapped) { const id = objectIdOf(s.mesh); s.mesh.material = dataMaterial(id === null ? 0 : (codeOf.get(id) ?? 0)); }
+    for (const s of swapped) { const id = objectIdOf(s.mesh); s.mesh.material = dataMaterial(id === null ? 0 : (codeOf.get(id) ?? 0), s.material as Material); }
     renderer.setRenderTarget(data);
     renderer.render(scene, view);
-  } catch {
+  } catch (error) {
+    console.warn("pass capture: drawing failed", error);
+    picture.dispose(); clay.dispose(); data.dispose(); clayMaterial.dispose();
+    for (const byCode of dataMaterials.values()) for (const m of byCode.values()) m.dispose();
     throw new PassRefusal(copy.makeRealNoPasses); // a device without float targets or the node materials
   } finally {
     for (const s of swapped) { s.mesh.material = s.material; s.mesh.visible = s.visible; }
@@ -134,9 +150,10 @@ export async function capturePasses(opts: { renderer: WebGPURenderer; root: Obje
     };
   } catch (error) {
     if (error instanceof PassRefusal) throw error;
+    console.warn("pass capture: readback failed", error);
     throw new PassRefusal(copy.makeRealNoPasses);
   } finally {
     picture.dispose(); clay.dispose(); data.dispose(); clayMaterial.dispose();
-    for (const m of dataMaterials.values()) m.dispose();
+    for (const byCode of dataMaterials.values()) for (const m of byCode.values()) m.dispose();
   }
 }

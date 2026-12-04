@@ -129,3 +129,10 @@ test("the option is read when the question is asked", async () => {
   await client.ask(0);
   assert.equal((e.bodies["make-real/prepare"]![0] as { option: string }).option, "B");
 });
+
+test("an empty option is refused before anything is captured or prepared", async () => {
+  const e = fakeEngine(ok);
+  const r = await createMakeRealClient({ call: e.call, passes, option: () => "" }).ask(0);
+  assert.deepEqual(r, { ok: false, reason: copy.makeRealNoObjectsInView });
+  assert.deepEqual(e.log, ["GET make-real"]);
+});

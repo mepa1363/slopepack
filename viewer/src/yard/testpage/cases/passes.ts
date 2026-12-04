@@ -3,6 +3,8 @@
 // size and a centre pixel of the two PNGs.
 import * as THREE from "three";
 import type { CaseContext, CaseResult } from "../main";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import { positionLocal, vec3 } from "three/tsl";
 import { capturePasses } from "../../render/passes";
 
 const b64 = (text: string): Uint8Array => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
@@ -31,6 +33,11 @@ export async function run({ adapter }: CaseContext): Promise<CaseResult> {
   };
   const deck = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ color: 0x808080 }));
   const fence = new THREE.Mesh(new THREE.PlaneGeometry(20, 3.5).translate(0, 4.25, -3), new THREE.MeshBasicMaterial({ color: 0xaa5522 }));
+  // A ground plane whose heights exist only in `positionNode` (like the terrain): flat geometry at y = -3, lifted 1 m.
+  const lifted = new MeshBasicNodeMaterial({ color: 0x66aa66 });
+  lifted.positionNode = positionLocal.add(vec3(0, 1, 0));
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40, 1, 1).rotateX(-Math.PI / 2).translate(0, -3, 0), lifted);
+  scene.add(ground);
   root.add(tagged("deck:1", "deck", deck), tagged("fence:2", "fence", fence));
   scene.add(root);
   const camera = new THREE.PerspectiveCamera(50, 4 / 3, 0.1, 100);
@@ -42,6 +49,6 @@ export async function run({ adapter }: CaseContext): Promise<CaseResult> {
   const at = (x: number, y: number): { id: number; depth: number } => ({ id: ids[y * 1024 + x]!, depth: depth[y * 1024 + x]! });
   return {
     centre: at(512, 384), top: at(512, 10), corner: at(2, 765), length: [depth.length, ids.length],
-    rgb: await decode(passes.rgb_png), clay: await decode(passes.clay_png), objects: passes.objects, camera: passes.camera,
+    rgb: await decode(passes.rgb_png), clay: await decode(passes.clay_png), objects: passes.objects, ground: at(512, 700), camera: passes.camera,
   };
 }
