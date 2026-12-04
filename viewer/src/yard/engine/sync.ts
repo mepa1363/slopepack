@@ -71,6 +71,8 @@ export class Sync {
   private timer: unknown = null;
   private timerIsBackoff = false;
   private flushing: Promise<void> | null = null;
+  /** Id list the in-flight post will leave behind if it lands. Null when no post is waiting. */
+  private inflightIds: string[] | null = null;
   private again = false;
   private attempts = 0;
   private rebases = 0;
@@ -124,7 +126,12 @@ export class Sync {
 
   private changed(): void {
     this.persist();
-    this.mark(this.hasChanges() ? "dirty" : "saved");
+    // confirmed is still the last answer while a post is in flight, so a redo that
+    // restores that list has not reached the server. Leave the status at saving, but
+    // still tell listeners: a history scrub calls redo directly and would otherwise
+    // keep drawing the undone document until the post returns.
+    if (this.flushing === null || this.hasChanges()) this.mark(this.hasChanges() ? "dirty" : "saved");
+    else this.onChange?.();
     if (this.timerIsBackoff) return; // a back-off in progress is not shortened by an edit
     this.cancelTimer();
     this.timer = this.o.clock.setTimeout(() => { this.timer = null; void this.run(); }, this.o.debounceMs);
@@ -157,13 +164,15 @@ export class Sync {
       const chunk = this.desired().slice(common, common + MAX_POST_OPS);
       const body: PostBody = { expected_revision: this.revision, ops: chunk };
       if (common < this.confirmed.length) body.base_cursor = common;
+      const landed = ids.slice(0, common + chunk.length);
+      this.inflightIds = landed;
       this.mark("saving");
       try {
         const done = await this.o.transport.post(body);
-        const landed = ids.slice(0, common + chunk.length);
         if (done.cursor !== landed.length) throw new ApiError(409, "stale_revision"); // the logs have drifted
         this.revision = done.revision;
         this.confirmed = landed;
+        this.inflightIds = null;
         this.engineValues = { ...this.engineValues, ...done.engine_values };
         this.onChange?.();
         this.attempts = 0;
@@ -173,7 +182,10 @@ export class Sync {
         this.mark(this.hasChanges() ? "dirty" : "saved");
         if (this.hasChanges()) this.again = true; // the next chunk
       } catch (err) {
+        this.inflightIds = null;
         await this.failed(err);
+      } finally {
+        this.inflightIds = null;
       }
     } while (this.again);
   }
@@ -258,8 +270,25 @@ export class Sync {
     }
   }
 
+  /**
+   * The in-flight post will shorten the log, and a redo has restored the last known ids.
+   * Queue the full log under that shorter id list so a reload replays the tail.
+   */
+  private parkedRedo(): string[] | null {
+    const inflight = this.inflightIds;
+    if (!inflight || !same(this.desired().map(opId), this.confirmed)) return null;
+    if (inflight.length >= this.confirmed.length) return null;
+    if (!inflight.every((op, i) => op === this.confirmed[i])) return null;
+    return inflight;
+  }
+
   private persist(): void {
     try {
+      const parked = this.parkedRedo();
+      if (parked) {
+        this.o.storage.setItem(this.o.key, JSON.stringify({ revision: this.revision, confirmed: parked, ops: this.desired() }));
+        return;
+      }
       if (!this.hasChanges()) this.o.storage.removeItem(this.o.key);
       else this.o.storage.setItem(this.o.key, JSON.stringify({ revision: this.revision, confirmed: this.confirmed, ops: this.desired() }));
     } catch { /* storage can be blocked or full; syncing still works without it */ }

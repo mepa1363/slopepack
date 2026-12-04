@@ -81,6 +81,7 @@ and the post pipeline (ink outline, GTAO by tier); labels and context-loss recov
 
 `createStore(sync, tier)` (`store.ts`, no three.js, no Solid). State: `ready`, `doc`, `version`, `active` (the option being edited), `saveStatus` (Sync's: saved, dirty,
 saving, retrying, offline), `verb`, `selection` (pruned to live ids after every change, undo included), `tool`, `look`, `tier`.
+`saved` means the server log matches the cursor. It is not set while a post is in flight, so a redo during an in-flight undo stays `saving` and a reload still has the redone ops.
 Sync changes that nobody asked for (a rebase after a 409, a refused op, engine values) also update the
 store (`Sync.onChange`), so a layer sees the engine's value replace a preview. Methods: `load`, `dispatch` (throws `design not loaded` before load), `undo`, `redo`, `refresh`,
 `setVerb` and `setActive` (cancel and clear the tool; `setActive` also clears the selection), `disarm`, `select`, `setTool`, `setLook`, `subscribe`.
@@ -92,8 +93,8 @@ tool; the active surface's `keys`. Pointer events go to the armed tool of the ac
 
 ## Not wired yet
 
-Labels and context-loss recovery in the viewport; Playwright journeys for undo/redo and the Light look.
-The contract above does not change for them.
+Labels and context-loss recovery in the viewport. The contract above does not change for them.
+The undo/redo journey is `tests/studio/test_yard_app.py`.
 
 ## Loading flow
 

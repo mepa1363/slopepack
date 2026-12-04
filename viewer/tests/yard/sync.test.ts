@@ -57,6 +57,8 @@ class FakeServer implements Transport {
   foreign: any = null;
   failGet: Error | null = null;
   onGet: (() => void) | null = null;
+  /** When set, the next post records its body, then waits on this once. */
+  gate: Promise<void> | null = null;
   get doc(): Doc {
     return this.log.reduce((doc, op) => applyOp(doc, op), BASE);
   }
@@ -70,6 +72,9 @@ class FakeServer implements Transport {
   }
   async post(body: { expected_revision: number; base_cursor?: number; ops: any[] }) {
     this.posts.push(structuredClone(body));
+    const gate = this.gate;
+    this.gate = null;
+    if (gate) await gate;
     if (this.failNext) { const err = this.failNext; this.failNext = null; throw err; }
     if (this.foreign) { this.log.push(this.foreign); this.revision += 1; this.foreign = null; }
     if (body.expected_revision !== this.revision) throw new ApiError(409, "stale_revision", this.revision);
@@ -134,6 +139,56 @@ test("the debounce posts once for a burst of ops", async () => {
   await sync.whenIdle();
   assert.equal(server.posts.length, 1);
   assert.equal(server.posts[0].ops.length, 2);
+});
+
+test("undo then redo before a post stays saved and posts nothing", async () => {
+  const { sync, server, clock } = await setup();
+  sync.dispatch(stamp(1));
+  sync.dispatch(stamp(2));
+  sync.flush();
+  await sync.whenIdle();
+  const posts = server.posts.length;
+  sync.undo();
+  sync.redo();
+  assert.equal(sync.status, "saved");
+  clock.advance(300);
+  await sync.whenIdle();
+  assert.equal(server.posts.length, posts);
+});
+
+test("a redo during an in-flight undo is not saved, and a reload still has both ops", async () => {
+  const server = new FakeServer(), storage = new FakeStorage();
+  const first = await setup(server, storage);
+  first.sync.dispatch(stamp(1));
+  first.sync.dispatch(stamp(2));
+  first.sync.flush();
+  await first.sync.whenIdle();
+  assert.deepEqual(ids(server.log), [id(1), id(2)]);
+
+  server.gate = new Promise<void>(() => {});
+  first.sync.undo();
+  first.sync.flush();
+  assert.equal(server.posts.at(-1).base_cursor, 1);
+  assert.deepEqual(ids(server.log), [id(1), id(2)]);
+
+  let notes = 0;
+  first.sync.onChange = () => { notes += 1; };
+  first.sync.redo();
+  assert.equal(first.sync.status, "saving");
+  assert.equal(notes, 1);
+  const stored = JSON.parse(storage.getItem("p1") ?? "null");
+  assert.ok(stored);
+  assert.ok(JSON.stringify(stored.ops).includes(id(2)));
+  assert.equal(stored.confirmed.includes(id(2)), false);
+
+  server.log = server.log.slice(0, 1);
+  server.revision += 1;
+  const second = await setup(server, storage);
+  second.clock.advance(300);
+  await second.sync.whenIdle();
+  assert.deepEqual(ids(server.log), [id(1), id(2)]);
+  assert.equal(second.sync.status, "saved");
+  assert.equal(canonicalJson(second.sync.history.doc), canonicalJson(server.doc));
 });
 
 test("undo is a base_cursor post and redo is a re-post", async () => {
