@@ -4,9 +4,9 @@ Forced WebGL 2 (`?renderer=webgl`); strict mode (`CI`) fails a missing build ins
 skipping. The engine is the real Studio over a synthetic flat parcel. Nothing here can reach
 an image service: the key variable is removed, and every request goes to the Studio's origin.
 
-What this does not show, and why: the price dialog needs picture passes drawn from the
-viewport's camera (ADR 0029 D17, not built), so in the app Make it real says so and sends
-nothing. The dialog and the budget gate are covered by
+Make it real draws its passes from the viewport's camera (ADR 0029 M7 D17): with nothing built in
+view it says so and sends nothing; with a deck in view the engine receives 1024 x 768 depth and
+object passes and answers with the price. The budget gate is also covered by
 `viewer/tests/yard/light-make-real.test.ts` with a fake engine. The design drawn over a photo
 needs matched points on the 3D ground, which the app does not offer yet.
 """
@@ -109,7 +109,7 @@ def test_make_it_real_sends_nothing_when_it_cannot_make_a_picture(studio, monkey
     page.get_by_role("button", name="Make it real…").click()
     expect(page.locator("[data-refusal]")).to_contain_text("no pictures left")
     assert [u for u in requests if "make-real/prepare" in u or "make-real/run" in u] == []
-    # Pictures left, but the viewport cannot draw the passes yet: said plainly, still nothing sent.
+    # Pictures left, but nothing is built in view: said plainly, still nothing sent.
     page.unroute("**/make-real")
     page.route(
         "**/make-real",
@@ -118,7 +118,7 @@ def test_make_it_real_sends_nothing_when_it_cannot_make_a_picture(studio, monkey
         ),
     )
     page.get_by_role("button", name="Make it real…").click()
-    expect(page.locator("[data-refusal]")).to_contain_text("depth and object passes")
+    expect(page.locator("[data-refusal]")).to_contain_text("No deck, pergola")
     assert [u for u in requests if "make-real/prepare" in u or "make-real/run" in u] == []
     assert all(u.startswith(server.origin) for u in requests)
 
@@ -135,4 +135,48 @@ def test_a_photo_is_read_and_the_pose_stays_unknown_without_matched_points(studi
     expect(page.locator("[data-focal]")).to_contain_text("does not say what lens")
     expect(page.locator(".light-photo path")).to_have_count(0)
     expect(page.get_by_text("Illustrative")).to_have_count(0)
+    assert errors == []
+
+
+def test_make_it_real_sends_the_passes_of_a_placed_deck_and_shows_the_price(studio):  # noqa: F811
+    page, server, _tmp = studio
+    errors: list[str] = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(f"{server.origin}/?ui=yard&renderer=webgl")
+    expect(page.locator(".yard-verb")).to_have_count(6, timeout=30_000)
+    canvas = page.locator("canvas.yard-viewport-canvas")
+    expect(canvas).to_have_attribute("data-backend", "webgl2", timeout=30_000)
+    page.get_by_role("button", name="Start from nothing").click()
+    page.keyboard.press("2")
+    page.get_by_role("button", name="Deck", exact=False).first.click()
+    box = canvas.bounding_box()
+    assert box is not None
+    x0, y0 = box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.5
+    page.mouse.move(x0, y0)
+    page.mouse.down()
+    page.mouse.move(x0 + 40, y0 + 30, steps=4)
+    page.mouse.up()
+    page.get_by_role("button", name="Place deck").click()
+    expect(page.get_by_role("button", name="Deck, option A")).to_be_visible()
+    page.keyboard.press("5")
+    page.route(
+        "**/make-real",
+        lambda route: route.fulfill(
+            json={"available": True, "pictures_left": 9, "price_microusd": 50000, "reason": None}
+        ),
+    )
+    bodies: list[dict] = []
+    page.on(
+        "request",
+        lambda r: bodies.append(r.post_data_json) if r.url.endswith("make-real/prepare") else None,
+    )
+    page.get_by_role("button", name="Make it real…").click()
+    expect(page.locator("[data-price]")).to_contain_text("$0.05", timeout=60_000)
+    assert len(bodies) == 1
+    body = bodies[0]
+    assert len(base64.b64decode(body["depth_f32"])) == 1024 * 768 * 4
+    assert len(base64.b64decode(body["ids_u32"])) == 1024 * 768 * 4
+    assert [o["kind"] for o in body["objects"]] == ["deck"]
+    assert body["objects"][0]["code"] == 1
+    assert body["option"] == "A"
     assert errors == []

@@ -1,6 +1,9 @@
 // M7-02: the Make it real panel as a pure state machine (UI doc 5.16). The Solid panel only draws it.
 // An AI picture is an impression, never a plan: it carries the watermark and the `illustrative` role.
 
+/** The pass capture refused with a reason fit to show; nothing was sent. */
+export class PassRefusal extends Error {}
+
 export interface PriceInfo {
   requestSha256: string;
   priceMicrousd: number;

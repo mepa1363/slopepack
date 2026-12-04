@@ -6,6 +6,7 @@ import { createTimeBar } from "../../../hud/timebar.ts";
 import type { AppContext } from "../../surface.ts";
 import { controllerFor } from "./controllers.ts";
 import { activeProjectId, createApi } from "./env.ts";
+import { browserPasses } from "./make-real-client.ts";
 import { MakeItReal } from "./MakeItReal.tsx";
 import { PhotoPanel } from "./PhotoPanel.tsx";
 
@@ -40,7 +41,7 @@ export function Panel(props: { ctx: AppContext }) {
         <p role="status">{note()}</p>
       </Show>
       <div ref={toggle} />
-      <Show when={api} keyed>{(a) => (<><MakeItReal api={a} option="A" /><PhotoPanel api={a} /></>)}</Show>
+      <Show when={api} keyed>{(a) => (<><MakeItReal api={a} passes={browserPasses(props.ctx)} option={() => props.ctx.store.state.active ?? ""} /><PhotoPanel api={a} /></>)}</Show>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { initial, priceText, reduce, type MakeItRealEvent } from "../../../hud/m
 import type { LightApi } from "./env.ts";
 import { createMakeRealClient, unavailablePasses, type PassSource } from "./make-real-client.ts";
 
-export function MakeItReal(props: { api: LightApi; passes?: PassSource; option: string }) {
+export function MakeItReal(props: { api: LightApi; passes?: PassSource; option: string | (() => string) }) {
   const [state, setState] = createSignal(initial);
   const [refusal, setRefusal] = createSignal("");
   const [agreed, setAgreed] = createSignal(false);
