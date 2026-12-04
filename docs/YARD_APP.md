@@ -58,6 +58,7 @@ Rules the registry and tests enforce:
 `ctx.ground` is the measured site under the app (APP-03). It exists before any surface mounts: the
 app does not start until the project's site model is built (otherwise it says so).
 
+- `renderer`: the app's renderer (lazy asset loading such as KTX2, offscreen passes). Never draw with it from a surface.
 - `terrain`: the full-resolution `Terrain`. Every height, slope and volume is read from here.
   `gpuTerrain` is only what is drawn (a capped grid); never read numbers from it.
 - `pick(e)`: ray from the camera through the pointer (`e.clientX/Y`) to the terrain, or `null` off the

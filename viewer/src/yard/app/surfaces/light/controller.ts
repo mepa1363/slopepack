@@ -10,7 +10,7 @@ import type { Look } from "../../../render/post-plan.ts";
 import { createLook, type LookMaterials, type LookSky } from "../../../render/look.ts";
 import type { SceneHost } from "../../surface.ts";
 import type { Store } from "../../store.ts";
-import type { LightRenderer } from "./env.ts";
+import type { WebGPURenderer } from "three/webgpu";
 
 export interface SunReading {
   altitudeDeg: number;
@@ -39,7 +39,7 @@ export interface LightDeps {
   /** The scene the look applies to; found above `host.root` when not given. */
   scene?: THREE.Scene;
   /** The renderer, when the app offers one: KTX2 loading for the realistic look needs it. */
-  renderer?: LightRenderer;
+  renderer?: WebGPURenderer;
   phone?: boolean;
   loadMaterials?: () => Promise<LookMaterials>;
   loadSky?: () => Promise<LookSky>;

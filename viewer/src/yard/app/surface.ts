@@ -2,7 +2,7 @@
 // app: a panel, an optional scene layer, tools and keys. It is registered by a default export in
 // `surfaces/<name>/index.ts`; no shared file lists the surfaces. Types only: no runtime imports.
 import type { Component } from "solid-js";
-import type { Camera, Group } from "three/webgpu";
+import type { Camera, Group, WebGPURenderer } from "three/webgpu";
 import type { Pack, Terrain } from "../../pack.ts";
 import type { GpuTerrain } from "../render/terrain.ts";
 import type { SunDirection } from "../render/sun.ts";
@@ -28,6 +28,8 @@ export interface Ground {
   readonly origin: Pack["origin"];
   /** The vertical accuracy (1 sigma, m) of the DEM, the worst of its status classes; null when the pack does not say. */
   readonly sigmaV: number | null;
+  /** The app's renderer (WebGPU or the WebGL 2 fallback). Surfaces use it for lazy asset loading (KTX2) and offscreen passes only. */
+  readonly renderer: WebGPURenderer;
   /** The camera in use now: Orbit and Walk are perspective, Plan is orthographic. Read it at use, never keep it. */
   readonly camera: Camera;
   /** The ground point under a pointer (ray from the camera through the pointer to the terrain), or null off the ground. */

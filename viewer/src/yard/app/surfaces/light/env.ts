@@ -1,6 +1,7 @@
 // What Light needs from the app that the surface contract does not carry yet. The API is built here from
 // the same session the app's Sync uses; the renderer and ground come from `ctx.ground` when the app
 // publishes it, and are absent otherwise (Light then says so instead of faking them).
+import type { WebGPURenderer } from "three/webgpu";
 import type { AppContext } from "../../surface.ts";
 
 /** Calls under `/api/v1/projects/<id>`; `path` has no leading slash. */
@@ -31,8 +32,6 @@ export function activeProjectId(): string | null {
   }
 }
 
-/** The renderer, if the app ever publishes one on `ctx.ground`; it does not today, and the look then says so. */
-export interface LightRenderer { [key: string]: unknown }
-export function rendererOf(ctx: AppContext): LightRenderer | undefined {
-  return (ctx.ground as { renderer?: LightRenderer }).renderer;
+export function rendererOf(ctx: AppContext): WebGPURenderer {
+  return ctx.ground.renderer;
 }

@@ -157,6 +157,7 @@ export async function createViewport(container: HTMLElement, search: string, sit
 
   const ground: Ground = {
     terrain, gpuTerrain, origin: pack.origin, sigmaV: groundSigma(pack),
+    renderer: adapter.renderer,
     get camera() { return camera; },
     pick, setSun,
   };
