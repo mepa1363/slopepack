@@ -204,14 +204,13 @@ class DraftV2(_DraftV2Body):
 
 
 class Stamp(Request):
-    """A grading primitive (spec 5.1). The terrace is the only kind so far: its params are
-    `level_m`, `edges` (one letter per outline edge, `w` wall or `b` batter) and `batter_ratio`,
-    each stored `{value, source}`."""
+    """A grading primitive (spec 5.1). A terrace is a polygon. A path, berm or steps stamp is a
+    line. Each param is stored `{value, source}`."""
 
     id: Identifier
-    kind: Literal["terrace"]
+    kind: Literal["terrace", "path", "berm", "steps"]
     option: Slot
-    geometry_projected: Polygon
+    geometry_projected: Annotated[Polygon | LineString, Field(discriminator="type")]
     params: dict[str, dict]
     status: Literal["designed"] = "designed"
     provenance: design_objects.ObjectProvenance
@@ -221,7 +220,12 @@ class Stamp(Request):
         geometry = self.geometry_projected.model_dump(mode="json")
         if problems := design_stamps.params_problems(self.kind, self.params, geometry):
             raise ValueError("; ".join(problems))
-        _coordinates_are_projected(self.geometry_projected.coordinates)
+        rings = (
+            [self.geometry_projected.coordinates]
+            if isinstance(self.geometry_projected, LineString)
+            else self.geometry_projected.coordinates
+        )
+        _coordinates_are_projected(rings)
         return self
 
 
@@ -427,7 +431,7 @@ def imported_options(lot: LotPaths) -> tuple[Draft, dict[str, str]]:
             part.studio_id or uuid5(NAMESPACE_URL, f"slopepack:{project_id}:stamp:{part.fid}").hex
         )
         ids[part.id] = ident
-        (stamps if part.kind == "terrace" else brushes).append(
+        (brushes if part.kind == design_stamps.BRUSH else stamps).append(
             {
                 "id": ident,
                 "kind": part.kind,

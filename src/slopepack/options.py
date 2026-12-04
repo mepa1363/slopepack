@@ -8,8 +8,9 @@ provenance as JSON text). A file with no ``objects`` layer is a version 1 file a
 no objects. A design of only objects has no ``terraces`` layer. The file must be in EPSG:2955
 (never reprojected here) and free of Z values. Every problem is collected and reported together
 as ``OptionsError``.
-From M3-11a a ``stamps`` layer holds the Shape stamps (terrace pads, Polygon, and concept-brush
-strokes, LineString; option, kind, params and provenance as JSON text). A design uses drawn
+From M3-11a a ``stamps`` layer holds the Shape stamps (a terrace is a Polygon; a path, berm,
+steps stamp or concept-brush stroke is a LineString; option, kind, params and provenance as JSON
+text). A design uses drawn
 terraces and walls or Shape stamps in one option, never both: the same soil would count twice.
 Layer and column names match case-insensitively (QGIS users type them by hand).
 """

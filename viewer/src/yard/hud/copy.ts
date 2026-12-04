@@ -423,3 +423,15 @@ export const pickPlantFirst = "Pick a plant first.";
 export const notInCatalogue = (id: string): string => `\`${id}\` is not in the species catalogue.`;
 export const hedgeTooShort = "Drag a longer line for a hedge.";
 export const tapInsideBed = "Tap inside a planting bed.";
+
+// Shape line tools (path, steps, mound or swale)
+export const shapeToolPath = "Path";
+export const shapeToolSteps = "Steps";
+export const shapePathHint = "Draw the centre of the path.";
+export const shapeStepsHint = "Draw the steps from the low end to the high end.";
+export const shapeBermHint = "Draw the centre of a mound. A height below zero is a swale.";
+export const shapePathWidthLabel = "Path width";
+export const shapeStepsWidthLabel = "Step width";
+export const shapeBermHeightLabel = "Height";
+export const shapeBermWidthLabel = "Width";
+export const shapeRegrade = "Flatten across the path";

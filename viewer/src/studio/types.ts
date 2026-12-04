@@ -29,8 +29,8 @@ export interface DraftObject {
   provenance: { source: string; method: string; acquired: string; status: "designed"; sigma_v_m: number | null };
 }
 type Provenance = DraftObject["provenance"];
-/** A grading primitive (spec 5.1). The terrace has `level_m`, `edges` (one letter per outline edge, w wall or b batter) and `batter_ratio`. */
-export interface Stamp {
+/** A terrace pad: `level_m`, `edges` (one letter per outline edge, w wall or b batter) and `batter_ratio`. */
+export interface TerraceStamp {
   id: string;
   kind: "terrace";
   option: Slot;
@@ -39,6 +39,17 @@ export interface Stamp {
   status: "designed";
   provenance: Provenance;
 }
+/** A path, berm or steps stamp: a centreline. A swale is a berm with a negative `height_m`. */
+export interface LineStamp {
+  id: string;
+  kind: "path" | "berm" | "steps";
+  option: Slot;
+  geometry_projected: { type: "LineString"; coordinates: Point[] };
+  params: Record<string, ObjectParam>;
+  status: "designed";
+  provenance: Provenance;
+}
+export type Stamp = TerraceStamp | LineStamp;
 /** One concept-brush stroke: raise or lower, radius and strength. It feeds no check. */
 export interface Brush {
   id: string;

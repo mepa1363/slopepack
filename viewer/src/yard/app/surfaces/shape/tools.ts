@@ -1,16 +1,21 @@
-// The two pointer tools: the level terrace (a pad) and the rough sketch (a concept brush stroke).
-// Both build one op and dispatch it; the numbers come from the kernel preview and then the engine.
+// Pointer tools: the level terrace, a path, steps, a mound or swale, and the rough sketch.
+// Each builds one op and dispatches it; the numbers come from the kernel preview and then the engine.
 import * as copy from "../../../hud/copy.ts";
 import { heightAt } from "../../../interact/measure.ts";
 import { createInk } from "../../../interact/freehand.ts";
 import { createPadDraw, type PadDraw } from "../../../interact/pad-draw.ts";
-import { brushOp, mintId, padLevel, padOp, ringProblem, today, type Pt } from "../../../interact/shape.ts";
+import {
+  bermOp, brushOp, mintId, padLevel, padOp, pathOp, ringProblem, stepsOp, today, type BermValues, type PathValues, type Pt, type StepsValues,
+} from "../../../interact/shape.ts";
 import { heightAtProjected } from "../../ground-data.ts";
 import type { AppContext, Tool } from "../../surface.ts";
 import { sessionOf } from "./session.ts";
 
 export const PAD_TOOL = "shape-pad";
 export const BRUSH_TOOL = "shape-brush";
+export const PATH_TOOL = "shape-path";
+export const BERM_TOOL = "shape-berm";
+export const STEPS_TOOL = "shape-steps";
 
 const pointOf = (ctx: AppContext, e: { clientX: number; clientY: number }): Pt | null => {
   const p = ctx.ground.pick(e);
@@ -51,6 +56,7 @@ export const padTool: Tool = {
     const session = sessionOf(ctx.store);
     if (!at) { session.message = copy.shapeNoGround; session.notify(); return false; }
     session.message = null;
+    session.pendingClosed = true;
     padDraw.down(screenOf(e), at);
     return true;
   },
@@ -117,3 +123,98 @@ export const brushTool: Tool = {
   },
   cancel(ctx) { ink?.cancel(); ink = null; sessionOf(ctx.store).notify(); },
 };
+
+let stroke: ReturnType<typeof createInk<PointerEvent>> | null = null;
+
+function strokeTool(id: string, opFor: (points: Pt[], ctx: AppContext, stampId: string) => unknown): Tool {
+  return {
+    id,
+    down(e, ctx) {
+      const session = sessionOf(ctx.store);
+      session.message = null;
+      session.pendingClosed = false;
+      stroke = createInk<PointerEvent>((ev) => pointOf(ctx, ev));
+      const started = stroke.down(e);
+      session.pending = stroke.points.length ? [...stroke.points] as Pt[] : null;
+      session.requestPreview();
+      return started;
+    },
+    move(e, ctx) {
+      stroke?.move(e);
+      const session = sessionOf(ctx.store);
+      if (!stroke) return;
+      session.pending = stroke.points.length ? [...stroke.points] as Pt[] : null;
+      session.pendingClosed = false;
+      session.requestPreview();
+    },
+    up(e, ctx) {
+      const done = stroke?.up(e);
+      stroke = null;
+      const session = sessionOf(ctx.store);
+      session.pending = null;
+      session.pendingClosed = true;
+      if (!done) { session.requestPreview(); return; }
+      try {
+        const active = ctx.store.state.active;
+        if (active === null) throw new Error(copy.shapeNoOption);
+        const id = mintId();
+        ctx.store.dispatch(opFor(done.points as Pt[], ctx, id));
+        ctx.store.select([id]);
+        session.message = null;
+      } catch (error) {
+        if (!(error instanceof Error)) throw error;
+        session.message = error.message;
+      }
+      session.requestPreview();
+      session.notify();
+    },
+    cancel(ctx) {
+      stroke?.cancel();
+      stroke = null;
+      const session = sessionOf(ctx.store);
+      session.pending = null;
+      session.pendingClosed = true;
+      session.requestPreview();
+      session.notify();
+    },
+  };
+}
+
+const pathValues = (ctx: AppContext): PathValues => {
+  const { width, regrade, touched } = sessionOf(ctx.store).path;
+  return { width_m: width, regrade, touched };
+};
+const bermValues = (ctx: AppContext): BermValues => {
+  const { height, width, touched } = sessionOf(ctx.store).berm;
+  return { height_m: height, width_m: width, touched };
+};
+const stepValues = (ctx: AppContext): StepsValues => {
+  const { width, touched } = sessionOf(ctx.store).steps;
+  return { width_m: width, touched };
+};
+
+export const pathTool: Tool = strokeTool(PATH_TOOL, (points, ctx, id) => {
+  const active = ctx.store.state.active;
+  if (active === null) throw new Error(copy.shapeNoOption);
+  return pathOp(points, pathValues(ctx), id, { option: active, at: today(), opId: mintId() });
+});
+
+export const bermTool: Tool = strokeTool(BERM_TOOL, (points, ctx, id) => {
+  const active = ctx.store.state.active;
+  if (active === null) throw new Error(copy.shapeNoOption);
+  return bermOp(points, bermValues(ctx), id, { option: active, at: today(), opId: mintId() });
+});
+
+export const stepsTool: Tool = strokeTool(STEPS_TOOL, (points, ctx, id) => {
+  const active = ctx.store.state.active;
+  if (active === null) throw new Error(copy.shapeNoOption);
+  return stepsOp(points, stepValues(ctx), id, { option: active, at: today(), opId: mintId() });
+});
+
+export function cancelDraw(ctx: AppContext): void {
+  padTool.cancel?.(ctx);
+  brushTool.cancel?.(ctx);
+  pathTool.cancel?.(ctx);
+  bermTool.cancel?.(ctx);
+  stepsTool.cancel?.(ctx);
+}

@@ -196,7 +196,7 @@ def overlay_lines(
             outlines = _outline_lines(shape(item["geometry_projected"]))
             result += lines(item["id"], "object", outlines, ground)
     for stamp in draft.get("stamps", []):
-        if stamp["option"] == option:
+        if stamp["option"] == option and stamp.get("kind") == "terrace":
             level = float(stamp["params"]["level_m"]["value"])
             outlines = _outline_lines(shape(stamp["geometry_projected"]))
             result += lines(stamp["id"], "stamp", outlines, lambda _x, _y, z=level: z)

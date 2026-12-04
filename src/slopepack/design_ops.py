@@ -165,7 +165,8 @@ def _geometry_fits(target: str, kind: str, geometry: dict) -> bool:
     if target == "plant":
         return geometry["type"] == "Point"
     if target == "stamp":
-        return geometry["type"] == "Polygon"
+        line = kind in _stamps.LINE_KINDS
+        return geometry["type"] == ("LineString" if line else "Polygon")
     if target == "brush":
         return geometry["type"] == "LineString"
     return geometry["type"] == ("LineString" if kind == _objects.FENCE else "Polygon")
@@ -201,22 +202,34 @@ def _problems(problems: list[str]) -> None:
 
 
 def _add_stamp(doc: dict, op: dict) -> None:
-    values, geometry = op["values"], op["geometry_projected"]
-    for name in values:
-        if name not in _stamps.PARAMS[_stamps.TERRACE]:
-            raise _refuse("not_a_param", f"`{name}` is not a terrace param.")
-    if "level_m" not in values:
-        raise _refuse("invalid", "A terrace stamp needs `level_m`.")
-    for name, value in values.items():
-        _check_param(_stamps.TERRACE, name, value["v"])
-    _problems(_stamps.outline_problems(geometry))
-    params = _stamps.default_terrace_params(_stamps.edge_count(geometry["coordinates"][0]))
-    params.update({name: _param(value) for name, value in values.items()})
-    _problems(_stamps.terrace_problems(params, geometry))
+    kind, values, geometry = op["kind"], op["values"], op["geometry_projected"]
+    if kind == _stamps.TERRACE:
+        for name in values:
+            if name not in _stamps.PARAMS[_stamps.TERRACE]:
+                raise _refuse("not_a_param", f"`{name}` is not a terrace param.")
+        if "level_m" not in values:
+            raise _refuse("invalid", "A terrace stamp needs `level_m`.")
+        for name, value in values.items():
+            _check_param(_stamps.TERRACE, name, value["v"])
+        _problems(_stamps.outline_problems(geometry))
+        params = _stamps.default_terrace_params(_stamps.edge_count(geometry["coordinates"][0]))
+        params.update({name: _param(value) for name, value in values.items()})
+        _problems(_stamps.terrace_problems(params, geometry))
+    else:
+        table = _stamps.PARAMS[kind]
+        for name in values:
+            if name not in table:
+                raise _refuse("not_a_param", f"`{name}` is not a {kind} param.")
+        for name in table:
+            if name not in values:
+                raise _refuse("invalid", f"{kind} param `{name}` is missing.")
+            _check_param(kind, name, values[name]["v"])
+        _problems(_stamps.line_problems(geometry))
+        params = {name: _param(values[name]) for name in table}
     doc["stamps"].append(
         {
             "id": op["id"],
-            "kind": _stamps.TERRACE,
+            "kind": kind,
             "option": op["option"],
             "geometry_projected": geometry,
             "params": params,
@@ -273,7 +286,7 @@ def _add(doc: dict, op: dict) -> None:
     _require_option(doc, op["option"])
     if ident in doc["tombstones"] or ident in _live_ids(doc):
         raise _refuse("id_reused", "That id is already used or was removed.")
-    if target == "stamp" and kind != _stamps.TERRACE:
+    if target == "stamp" and kind not in (_stamps.TERRACE, *_stamps.LINE_KINDS):
         raise _refuse("not_supported", f"A {kind} stamp is not supported yet.")
     if target == "brush" and kind != _stamps.BRUSH:
         raise _refuse("not_supported", f"`{kind}` is not a brush kind.")
@@ -346,7 +359,12 @@ def _update(doc: dict, op: dict) -> None:
             raise _refuse("invalid", "A bed and its plants stay in one option.")
         item["option"] = op["option"]
     if "geometry_projected" in op:
-        kind = {"stamps": "terrace", "plants": "plant"}.get(name, item.get("kind", ""))
+        if name == "stamps":
+            kind = item["kind"]
+        elif name == "plants":
+            kind = "plant"
+        else:
+            kind = item.get("kind", "")
         target = {"stamps": "stamp", "plants": "plant", "objects": "object", "brushes": "brush"}[
             name
         ]
@@ -402,8 +420,11 @@ def _update(doc: dict, op: dict) -> None:
             "source": "default" if values[key]["src"] == "default" and key == base else "user-set",
         }
     if name == "stamps":
-        strict = "geometry_projected" in op or "edges" in values  # an old long outline stays
-        _problems(_stamps.terrace_problems(item["params"], item["geometry_projected"], strict))
+        if item["kind"] == _stamps.TERRACE:
+            strict = "geometry_projected" in op or "edges" in values  # an old long outline stays
+            _problems(_stamps.terrace_problems(item["params"], item["geometry_projected"], strict))
+        else:
+            _problems(_stamps.line_problems(item["geometry_projected"]))
     elif name == "brushes":
         _check_brush_caps(doc)
     if "note" in op:  # the method text of a changed item is the op's note, as on creation

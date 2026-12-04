@@ -92,16 +92,22 @@ class BermSpec:
     role: Role = "designed"
 
 
+def _shifted_line(geometry: Any, origin: Point) -> list[Point]:
+    ox, oy = origin
+    return [(x - ox, y - oy) for x, y in geometry.coords]
+
+
 def specs_from_stamps(
     stamps: Sequence[Any], option: str, origin: Point = (0.0, 0.0)
-) -> list[TerraceSpec | BermSpec]:
-    """The specs of one option's stored stamps, in document order (terrace pads first, then the
-    concept-brush strokes, which apply last). Each item has `id`, `kind`, `option`, `geometry`
-    (a shapely geometry) and `params` ({name: {value, source}}): `options.StampItem`. Coordinates
-    are shifted by `origin`. The stored `edges` and `batter_ratio` are used as they are; nothing
-    is defaulted here (defaults are written into the stamp when the op is applied)."""
+) -> list[TerraceSpec | PathSpec | BermSpec]:
+    """The specs of one option's stored stamps, in document order (terrace pads, paths and berms,
+    then the concept-brush strokes, which apply last). Each item has `id`, `kind`, `option`,
+    `geometry` (a shapely geometry) and `params` ({name: {value, source}}): `options.StampItem`.
+    Coordinates are shifted by `origin`. Stored params are used as they are; nothing is defaulted
+    here (defaults are written into the stamp when the op is applied). Steps are not a raster
+    stamp, so they are left out."""
     ox, oy = origin
-    out: list[TerraceSpec | BermSpec] = []
+    out: list[TerraceSpec | PathSpec | BermSpec] = []
     for item in stamps:
         if item.option != option:
             continue
@@ -112,12 +118,27 @@ def specs_from_stamps(
                 TerraceSpec(item.id, ring, float(p["level_m"]), "designed", p["edges"],
                             float(p["batter_ratio"]))
             )  # fmt: skip
-        else:
-            sign = 1.0 if p["mode"] == "raise" else -1.0
-            line = [(x - ox, y - oy) for x, y in item.geometry.coords]
+        elif item.kind == "path":
             out.append(
-                BermSpec(item.id, line, sign * float(p["strength_m"]), 2 * float(p["radius_m"]),
-                         "concept")
+                PathSpec(
+                    item.id, _shifted_line(item.geometry, origin), float(p["width_m"]),
+                    float(p["max_cross_slope_pct"]),
+                    None if "max_long_slope_pct" not in p else float(p["max_long_slope_pct"]),
+                    bool(p["regrade"]), "designed",
+                )
+            )
+        elif item.kind == "berm":
+            out.append(
+                BermSpec(
+                    item.id, _shifted_line(item.geometry, origin), float(p["height_m"]),
+                    float(p["width_m"]), "designed",
+                )
+            )
+        elif item.kind == "concept_brush":
+            sign = 1.0 if p["mode"] == "raise" else -1.0
+            out.append(
+                BermSpec(item.id, _shifted_line(item.geometry, origin),
+                         sign * float(p["strength_m"]), 2 * float(p["radius_m"]), "concept")
             )  # fmt: skip
     return out
 

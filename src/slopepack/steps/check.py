@@ -43,6 +43,7 @@ from slopepack.design import (
 )
 from slopepack.grading import (
     ROLE_CONCEPT,
+    PathSpec,
     TerraceSpec,
     cut_fill_design,
     grid_of,
@@ -563,14 +564,23 @@ def _stamp_option(
     checks: list[StampCheck] = []
     for spec in specs:
         if not isinstance(spec, TerraceSpec):
-            checks.append(
-                StampCheck(
-                    id=spec.id,
-                    kind="concept_brush",
-                    role="concept",
-                    reason="concept: excluded from checks",
-                )  # fmt: skip
-            )
+            if spec.role == "concept":
+                checks.append(
+                    StampCheck(
+                        id=spec.id,
+                        kind="concept_brush",
+                        role="concept",
+                        reason="concept: excluded from checks",
+                    )  # fmt: skip
+                )
+            else:
+                checks.append(
+                    StampCheck(
+                        id=spec.id,
+                        kind="path" if isinstance(spec, PathSpec) else "berm",
+                        role="designed",
+                    )
+                )
             continue
         terrace = by_id[spec.id]
         walls += [

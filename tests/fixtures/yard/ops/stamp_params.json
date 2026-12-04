@@ -4,6 +4,21 @@
   "edges": "text",
   "batter_ratio": "number"
  },
+ "path": {
+  "width_m": "number",
+  "max_cross_slope_pct": "number",
+  "regrade": "bool"
+ },
+ "berm": {
+  "height_m": "number",
+  "width_m": "number"
+ },
+ "steps": {
+  "max_riser_m": "number",
+  "tread_m": "number",
+  "width_m": "number",
+  "landing_every_n": "number"
+ },
  "concept_brush": {
   "mode": "text",
   "radius_m": "number",

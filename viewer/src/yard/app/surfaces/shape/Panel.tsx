@@ -8,10 +8,10 @@ import { height2 } from "../../../hud/format.ts";
 import { shapeNumbers } from "../../../hud/shape-chips.ts";
 import { checksApi, activeProjectId } from "../../../engine/checks.ts";
 import { edgeNames, edgesOp, LevelDrag, levelStepOp, mintId, today } from "../../../interact/shape.ts";
-import type { Stamp } from "../../../../studio/types.ts";
+import type { TerraceStamp } from "../../../../studio/types.ts";
 import type { AppContext } from "../../surface.ts";
-import { BRUSH_RADII, BRUSH_STRENGTHS, currentEngine, sessionOf } from "./session.ts";
-import { BRUSH_TOOL, finishPad, PAD_TOOL, padTool } from "./tools.ts";
+import { BERM_HEIGHTS, BERM_WIDTHS, BRUSH_RADII, BRUSH_STRENGTHS, PATH_WIDTHS, STEP_WIDTHS, currentEngine, sessionOf } from "./session.ts";
+import { BERM_TOOL, BRUSH_TOOL, PATH_TOOL, STEPS_TOOL, cancelDraw, finishPad, PAD_TOOL } from "./tools.ts";
 import "./shape.css";
 
 const LEVEL_PX_M = 0.01; // one pixel of the drag strip is a centimetre
@@ -26,14 +26,18 @@ export function Panel(props: { ctx: AppContext }) {
   const live = () => { tick(); return session; };
   const tool = (): string | null => { tick(); return store.state.tool; };
   const active = (): string | null => { tick(); return store.state.active; };
-  const pads = createMemo((): Stamp[] => { tick(); const a = store.state.active; return store.state.doc.stamps.filter((s) => s.option === a); });
+  const terraces = createMemo((): TerraceStamp[] => {
+    tick();
+    const a = store.state.active;
+    return store.state.doc.stamps.filter((s): s is TerraceStamp => s.kind === "terrace" && s.option === a);
+  });
   // read from the store at the moment of use: two quick clicks must not act on a stale pad
-  const padsNow = (): Stamp[] => store.state.doc.stamps.filter((s) => s.option === store.state.active);
-  const selected = (): Stamp | null => { tick(); const id = store.state.selection[0]; const all = padsNow(); return all.find((s) => s.id === id) ?? all[0] ?? null; };
+  const terracesNow = (): TerraceStamp[] => store.state.doc.stamps.filter((s): s is TerraceStamp => s.kind === "terrace" && s.option === store.state.active);
+  const selected = (): TerraceStamp | null => { tick(); const id = store.state.selection[0]; const all = terracesNow(); return all.find((s) => s.id === id) ?? all[0] ?? null; };
   const selectedId = createMemo((): string | null => selected()?.id ?? null);
   const meta = () => ({ at: today(), opId: mintId() });
-  const level = (s: Stamp): number => (tick(), session.override?.id === s.id ? session.override.level : Number(s.params.level_m.value));
-  const ring = (s: Stamp): [number, number][] => s.geometry_projected.coordinates[0]!.slice(0, -1) as [number, number][];
+  const level = (s: TerraceStamp): number => (tick(), session.override?.id === s.id ? session.override.level : Number(s.params.level_m.value));
+  const ring = (s: TerraceStamp): [number, number][] => s.geometry_projected.coordinates[0]!.slice(0, -1) as [number, number][];
   const dispatch = (op: unknown): void => {
     try { store.dispatch(op); session.message = null; } catch (error) { if (!(error instanceof Error)) throw error; session.message = error.message; }
     session.requestPreview(); session.notify();
@@ -42,12 +46,12 @@ export function Panel(props: { ctx: AppContext }) {
   // level handle: a drag is one undo step (the ghost follows; the document sees the end)
   let drag: LevelDrag | null = null;
   let dragFrom = 0;
-  const startDrag = (e: PointerEvent, s: Stamp): void => {
+  const startDrag = (e: PointerEvent, s: TerraceStamp): void => {
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     drag = new LevelDrag(Number(s.params.level_m.value), { id: s.id, at: today(), mintId });
     dragFrom = e.clientY;
   };
-  const moveDrag = (e: PointerEvent, s: Stamp): void => {
+  const moveDrag = (e: PointerEvent, s: TerraceStamp): void => {
     if (!drag) return;
     const raw = Number(s.params.level_m.value) + (dragFrom - e.clientY) * LEVEL_PX_M;
     session.override = { id: s.id, level: drag.move(raw) };
@@ -59,7 +63,7 @@ export function Panel(props: { ctx: AppContext }) {
     session.override = null;
     if (op) dispatch(op); else { session.requestPreview(); session.notify(); }
   };
-  const onKey = (e: KeyboardEvent, s: Stamp): void => {
+  const onKey = (e: KeyboardEvent, s: TerraceStamp): void => {
     if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
     e.preventDefault();
     dispatch(levelStepOp(s, e.key === "ArrowUp" ? 1 : -1, meta()));
@@ -72,7 +76,11 @@ export function Panel(props: { ctx: AppContext }) {
   });
   const checked = (): boolean => { tick(); return currentEngine(store, session) !== null; };
   const stale = (): boolean => { tick(); return session.engine.reply !== null && !checked() && !session.engine.running; };
-  const canCheck = (): boolean => { tick(); return pads().length + store.state.doc.brushes.filter((b) => b.option === store.state.active).length > 0 && !session.engine.running; };
+  const canCheck = (): boolean => {
+    tick();
+    const a = store.state.active;
+    return store.state.doc.stamps.filter((s) => s.option === a).length + store.state.doc.brushes.filter((b) => b.option === a).length > 0 && !session.engine.running;
+  };
 
   const projectId = activeProjectId(localStorage) ?? ""; // the project this app mounted on, read once
   const runCheck = async (): Promise<void> => {
@@ -102,7 +110,7 @@ export function Panel(props: { ctx: AppContext }) {
     session.requestPreview(); session.notify();
   };
 
-  const setTool = (id: string): void => { padTool.cancel?.(props.ctx); session.pending = null; store.setTool(id); session.notify(); };
+  const setTool = (id: string): void => { cancelDraw(props.ctx); session.pending = null; store.setTool(id); session.notify(); };
   const choose = (patch: (b: typeof session.brush) => void): void => { patch(session.brush); session.notify(); };
   const overlay = (name: "slope" | "cutfill", on: boolean): void => { session.overlay = on ? name : "none"; session.requestPreview(); session.notify(); };
   const toggle = (name: "contours" | "flow", on: boolean): void => { session[name] = on; session.requestPreview(); session.notify(); };
@@ -113,11 +121,44 @@ export function Panel(props: { ctx: AppContext }) {
       <Show when={active() !== null} fallback={<p>{copy.shapeNoOption}</p>}>
         <div role="group" aria-label={copy.shapeToolsLabel} class="shape-row">
           <button type="button" aria-pressed={tool() === PAD_TOOL ? "true" : "false"} onClick={() => setTool(PAD_TOOL)}>{copy.shapeToolPad}</button>
+          <button type="button" aria-pressed={tool() === PATH_TOOL ? "true" : "false"} onClick={() => setTool(PATH_TOOL)}>{copy.shapeToolPath}</button>
+          <button type="button" aria-pressed={tool() === STEPS_TOOL ? "true" : "false"} onClick={() => setTool(STEPS_TOOL)}>{copy.shapeToolSteps}</button>
+          <button type="button" aria-pressed={tool() === BERM_TOOL ? "true" : "false"} onClick={() => setTool(BERM_TOOL)}>{copy.moundOrSwale}</button>
           <button type="button" aria-pressed={tool() === BRUSH_TOOL ? "true" : "false"} onClick={() => setTool(BRUSH_TOOL)}>{copy.shapeToolBrush}</button>
         </div>
         <Show when={tool() === PAD_TOOL}>
           <p class="shape-note">{copy.shapePadHint}</p>
           <button type="button" onClick={() => finishPad(props.ctx)}>{copy.shapeFinish}</button>
+        </Show>
+        <Show when={tool() === PATH_TOOL}>
+          <p class="shape-note">{copy.shapePathHint}</p>
+          <div role="group" aria-label={copy.shapePathWidthLabel} class="shape-row">
+            <For each={[...PATH_WIDTHS]}>{(w) => (
+              <button type="button" aria-pressed={live().path.width === w ? "true" : "false"} onClick={() => { session.path.width = w; session.path.touched.width = true; session.notify(); }}>{copy.shapeStrengthValue(w)}</button>
+            )}</For>
+          </div>
+          <button type="button" aria-pressed={live().path.regrade ? "true" : "false"} onClick={() => { session.path.regrade = !session.path.regrade; session.path.touched.regrade = true; session.notify(); }}>{copy.shapeRegrade}</button>
+        </Show>
+        <Show when={tool() === STEPS_TOOL}>
+          <p class="shape-note">{copy.shapeStepsHint}</p>
+          <div role="group" aria-label={copy.shapeStepsWidthLabel} class="shape-row">
+            <For each={[...STEP_WIDTHS]}>{(w) => (
+              <button type="button" aria-pressed={live().steps.width === w ? "true" : "false"} onClick={() => { session.steps.width = w; session.steps.touched.width = true; session.notify(); }}>{copy.shapeStrengthValue(w)}</button>
+            )}</For>
+          </div>
+        </Show>
+        <Show when={tool() === BERM_TOOL}>
+          <p class="shape-note">{copy.shapeBermHint}</p>
+          <div role="group" aria-label={copy.shapeBermHeightLabel} class="shape-row">
+            <For each={[...BERM_HEIGHTS]}>{(h) => (
+              <button type="button" aria-pressed={live().berm.height === h ? "true" : "false"} onClick={() => { session.berm.height = h; session.berm.touched.height = true; session.notify(); }}>{copy.shapeStrengthValue(h)}</button>
+            )}</For>
+          </div>
+          <div role="group" aria-label={copy.shapeBermWidthLabel} class="shape-row">
+            <For each={[...BERM_WIDTHS]}>{(w) => (
+              <button type="button" aria-pressed={live().berm.width === w ? "true" : "false"} onClick={() => { session.berm.width = w; session.berm.touched.width = true; session.notify(); }}>{copy.shapeStrengthValue(w)}</button>
+            )}</For>
+          </div>
         </Show>
         <Show when={tool() === BRUSH_TOOL}>
           <p class="shape-note">{copy.shapeBrushHint}</p>
@@ -138,9 +179,9 @@ export function Panel(props: { ctx: AppContext }) {
           </div>
         </Show>
 
-        <Show when={pads().length > 0}>
+        <Show when={terraces().length > 0}>
           <div role="group" aria-label={copy.shapePadsLabel} class="shape-row">
-            <For each={pads()}>{(pad, i) => (
+            <For each={terraces()}>{(pad, i) => (
               <button type="button" aria-pressed={selected()?.id === pad.id ? "true" : "false"} onClick={() => store.select([pad.id])}>{copy.shapePadName(i() + 1)}</button>
             )}</For>
           </div>
@@ -177,7 +218,7 @@ export function Panel(props: { ctx: AppContext }) {
         </div>
         <Show when={noSigma()}><p class="shape-note">{copy.shapeNeedsSigma}</p></Show>
 
-        <Show when={pads().length > 0 || live().preview !== null}>
+        <Show when={terraces().length > 0 || live().preview !== null}>
           <div class="shape-row"><span>{copy.shapeCut}</span><TruthChip quantity={numbers().cut.q} preview={numbers().cut.preview} /></div>
           <div class="shape-row"><span>{copy.shapeFill}</span><TruthChip quantity={numbers().fill.q} preview={numbers().fill.preview} /></div>
           <For each={numbers().walls}>{(w) => (

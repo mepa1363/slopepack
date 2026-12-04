@@ -96,7 +96,8 @@ test("a document cannot be edited in place, and an op edited after push does not
   op.geometry_projected.coordinates[0][0][0] = 1;
   history.undo();
   history.redo();
-  assert.equal(history.doc.stamps[0].geometry_projected.coordinates[0][0][0], 705002);
+  const placed = history.doc.stamps[0]!.geometry_projected;
+  assert.equal(placed.type === "Polygon" ? placed.coordinates[0]![0]![0] : placed.coordinates[0]![0], 705002);
 });
 
 test("truncating across a snapshot boundary leaves docAt equal to the fold of the new log", () => {

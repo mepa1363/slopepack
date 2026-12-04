@@ -13,7 +13,11 @@ from typing import Any
 from slopepack.objects import SOURCES
 
 TERRACE = "terrace"
+PATH = "path"
+BERM = "berm"
+STEPS = "steps"
 BRUSH = "concept_brush"
+LINE_KINDS = (PATH, BERM, STEPS)  # a centreline; a wall stamp is not one of these
 
 MAX_EDGES = 80  # terrace outline edges; also the length of `edges` (the schema's text limit)
 MAX_STORED_EDGES = 499  # a patio drawn before M3-11a may have up to 499 edges; it is kept as it is
@@ -23,10 +27,27 @@ MAX_BATTER_RATIO = 100.0
 EDGE_LETTERS = "wb"  # w = retaining wall, b = batter (gentle slope)
 DEFAULT_EDGE = "w"
 
+DEFAULT_PATH_WIDTH_M = 1.0
+DEFAULT_PATH_CROSS_PCT = 2.0
+MAX_PATH_WIDTH_M = 20.0
+MAX_SLOPE_PCT = 100.0
+DEFAULT_BERM_HEIGHT_M = 0.5
+DEFAULT_BERM_WIDTH_M = 2.0
+MAX_BERM_HEIGHT_M = 5.0
+MAX_BERM_WIDTH_M = 20.0
+DEFAULT_STEP_RISER_M = 0.17  # the placeholder rule's working value, not a confirmed riser
+DEFAULT_STEP_TREAD_M = 0.30
+DEFAULT_STEP_WIDTH_M = 1.0  # as built; the spec table's 1.2 is not this default
+DEFAULT_STEP_LANDING_N = 0  # as built: no landings
+MAX_RISER_M = 1.0
+MAX_TREAD_M = 2.0
+MAX_STEP_WIDTH_M = 5.0
+MAX_LANDING_N = 100
+
 BRUSH_MODES = ("raise", "lower")  # `smooth` is deferred (refused as not_implemented)
 MAX_BRUSH_RADIUS_M = 20.0
 MAX_BRUSH_STRENGTH_M = 5.0
-MAX_BRUSH_POINTS = 500  # one stroke
+MAX_BRUSH_POINTS = 500  # one stroke, and one line stamp (the op schema's LineString cap)
 MAX_BRUSHES = 300
 MAX_BRUSH_POINTS_TOTAL = 50_000
 
@@ -34,6 +55,14 @@ LEVEL_MIN, LEVEL_MAX = -1000.0, 10_000.0  # exclusive
 
 PARAMS: dict[str, dict[str, str]] = {
     TERRACE: {"level_m": "number", "edges": "text", "batter_ratio": "number"},
+    PATH: {"width_m": "number", "max_cross_slope_pct": "number", "regrade": "bool"},
+    BERM: {"height_m": "number", "width_m": "number"},
+    STEPS: {
+        "max_riser_m": "number",
+        "tread_m": "number",
+        "width_m": "number",
+        "landing_every_n": "number",
+    },
     BRUSH: {"mode": "text", "radius_m": "number", "strength_m": "number"},
 }
 SIMPLIFY = "Simplify the outline: a terrace has at most 80 edges."
@@ -41,6 +70,10 @@ SIMPLIFY = "Simplify the outline: a terrace has at most 80 edges."
 
 def _number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _in_range(value: Any, limit: float) -> bool:
+    return _number(value) and 0 < value <= limit
 
 
 def value_problem(kind: str, name: str, value: Any, strict: bool = True) -> str | None:
@@ -59,6 +92,32 @@ def value_problem(kind: str, name: str, value: Any, strict: bool = True) -> str 
             return None if ok else "`edges` is one letter per edge: w (wall) or b (batter)."
         ok = _number(value) and 0 < value <= MAX_BATTER_RATIO
         return None if ok else "`batter_ratio` must be a number above 0 and at most 100."
+    if kind == PATH:
+        if name == "regrade":
+            return None if isinstance(value, bool) else "`regrade` must be true or false."
+        limit = MAX_PATH_WIDTH_M if name == "width_m" else MAX_SLOPE_PCT
+        if _in_range(value, limit):
+            return None
+        return f"`{name}` must be a number above 0 and at most {limit:g}."
+    if kind == BERM:
+        if name == "height_m":
+            ok = _number(value) and value != 0 and abs(value) <= MAX_BERM_HEIGHT_M
+            return None if ok else "`height_m` must be a number other than 0, from -5 to 5."
+        if _in_range(value, MAX_BERM_WIDTH_M):
+            return None
+        return "`width_m` must be a number above 0 and at most 20."
+    if kind == STEPS:
+        if name == "landing_every_n":
+            ok = _number(value) and float(value) == int(value) and 0 <= value <= MAX_LANDING_N
+            return None if ok else "`landing_every_n` must be a whole number from 0 to 100."
+        limit = {
+            "max_riser_m": MAX_RISER_M,
+            "tread_m": MAX_TREAD_M,
+            "width_m": MAX_STEP_WIDTH_M,
+        }[name]
+        if _in_range(value, limit):
+            return None
+        return f"`{name}` must be a number above 0 and at most {limit:g}."
     if name == "mode":
         ok = isinstance(value, str) and value in BRUSH_MODES
         return None if ok else "`mode` must be raise or lower."
@@ -95,6 +154,16 @@ def terrace_problems(params: dict[str, dict], geometry: dict, strict: bool = Tru
     return []
 
 
+def line_problems(geometry: dict) -> list[str]:
+    """Problems with a path, berm or steps centreline: a line of 2 to 500 points."""
+    if geometry.get("type") != "LineString":
+        return ["A path, berm or steps stamp is a line."]
+    coords = geometry["coordinates"]
+    if not 2 <= len(coords) <= MAX_BRUSH_POINTS:
+        return [f"A line stamp has 2 to {MAX_BRUSH_POINTS} points."]
+    return []
+
+
 def params_problems(kind: str, params: dict[str, dict], geometry: dict) -> list[str]:
     """Every problem with a stored stamp or brush: names, `{value, source}` form, ranges. The
     stored form is lenient about outline size (see MAX_STORED_EDGES); ops are strict."""
@@ -116,9 +185,11 @@ def params_problems(kind: str, params: dict[str, dict], geometry: dict) -> list[
         return problems
     if kind == TERRACE:
         return terrace_problems(params, geometry, strict=False)
-    if not 2 <= len(geometry["coordinates"]) <= MAX_BRUSH_POINTS:
-        return [f"A brush stroke has 2 to {MAX_BRUSH_POINTS} points."]
-    return []
+    if kind == BRUSH:
+        if not 2 <= len(geometry["coordinates"]) <= MAX_BRUSH_POINTS:
+            return [f"A brush stroke has 2 to {MAX_BRUSH_POINTS} points."]
+        return []
+    return line_problems(geometry)
 
 
 def default_terrace_params(ring_edges: int) -> dict[str, dict]:
