@@ -1,8 +1,10 @@
 """Exact-answer safety and persistence tests for the local Studio service."""
 
+import http.client
 import json
 import threading
 from functools import partial
+from pathlib import Path
 
 import httpx
 import pytest
@@ -83,6 +85,36 @@ def test_loopback_session_origin_and_safe_paths(tmp_path):
                     ).status_code
                     == 404
                 )
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def test_yard_assets_route_serves_manifest_and_refuses_parent_path(tmp_path):
+    manifest = Path(__file__).resolve().parents[2] / "assets" / "manifest.json"
+    missing = {
+        "code": "missing",
+        "message": "This project or artifact is unavailable.",
+    }
+    with make_server(tmp_path / "lots", port=0) as server:
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            origin = f"http://127.0.0.1:{server.server_port}"
+            with httpx.Client(base_url=origin, trust_env=False) as client:
+                served = client.get("/yard-assets/manifest.json")
+                assert served.status_code == 200
+                assert served.content == manifest.read_bytes()
+                posted = client.post("/yard-assets/manifest.json")
+                assert posted.status_code == 404
+                assert posted.json() == missing
+            conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+            conn.request("GET", "/yard-assets/../pyproject.toml")
+            refused = conn.getresponse()
+            body = refused.read()
+            conn.close()
+            assert refused.status == 404
+            assert json.loads(body) == missing
         finally:
             server.shutdown()
             thread.join()
