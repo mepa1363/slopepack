@@ -24,6 +24,7 @@ from slopepack.checkschema import (
     PublicationFinding,
     Quantity,
     StampCheck,
+    StepsCheck,
     Takeoff,
     TerraceCheck,
     WallCheck,
@@ -43,11 +44,13 @@ from slopepack.design import (
 )
 from slopepack.grading import (
     ROLE_CONCEPT,
+    StepsSpec,
     TerraceSpec,
     cut_fill_design,
     grid_of,
     rasterize_stamps,
     specs_from_stamps,
+    steps_report,
     terrace_walls,
 )
 from slopepack.object_checks import check_objects
@@ -68,7 +71,7 @@ from slopepack.spatial_integrity import grading_issues
 from slopepack.steps.fuse import surface_inputs
 
 STEP = "check"
-STEP_VERSION = 9
+STEP_VERSION = 10
 LEVEL_MARGIN_M = 3.0  # a design level this far outside the DEM's heights is probably relative
 NOT_CHECKED = [
     "property-line setbacks",
@@ -76,6 +79,12 @@ NOT_CHECKED = [
     "fences on or above walls",
     "any City rule that is not in rules/calgary.yaml",
 ]
+# One line, added only when the draft has plants or paint. They are not in the gpkg.
+PLANTS_AND_PAINT_NOT_CHECKED = "plants and paint are not checked yet"
+STEPS_METHOD = (
+    "equal risers covering the rise between the two ends on the design raster "
+    "(grading.steps_report); the ends are read as given and no sigma is added"
+)
 BASIS = ["dem.measured", "dem.inferred", "options"]
 
 
@@ -178,12 +187,35 @@ def check_fingerprint(lot: LotPaths, inputs: list[Path]) -> str:
     return fingerprint(inputs, params, lot.root)
 
 
+def _draft_has_plants_or_paint(lot: LotPaths) -> bool:
+    """Plants and paint live on the Studio draft, not in options.gpkg."""
+    path = lot.root / ".studio" / "state.json"
+    if not path.is_file():
+        return False
+    try:
+        draft = json.loads(path.read_text()).get("draft") or {}
+    except (OSError, json.JSONDecodeError, AttributeError):
+        return False
+    return isinstance(draft, dict) and bool(draft.get("plants") or draft.get("paint"))
+
+
+def _plants_line_matches(path: Path, wanted: bool) -> bool:
+    try:
+        listed = json.loads(path.read_text()).get("not_checked")
+    except (OSError, json.JSONDecodeError, AttributeError, TypeError):
+        return False
+    if not isinstance(listed, list):
+        return False
+    return (PLANTS_AND_PAINT_NOT_CHECKED in listed) is bool(wanted)
+
+
 def check(
     lot: LotPaths,
     options_path: Path | None = None,
     rules_path: Path | None = None,
     *,
     fused: bool = False,
+    plants_or_paint: bool | None = None,
 ) -> dict[str, Any]:
     dem, mask, sidecar = surface_inputs(lot, fused)
     for name, hint in ((dem.name, "clip"), (mask.name, "clip"), ("site.json", "resolve")):
@@ -210,7 +242,10 @@ def check(
     produced = [out, out_options, out_surface]
     lock = Lock(lot.lock)
     fp = check_fingerprint(lot, inputs)
-    if not lock.is_stale(STEP, fp, produced):
+    if plants_or_paint is None:
+        plants_or_paint = _draft_has_plants_or_paint(lot)
+    # Plants are not in the gpkg, so a fresh lock can still be the wrong not_checked line.
+    if not lock.is_stale(STEP, fp, produced) and _plants_line_matches(out, plants_or_paint):
         return {"skipped": True, "notes": []}
     lock.invalidate(STEP)
     for f in produced:
@@ -254,10 +289,13 @@ def check(
         walls = [w for w in options.walls if w.option == opt]
         stamps = [s for s in options.stamps if s.option == opt]
         stamp_checks: list[StampCheck] = []
+        step_checks: list[StepsCheck] = []
         concept_q: Quantity | None = None
         method: str | None = None
         if stamps:  # loading refuses an option with drawn terraces or walls and stamps
-            terraces, walls, parts, stamp_checks, concept_q = _stamp_option(surface, opt, stamps)
+            terraces, walls, parts, stamp_checks, concept_q, step_checks = _stamp_option(
+                surface, opt, stamps, flat.get("steps.max_riser_m")
+            )
             method = STAMP_METHOD
             keep_opt = (
                 None  # a stamp regrades what is under it: keep areas are findings, not cut-outs
@@ -453,6 +491,7 @@ def check(
                 summary=summary,
                 stamps=stamp_checks,
                 concept_area_m2=concept_q,
+                steps=step_checks,
             )
         )
         options_json.append(
@@ -475,10 +514,13 @@ def check(
         set(prov),
         "foundation_drainage.foundation_offset_m" in flat,
     )
+    not_checked = [*NOT_CHECKED]
+    if plants_or_paint:
+        not_checked.append(PLANTS_AND_PAINT_NOT_CHECKED)
     doc = ChecksDoc(
         provenance=prov,
         rules=flat,
-        not_checked=NOT_CHECKED,
+        not_checked=not_checked,
         existing_drainage=existing,
         options=result_options,
     )
@@ -533,14 +575,24 @@ def _off_grid(specs: list[Any], grid: Any) -> bool:
 
 
 def _stamp_option(
-    surface: Surface, opt: str, stamps: list[Any]
-) -> tuple[list[Terrace], list[Wall], list[VolumeResult], list[StampCheck], Quantity | None]:
-    """The terraces, derived walls, cut/fill, per-stamp checks and concept area of an option that
-    uses Shape stamps. Volumes come from the designed stamps only (pads and batters); concept
-    brushes feed no check, so the ground they reshape is reported on its own as `concept_area_m2`
-    and a reason says that those cells are not in the numbers."""
+    surface: Surface, opt: str, stamps: list[Any], steps_rule: Any
+) -> tuple[
+    list[Terrace],
+    list[Wall],
+    list[VolumeResult],
+    list[StampCheck],
+    Quantity | None,
+    list[StepsCheck],
+]:
+    """The terraces, derived walls, cut/fill, per-stamp checks, concept area and steps of an
+    option that uses Shape stamps. Volumes come from the designed stamps only (pads and batters);
+    concept brushes feed no check, so the ground they reshape is reported on its own as
+    `concept_area_m2` and a reason says that those cells are not in the numbers. Steps do not
+    regrade; their rise is read from that design raster."""
     grid = grid_of(surface.transform, surface.z.shape)
-    specs = specs_from_stamps(stamps, opt)
+    stored = specs_from_stamps(stamps, opt)
+    step_specs = [spec for spec in stored if isinstance(spec, StepsSpec)]
+    specs = [spec for spec in stored if not isinstance(spec, StepsSpec)]
     designed = [spec for spec in specs if spec.role == "designed"]
     full = rasterize_stamps(surface.z, grid, specs)
     raster = rasterize_stamps(surface.z, grid, designed)
@@ -604,7 +656,53 @@ def _stamp_option(
         if concept_cells
         else None
     )
-    return terraces, walls, [result], checks, concept_q
+    return (
+        terraces, walls, [result], checks, concept_q,
+        _recorded_steps(raster.design, grid, step_specs, steps_rule),
+    )  # fmt: skip
+
+
+def _recorded_steps(
+    design: np.ndarray, grid: Any, specs: list[StepsSpec], rule: Any
+) -> list[StepsCheck]:
+    """One record per steps line. No lines means an empty list, which is not a pass."""
+    prov = ["options", "dem.measured", "dem.inferred"]
+    if rule is not None:
+        prov = ["rules.steps.max_riser_m", *prov]
+
+    def unknown(identifier: str, reason: str, rule_status: str | None) -> StepsCheck:
+        return StepsCheck(
+            id=identifier,
+            count=_q(None, "count", method=STEPS_METHOD, prov=prov, reason=reason),
+            riser_m=_q(None, "m", method=STEPS_METHOD, prov=prov, reason=reason),
+            status="unknown",
+            reason=reason,
+            rule="steps.max_riser_m" if rule_status else None,
+            rule_status=rule_status,  # type: ignore[arg-type]
+        )
+
+    out: list[StepsCheck] = []
+    for spec in specs:
+        if rule is None:
+            out.append(unknown(spec.id, "the rule pack has no steps.max_riser_m", None))
+            continue
+        report = steps_report(design, grid, spec, rule)
+        if report.layout is None:
+            out.append(unknown(spec.id, report.reason, report.rule_status))
+            continue
+        out.append(
+            StepsCheck(
+                id=spec.id,
+                count=_q(float(report.layout.risers), "count", "designed", STEPS_METHOD, prov),
+                riser_m=_q(report.layout.riser_m, "m", "designed", STEPS_METHOD, prov),
+                status=report.status,
+                reason=report.reason,
+                indicative=report.indicative,
+                rule="steps.max_riser_m",
+                rule_status=report.rule_status,  # type: ignore[arg-type]
+            )
+        )
+    return out
 
 
 def _with_objects(model: Drainage, *, has_objects: bool) -> Drainage:

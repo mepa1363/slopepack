@@ -173,6 +173,31 @@ class Takeoff(_M):
     backfill_m3: Quantity
 
 
+class StepsCheck(_M):
+    """One steps line from the grading kernel. Count and riser are the layout; status is the
+    riser rule. A placeholder rule stays unknown. The list is empty when the option has no steps.
+    """
+
+    id: str
+    count: Quantity
+    riser_m: Quantity
+    status: Check
+    reason: str
+    indicative: Check | None = None
+    rule: str | None = None
+    rule_status: Literal["confirmed", "default", "placeholder"] | None = None
+
+    @model_validator(mode="after")
+    def _honest(self) -> "StepsCheck":
+        if not self.reason.strip():
+            raise ValueError(f"{self.id}: a steps check needs a reason")
+        if self.rule_status == "placeholder" and self.status != "unknown":
+            raise ValueError(f"{self.id}: a check on a placeholder rule must be unknown")
+        if self.indicative is not None and self.rule_status != "placeholder":
+            raise ValueError(f"{self.id}: only a placeholder rule gives an indicative result")
+        return self
+
+
 class PublicationFinding(_M):
     feature_id: str
     code: Literal["empty_design", "outside_parcel", "protected", "unsupported"]
@@ -199,6 +224,7 @@ class OptionSummary(_M):
     checks: CheckCounts
     wall_length_m: Quantity | None = None  # Compare (spec 7.1); absent in packs made before v8
     wall_max_height_m: Quantity | None = None
+    wall_face_area_m2: Quantity | None = None  # height times plan length; absent before v10
 
 
 class OptionChecks(_M):
@@ -217,6 +243,7 @@ class OptionChecks(_M):
     summary: OptionSummary | None = None
     stamps: list[StampCheck] = Field(default_factory=list)  # M3-11a; empty for older files
     concept_area_m2: Quantity | None = None  # ground reshaped by concept brushes, never checked
+    steps: list[StepsCheck] = Field(default_factory=list)  # empty: no steps, not a pass
 
 
 class ChecksDoc(_M):
@@ -244,7 +271,22 @@ class ChecksDoc(_M):
             for obj in option.objects:
                 for c in obj.checks:
                     self._rule_check_matches_rules(c)
+            for flight in option.steps:
+                self._steps_rule_matches(flight)
         return self
+
+    def _steps_rule_matches(self, flight: "StepsCheck") -> None:
+        if flight.rule is None:
+            return
+        rule = self.rules.get(flight.rule)
+        if rule is None:
+            raise ValueError(f"{flight.id}: rule {flight.rule!r} is not in the rules")
+        if flight.rule_status != rule.status:
+            raise ValueError(
+                f"{flight.id}: says its rule is {flight.rule_status}, the rules say {rule.status}"
+            )
+        if rule.status == "placeholder" and flight.status != "unknown":
+            raise ValueError(f"{flight.id}: a check on a placeholder rule must be unknown")
 
     def _rule_check_matches_rules(self, c: "ObjectRuleCheck") -> None:
         """The rule a check cites must be in the rules and carry the status the check says; a

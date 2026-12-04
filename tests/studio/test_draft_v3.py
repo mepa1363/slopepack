@@ -231,19 +231,25 @@ def test_stamps_and_brushes_reach_the_engine_with_their_studio_ids(tmp_path) -> 
     assert [s.params for s in again.stamps] == [s.params for s in loaded.stamps]
 
 
-def test_the_engine_refuses_plants_and_paint_it_cannot_check_yet(tmp_path) -> None:
+def test_plants_and_paint_are_written_instead_of_refused(tmp_path) -> None:
     ok = design.read_draft(V2).model_dump(mode="json")
+    prov = {"source": "studio", "method": "t", "acquired": "2026-12-02",
+            "status": "designed", "sigma_v_m": None}  # fmt: skip
     plant = {
         "id": "2" * 32, "option": "A", "species": "saskatoon", "bed_id": None,
         "geometry_projected": {"type": "Point", "coordinates": [705041.0, 5659026.0]},
-        "params": {}, "status": "designed",
-        "provenance": {"source": "studio", "method": "t", "acquired": "2026-12-02",
-                       "status": "designed", "sigma_v_m": None},
+        "params": {}, "status": "designed", "provenance": prov,
     }  # fmt: skip
-    with pytest.raises(StudioError, match="not part of the feasibility checks"):
-        design.write_options(
-            tmp_path / "o.gpkg", design.Draft.model_validate({**ok, "plants": [plant]})
+    runs = [[0, 0, 3, 0]]
+    paint = {
+        "raster_sha256": hashlib.sha256(canonical_json(runs).encode()).hexdigest(),
+        "classes": ["lawn"], "cell_m": 0.1, "runs": runs,
+    }  # fmt: skip
+    for extra in ({"plants": [plant]}, {"paint": paint}, {"plants": [plant], "paint": paint}):
+        loaded, _ = design.write_options(
+            tmp_path / "o.gpkg", design.Draft.model_validate({**ok, **extra})
         )
+        assert loaded.terraces  # the design is written; plants and paint are not a refusal
 
 
 def test_a_stored_v2_state_with_history_opens_as_v3(city_lot) -> None:
