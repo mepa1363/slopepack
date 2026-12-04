@@ -4,6 +4,8 @@ import * as THREE from "three/webgpu";
 import type { AppContext, SceneHost } from "../../surface.ts";
 import { animatePlacement, prefersReducedMotion } from "../../../render/juice.ts";
 import type { FrameLoop } from "../../../render/loop.ts";
+import { getSpec } from "../../../render/materials/registry.ts";
+import { OBJECT_DEFAULTS } from "../../../catalog/defaults.ts";
 import { activeOption } from "./controller.ts";
 import { buildSession } from "./session.ts";
 import { toLocal } from "./ground.ts";
@@ -50,6 +52,49 @@ function closeLoops(root: THREE.Object3D): void {
   }
 }
 
+interface Instance { at: THREE.Vector3; scale: THREE.Vector3; turn: number }
+interface Part { kind: string; name: string; geometry: THREE.BufferGeometry; unlit?: boolean }
+type ParamBag = Record<string, { value: number | boolean | string }>;
+
+function num(params: ParamBag, name: string, fallback: number): number {
+  const v = params[name]?.value;
+  return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+}
+const fallback = (kind: "fence" | "pergola" | "fire_pit", name: string): number => {
+  const v = OBJECT_DEFAULTS[kind][name];
+  return typeof v === "number" ? v : 0;
+};
+const lambert = (kind: string, side: THREE.Side): THREE.MeshLambertMaterial =>
+  new THREE.MeshLambertMaterial({ color: getSpec(kind, "stylized").base, side });
+
+function addInstances(group: THREE.Group, name: string, kind: string, items: Instance[], segments: number | null): void {
+  if (items.length === 0) return;
+  const geometry = segments == null ? new THREE.BoxGeometry(1, 1, 1) : new THREE.CylinderGeometry(1, 1, 1, segments);
+  const mesh = new THREE.InstancedMesh(geometry, lambert(kind, THREE.FrontSide), items.length);
+  mesh.name = name;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  items.forEach((item, i) => mesh.setMatrixAt(i, m.compose(item.at, q.setFromAxisAngle(up, item.turn), item.scale)));
+  mesh.instanceMatrix.needsUpdate = true;
+  group.add(mesh);
+}
+
+function addParts(group: THREE.Group, parts: Part[], flame: number): void {
+  for (const part of parts) {
+    const material = part.unlit ? new THREE.MeshBasicMaterial({ color: flame }) : lambert(part.kind, THREE.DoubleSide);
+    const mesh = new THREE.Mesh(part.geometry, material);
+    mesh.name = part.name;
+    group.add(mesh);
+  }
+}
+
+function objectGroup(id: string, kind: string): THREE.Group {
+  const g = new THREE.Group();
+  g.name = kind;
+  g.userData.objectId = id;
+  g.userData.objectKind = kind;
+  return g;
+}
+
 /** Remove everything in `g` and free its geometry and materials. */
 const own = <T extends THREE.Object3D>(o: T): T => { o.userData.ownGeometry = true; return o; };
 function clear(g: THREE.Object3D, shared = false): void {
@@ -91,13 +136,59 @@ export function buildLayer(host: SceneHost, ctx: AppContext): () => void {
     if (!ground) return;
     const mine = ++generation;
     const doc = ctx.store.state.doc;
-    const { toLocalObjects, buildObjects } = await import("../../../../studio/objects3d.ts");
+    const [{ toLocalObjects, buildObjects }, fence, pergola, pit] = await Promise.all([
+      import("../../../../studio/objects3d.ts"),
+      import("../../../scene/builders/fence.ts"),
+      import("../../../scene/builders/pergola.ts"),
+      import("../../../scene/builders/firepit.ts"),
+    ]);
     if (disposed || mine !== generation) return; // a newer rebuild owns the scene
     drawnWithGround = true;
     const slot = activeOption(ctx.store);
     const supported = new Set(["deck", "pergola", "fire_pit", "planting", "fence"]);
     const local = toLocalObjects(doc.objects.filter((o) => supported.has(o.kind)), ground.origin, slot);
-    const built = buildObjects(local, (x, y) => ground.height(x, y), { selected: null, floors: {} });
+    const heightAt = (x: number, y: number): number => ground.height(x, y);
+    // Deck and planting still come from the studio group, which draws the deck with the deck builder.
+    // Fence, pergola and fire pit are drawn here so their builders stay out of the studio scene chunk.
+    const built = buildObjects(local.filter((o) => o.kind === "deck" || o.kind === "planting"), heightAt, { selected: null, floors: {} });
+    for (const o of local) {
+      const params = o.params as ParamBag;
+      if (o.kind === "fence" && o.line) {
+        const fenceInput = {
+          line: o.line, height: num(params, "height_m", fallback("fence", "height_m")),
+          follow: params.follow?.value === "step" ? "step" as const : "rake" as const,
+          panelM: num(params, "panel_m", fence.FENCE_PANEL_M),
+        };
+        const layout = fence.fenceLayout(fenceInput, heightAt);
+        const made = fence.buildFence(fenceInput, layout);
+        const g = objectGroup(o.id, o.kind);
+        addParts(g, made.parts, 0);
+        addInstances(g, "posts", "timber", made.posts, 5);
+        built.group.add(g);
+      } else if (o.kind === "pergola" && o.ring) {
+        const pergolaInput = {
+          ring: o.ring, headingDeg: o.heading_deg,
+          height: num(params, "height_m", fallback("pergola", "height_m")),
+          postSpacing: num(params, "post_spacing_m", fallback("pergola", "post_spacing_m")),
+        };
+        const layout = pergola.pergolaLayout(pergolaInput, heightAt);
+        const made = pergola.buildPergola(pergolaInput, layout);
+        const g = objectGroup(o.id, o.kind);
+        addInstances(g, "posts", "pergola", made.posts, 6);
+        addInstances(g, "beams", "pergola", made.beams, null);
+        addInstances(g, "rafters", "pergola", made.rafters, null);
+        built.group.add(g);
+      } else if (o.kind === "fire_pit" && o.ring && o.ring.length > 0) {
+        const centre: [number, number] = [
+          o.ring.reduce((s, p) => s + p[0], 0) / o.ring.length,
+          o.ring.reduce((s, p) => s + p[1], 0) / o.ring.length,
+        ];
+        const layout = pit.pitLayout({ centre, diameter: num(params, "diameter_m", fallback("fire_pit", "diameter_m")) }, heightAt);
+        const g = objectGroup(o.id, o.kind);
+        addParts(g, pit.buildPit(layout).parts, pit.FLAME_COLOUR);
+        built.group.add(g);
+      }
+    }
     closeLoops(built.group);
     cancelPop?.(); cancelPop = null;
     clear(objects);

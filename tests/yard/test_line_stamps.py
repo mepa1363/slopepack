@@ -10,7 +10,7 @@ import pytest
 from shapely.geometry import LineString
 
 from slopepack.design_ops import OpRefused, apply
-from slopepack.grading import BermSpec, PathSpec, specs_from_stamps
+from slopepack.grading import BermSpec, PathSpec, StepsSpec, specs_from_stamps
 from slopepack.studio.design import Draft
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -95,7 +95,7 @@ def test_a_wall_stamp_is_still_refused() -> None:
     assert err.value.code == "not_supported"
 
 
-def test_specs_from_stamps_grades_a_path_and_a_berm_and_skips_steps() -> None:
+def test_specs_from_stamps_grades_a_path_and_a_berm_and_returns_steps() -> None:
     def item(kind: str, params: dict) -> object:
         return type(
             "S",
@@ -136,4 +136,5 @@ def test_specs_from_stamps_grades_a_path_and_a_berm_and_skips_steps() -> None:
     assert specs == [
         PathSpec("path", [(0, 0), (12, 0), (12, 6)], 1.0, 2.0, None, False, "designed"),
         BermSpec("berm", [(0, 0), (12, 0), (12, 6)], -0.5, 2.0, "designed"),
+        StepsSpec("steps", [(0, 0), (12, 0), (12, 6)], 0.17, 0.3, 1.0, 0),
     ]

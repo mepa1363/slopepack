@@ -57,6 +57,7 @@ from slopepack.studio.core import (
 from slopepack.writer import lot_writer
 
 DIST = Path(__file__).resolve().parents[3] / "viewer" / "studio-dist"
+ASSETS = Path(__file__).resolve().parents[3] / "assets"
 UUID_PATH = r"[a-f0-9]{32}"
 HEX32 = UUID_PATH
 JSON_LIMIT = 2_000_000
@@ -367,6 +368,18 @@ class Handler(BaseHTTPRequestHandler):
         with path.open("rb") as f:
             self._reply(200, ctype, path.stat().st_size)
             shutil.copyfileobj(f, self.wfile)
+
+    def _yard_asset(self, path: str) -> Path:
+        parts = path.removeprefix("/yard-assets/").split("/")
+        if not parts or any(
+            part in {".", ".."} or not re.fullmatch(r"[A-Za-z0-9._-]+", part) for part in parts
+        ):
+            raise KeyError(path)
+        root = ASSETS.resolve()
+        target = root.joinpath(*parts)
+        if target.is_symlink() or not target.resolve().is_relative_to(root):
+            raise KeyError(path)
+        return target
 
     def _size(self, limit: int) -> int:
         size = self.headers.get("Content-Length", "")
@@ -829,6 +842,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         if method == "GET" and re.fullmatch(r"/assets/[A-Za-z0-9._-]+", path):
             self._file(self.server.dist / path.lstrip("/"))
+            return
+        if path.startswith("/yard-assets/"):
+            if method != "GET":
+                raise KeyError(path)
+            self._file(self._yard_asset(path))
             return
         self._authorized()
         if path == "/api/v1/projects":

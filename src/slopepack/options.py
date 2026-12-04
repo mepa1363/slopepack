@@ -37,6 +37,7 @@ from slopepack.geodesy import WORKING_CRS
 from slopepack.objects import (
     FENCE,
     KINDS,
+    SOURCES,
     DesignObject,
     ObjectProvenance,
     extent_problems,
@@ -47,6 +48,7 @@ OPTIONS = ("A", "B", "C")
 SURFACES = ("lawn", "patio", "bed")
 WALL_TYPES = ("block", "boulder", "timber")
 KEEP_KINDS = ("house", "deck", "tree", "other")
+STEPS = "steps"  # a line the grading kernel lays out; not a document stamp kind
 MIN_WALL_M = 0.25
 WALL_ON_BOUNDARY_M = 0.25
 OVERLAP_TOL_M2 = 0.01
@@ -256,6 +258,33 @@ def _design_objects(feats: list[dict[str, Any]], problems: list[str]) -> list[De
     return out
 
 
+def _steps_problems(params: dict[str, Any], geom: BaseGeometry) -> list[str]:
+    """Problems with a steps line stored on the stamps layer. The kernel lays the risers out."""
+    allowed = {"max_riser_m", "tread_m", "width_m", "landing_every_n"}
+    if not {"max_riser_m", "tread_m"} <= set(params) <= allowed:
+        return [
+            "A steps line has max_riser_m and tread_m, and may set width_m and landing_every_n."
+        ]
+    problems: list[str] = []
+    for name, entry in params.items():
+        if (
+            not isinstance(entry, dict)
+            or set(entry) != {"value", "source"}
+            or entry.get("source") not in SOURCES
+        ):
+            problems.append(f"`{name}` must be {{value, source}}.")
+            continue
+        value = entry["value"]
+        if name == "landing_every_n":
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                problems.append("`landing_every_n` must be a whole number, 0 or more.")
+        elif isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+            problems.append(f"`{name}` must be a number above 0.")
+    if geom.geom_type != "LineString" or len(geom.coords) < 2:
+        problems.append("Steps are a line with two or more points.")
+    return problems
+
+
 def _design_stamps(feats: list[dict[str, Any]], problems: list[str]) -> list[StampItem]:
     out: list[StampItem] = []
     count: dict[str, int] = {}
@@ -263,14 +292,17 @@ def _design_stamps(feats: list[dict[str, Any]], problems: list[str]) -> list[Sta
         fid, props = int(f["id"]), f.get("properties") or {}
         where = f"stamps fid {fid}"
         n_before = len(problems)
-        kind = _choice(props, "kind", tuple(design_stamps.PARAMS), where, problems)
+        kind = _choice(props, "kind", (*design_stamps.PARAMS, STEPS), where, problems)
         option = _choice(props, "option", OPTIONS, where, problems)
         status = _choice(props, "status", ("designed",), where, problems)
         shape_name = "Polygon" if kind == design_stamps.TERRACE else "LineString"
         geom = _geometry("stamps", fid, f, (shape_name,), problems) if kind else None
         params = _json_text(props, "params", where, problems)
         if params is not None and kind and geom is not None:
-            bad = design_stamps.params_problems(kind, params, shapely.geometry.mapping(geom))
+            if kind == STEPS:
+                bad = _steps_problems(params, geom)
+            else:
+                bad = design_stamps.params_problems(kind, params, shapely.geometry.mapping(geom))
             problems.extend(f"{where}: {m}" for m in bad)
         raw = _json_text(props, "provenance", where, problems)
         provenance = None

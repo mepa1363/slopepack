@@ -104,8 +104,8 @@ def specs_from_stamps(
     then the concept-brush strokes, which apply last). Each item has `id`, `kind`, `option`,
     `geometry` (a shapely geometry) and `params` ({name: {value, source}}): `options.StampItem`.
     Coordinates are shifted by `origin`. Stored params are used as they are; nothing is defaulted
-    here (defaults are written into the stamp when the op is applied). Steps are not a raster
-    stamp, so they are left out."""
+    here (defaults are written into the stamp when the op is applied). Steps are returned and
+    are not rasterised: the rise is read from the finished design."""
     ox, oy = origin
     out: list[TerraceSpec | PathSpec | BermSpec] = []
     for item in stamps:
@@ -140,6 +140,15 @@ def specs_from_stamps(
                     "designed",
                 )
             )
+        elif item.kind == "steps":
+            line = [(x - ox, y - oy) for x, y in item.geometry.coords]
+            out.append(
+                StepsSpec(
+                    item.id, line, float(p["max_riser_m"]), float(p["tread_m"]),
+                    float(p["width_m"]) if "width_m" in p else 1.0,
+                    int(p["landing_every_n"]) if "landing_every_n" in p else 0,
+                )
+            )  # fmt: skip
         elif item.kind == "concept_brush":
             sign = 1.0 if p["mode"] == "raise" else -1.0
             out.append(
@@ -289,6 +298,8 @@ def rasterize_stamps(
     if existing.shape != (grid.ny, grid.nx):
         raise ValueError(f"existing is {existing.shape}, grid is {(grid.ny, grid.nx)}")
     for spec in specs:
+        if isinstance(spec, StepsSpec):
+            continue  # steps do not regrade; the rise is read from the finished raster
         if isinstance(spec, BermSpec):
             if len(spec.line) < 2 or not (math.isfinite(spec.width_m) and spec.width_m > 0):
                 raise ValueError(f"berm {spec.id} needs 2+ points and a width above 0")
@@ -312,6 +323,8 @@ def rasterize_stamps(
     )
     for index in order:
         spec = specs[index]
+        if isinstance(spec, StepsSpec):
+            continue
         if isinstance(spec, BermSpec):
             _, _, dist = _foot_and_distance(x, y, spec.line)
             bump = cosine_profile(dist, spec.width_m / 2, spec.height_m)
