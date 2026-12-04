@@ -230,4 +230,8 @@ def test_five_matched_spots_are_sent_and_a_flat_lot_stays_unknown(studio):  # no
     expect(page.locator("[data-photo-line]")).to_have_count(0)
     assert len(bodies) == 1 and len(bodies[0]["pairs"]) == 5
     assert bodies[0]["option"] == "A"
+    # absolute heights (pick + the pack origin's height), not heights above the origin
+    heights = [pair["point"][2] for pair in bodies[0]["pairs"]]
+    assert all(900 < z < 1300 for z in heights), heights
+    assert max(heights) - min(heights) < 0.5  # a flat lot
     assert errors == []

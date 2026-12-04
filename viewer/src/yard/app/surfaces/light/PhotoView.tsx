@@ -24,13 +24,19 @@ export function PhotoView(props: { api: LightApi; ctx: AppContext; photo: PhotoI
   session.send({ type: "clear" });
   setPairs(session.state());
   onSettled(() => {
-    const stopStore = props.ctx.store.subscribe(() => setActive(props.ctx.store.state.active));
+    let seen = props.ctx.store.state.doc;
+    const stopStore = props.ctx.store.subscribe(() => {
+      const state = props.ctx.store.state;
+      setActive(state.active);
+      if (state.doc !== seen) { seen = state.doc; setResponse(null); } // a changed design or option: the old overlay is stale
+    });
     const stop = session.subscribe(() => { setPairs(session.state()); setOff(session.offGround()); setResponse(null); });
     void props.api.get(`photos/${props.photo.id}.jpg`).then(async (reply) => {
       if (!reply.ok || gone) return;
-      setSrc(URL.createObjectURL(await reply.blob()));
-    });
-    return () => { gone = true; stop(); stopStore(); if (src() !== "") URL.revokeObjectURL(src()); session.send({ type: "clear" }); props.ctx.store.setTool(null); };
+      const blob = await reply.blob();
+      if (!gone) setSrc(URL.createObjectURL(blob)); // not after the view went away: nothing would revoke it
+    }).catch((error) => console.warn("the photo could not be shown", error));
+    return () => { gone = true; stop(); stopStore(); if (src() !== "") URL.revokeObjectURL(src()); session.send({ type: "clear" }); if (props.ctx.store.state.tool === PAIR_TOOL) props.ctx.store.setTool(null); };
   });
   const model = (): OverlayModel | null => { const r = response(); return r === null ? null : overlayModel(r); };
   const tap = (e: MouseEvent & { currentTarget: SVGSVGElement }): void => {
