@@ -97,6 +97,9 @@ export async function mountYardApp(root: HTMLElement): Promise<() => Promise<voi
       if (dispose) disposers.push(dispose);
     }
     viewport.setLayers(registry.verbs());
+    viewport.setPostLook(store.state.look);
+    const stopLook = store.subscribe(() => viewport.setPostLook(store.state.look));
+    disposers.push(stopLook);
     await store.load();
   } catch (error) {
     console.error("Yard app failed to load", error);

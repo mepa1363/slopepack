@@ -31,15 +31,16 @@ async function setup(fail = false) {
   root.add(mesh);
   const sunCalls: string[] = [];
   const realistic = new THREE.MeshBasicMaterial();
+  const host = { root, invalidate() {}, setCameraEnabled(_on: boolean) {} };
   const controller = createLightController({
-    host: { root, invalidate() {}, setCameraEnabled() {} },
+    host,
     store,
     scene,
     setSun: (iso, minutes) => { sunCalls.push(`${iso} ${minutes}`); return sunDirection(localToUtc(iso, Math.floor(minutes / 60), minutes % 60), 51.0447, -114.0719); },
     loadMaterials: async () => { if (fail) throw new Error("no ktx2"); return { get: () => realistic }; },
     loadSky: async () => ({ apply() {}, clear() {} }),
   });
-  return { store, controller, mesh, realistic, light, sunCalls };
+  return { store, controller, mesh, realistic, light, sunCalls, host, root };
 }
 const lightState = (l: THREE.DirectionalLight): string => JSON.stringify([l.position, l.target.position, l.intensity, l.shadow.mapSize, l.shadow.bias]);
 
@@ -77,6 +78,18 @@ test("without a renderer the default loaders fail with a reason and the look sta
   const c = createLightController({ host: { root, invalidate() {}, setCameraEnabled() {} }, store, scene, setSun: () => null });
   await assert.rejects(c.setLook("realistic"), /needs the renderer/);
   assert.equal(store.state.look, "stylized");
+});
+
+test("a mesh rebuilt while the realistic look is on keeps the realistic material", async () => {
+  const s = await setup();
+  await s.controller.setLook("realistic");
+  const stylized = new THREE.MeshBasicMaterial();
+  const rebuilt = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), stylized);
+  rebuilt.userData.kind = "pavers";
+  s.root.add(rebuilt);
+  s.host.invalidate(); // a layer rebuild asks for a frame after it adds the new mesh
+  assert.equal(rebuilt.material, s.realistic);
+  assert.equal(s.mesh.material, s.realistic);
 });
 
 test("the low tier's post list holds neither TRAA nor SSR in either look", () => {

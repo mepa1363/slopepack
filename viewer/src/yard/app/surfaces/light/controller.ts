@@ -92,6 +92,12 @@ export function createLightController(deps: LightDeps): LightController {
     return (await import("../../../render/sky.ts")).loadSky(renderer, resolution());
   });
   let look: ReturnType<typeof createLook> | null = null;
+  const bareInvalidate = host.invalidate.bind(host);
+  // A layer rebuild adds stylized meshes and then asks for a frame. Re-apply before that frame.
+  host.invalidate = () => {
+    if (look?.current === "realistic") look.sync();
+    bareInvalidate();
+  };
   const looks = (): ReturnType<typeof createLook> =>
     (look ??= createLook({ scene: scene(), invalidate: () => host.invalidate(), loadMaterials, loadSky }));
 
@@ -108,6 +114,7 @@ export function createLightController(deps: LightDeps): LightController {
     subscribe(listener) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     dispose() {
       disposed = true;
+      host.invalidate = bareInvalidate;
       look?.dispose();
       listeners.clear();
     },

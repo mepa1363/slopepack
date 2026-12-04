@@ -3,7 +3,7 @@
 // Textures are projected triplanar in world space (scale 1/repeatM), so a surface needs no UVs.
 import * as THREE from "three";
 import { MeshStandardNodeMaterial } from "three/webgpu";
-import { fract, normalWorld, positionWorld, texture, triplanarTexture, vec3, float } from "three/tsl";
+import { cameraViewMatrix, float, fract, max, normalWorld, normalWorldGeometry, positionWorld, sign, texture, triplanarTexture, vec3 } from "three/tsl";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import type { WebGPURenderer } from "three/webgpu";
 import { SET_REFERENCE, getSpec } from "./registry.ts";
@@ -19,7 +19,7 @@ export function textureUrl(res: "1k" | "2k", set: TextureSet, map: "color" | "no
   return FILES[hit];
 }
 
-type MapName = "color" | "orm";
+type MapName = "color" | "orm" | "normal";
 
 export interface RealisticMaterials {
   /** Load the texture sets these kinds use (only those: 2k sets are tens of MB of GPU memory). */
@@ -31,8 +31,25 @@ export interface RealisticMaterials {
   dispose(): void;
 }
 
-// Colour and ORM only. Normal maps ship in the sets but are not applied: three's normalMap() builds its
-// tangent frame from mesh UVs, which a triplanar projection does not have (needs a per-axis blend). unknown until built.
+// Colour, ORM and a per-axis normal. three's normalMap() needs mesh UVs, which this projection does not
+// have, so the normal is blended from the YZ, ZX and XY samples (triplanar-normal.ts is that blend).
+// The GPU shading that results has not been measured on a device.
+
+/** View-space normal from one normal map, blended per axis. Same swizzle as `triplanarAxisNormal`. */
+function triplanarNormal(tex: THREE.Texture, repeatM: number) {
+  const n = normalWorldGeometry;
+  const w = n.abs();
+  const scale = float(1 / repeatM);
+  const sum = max(w.x.add(w.y).add(w.z), float(1e-8));
+  const p = positionWorld.mul(scale);
+  const unpack = (uv: typeof p.yz) => texture(tex, uv).rgb.mul(2).sub(1);
+  const sx = unpack(p.yz), sy = unpack(p.zx), sz = unpack(p.xy);
+  const axisX = vec3(sign(n.x).mul(sx.z), sx.x, sx.y);
+  const axisY = vec3(sy.y, sign(n.y).mul(sy.z), sy.x);
+  const axisZ = vec3(sz.x, sz.y, sign(n.z).mul(sz.z));
+  const blended = axisX.mul(w.x.div(sum)).add(axisY.mul(w.y.div(sum))).add(axisZ.mul(w.z.div(sum))).normalize();
+  return blended.transformNormalByViewMatrix(cameraViewMatrix);
+}
 
 /** `renderer` must be initialised (its backend decides the GPU texture formats the loader can use). */
 export function createRealisticMaterials(renderer: WebGPURenderer, res: "1k" | "2k"): RealisticMaterials {
@@ -56,7 +73,7 @@ export function createRealisticMaterials(renderer: WebGPURenderer, res: "1k" | "
       const sets = new Set<TextureSet>();
       for (const kind of kinds) { const spec = getSpec(kind, "realistic"); if (spec.maps) sets.add(spec.maps.set); }
       try {
-        await Promise.all([...sets].flatMap(set => (["color", "orm"] as const).map(map => loadOne(set, map))));
+        await Promise.all([...sets].flatMap(set => (["color", "orm", "normal"] as const).map(map => loadOne(set, map))));
       } catch (error) {
         api.dispose(); // do not leak the textures that did load, or the worker pool
         throw error;
@@ -82,6 +99,7 @@ export function createRealisticMaterials(renderer: WebGPURenderer, res: "1k" | "
           material.aoNode = orm.r;
           material.roughnessNode = orm.g;
           material.metalnessNode = orm.b.mul(spec.metalness);
+          material.normalNode = triplanarNormal(api.texture(spec.maps.set, "normal"), spec.maps.repeatM);
         }
         // SSR on pavers only. The material's `mrtNode` cannot be set here: outside an MRT scene pass it leaves draw
         // buffers without outputs and nothing draws. post.ts sets it when it builds the SSR pass (see userData.ssr).

@@ -15,6 +15,7 @@ import { chooseTier, TIERS, type Tier } from "../render/tiers.ts";
 import { utm11nToLatLon } from "../render/utm.ts";
 import type { CameraRig } from "../interact/rig.ts";
 import type { Post } from "../render/post.ts";
+import { stylizedOutline, type Look } from "../render/post-plan.ts";
 import { createPicker } from "./ground.ts";
 import { groundSigma } from "./ground-data.ts";
 import type { Site } from "./site.ts";
@@ -29,6 +30,8 @@ export interface Viewport {
   readonly rigReady: Promise<void>;
   /** Records the mounted layers on the canvas for tests and support (`data-layers`). */
   setLayers(verbs: string[]): void;
+  /** Rebuild the post pipeline for this look. TRAA and SSR load only while it is realistic. */
+  setPostLook(look: Look): void;
   dispose(): Promise<void>;
 }
 
@@ -81,16 +84,25 @@ export async function createViewport(container: HTMLElement, search: string, sit
   let postModule: typeof import("../render/post") | null = null;
   let post: Post | null = null;
   let postFor: Camera | null = null;
+  let postLook: Look = "stylized";
+  let look: Look = "stylized";
   let drawn = 0, sizedW = 0, sizedH = 0, postRequested = false;
 
   const dropPost = (): void => { post?.dispose(); post = null; postFor = null; };
   const ensurePost = (): void => {
-    if (!postModule || !rig || postFor === camera) return;
+    if (!postModule || !rig || (postFor === camera && postLook === look)) return;
     dropPost();
     try {
-      post = postModule.createPost(adapter.renderer, scene, camera, tier, { ink: true, dpr: devicePixelRatio });
+      const ink = stylizedOutline(look);
+      post = postModule.createPost(adapter.renderer, scene, camera, tier, { ink, look, dpr: devicePixelRatio });
       postFor = camera;
-      canvas.dataset.post = post.nodes.includes("gtao") ? "gtao+outline" : "outline";
+      postLook = look;
+      canvas.dataset.post = post.nodes.includes("gtao") ? (ink ? "gtao+outline" : "gtao") : (ink ? "outline" : "scene");
+      if (look === "realistic") {
+        const built = post;
+        // TRAA, and SSR on the high tier. Both imports sit inside post.ts, after the first frame.
+        void built.enableRealistic().then(() => { if (post === built) loop.settle(built.settleFrames()); });
+      }
     } catch (error) {
       console.error("post-processing is unavailable; drawing without it", error);
       dropPost();
@@ -169,6 +181,11 @@ export async function createViewport(container: HTMLElement, search: string, sit
       setCameraEnabled: (on) => { if (rig) rig.enabled = on; },
     },
     setLayers: (verbs) => { canvas.dataset.layers = [...verbs].sort().join(","); },
+    setPostLook(next) {
+      if (look === next) return;
+      look = next;
+      loop.invalidate();
+    },
     async dispose() {
       disposed = true;
       observer.disconnect();
