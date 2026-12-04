@@ -121,17 +121,23 @@ def specs_from_stamps(
         elif item.kind == "path":
             out.append(
                 PathSpec(
-                    item.id, _shifted_line(item.geometry, origin), float(p["width_m"]),
+                    item.id,
+                    _shifted_line(item.geometry, origin),
+                    float(p["width_m"]),
                     float(p["max_cross_slope_pct"]),
                     None if "max_long_slope_pct" not in p else float(p["max_long_slope_pct"]),
-                    bool(p["regrade"]), "designed",
+                    bool(p["regrade"]),
+                    "designed",
                 )
             )
         elif item.kind == "berm":
             out.append(
                 BermSpec(
-                    item.id, _shifted_line(item.geometry, origin), float(p["height_m"]),
-                    float(p["width_m"]), "designed",
+                    item.id,
+                    _shifted_line(item.geometry, origin),
+                    float(p["height_m"]),
+                    float(p["width_m"]),
+                    "designed",
                 )
             )
         elif item.kind == "concept_brush":
