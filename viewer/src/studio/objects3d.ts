@@ -292,6 +292,7 @@ export function buildObjects(objects: LocalObject[], ground: Ground, options: Bu
   for (const o of objects) {
     const g = new THREE.Group();
     g.userData.objectId = o.id;
+    g.userData.objectKind = o.kind;
     g.name = o.kind;
     const top = o.kind === "deck" ? deckGroup(o, ground, options.floors, g)
       : o.kind === "pergola" ? pergolaGroup(o, ground, g)

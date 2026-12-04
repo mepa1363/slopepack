@@ -1,12 +1,14 @@
-// The photo overlay's first step (M7-03, ADR 0026): add a photo, read its lens from EXIF. Drawing the design over it
-// needs matched points on the model, which need the 3D ground; until the app offers it the status stays
-// unknown and no overlay is drawn. Nothing here invents a status.
+// The photo overlay (M7-03, ADR 0026): add a photo, read its lens from EXIF, match spots on the photo to spots on
+// the 3D ground (PhotoView) and draw the design over it only when the engine says the pose is inferred.
+// Nothing here invents a status.
 import { createSignal, Show } from "solid-js";
 import * as copy from "../../../hud/copy.ts";
+import type { AppContext } from "../../surface.ts";
 import type { LightApi } from "./env.ts";
+import { PhotoView } from "./PhotoView.tsx";
 import { uploadPhoto, type PhotoInfo } from "./photo-client.ts";
 
-export function PhotoPanel(props: { api: LightApi }) {
+export function PhotoPanel(props: { api: LightApi; ctx: AppContext }) {
   const [info, setInfo] = createSignal<PhotoInfo | null>(null);
   const [error, setError] = createSignal("");
   const pick = async (file: File | undefined): Promise<void> => {
@@ -32,7 +34,7 @@ export function PhotoPanel(props: { api: LightApi }) {
           <div data-photo={photo.id}>
             <p data-focal>{photo.focal_px === null ? copy.photoFocalUnknown : copy.photoFocal(String(Math.round(photo.focal_px)))}</p>
             <Show when={photo.ultra_wide}><p>{copy.photoUltraWide}</p></Show>
-            <p data-pose-status="unknown"><span class="badge">{copy.photoStatusUnknown}</span> {copy.photoNeedsPoints}</p>
+            <PhotoView api={props.api} ctx={props.ctx} photo={photo} />
           </div>
         )}
       </Show>

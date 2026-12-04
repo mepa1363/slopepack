@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createMakeRealClient, unavailablePasses, type Call, type PassSource } from "../../src/yard/app/surfaces/light/make-real-client.ts";
-import { initial, priceText, reduce } from "../../src/yard/hud/make-it-real.ts";
+import { initial, PassRefusal, priceText, reduce } from "../../src/yard/hud/make-it-real.ts";
 import * as copy from "../../src/yard/hud/copy.ts";
 
 const SHA = "a".repeat(64);
@@ -111,4 +111,28 @@ test("a failure after the run was accepted does not claim nothing was sent", asy
   const e = fakeEngine(ok, { state: "succeeded", result: { image: "not-a-path", role: "illustrative" } });
   const r = await createMakeRealClient({ call: e.call, passes, option: "A", pollMs: 0 }).make({ requestSha256: SHA, priceMicrousd: 50_000, picturesLeft: 9 });
   assert.deepEqual(r, { ok: false, reason: copy.makeRealFailedAfterSend });
+});
+
+test("a pass refusal's own reason is shown and nothing is prepared or sent", async () => {
+  const e = fakeEngine(ok);
+  const refusing: PassSource = { capture: () => Promise.reject(new PassRefusal("x")) };
+  const r = await createMakeRealClient({ call: e.call, passes: refusing, option: "A" }).ask(0);
+  assert.deepEqual(r, { ok: false, reason: "x" });
+  assert.deepEqual(e.log, ["GET make-real"]);
+});
+
+test("the option is read when the question is asked", async () => {
+  const e = fakeEngine(ok);
+  let active = "A";
+  const client = createMakeRealClient({ call: e.call, passes, option: () => active });
+  active = "B";
+  await client.ask(0);
+  assert.equal((e.bodies["make-real/prepare"]![0] as { option: string }).option, "B");
+});
+
+test("an empty option is refused before anything is captured or prepared", async () => {
+  const e = fakeEngine(ok);
+  const r = await createMakeRealClient({ call: e.call, passes, option: () => "" }).ask(0);
+  assert.deepEqual(r, { ok: false, reason: copy.makeRealNoObjectsInView });
+  assert.deepEqual(e.log, ["GET make-real"]);
 });

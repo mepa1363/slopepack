@@ -2,8 +2,9 @@
 // fake engine and nothing here touches a network. Order matters: status first, so an exhausted budget or a
 // switched-off service is refused before anything is rendered, prepared or sent. A picture is shown only when its
 // record says `illustrative`; it is a view, never an input to checks or exports.
+import type { AppContext } from "../../surface.ts";
 import * as copy from "../../../hud/copy.ts";
-import type { PriceInfo } from "../../../hud/make-it-real.ts";
+import { PassRefusal, type PriceInfo } from "../../../hud/make-it-real.ts";
 
 /** One engine call under `/api/v1/projects/<id>`; resolves with the JSON body, rejects with an Error carrying the engine's message. */
 export type Call = (method: "GET" | "POST", path: string, body?: unknown) => Promise<any>;
@@ -19,7 +20,7 @@ export interface PreparePasses {
 }
 export interface PassSource { capture(): Promise<PreparePasses> }
 
-/** Browser pass capture is not built (ADR 0029 D17): asking for passes says so. */
+/** No pass source (tests, or an app that cannot draw one): asking for passes says so. */
 export const unavailablePasses: PassSource = {
   capture: () => Promise.reject(new Error(copy.makeRealNoPasses)),
 };
@@ -35,7 +36,7 @@ export interface MakeRealClient {
 
 const message = (error: unknown, fallback: string): string => (error instanceof Error && error.message ? error.message : fallback);
 
-export function createMakeRealClient(opts: { call: Call; passes: PassSource; option: string; pollMs?: number }): MakeRealClient {
+export function createMakeRealClient(opts: { call: Call; passes: PassSource; option: string | (() => string); pollMs?: number }): MakeRealClient {
   const { call } = opts;
   const revision = async (): Promise<number> => ((await call("GET", "")) as { revision: number }).revision;
   return {
@@ -44,14 +45,16 @@ export function createMakeRealClient(opts: { call: Call; passes: PassSource; opt
         const status = await call("GET", "make-real");
         if (!status.available) return { ok: false, reason: String(status.reason ?? copy.makeRealFailed) };
         if (!(status.pictures_left > 0)) return { ok: false, reason: copy.makeRealNoPictures };
+        const option = typeof opts.option === "function" ? opts.option() : opts.option;
+        if (option === "") return { ok: false, reason: copy.makeRealNoObjectsInView };
         let passes: PreparePasses;
         try {
           passes = await opts.passes.capture();
-        } catch {
-          return { ok: false, reason: copy.makeRealNoPasses };
+        } catch (error) {
+          return { ok: false, reason: error instanceof PassRefusal ? error.message : copy.makeRealNoPasses };
         }
         const prepared = await call("POST", "make-real/prepare", {
-          expected_revision: await revision(), option: opts.option, sample, ...passes,
+          expected_revision: await revision(), option, sample, ...passes,
         });
         return {
           ok: true,
@@ -86,6 +89,16 @@ export function createMakeRealClient(opts: { call: Call; passes: PassSource; opt
       } catch (error) {
         return { ok: false, reason: message(error, sent ? copy.makeRealFailedAfterSend : copy.makeRealFailed) };
       }
+    },
+  };
+}
+
+/** The app's own passes: the lazy capture (`render/passes.ts`) run on the app's renderer, scene and current camera. */
+export function browserPasses(ctx: AppContext): PassSource {
+  return {
+    async capture() {
+      const { capturePasses } = await import("../../../render/passes.ts");
+      return capturePasses({ renderer: ctx.ground.renderer, root: ctx.host.root, camera: ctx.ground.camera });
     },
   };
 }
