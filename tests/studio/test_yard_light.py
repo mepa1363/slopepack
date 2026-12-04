@@ -180,3 +180,54 @@ def test_make_it_real_sends_the_passes_of_a_placed_deck_and_shows_the_price(stud
     assert body["objects"][0]["code"] == 1
     assert body["option"] == "A"
     assert errors == []
+
+
+def test_five_matched_spots_are_sent_and_a_flat_lot_stays_unknown(studio):  # noqa: F811
+    page, server, _tmp = studio
+    errors, _requests = _open_light(page, server)
+    page.get_by_role("button", name="Start from nothing").click()
+    page.get_by_role("button", name="New option").click()  # an option to match against
+    jpeg = base64.b64decode(page.evaluate(JPEG_NO_EXIF_SCRIPT))
+    page.locator("input[type=file]").set_input_files(
+        {"name": "yard.jpg", "mimeType": "image/jpeg", "buffer": jpeg}
+    )
+    view = page.locator("[data-photo-view]")
+    expect(view).to_be_visible(timeout=15_000)
+    match = page.get_by_role("button", name="Match the photo")
+    expect(match).to_be_disabled()
+    canvas = page.locator("canvas.yard-viewport-canvas")
+    box = canvas.bounding_box()
+    assert box is not None
+    bodies: list[dict] = []
+    page.on(
+        "request",
+        lambda r: bodies.append(r.post_data_json) if r.url.endswith("/pose") else None,
+    )
+    # candidate spots on the canvas itself (panels sit over its edges); a tap that misses the
+    # ground leaves the photo point waiting, so the next candidate is tried
+    candidates = page.evaluate(
+        """() => { const out = []; const c = document.querySelector('canvas.yard-viewport-canvas');
+        for (let y = 0.95; y > 0.45; y -= 0.03) for (let x = 0.3; x < 0.7; x += 0.05) {
+          const px = innerWidth * x, py = innerHeight * y;
+          if (document.elementFromPoint(px, py) === c) out.push([px, py]); }
+        return out; }"""
+    )
+    used = 0
+    for i in range(5):
+        svg = view.locator("svg").bounding_box()
+        assert svg is not None
+        page.mouse.click(svg["x"] + svg["width"] * (0.2 + 0.15 * i), svg["y"] + svg["height"] * 0.5)
+        while view.get_attribute("data-pairs") == str(i):
+            assert used < len(candidates), "no tap landed on the ground"
+            px, py = candidates[used]
+            used += 1
+            page.mouse.click(px, py)
+            page.wait_for_timeout(150)
+    expect(match).to_be_enabled()
+    match.click()
+    expect(page.locator("[data-reason]")).to_be_visible(timeout=30_000)
+    expect(view).to_have_attribute("data-pose-status", "unknown")
+    expect(page.locator("[data-photo-line]")).to_have_count(0)
+    assert len(bodies) == 1 and len(bodies[0]["pairs"]) == 5
+    assert bodies[0]["option"] == "A"
+    assert errors == []

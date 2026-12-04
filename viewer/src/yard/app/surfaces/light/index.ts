@@ -5,10 +5,12 @@ import { createLightController } from "./controller.ts";
 import { setController } from "./controllers.ts";
 import { rendererOf } from "./env.ts";
 import { Panel } from "./Panel.tsx";
+import { pairTool } from "./tools.ts";
 
 const surface: Surface = {
   verb: "light",
   Panel,
+  tools: [pairTool],
   sceneLayer(host, ctx) {
     const controller = createLightController({
       host, store: ctx.store, setSun: (d, m) => ctx.ground.setSun(d, m), renderer: rendererOf(ctx),

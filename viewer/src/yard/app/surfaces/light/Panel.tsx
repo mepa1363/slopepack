@@ -41,7 +41,7 @@ export function Panel(props: { ctx: AppContext }) {
         <p role="status">{note()}</p>
       </Show>
       <div ref={toggle} />
-      <Show when={api} keyed>{(a) => (<><MakeItReal api={a} passes={browserPasses(props.ctx)} option={() => props.ctx.store.state.active ?? ""} /><PhotoPanel api={a} /></>)}</Show>
+      <Show when={api} keyed>{(a) => (<><MakeItReal api={a} passes={browserPasses(props.ctx)} option={() => props.ctx.store.state.active ?? ""} /><PhotoPanel api={a} ctx={props.ctx} /></>)}</Show>
     </div>
   );
 }

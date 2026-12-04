@@ -54,3 +54,5 @@ Three tasks: M7-01 #255 (merged), M7-02 #268 (merged), M7-03 #271 (open). Nothin
 M8 is not started.
 
 **SURF-makereal notes.** The data pass keeps each source material's `positionNode`, so the terrain (heights only in `positionNode`) is drawn at its true height (`test_displaced_ground_is_drawn_at_its_displaced_height`). The capture is always 4:3 at the view's vertical field of view, so on a portrait phone the picture frames differently from the screen. Handles, lines and points are hidden in the clay and data passes.
+
+**SURF-photo notes.** The Light panel shows the photo with numbered spots, an Undo and a Match button. Pairing is a pointer tool (`light-pair`): armed by a tap on the photo, completed by one tap on the ground (it keeps the camera still; Escape drops the waiting spot). Heights sent are the pick's height plus the pack origin height (CGVD2013, as in the pack). Unknown: pose error on real photos (ADR 0026 gate, 10 px), touch use on a phone, EXIF orientation handling.
