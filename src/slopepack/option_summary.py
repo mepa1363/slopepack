@@ -9,6 +9,9 @@ Pure and exact. The definitions below are definitions, not rules, and are stated
 - **Wall length** is the sum of the option's wall lengths. **Tallest wall** is the engine's own
   maximum-height quantity of the tallest wall, unchanged; if any wall's height is unknown it is
   unknown with that reason. With no walls both are 0 (nothing is built, so nothing is unknown).
+- **Wall face area** is the sum of each wall's height times its plan length. The range adds each
+  wall's height range times its length, end to end. If any height or length is unknown the area
+  is unknown with that reason: no partial total. With no walls the area is 0.
 - **Counts** tally every object check, conflict and publication finding, plus drainage when the
   option has terraces. A wall's permit flag is a screening flag and is not counted.
 """
@@ -101,6 +104,49 @@ def wall_totals(walls: Sequence[WallCheck], prov: list[str]) -> tuple[Quantity, 
     return length, max(heights, key=lambda h: h.value or 0.0)
 
 
+def wall_face_area(walls: Sequence[WallCheck]) -> Quantity:
+    """Sum of each wall's height times its plan length. Unknown height or length: unknown, whole."""
+    method = "sum of each wall's height times its plan length"
+    if not walls:
+        return Quantity(
+            value=0.0, low=0.0, high=0.0, sigma=0.0, unit="m2", status="designed",
+            prov=["options"], method="no walls in this option",
+        )  # fmt: skip
+    pairs = [(w.max_height_m, w.length_m) for w in walls]
+    prov = list(
+        dict.fromkeys(k for height, length in pairs for q in (height, length) for k in q.prov)
+    )
+    unknown = [q for height, length in pairs for q in (height, length) if q.value is None]
+    if unknown:
+        return Quantity(
+            value=None, unit="m2", status="unknown", prov=prov, method=method,
+            reason="; ".join(dict.fromkeys(q.reason or "no data" for q in unknown)),
+        )  # fmt: skip
+    value = sum(height.value * length.value for height, length in pairs)  # type: ignore[misc]
+    low = (
+        sum(height.low * length.value for height, length in pairs)  # type: ignore[misc]
+        if all(height.low is not None for height, _length in pairs)
+        else None
+    )
+    high = (
+        sum(height.high * length.value for height, length in pairs)  # type: ignore[misc]
+        if all(height.high is not None for height, _length in pairs)
+        else None
+    )
+    sigma = (
+        sum(height.sigma * length.value for height, length in pairs)  # type: ignore[misc]
+        if all(height.sigma is not None for height, _length in pairs)
+        else None
+    )
+    status = (
+        "inferred" if any(height.status == "inferred" for height, _length in pairs) else "designed"
+    )
+    return Quantity(
+        value=value, low=low, high=high, sigma=sigma, unit="m2", status=status,  # type: ignore[arg-type]
+        prov=prov, method=method,
+    )  # fmt: skip
+
+
 def usable_area(
     terraces: Sequence[tuple[str, BaseGeometry]],
     objects: Sequence[DesignObject],
@@ -184,4 +230,5 @@ def summarise(
         checks=counts(object_checks, conflicts, findings, drainage, area_prov[:1]),
         wall_length_m=wall_length,
         wall_max_height_m=wall_max_height,
+        wall_face_area_m2=wall_face_area(walls),
     )

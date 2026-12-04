@@ -38,4 +38,4 @@ Permit: `true` when height - 2 sigma reaches the threshold, `false` when every s
 
 ## Not checked (listed in checks.json `not_checked`)
 
-Property-line setbacks, the lot-grading bylaw beyond the foundation drainage rule, fences on walls, and any other City rule not in `rules/calgary.yaml`.
+Property-line setbacks, the lot-grading bylaw beyond the foundation drainage rule, fences on walls, and any other City rule not in `rules/calgary.yaml`. A draft that has plants or paint adds one further line, `plants and paint are not checked yet`. A draft without them does not. The checks do not treat plants or paint as measured.

@@ -564,13 +564,8 @@ def save_draft(
 
 
 def write_options(path: Path, draft: Draft) -> tuple[Options, dict[str, str]]:
-    if getattr(draft, "plants", None) or getattr(draft, "paint", None):
-        # Plants and paint reach the engine in M4 and M5. Until then a check that ignored them
-        # would look complete when it is not.
-        raise StudioError(
-            "not_supported",
-            "Plants and paint are not part of the feasibility checks yet.",
-        )
+    # Plants and paint stay in the draft. They are not geometry in the gpkg; the check records
+    # one not_checked line when the caller says they are present.
     layers: dict[str, list[dict]] = {
         "terraces": [], "walls": [], "keep": [], "objects": [], "stamps": []
     }  # fmt: skip
@@ -824,7 +819,13 @@ def checked_publish(
         validate_spatial_design(lot, loaded, features, fused)
         opt_digest = hash_files([options], lot.root)
         job.step(
-            "Calculate feasibility", lambda: check(lot, rules_path=rules_file(lot), fused=fused)
+            "Calculate feasibility",
+            lambda: check(
+                lot,
+                rules_path=rules_file(lot),
+                fused=fused,
+                plants_or_paint=bool(draft.plants or draft.paint),
+            ),
         )
         job.step(
             "Prepare design preview", lambda: preview_pack(lot, fused=fused, rules=rules_file(lot))

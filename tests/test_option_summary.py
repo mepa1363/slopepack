@@ -5,7 +5,13 @@ from shapely.geometry import box
 
 from slopepack import objects
 from slopepack.checkschema import ObjectCheck, ObjectRuleCheck, Quantity, WallCheck
-from slopepack.option_summary import soil_to_add, summarise, usable_area, wall_totals
+from slopepack.option_summary import (
+    soil_to_add,
+    summarise,
+    usable_area,
+    wall_face_area,
+    wall_totals,
+)
 
 PROV = ObjectRuleCheck  # noqa: N816  (readability)
 PARCEL = box(0, 0, 30, 40)
@@ -115,6 +121,18 @@ def test_no_walls_is_zero_length_and_zero_height_not_unknown() -> None:
 def test_an_unknown_wall_height_makes_the_tallest_unknown_with_its_reason() -> None:
     _, height = wall_totals([wall(4.0, 0.5), wall(4.0, None, reason="no ground beside it")], ["o"])
     assert (height.value, height.status, height.reason) == (None, "unknown", "no ground beside it")
+
+
+def test_face_area_is_height_times_plan_length_and_never_a_partial_total() -> None:
+    area = wall_face_area([wall(10.0, 0.5, 0.4, 0.6), wall(8.0, 0.5, 0.4, 0.6)])
+    assert area.value == 9.0 and area.unit == "m2" and area.status == "designed"
+    assert area.prov == ["options"]
+    missing = wall_face_area([wall(10.0, 0.5), wall(8.0, None, reason="no ground beside it")])
+    assert (missing.value, missing.status) == (None, "unknown")
+    assert missing.reason == "no ground beside it"
+    assert missing.low is None and missing.sigma is None
+    none = wall_face_area([])
+    assert (none.value, none.status) == (0.0, "designed")
 
 
 def test_summarise_carries_the_wall_totals() -> None:
