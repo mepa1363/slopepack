@@ -238,6 +238,8 @@ export const appNoProject = "Open a project in Studio first, then come back to t
 export const appVerbComingSoon = "This part of the yard is not ready yet.";
 export const appSiteNotReady = "Build this project's site model in Studio first, then come back to the yard.";
 export const appLoadFailed = "The design could not be loaded.";
+export const viewportLost = "The 3D view stopped. It is coming back.";
+export const viewportGaveUp = "The 3D view could not be restored. Reload the page.";
 export const lightPanelPlaceholder = "Light settings arrive here.";
 export const optionRenamePrompt = "Name this option";
 
