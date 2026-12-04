@@ -74,8 +74,9 @@ app does not start until the project's site model is built (otherwise it says so
   whose `down` returns true) and on again at `up`/`cancel`. A click-only tool returns false from `down`.
 
 `surfaces/light/` shows all three: a sun time bar on `setSun`, and a `probe` tool that shows the last
-`pick`. The viewport draws the terrain, one directional sun, the Orbit/Plan/Walk rig (camera-controls)
-and the post pipeline (ink outline, GTAO by tier); labels and context-loss recovery are not wired yet.
+`pick`. The viewport draws the terrain, one directional sun, the Orbit/Plan/Walk rig (camera-controls),
+the post pipeline (ink outline, GTAO by tier) and a CSS2D label layer. A lost WebGPU device is replaced
+at once; WebGL 2 waits for `webglcontextrestored`.
 
 ## Store
 
@@ -93,8 +94,8 @@ tool; the active surface's `keys`. Pointer events go to the armed tool of the ac
 
 ## Not wired yet
 
-Labels and context-loss recovery in the viewport. The contract above does not change for them.
-The undo/redo journey is `tests/studio/test_yard_app.py`.
+The Light look has no Playwright journey. The undo/redo journey is `tests/studio/test_yard_app.py`.
+The contract above does not change for them.
 
 ## Loading flow
 
