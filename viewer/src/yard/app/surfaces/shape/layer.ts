@@ -23,6 +23,7 @@ export function shapeLayer(host: SceneHost, ctx: AppContext): () => void {
     const engineWalls = engine ? new Map(engine.walls.flatMap((w) => (w.max_height_m.value === null ? [] : [[w.id, w.max_height_m.value] as const]))) : null;
     return {
       doc: s.doc, active: s.active, override: session.override, pending: here ? session.pending : null,
+      pendingClosed: session.pendingClosed,
       selected: s.selection[0] ?? null, overlay: here ? session.overlay : "none",
       contours: here && session.contours, flow: here && session.flow, engineWalls, committed: session.override === null,
     };

@@ -156,7 +156,7 @@ def _regions(draft: Draft, option: Slot, ids: set[str]) -> dict[str, Any]:
     return {
         "kinds": [o.kind for o in draft.objects if o.option == option and o.id in ids],
         "species": [p.species for p in draft.plants if p.option == option],
-        "terrace": any(s.option == option for s in draft.stamps),
+        "terrace": any(s.option == option and s.kind == "terrace" for s in draft.stamps),
         "paint": list(draft.paint.classes) if draft.paint else [],
     }
 

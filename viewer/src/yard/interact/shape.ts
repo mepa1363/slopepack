@@ -2,7 +2,9 @@
 // the grading kernel and replaced by the engine's value; nothing here is a number the user is shown as measured.
 
 import * as copy from "../hud/copy.ts";
-import { MAX_BRUSH_POINTS, MAX_EDGES } from "../doc/stamps.ts";
+import {
+  DEFAULT_PATH_CROSS_PCT, DEFAULT_STEP_LANDING_N, DEFAULT_STEP_RISER_M, DEFAULT_STEP_TREAD_M, MAX_BRUSH_POINTS, MAX_EDGES,
+} from "../doc/stamps.ts";
 import { meanGround, type HeightAt } from "./drawn-ops.ts";
 
 export type Pt = [number, number];
@@ -238,6 +240,56 @@ export function brushOp(points: readonly Pt[], v: BrushValues, id: string, m: Op
       mode: { v: v.mode, src: "user" },
       radius_m: { v: v.radius_m, src: src(v.touched.radius) },
       strength_m: { v: v.strength_m, src: src(v.touched.strength) },
+    },
+  };
+}
+
+export interface PathValues { width_m: number; regrade: boolean; touched: { width: boolean; regrade: boolean } }
+export interface BermValues { height_m: number; width_m: number; touched: { height: boolean; width: boolean } }
+export interface StepsValues { width_m: number; touched: { width: boolean } }
+
+const srcOf = (touched: boolean): "user" | "default" => (touched ? "user" : "default");
+
+function lineOf(points: readonly Pt[]): Pt[] {
+  if (points.length < 2) throw new Error(copy.shapeTooShort);
+  return simplifyStroke(points);
+}
+
+/** Add a path stamp along a centreline. The cross-slope target stays the engine default (2 %). */
+export function pathOp(points: readonly Pt[], v: PathValues, id: string, m: OpMeta & { option: string }): unknown {
+  return {
+    op: "add", ...base(m), target: "stamp", id, kind: "path", option: m.option, note: "drawn path",
+    geometry_projected: { type: "LineString", coordinates: lineOf(points) },
+    values: {
+      width_m: { v: v.width_m, src: srcOf(v.touched.width) },
+      max_cross_slope_pct: { v: DEFAULT_PATH_CROSS_PCT, src: "default" },
+      regrade: { v: v.regrade, src: srcOf(v.touched.regrade) },
+    },
+  };
+}
+
+/** Add a berm. A negative `height_m` is a swale; there is no separate mound kind. */
+export function bermOp(points: readonly Pt[], v: BermValues, id: string, m: OpMeta & { option: string }): unknown {
+  return {
+    op: "add", ...base(m), target: "stamp", id, kind: "berm", option: m.option, note: "drawn mound or swale",
+    geometry_projected: { type: "LineString", coordinates: lineOf(points) },
+    values: {
+      height_m: { v: v.height_m, src: srcOf(v.touched.height) },
+      width_m: { v: v.width_m, src: srcOf(v.touched.width) },
+    },
+  };
+}
+
+/** Add steps. Riser, tread and landings stay the engine defaults; only the width can be chosen here. */
+export function stepsOp(points: readonly Pt[], v: StepsValues, id: string, m: OpMeta & { option: string }): unknown {
+  return {
+    op: "add", ...base(m), target: "stamp", id, kind: "steps", option: m.option, note: "drawn steps",
+    geometry_projected: { type: "LineString", coordinates: lineOf(points) },
+    values: {
+      max_riser_m: { v: DEFAULT_STEP_RISER_M, src: "default" },
+      tread_m: { v: DEFAULT_STEP_TREAD_M, src: "default" },
+      width_m: { v: v.width_m, src: srcOf(v.touched.width) },
+      landing_every_n: { v: DEFAULT_STEP_LANDING_N, src: "default" },
     },
   };
 }

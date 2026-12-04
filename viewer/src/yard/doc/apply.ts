@@ -92,7 +92,7 @@ function requireOption(doc: Json, slot: string): void {
 
 function geometryFits(target: string, kind: string, geometry: Json): boolean {
   if (target === "plant") return geometry.type === "Point";
-  if (target === "stamp") return geometry.type === "Polygon";
+  if (target === "stamp") return geometry.type === ((stamps.LINE_KINDS as readonly string[]).includes(kind) ? "LineString" : "Polygon");
   if (target === "brush") return geometry.type === "LineString";
   return geometry.type === (kind === "fence" ? "LineString" : "Polygon");
 }
@@ -122,17 +122,30 @@ function bedFits(doc: Json, bed: string, option: string): boolean {
 }
 
 function addStamp(doc: Json, op: Json): void {
-  const { values, geometry_projected: geometry } = op;
-  const table = stamps.STAMP_PARAMS[stamps.TERRACE];
-  for (const name of Object.keys(values)) if (!Object.hasOwn(table, name)) throw refuse("not_a_param", `\`${name}\` is not a terrace param.`);
-  if (!Object.hasOwn(values, "level_m")) throw refuse("invalid", "A terrace stamp needs `level_m`.");
-  for (const [name, value] of Object.entries<Json>(values)) checkParam(stamps.TERRACE, name, value.v);
-  problems(stamps.outlineProblems(geometry));
-  const params = stamps.defaultTerraceParams(stamps.edgeCount(geometry.coordinates[0]));
-  for (const [name, value] of Object.entries<Json>(values)) params[name] = param(value);
-  problems(stamps.terraceProblems(params, geometry));
+  const { kind, values, geometry_projected: geometry } = op;
+  let params: Json;
+  if (kind === stamps.TERRACE) {
+    const table = stamps.STAMP_PARAMS[stamps.TERRACE]!;
+    for (const name of Object.keys(values)) if (!Object.hasOwn(table, name)) throw refuse("not_a_param", `\`${name}\` is not a terrace param.`);
+    if (!Object.hasOwn(values, "level_m")) throw refuse("invalid", "A terrace stamp needs `level_m`.");
+    for (const [name, value] of Object.entries<Json>(values)) checkParam(stamps.TERRACE, name, value.v);
+    problems(stamps.outlineProblems(geometry));
+    params = stamps.defaultTerraceParams(stamps.edgeCount(geometry.coordinates[0]));
+    for (const [name, value] of Object.entries<Json>(values)) params[name] = param(value);
+    problems(stamps.terraceProblems(params, geometry));
+  } else {
+    const table = stamps.STAMP_PARAMS[kind];
+    for (const name of Object.keys(values)) if (!Object.hasOwn(table, name)) throw refuse("not_a_param", `\`${name}\` is not a ${kind} param.`);
+    params = {};
+    for (const name of Object.keys(table)) {
+      if (!Object.hasOwn(values, name)) throw refuse("invalid", `${kind} param \`${name}\` is missing.`);
+      checkParam(kind, name, values[name].v);
+      params[name] = param(values[name]);
+    }
+    problems(stamps.lineProblems(geometry));
+  }
   doc.stamps.push({
-    id: op.id, kind: stamps.TERRACE, option: op.option, geometry_projected: geometry, params, status: "designed", provenance: provenance(op),
+    id: op.id, kind, option: op.option, geometry_projected: geometry, params, status: "designed", provenance: provenance(op),
   });
   checkStampCaps(doc);
 }
@@ -158,7 +171,7 @@ function add(doc: Json, op: Json): void {
   const { target, id, kind, values } = op;
   requireOption(doc, op.option);
   if (doc.tombstones.includes(id) || liveIds(doc as Doc).has(id)) throw refuse("id_reused", "That id is already used or was removed.");
-  if (target === "stamp" && kind !== stamps.TERRACE) throw refuse("not_supported", `A ${kind} stamp is not supported yet.`);
+  if (target === "stamp" && kind !== stamps.TERRACE && !(stamps.LINE_KINDS as readonly string[]).includes(kind)) throw refuse("not_supported", `A ${kind} stamp is not supported yet.`);
   if (target === "brush" && kind !== stamps.BRUSH) throw refuse("not_supported", `\`${kind}\` is not a brush kind.`);
   if (target === "object" && !Object.hasOwn(OBJECT_PARAMS, kind)) throw refuse("not_supported", `\`${kind}\` is not an object kind.`);
   if (!geometryFits(target, kind, op.geometry_projected)) throw refuse("missing_geometry", `A ${target} needs a geometry of the right type.`);
@@ -205,7 +218,7 @@ function update(doc: Json, op: Json): void {
     item.option = op.option;
   }
   if ("geometry_projected" in op) {
-    const kind = list === "stamps" ? "terrace" : list === "plants" ? "plant" : item.kind;
+    const kind = list === "stamps" ? item.kind : list === "plants" ? "plant" : item.kind;
     const target = list === "stamps" ? "stamp" : list === "plants" ? "plant" : list === "brushes" ? "brush" : "object";
     if (!geometryFits(target, kind, op.geometry_projected)) throw refuse("missing_geometry", "That geometry does not fit this item.");
     checkBounds(op.geometry_projected);
@@ -243,8 +256,10 @@ function update(doc: Json, op: Json): void {
     item.params[base] = { value: next, source: values[key].src === "default" && !isDelta ? "default" : "user-set" };
   }
   if (list === "stamps") {
-    const strict = "geometry_projected" in op || "edges" in values; // an old long outline stays
-    problems(stamps.terraceProblems(item.params, item.geometry_projected, strict));
+    if (item.kind === stamps.TERRACE) {
+      const strict = "geometry_projected" in op || "edges" in values; // an old long outline stays
+      problems(stamps.terraceProblems(item.params, item.geometry_projected, strict));
+    } else problems(stamps.lineProblems(item.geometry_projected));
   }
   else if (list === "brushes") checkBrushCaps(doc);
   if ("note" in op) item.provenance = { ...item.provenance, method: op.note, acquired: op.at };

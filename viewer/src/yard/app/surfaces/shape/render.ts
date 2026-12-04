@@ -23,6 +23,8 @@ export interface ShapeInput {
   override: Override | null;
   pending: Pt[] | null;
   selected: string | null;
+  /** False while a path, berm or steps line is being drawn, so the preview does not close it. */
+  pendingClosed: boolean;
   overlay: Overlay;
   contours: boolean;
   flow: boolean;
@@ -142,13 +144,31 @@ export function createShapeDraw(host: SceneHost, ground: Ground): ShapeDraw {
 
     const zLocal = Float64Array.from(t.z);
     const lift = (x: number, y: number): number => { const z = sampleBilinear(zLocal, g, x, y); return (Number.isFinite(z) ? z : 0) + 0.08; };
+    const openLine = (pts: Pt[], material: THREE.LineBasicMaterial): void => {
+      if (pts.length < 2) return;
+      const flat: number[] = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = pts[i]!, b = pts[i + 1]!;
+        flat.push(a[0], lift(a[0], a[1]), -a[1], b[0], lift(b[0], b[1]), -b[1]);
+      }
+      const lines = segments(Float32Array.from(flat), material);
+      group.add(lines); dynamic.push(lines);
+    };
     if (input.pending && input.pending.length >= 2) {
       const pts = input.pending.map(([e, n]) => [e - ground.origin.e, n - ground.origin.n] as Pt);
-      const flat: number[] = [];
-      for (let i = 0; i < pts.length; i++) { const a = pts[i]!, b = pts[(i + 1) % pts.length]!; flat.push(a[0], lift(a[0], a[1]), -a[1], b[0], lift(b[0], b[1]), -b[1]); }
-      const lines = segments(Float32Array.from(flat), materials.pending);
-      group.add(lines); dynamic.push(lines);
+      if (input.pendingClosed) {
+        const flat: number[] = [];
+        for (let i = 0; i < pts.length; i++) { const a = pts[i]!, b = pts[(i + 1) % pts.length]!; flat.push(a[0], lift(a[0], a[1]), -a[1], b[0], lift(b[0], b[1]), -b[1]); }
+        const lines = segments(Float32Array.from(flat), materials.pending);
+        group.add(lines); dynamic.push(lines);
+      } else openLine(pts, materials.pending);
     }
+    if (input.active !== null)
+      for (const s of input.doc.stamps) {
+        if (s.option !== input.active || s.kind === "terrace" || s.geometry_projected.type !== "LineString") continue;
+        const pts = s.geometry_projected.coordinates.map(([e, n]) => [e - ground.origin.e, n - ground.origin.n] as Pt);
+        openLine(pts, s.kind === "berm" ? materials.slope : s.kind === "steps" ? materials.wall : materials.pending);
+      }
 
     // the selected pad's edges: walls in red, gentle slopes in green
     const selected = terraces.find((s) => s.id === input.selected);
