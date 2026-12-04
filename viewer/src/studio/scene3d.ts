@@ -27,6 +27,7 @@ import { utm11nToLatLon } from "../yard/render/utm";
 import { createTimeBar } from "../yard/hud/timebar";
 import { createLookToggle } from "../yard/hud/look-toggle";
 import { createLook } from "../yard/render/look";
+import { stylizedOutline, type Look } from "../yard/render/post-plan";
 import { textureRes } from "../yard/render/materials/registry";
 import { createWorld, setExaggeration, toDataRay } from "../yard/render/exaggeration";
 import { EXAGGERATIONS } from "../yard/scene/section";
@@ -40,6 +41,7 @@ const SCENE_BACKGROUND = 0xe7ebe3;
 // The exaggeration choice survives a scene rebuild (layer toggles, placing objects), like the camera.
 let rememberedExaggeration = 1;
 let rememberedCamera: CameraMode = "orbit";
+let rememberedLook: Look = "stylized";
 
 export async function renderScene(
   container: HTMLElement, site: Site, pack: Pack, slot: Slot | null, visibility: Visibility,
@@ -223,8 +225,8 @@ export async function renderScene(
     container.append(el("p", "time-bar-note", copy.timeBarNoSun));
   }
   // M9-02: the Stylized <-> Realistic toggle. State lives in render/look.ts; the realistic code (KTX2 loader, sky) is
-  // imported only when the box is ticked. Studio still draws legacy Lambert meshes with no `userData.kind`, so today the
-  // toggle swaps the sky and environment; materials and TRAA/SSR follow when the M2 registry and post are wired in.
+  // imported only when the box is ticked. The choice survives a scene rebuild, as the time bar's does, and
+  // kinded meshes added later are swapped on the next frame. Lambert meshes with no kind stay as they were built.
   const res = textureRes({ phone, tier });
   const look = createLook({
     scene: built.scene,
@@ -239,7 +241,9 @@ export async function renderScene(
     },
     loadSky: async () => (await import("../yard/render/sky")).loadSky(adapter.renderer, res),
   });
-  const lookToggle = createLookToggle(next => look.set(next));
+  let postLook: Look = "stylized";
+  let applyLook: (next: Look) => Promise<void> = async () => {};
+  const lookToggle = createLookToggle(next => applyLook(next), rememberedLook);
   container.append(lookToggle.element);
   // M2-11b: "Make slopes easier to see" (1x, 1.5x, 2x). True scale is the default; the tag says when it is not.
   let exaggeration = 1;
@@ -303,7 +307,7 @@ export async function renderScene(
   // renderer, the camera or the pixel ratio changes. Until then, and if it cannot load, the scene draws plain.
   let postModule: typeof import("../yard/render/post") | null = null;
   let post: Post | null = null;
-  let postKey: { adapter: RenderAdapter; camera: THREE.Camera; step: number } | null = null;
+  let postKey: { adapter: RenderAdapter; camera: THREE.Camera; step: number; look: Look } | null = null;
   let postBuilds = 0, postRequested = false, adapterGeneration = 0;
   const dropPost = () => { post?.dispose(); post = null; postKey = null; };
   const failPost = (error: unknown) => {
@@ -317,15 +321,21 @@ export async function renderScene(
     // Wait for the camera rig (or its failure) so the pipeline is not built for the throwaway pre-rig camera.
     if (!canvas.dataset.cameraRig) return;
     const dpr = dprControl.dpr, step = Math.max(1, Math.round(dpr)); // the ink step is the DPR rounded: a finer DPR step must not rebuild
-    if (postKey && postKey.adapter === adapter && postKey.camera === camera && postKey.step === step) return;
+    if (postKey && postKey.adapter === adapter && postKey.camera === camera && postKey.step === step && postKey.look === postLook) return;
     dropPost();
+    const ink = stylizedOutline(postLook);
     try {
-      post = postModule.createPost(adapter.renderer, built.scene, camera, tier, { ink: true, dpr });
+      post = postModule.createPost(adapter.renderer, built.scene, camera, tier, { ink, look: postLook, dpr });
     } catch (error) { failPost(error); return; }
-    postKey = { adapter, camera, step };
-    canvas.dataset.post = post.nodes.includes("gtao") ? "gtao+outline" : "outline";
+    postKey = { adapter, camera, step, look: postLook };
+    canvas.dataset.post = post.nodes.includes("gtao") ? (ink ? "gtao+outline" : "gtao") : (ink ? "outline" : "scene");
     canvas.dataset.postCamera = camera.type;
     canvas.dataset.postBuilds = String(++postBuilds);
+    if (postLook === "realistic") {
+      const builtPost = post;
+      // TRAA, and SSR on the high tier, from the lazy post chunk. Not part of the first frame.
+      void builtPost.enableRealistic().then(() => { if (post === builtPost) loop.settle(builtPost.settleFrames()); });
+    }
   };
   let lost = false, drawn = 0, sizedW = 0, sizedH = 0, sizedBy: RenderAdapter | null = null;
   let ratioBy: RenderAdapter | null = null, ratioApplied = 0;
@@ -407,7 +417,25 @@ export async function renderScene(
     }
   };
   const loop = createLoop(drawFrame);
-  const render = () => loop.invalidate();
+  const render = () => {
+    if (look.current === "realistic") look.sync(); // meshes added since the switch (a rebuild that did not remount)
+    loop.invalidate();
+  };
+  applyLook = async (next) => {
+    await look.set(next);
+    rememberedLook = next;
+    postLook = next;
+    dropPost();
+    render();
+  };
+  if (rememberedLook === "realistic") {
+    void applyLook("realistic").catch(() => {
+      rememberedLook = "stylized";
+      postLook = "stylized";
+      const box = lookToggle.element.querySelector("input");
+      if (box instanceof HTMLInputElement) box.checked = false;
+    });
+  }
   applyInitialSun();
   const orbitPose = (north: boolean): number[] => {
     const centre = built.center.clone().applyMatrix4(world.matrixWorld);

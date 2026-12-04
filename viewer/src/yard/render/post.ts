@@ -12,7 +12,7 @@ import {
 } from "three/tsl";
 import { ao } from "three/examples/jsm/tsl/display/GTAONode.js";
 import { TIERS, type Tier } from "./tiers";
-import { DEFAULT_LOOK, TRAA_SETTLE_FRAMES, postNodes, type Look, type PostNode } from "./post-plan";
+import { DEFAULT_LOOK, TRAA_SETTLE_FRAMES, postNodes, stylizedOutline, type Look, type PostNode } from "./post-plan";
 
 export const SELECTION_LAYER = 1;
 export const OUTLINE_PX = 2;
@@ -64,7 +64,7 @@ export function createPost(renderer: WebGPURenderer, scene: THREE.Scene, camera:
   let colour: ReturnType<typeof pass> | unknown = scenePass;
   // Depth, normals and an object ID: for GTAO and for the ink edges. With ink, samples 0: an
   // MSAA-resolved ID or normal would be averaged across an edge.
-  const wantInk = options.ink === true;
+  const wantInk = options.ink === true && stylizedOutline(look);
   const prePass = settings.gtao || wantInk ? (wantInk ? pass(scene, camera, { samples: 0 }) : pass(scene, camera)) : null;
   if (prePass) {
     // The ID is a hash of the object's origin and its material colour: two things with the same

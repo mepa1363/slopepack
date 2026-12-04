@@ -6,6 +6,9 @@ import type { Tier } from "./tiers.ts";
 export type Look = "stylized" | "realistic";
 export const DEFAULT_LOOK: Look = "stylized";
 
+/** The ink outline is the storybook pass. The realistic look leaves it off; the selection ring stays. */
+export const stylizedOutline = (look: Look): boolean => look === "stylized";
+
 export type PostNode = "scene" | "gtao" | "ssr" | "velocity" | "traa" | "mask" | "outline" | "smaa";
 
 /** Frames TRAA needs after the last change to converge, so the on-demand loop draws them and then idles. Provisional: not measured. */

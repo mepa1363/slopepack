@@ -115,6 +115,23 @@ def test_the_manifold_wasm_is_one_lazy_file_inside_its_budget() -> None:
     assert "manifold" not in html
 
 
+def test_the_studio_build_emits_the_ktx2_transcoder_the_loader_fetches() -> None:
+    """KTX2Loader fetches basis_transcoder.js and basis_transcoder.wasm by those fixed names.
+
+    realistic.ts points the loader at the chunk directory (`new URL("./", import.meta.url)`),
+    and vite.realistic.mjs emits the two files there, unhashed. This reads the Studio output.
+    """
+    if not (STUDIO / "assets").is_dir():
+        if os.environ.get("CI"):
+            raise RuntimeError("CI must build Studio before running the bundle budget test")
+        pytest.skip("viewer/studio-dist not built (cd viewer && npm run build)")
+    for name in ("basis_transcoder.js", "basis_transcoder.wasm"):
+        path = STUDIO / "assets" / name
+        assert path.is_file() and path.stat().st_size > 0, f"studio build is missing assets/{name}"
+    html = (STUDIO / "studio.html").read_text()
+    assert "basis_transcoder" not in html
+
+
 def test_the_studio_build_carries_one_manifold_wasm_inside_its_budget() -> None:
     """M3-11b: the Shape surface builds wall solids in Studio, so its build emits the WASM."""
     if not (STUDIO / "assets").is_dir():
@@ -162,6 +179,10 @@ def test_studio_build_is_inside_its_budgets() -> None:
     assert post["file"] not in first_frame
     gtao = [f for f in first_frame if "GTAONode" in (STUDIO / f).read_text()]
     assert not gtao, f"GTAO is in the first-frame set: {gtao}"
+    # TRAA, SSR and SMAA are post nodes. They load from the lazy post chunk, not the first frame.
+    for name in ("TRAANode", "SSRNode", "SMAANode"):
+        hit = [f for f in first_frame if name in (STUDIO / f).read_text()]
+        assert not hit, f"{name} is in the first-frame set: {hit}"
     # M2-15: Solid and the TruthChip readout live in the yard-hud dynamic entry only.
     hud = manifest["src/yard/hud/yard-hud.tsx"]
     assert hud.get("isDynamicEntry") and hud["file"] not in first_frame
